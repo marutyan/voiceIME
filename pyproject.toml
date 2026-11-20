@@ -13,8 +13,10 @@ dependencies = [
     "mlx-lm>=0.32.2",
     "mlx-whisper>=0.4.3",
     "numpy>=2.5.5",
+    "parakeet-mlx>=0.7.0",
     "pyyaml>=6.0.3",
     "rapidfuzz>=3.14.6",
+    "sherpa-onnx>=2.0.2",
     "soundfile>=0.14.0",
 ]
 
