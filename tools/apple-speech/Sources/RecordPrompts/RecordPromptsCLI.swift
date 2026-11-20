@@ -6,11 +6,13 @@ import Foundation
 public struct RecordPromptsOptions: Sendable, Equatable {
     public let manifestPath: String
     public let outDirPath: String
+    /// manifestの`split`へ書く値。開発用の録音（dev-user）と最終評価用（test-user）を分けるため。
+    public var split: String = "test-user"
     public let showHelp: Bool
 
     /// コマンドの使い方メッセージを返す。
     public static let helpText = """
-    使い方: record-prompts --manifest <prompts.jsonl> --out-dir <dir>
+    使い方: record-prompts --manifest <prompts.jsonl> --out-dir <dir> [--split dev-user|test-user]
 
     prompts JSONL の各発話（id, spoken_text）を端末へ1件ずつ表示し、
     マイクから16kHzモノラル16bit WAVを録音して manifest.jsonl を追記生成します。
@@ -20,6 +22,7 @@ public struct RecordPromptsOptions: Sendable, Equatable {
       --out-dir <dir>     出力先ディレクトリ（<dir>/audio/<id>.wav と <dir>/manifest.jsonl を保存）
 
     任意オプション:
+      --split <名前>      manifestのsplitに書く値（既定 test-user）
       -h, --help          このヘルプを表示して終了
 
     対話操作:
@@ -34,6 +37,7 @@ public struct RecordPromptsOptions: Sendable, Equatable {
         var parser = CLIArgumentParser(arguments: arguments)
         var manifestPath: String?
         var outDirPath: String?
+        var split = "test-user"
 
         while let arg = parser.nextToken() {
             let (name, inlineValue) = CLIArgumentParser.splitOption(arg)
@@ -44,6 +48,8 @@ public struct RecordPromptsOptions: Sendable, Equatable {
                 manifestPath = try parser.nextValue(for: "--manifest", inlineValue: inlineValue)
             case "--out-dir":
                 outDirPath = try parser.nextValue(for: "--out-dir", inlineValue: inlineValue)
+            case "--split":
+                split = try parser.nextValue(for: "--split", inlineValue: inlineValue)
             default:
                 throw CLIError.invalidUsage("不明なオプションです: \(arg)")
             }
@@ -56,11 +62,13 @@ public struct RecordPromptsOptions: Sendable, Equatable {
             throw CLIError.invalidUsage("--out-dir は必須です。")
         }
 
-        return RecordPromptsOptions(
+        var options = RecordPromptsOptions(
             manifestPath: manifestPath,
             outDirPath: outDirPath,
             showHelp: false
         )
+        options.split = split
+        return options
     }
 }
 
@@ -125,7 +133,8 @@ struct RecordPromptsMain {
                 total: pending.count,
                 recorder: recorder,
                 audioDirURL: audioDirURL,
-                outManifestURL: outManifestURL
+                outManifestURL: outManifestURL,
+                split: options.split
             )
             switch decision {
             case .saved:
@@ -150,7 +159,8 @@ struct RecordPromptsMain {
         total: Int,
         recorder: MicrophoneRecorder,
         audioDirURL: URL,
-        outManifestURL: URL
+        outManifestURL: URL,
+        split: String
     ) throws -> PromptDecision {
         while true {
             print("\n========================================")
@@ -219,7 +229,8 @@ struct RecordPromptsMain {
                     try WavWriter.write(samples: samples, to: wavURL)
                     let manifestLine = try ManifestIO.buildRecordedManifestLine(
                         prompt: prompt,
-                        relativeAudioPath: relativePath
+                        relativeAudioPath: relativePath,
+                        split: split
                     )
                     try ManifestIO.appendLine(manifestLine, to: outManifestURL)
                     print("保存しました: \(wavURL.path)")

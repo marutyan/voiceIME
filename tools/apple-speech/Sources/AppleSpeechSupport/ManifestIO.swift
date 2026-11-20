@@ -216,12 +216,12 @@ public enum ManifestIO {
     }
 
     /// 録音済みの1件について、元の行の全フィールドを保ったまま録音メタデータを付与したJSONL行を作る。
-    public static func buildRecordedManifestLine(prompt: PromptRow, relativeAudioPath: String) throws -> Data {
+    public static func buildRecordedManifestLine(prompt: PromptRow, relativeAudioPath: String, split: String = "test-user") throws -> Data {
         var merged = prompt.rawObject
         merged["audio_path"] = relativeAudioPath
         merged["speaker"] = "user"
         merged["source"] = "user"
-        merged["split"] = "test-user"
+        merged["split"] = split
 
         var data = try JSONSerialization.data(
             withJSONObject: merged,
