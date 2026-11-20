@@ -8,13 +8,14 @@ ASRの出力にカタカナの読みか英字の表記が近い語だけを選�
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import statistics
 import time
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Literal
 
 from rapidfuzz import fuzz
 
@@ -91,32 +92,245 @@ def to_katakana(text: str) -> str:
 _KANA_IGNORED = str.maketrans("", "", "ー・ 　-")
 # 英字の表記の揺れ（空白、ハイフン、ピリオドなど）を無視するために取り除く文字。
 _LATIN_IGNORED = str.maketrans("", "", " 　-_.・")
+# カタカナ区間の正規化で読みの揺れとして除く文字。
+_KANA_IGNORED_CHARS = frozenset("ー・ 　-")
+# 英数字区間の正規化で表記の揺れとして除く文字。
+_LATIN_IGNORED_CHARS = frozenset(" 　-_.・")
+# 用語の読みと英字表記を元文の別々の連続区間で照合する。
+TextScript = Literal["kana", "latin"]
 
 
-def normalize_kana(text: str) -> str:
-    """読みの比較用に、NFKC、カタカナ化、長音・中黒・空白の除去を行う。"""
-    return to_katakana(unicodedata.normalize("NFKC", text)).translate(_KANA_IGNORED)
+@dataclass(frozen=True)
+class TextMatch:
+    """照合に成功した元の文の範囲と類似度。"""
+
+    start: int
+    end: int
+    score: float
+
+
+@dataclass(frozen=True)
+class _TextRun:
+    """ひとつながりのカタカナまたは英数字と、元の文字位置との対応。"""
+
+    text: str
+    start: int
+    end: int
+    source_starts: tuple[int, ...]
+    source_ends: tuple[int, ...]
+
+
+def normalize_kana(text: str, ignore_long_vowel: bool = True) -> str:
+    """用語読みをNFKC・カタカナへ揃え、必要に応じて長音や区切り記号を無視する。"""
+    normalized = to_katakana(unicodedata.normalize("NFKC", text))
+    if ignore_long_vowel:
+        return normalized.translate(_KANA_IGNORED)
+    return normalized.translate(str.maketrans("", "", "・ 　-"))
 
 
 def normalize_latin(text: str) -> str:
-    """表記の比較用に、NFKC、小文字化、空白・記号の除去を行う。"""
+    """英字表記をNFKC・小文字へ揃え、空白や区切り記号を比較から外す。"""
     return unicodedata.normalize("NFKC", text).lower().translate(_LATIN_IGNORED)
 
 
-def _match_score(key: str, text: str) -> float:
-    """`key`が`text`のどこかに近い形で現れる度合い（0〜100）。短い`key`は完全一致だけを認める。"""
-    if not key:
-        return 0.0
-    if len(key) <= SHORT_KEY_LENGTH:
-        return 100.0 if key in text else 0.0
-    return fuzz.partial_ratio(key, text)
+def _is_script_character(character: str, script: TextScript) -> bool:
+    """元の文の文字がカタカナ区間または英数字区間に属するかを調べる。"""
+    if script == "kana":
+        normalized = unicodedata.normalize("NFKC", character)
+        return bool(normalized) and all(
+            "\u30a1" <= item <= "\u30ff" or "\u31f0" <= item <= "\u31ff" or unicodedata.combining(item)
+            for item in normalized
+        )
+    normalized = unicodedata.normalize("NFKC", character)
+    return bool(normalized) and all(item.isascii() and item.isalnum() for item in normalized)
 
 
-def score_entry(entry: GlossaryEntry, kana_text: str, latin_text: str) -> float:
-    """1語について、読みの一致と表記の一致のうち高い方の類似度を返す。引数の文は正規化済みとする。"""
-    scores = [_match_score(normalize_kana(r), kana_text) for r in entry.readings]
-    scores.append(_match_score(normalize_latin(entry.surface), latin_text))
-    return max(scores)
+def _normalized_run(raw: str, start: int, script: TextScript, ignore_long_vowel: bool) -> _TextRun:
+    """連続部分を正規化し、合成文字があっても元位置へ戻せる対応表を作る。"""
+    expanded_chars: list[str] = []
+    expanded_starts: list[int] = []
+    expanded_ends: list[int] = []
+    for offset, character in enumerate(raw):
+        normalized = unicodedata.normalize("NFKC", character)
+        normalized = to_katakana(normalized) if script == "kana" else normalized.lower()
+        expanded_chars.extend(normalized)
+        expanded_starts.extend([start + offset] * len(normalized))
+        expanded_ends.extend([start + offset + 1] * len(normalized))
+
+    normalized = unicodedata.normalize("NFKC", raw)
+    normalized = to_katakana(normalized) if script == "kana" else normalized.lower()
+    expanded = "".join(expanded_chars)
+    if expanded == normalized:
+        normalized_starts = expanded_starts
+        normalized_ends = expanded_ends
+    else:
+        normalized_starts = []
+        normalized_ends = []
+        matcher = difflib.SequenceMatcher(a=expanded, b=normalized, autojunk=False)
+        for tag, source_start, source_end, target_start, target_end in matcher.get_opcodes():
+            if tag == "equal":
+                normalized_starts.extend(expanded_starts[source_start:source_end])
+                normalized_ends.extend(expanded_ends[source_start:source_end])
+                continue
+            if source_start < source_end:
+                original_start = min(expanded_starts[source_start:source_end])
+                original_end = max(expanded_ends[source_start:source_end])
+            else:
+                original_start = start + min(source_start, len(raw) - 1)
+                original_end = original_start + 1
+            normalized_starts.extend([original_start] * (target_end - target_start))
+            normalized_ends.extend([original_end] * (target_end - target_start))
+
+    ignored = _KANA_IGNORED_CHARS if script == "kana" and ignore_long_vowel else frozenset("・ 　-")
+    if script == "latin":
+        ignored = _LATIN_IGNORED_CHARS
+    kept_chars: list[str] = []
+    kept_starts: list[int] = []
+    kept_ends: list[int] = []
+    for index, character in enumerate(normalized):
+        if character in ignored:
+            continue
+        kept_chars.append(character)
+        kept_starts.append(normalized_starts[index])
+        kept_ends.append(normalized_ends[index])
+    return _TextRun("".join(kept_chars), start, start + len(raw), tuple(kept_starts), tuple(kept_ends))
+
+
+def _text_runs(text: str, script: TextScript, ignore_long_vowel: bool = False) -> list[_TextRun]:
+    """指定した文字種の連続部分を正規化し、元の文字位置を保って返す。"""
+    runs: list[_TextRun] = []
+    run_start: int | None = None
+
+    def save_run() -> None:
+        """現在の文字種区間を保存して、一時状態を空にする。"""
+        nonlocal run_start
+        if run_start is not None:
+            run = _normalized_run(text[run_start:index], run_start, script, ignore_long_vowel)
+            if run.text:
+                runs.append(run)
+        run_start = None
+
+    for index, character in enumerate(text):
+        if not _is_script_character(character, script):
+            save_run()
+            continue
+        run_start = index if run_start is None else run_start
+    index = len(text)
+    save_run()
+    return runs
+
+
+def _find_matches_in_runs(
+    key: str,
+    runs: list[_TextRun],
+    script: TextScript,
+    min_score: float,
+    short_key_requires_whole_run: bool,
+    ignore_long_vowel: bool = False,
+    allow_shorter_run: bool = False,
+    exact_only: bool = False,
+) -> list[TextMatch]:
+    """共有の文字種区間で、完全一致または指定された類似度以上の部分一致を探す。"""
+    normalized_key = normalize_kana(key, ignore_long_vowel) if script == "kana" else normalize_latin(key)
+    if not normalized_key:
+        return []
+    if exact_only:
+        return [TextMatch(run.start, run.end, 100.0) for run in runs if run.text == normalized_key]
+    matches: list[TextMatch] = []
+    if len(normalized_key) <= SHORT_KEY_LENGTH:
+        for run in runs:
+            if short_key_requires_whole_run:
+                if run.text == normalized_key:
+                    matches.append(TextMatch(run.start, run.end, 100.0))
+                continue
+            offset = 0
+            while (start := run.text.find(normalized_key, offset)) >= 0:
+                end = start + len(normalized_key)
+                matches.append(
+                    TextMatch(run.source_starts[start], run.source_ends[end - 1], 100.0)
+                )
+                offset = end
+        return matches
+
+    for run in runs:
+        if len(run.text) < len(normalized_key) and not allow_shorter_run:
+            continue
+        offset = 0
+        while offset < len(run.text):
+            if offset + len(normalized_key) > len(run.text) and not allow_shorter_run:
+                break
+            alignment = fuzz.partial_ratio_alignment(
+                normalized_key,
+                run.text[offset:],
+                score_cutoff=min_score,
+            )
+            if alignment is None:
+                break
+            start = offset + alignment.dest_start
+            end = offset + alignment.dest_end
+            if end <= start:
+                break
+            missing = len(normalized_key) - (end - start)
+            if missing > 0:
+                expand_left = min(start - offset, missing)
+                start -= expand_left
+                missing -= expand_left
+                end += min(len(run.text) - end, missing)
+            matches.append(
+                TextMatch(run.source_starts[start], run.source_ends[end - 1], alignment.score)
+            )
+            if allow_shorter_run:
+                break
+            offset = max(end, start + 1)
+    return matches
+
+
+def find_term_matches(
+    key: str,
+    text: str,
+    min_score: float = DEFAULT_MIN_SCORE,
+    script: TextScript = "kana",
+    short_key_requires_whole_run: bool = True,
+    ignore_long_vowel: bool = False,
+    exact_only: bool = False,
+) -> list[TextMatch]:
+    """元の文の指定文字種区間で用語を探し、置換可能な元位置を返す。
+
+    `exact_only`では長音を保ち、正規化後の区間全体が読みと一致した場合だけ返す。
+    """
+    if exact_only:
+        ignore_long_vowel = False
+    return _find_matches_in_runs(
+        key,
+        _text_runs(text, script, ignore_long_vowel),
+        script,
+        min_score,
+        short_key_requires_whole_run,
+        ignore_long_vowel,
+        exact_only=exact_only,
+    )
+
+
+def score_entry(
+    entry: GlossaryEntry,
+    text: str,
+    kana_runs: list[_TextRun],
+    latin_runs: list[_TextRun],
+) -> float:
+    """読みはカタカナ区間、英字の表記は英数字区間で照合して最高点を返す。"""
+    scores = [
+        match.score
+        for reading in entry.readings
+        for match in _find_matches_in_runs(reading, kana_runs, "kana", 0.0, True, True, True)
+    ]
+    if entry.surface in text:
+        scores.append(100.0)
+    else:
+        scores.extend(
+            match.score
+            for match in _find_matches_in_runs(entry.surface, latin_runs, "latin", 0.0, False)
+        )
+    return max(scores, default=0.0)
 
 
 def select_glossary(
@@ -126,9 +340,9 @@ def select_glossary(
     min_score: float = DEFAULT_MIN_SCORE,
 ) -> list[GlossaryEntry]:
     """ASRの出力`text`に近い語を類似度の高い順に最大`max_entries`件選ぶ。同点は用語集の順を保つ。"""
-    kana_text = normalize_kana(text)
-    latin_text = normalize_latin(text)
-    scored = [(score_entry(e, kana_text, latin_text), i, e) for i, e in enumerate(entries)]
+    kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
+    latin_runs = _text_runs(text, "latin")
+    scored = [(score_entry(entry, text, kana_runs, latin_runs), i, entry) for i, entry in enumerate(entries)]
     kept = sorted((s for s in scored if s[0] >= min_score), key=lambda s: (-s[0], s[1]))
     return [e for _, _, e in kept[:max_entries]]
 

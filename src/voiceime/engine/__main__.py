@@ -8,7 +8,7 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from voiceime.asr.systems import MODELS, build_transcriber
+from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, build_transcriber
 from voiceime.engine import RecognitionEngine
 from voiceime.formatter.glossary import load_glossary
 
@@ -20,6 +20,12 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument("--formatter", required=True, help="MLXの重みのパス、rules、またはnone")
     parser.add_argument("--glossary", required=True, type=Path, help="用語集JSONLまたはJSON配列")
     parser.add_argument("--history", required=True, type=Path, help="履歴を書き足すJSONL")
+    parser.add_argument(
+        "--asr-hint-mode",
+        choices=("none", "static", "two-pass"),
+        default="two-pass",
+        help="ASR用語ヒントを使わない、用語集から固定で選ぶ、初回認識後に選び直す",
+    )
     return parser.parse_args()
 
 
@@ -54,7 +60,9 @@ def main() -> None:
             history_path=args.history,
             asr_name=args.asr,
             formatter_name=formatter_name,
-            asr_accepts_glossary=spec.backend == "mlx-whisper",
+            asr_accepts_glossary=spec.backend in GLOSSARY_BACKENDS,
+            asr_hint_mode=args.asr_hint_mode,
+            asr_hint_format="surface-reading" if spec.backend == "speechcpp" else "surface",
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:
