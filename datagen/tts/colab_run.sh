@@ -95,7 +95,7 @@ PY
 # セッションを止める。止められたかを sessions で確かめ、残っていれば知らせる。
 stop_session() {
   "${COLAB[@]}" stop -s "$SESSION" || true
-  if "${COLAB[@]}" sessions 2>/dev/null | grep -q "^\[$SESSION\]"; then
+  if "${COLAB[@]}" sessions 2>&1 | grep -q "^\[$SESSION\]"; then
     echo "警告: セッション $SESSION が残っている。手で colab stop を実行する" >&2
   fi
 }
@@ -114,7 +114,7 @@ progress_count() {
 }
 
 # 1. セッションを用意する（既にあれば使う）。
-if ! "${COLAB[@]}" sessions 2>/dev/null | grep -q "^\[$SESSION\]"; then
+if ! "${COLAB[@]}" sessions 2>&1 | grep -q "^\[$SESSION\]"; then
   "${COLAB[@]}" new -s "$SESSION" --gpu "$GPU" || abort_run "セッションを作れなかった"
 fi
 T0=$(date +%s)
