@@ -45,10 +45,12 @@ TTS_MODEL = {"ja": "Aratako/Irodori-TTS-v4.1-Small", "multi": "Qwen/Qwen3-TTS-12
 # 日本語TTSへ渡す抑揚の指示。声の説明文の後ろに付ける。
 JA_INTONATION = ["普段どおりの抑揚で話している。", "抑揚をやや大きくつけて話している。", "抑揚を抑えて淡々と話している。"]
 VALID_SPLITS = ("train", "val", "test-synth")
+# 生成する順（小さいほど先）。
+SPLIT_ORDER = {"test-synth": 0, "val": 1, "train": 2}
 # 生成の失敗（無音、途中で切れる、同じ音の繰り返し）を見分けるための、1秒あたりの文字数の許容範囲。
 # 日本語の会話はおよそ6〜10文字/秒。英字は1文字を0.4文字として数える（英単語は文字数の割に短く読むため）。
 CHARS_PER_SEC_RANGE = (3.0, 16.0)
-# manifestへ書く項目（docs/PLAN.mdの形式）。入力に無い項目は書かない。
+# manifestの先頭に置く項目（docs/PLAN.mdの形式の順）。入力の他の欄はこの後ろへそのまま引き継ぐ。
 MANIFEST_KEYS = ["id", "split", "audio_path", "spoken_text", "target_text", "terms", "glossary", "speaker", "source", "domain", "fillers"]
 
 
@@ -100,10 +102,12 @@ def spoken_length(text: str) -> float:
     return n
 
 
-def looks_valid(text: str, duration_s: float) -> bool:
-    """音声の長さが文の長さに見合うかを確かめる。外れたものは生成の失敗とみなして作り直す。"""
+def length_problem(text: str, duration_s: float) -> str | None:
+    """音声の長さが文の長さに見合わなければ理由を返す。外れたものは生成の失敗とみなして作り直す。"""
     cps = spoken_length(text) / max(duration_s, 1e-3)
-    return CHARS_PER_SEC_RANGE[0] <= cps <= CHARS_PER_SEC_RANGE[1]
+    if CHARS_PER_SEC_RANGE[0] <= cps <= CHARS_PER_SEC_RANGE[1]:
+        return None
+    return f"長さが文に見合わない（{duration_s:.1f}秒、{cps:.1f}文字/秒）"
 
 
 def to_16k(wav: np.ndarray, sr: int, speed: float = 1.0) -> np.ndarray:
@@ -195,13 +199,37 @@ class QwenEngine:
 
 
 def build_record(row: dict, plan: dict, duration_s: float, attempt: int) -> dict:
-    """manifestの1行と、分析用のTTSの設定をまとめた記録を作る。"""
+    """manifestの1行と、分析用のTTSの設定をまとめた記録を作る。
+    manifestは入力の行の欄をすべて引き継ぎ、spoken_text（実際に読んだ文）、audio_path、speaker、source を上書きする。"""
     full = {**row, "audio_path": f"audio/{row['id']}.wav", "spoken_text": plan["text"],
             "speaker": plan["voice"]["speaker"], "source": SOURCE[plan["engine"]]}
     manifest = {k: full[k] for k in MANIFEST_KEYS if k in full}
+    manifest.update({k: v for k, v in full.items() if k not in manifest})
     meta = {"id": row["id"], "tts_model": TTS_MODEL[plan["engine"]], "speed": plan["speed"],
             "intonation": plan["intonation"], "duration_s": round(duration_s, 3), "attempt": attempt}
     return {"manifest": manifest, "meta": meta}
+
+
+def synthesize_rows(engine, rows: list[dict], plans: dict, args: argparse.Namespace, attempt: int) -> list[tuple]:
+    """行をまとめて生成し、行ごとに (行, 16kHzの音声または None, 失敗の理由) を返す。
+    一括生成が例外で落ちた場合は、1件の不具合で他の行まで失わないよう1件ずつやり直す。"""
+    seed = int(unit_hash(args.seed, "gen", rows[0]["id"], attempt) * 2**31)
+    try:
+        wavs, sr = engine.generate([plans[r["id"]] for r in rows], args.voice_dir, seed)
+    except Exception as e:  # noqa: BLE001  モデル内部の例外の種類は事前に分からないため広く受ける
+        print(f"[{args.engine}] 生成の例外（{len(rows)}件）: {type(e).__name__}: {str(e)[:200]}", flush=True)
+        if len(rows) == 1:
+            return [(rows[0], None, f"生成の例外: {type(e).__name__}: {str(e)[:200]}")]
+        engine.torch.cuda.empty_cache()
+        return [res for r in rows for res in synthesize_rows(engine, [r], plans, args, attempt)]
+    results = []
+    for row, wav in zip(rows, wavs):
+        plan = plans[row["id"]]
+        # 日本語TTSは生成時に速さを指示済み。多言語TTSは16kHzへの変換時に速さを変える。
+        wav16k = to_16k(wav, sr, speed=plan["speed"] if args.engine == "multi" else 1.0)
+        problem = length_problem(plan["text"], len(wav16k) / OUT_SR)
+        results.append((row, None if problem else wav16k, problem))
+    return results
 
 
 def run(args: argparse.Namespace) -> None:
@@ -222,55 +250,90 @@ def run(args: argparse.Namespace) -> None:
         return
 
     engine = IrodoriEngine() if args.engine == "ja" else QwenEngine()
-    # 長さの近い文をまとめると、一括生成での詰め物が減って速くなる。
-    todo.sort(key=lambda r: spoken_length(plans[r["id"]]["text"]))
+    # 時間の上限で止まっても評価用の集合が欠けないよう、test-synth、val、trainの順に作る。
+    # 各集合の中では長さの近い文をまとめると、一括生成での詰め物が減って速くなる。
+    todo.sort(key=lambda r: (SPLIT_ORDER[r["split"]], spoken_length(plans[r["id"]]["text"])))
     t_start, audio_total = time.time(), 0.0
     for b in range(0, len(todo), args.batch_size):
         batch = todo[b : b + args.batch_size]
-        pending, attempt = batch, 0
+        pending, attempt, reasons = batch, 0, {}
         while pending and attempt <= args.retries:
-            batch_seed = int(unit_hash(args.seed, "gen", pending[0]["id"], attempt) * 2**31)
-            wavs, sr = engine.generate([plans[r["id"]] for r in pending], args.voice_dir, batch_seed)
             retry = []
-            for row, wav in zip(pending, wavs):
-                plan = plans[row["id"]]
-                # 日本語TTSは生成時に速さを指示済み。多言語TTSは16kHzへの変換時に速さを変える。
-                wav16k = to_16k(wav, sr, speed=plan["speed"] if args.engine == "multi" else 1.0)
-                duration = len(wav16k) / OUT_SR
-                if not looks_valid(plan["text"], duration):
+            for row, wav16k, problem in synthesize_rows(engine, pending, plans, args, attempt):
+                if wav16k is None:
                     retry.append(row)
+                    reasons[row["id"]] = problem
                     continue
+                duration = len(wav16k) / OUT_SR
                 write_wav_atomic(args.out / "audio" / f"{row['id']}.wav", wav16k)
-                append_record(record_path, build_record(row, plan, duration, attempt))
+                append_record(record_path, build_record(row, plans[row["id"]], duration, attempt))
                 audio_total += duration
             pending, attempt = retry, attempt + 1
         for row in pending:
-            append_record(failed_path, {"id": row["id"], "text": plans[row["id"]]["text"]})
+            append_record(failed_path, {"id": row["id"], "split": row["split"], "text": plans[row["id"]]["text"],
+                                        "reason": reasons[row["id"]]})
         elapsed = time.time() - t_start
         print(f"[{args.engine}] {min(b + args.batch_size, len(todo))}/{len(todo)} 音声{audio_total:.0f}秒 経過{elapsed:.0f}秒 "
               f"RTF={elapsed / max(audio_total, 1e-6):.3f} 失敗{len(pending)}", flush=True)
 
 
-def merge(args: argparse.Namespace) -> None:
-    """TTSごとの記録を入力の順に並べ、manifest.jsonl と tts_meta.jsonl を書く。"""
+def read_parts(out: Path, failed: bool) -> dict[str, dict]:
+    """parts/ の記録（failed=True なら捨てた行の記録）をidごとに読む。途中で切れた行は無視する。"""
     records = {}
-    for part in sorted((args.out / "parts").glob("*.jsonl")):
-        if part.name.endswith(".failed.jsonl"):
+    for part in sorted((out / "parts").glob("*.jsonl")):
+        if part.name.endswith(".failed.jsonl") != failed:
             continue
         for line in part.read_text().splitlines():
             try:
                 rec = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            records[rec["manifest"]["id"]] = rec
-    order = [r["id"] for r in read_rows(args.input, args.default_split)]
-    missing = [i for i in order if i not in records]
-    with (args.out / "manifest.jsonl").open("w") as fm, (args.out / "tts_meta.jsonl").open("w") as ft:
-        for i in order:
-            if i in records:
-                fm.write(json.dumps(records[i]["manifest"], ensure_ascii=False) + "\n")
-                ft.write(json.dumps(records[i]["meta"], ensure_ascii=False) + "\n")
-    print(f"manifest: {len(order) - len(missing)}件、未生成{len(missing)}件")
+            records[rec["id"] if failed else rec["manifest"]["id"]] = rec
+    return records
+
+
+def write_set(dest: Path, ids: list[str], records: dict, discarded: list[dict], audio_src: Path | None) -> None:
+    """1つの集合のmanifest、TTSの設定、捨てた行を書く。audio_src があれば音声をハードリンクで置く。
+    コピーでなくハードリンクにするのは、作業用の出力（再開に使う）を残したまま容量を増やさないため。"""
+    dest.mkdir(parents=True, exist_ok=True)
+    with (dest / "manifest.jsonl").open("w") as fm, (dest / "tts_meta.jsonl").open("w") as ft:
+        for i in ids:
+            fm.write(json.dumps(records[i]["manifest"], ensure_ascii=False) + "\n")
+            ft.write(json.dumps(records[i]["meta"], ensure_ascii=False) + "\n")
+    with (dest / "discarded.jsonl").open("w") as fd:
+        for d in discarded:
+            fd.write(json.dumps(d, ensure_ascii=False) + "\n")
+    if audio_src is not None:
+        (dest / "audio").mkdir(exist_ok=True)
+        for i in ids:
+            target = dest / "audio" / f"{i}.wav"
+            if not target.exists():
+                os.link(audio_src / f"{i}.wav", target)
+
+
+def merge(args: argparse.Namespace) -> None:
+    """TTSごとの記録を入力の順に並べ、manifest.jsonl、tts_meta.jsonl、discarded.jsonl を書く。
+    --split-out を指定すると、<split-out>/<split>/ に集合ごとに分けて書き、音声も置く。"""
+    records = read_parts(args.out, failed=False)
+    failed = read_parts(args.out, failed=True)
+    rows = read_rows(args.input, args.default_split)
+    done = [r for r in rows if r["id"] in records]
+    discarded = [failed[r["id"]] for r in rows if r["id"] not in records and r["id"] in failed]
+    if args.split_out is None:
+        write_set(args.out, [r["id"] for r in done], records, discarded, None)
+    else:
+        for split in VALID_SPLITS:
+            ids = [r["id"] for r in done if r["split"] == split]
+            if ids or any(r["split"] == split for r in rows):
+                write_set(args.split_out / split, ids, records, [d for d in discarded if d.get("split") == split],
+                          args.out / "audio")
+    for split in VALID_SPLITS:
+        n_in = sum(r["split"] == split for r in rows)
+        if n_in:
+            n_ok = sum(r["split"] == split for r in done)
+            n_ng = sum(d.get("split") == split for d in discarded)
+            sec = sum(records[r["id"]]["meta"]["duration_s"] for r in done if r["split"] == split)
+            print(f"{split}: 入力{n_in}件、生成{n_ok}件（{sec / 3600:.2f}時間）、捨てた{n_ng}件、未生成{n_in - n_ok - n_ng}件")
 
 
 def main() -> None:
@@ -281,6 +344,7 @@ def main() -> None:
         p.add_argument("--input", type=Path, required=True)
         p.add_argument("--out", type=Path, required=True)
         p.add_argument("--default-split", choices=VALID_SPLITS, help="入力の行に split が無いときに使う値")
+    sub.choices["merge"].add_argument("--split-out", type=Path, help="集合ごとに分けて書く先（<split-out>/<split>/）")
     p_run = sub.choices["run"]
     p_run.add_argument("--engine", choices=("ja", "multi"), required=True)
     p_run.add_argument("--voices", type=Path, required=True)
