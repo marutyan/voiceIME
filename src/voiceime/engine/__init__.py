@@ -487,14 +487,23 @@ def transcribe_with_hints(
         return transcriber.transcribe(audio, None)
     if mode == "static":
         return transcriber.transcribe(audio, asr_hints(glossary, hint_format))
+    return transcribe_two_pass(transcriber, audio, glossary, hint_format)[1]
 
+
+def transcribe_two_pass(
+    transcriber: Transcriber, audio: np.ndarray, glossary: list[GlossaryEntry], hint_format: str
+):
+    """two-passで認識し、（ヒント無しの1回目, 最終結果）の組を返す。語を選べなければ最終結果は1回目と同じ。
+
+    学習データ作りでは、ヒント無しの結果も同時に保存するため、1回目を捨てずに返す。
+    """
     first_pass = transcriber.transcribe(audio, None)
     if not isinstance(first_pass.text, str):
         raise TypeError("ASRの結果textは文字列ではない")
     hints = asr_hints(select_glossary(first_pass.text, glossary), hint_format)
     if not hints:
-        return first_pass
-    return transcriber.transcribe(audio, hints)
+        return first_pass, first_pass
+    return first_pass, transcriber.transcribe(audio, hints)
 
 
 def asr_hints(glossary: list[GlossaryEntry], hint_format: str) -> list[Term] | None:
