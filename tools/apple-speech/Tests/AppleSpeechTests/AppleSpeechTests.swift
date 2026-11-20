@@ -63,6 +63,20 @@ final class AppleSpeechTests: XCTestCase {
         ]))
     }
 
+    func testTranscriptAccumulatorReplacesLaterOrSameStartSegments() {
+        func t(_ seconds: Double) -> CMTime { CMTime(seconds: seconds, preferredTimescale: 16_000) }
+        var acc = TranscriptAccumulator()
+        acc.add(start: t(0), text: "きっと")
+        acc.add(start: t(0), text: "GitHubに")
+        acc.add(start: t(1.5), text: "プッシュ")
+        acc.add(start: t(1.5), text: "プッシュしました ")
+        XCTAssertEqual(acc.text, "GitHubにプッシュしました")
+
+        acc.add(start: t(1.0), text: "push")
+        XCTAssertEqual(acc.text, "GitHubにpush")
+        XCTAssertEqual(TranscriptAccumulator().text, "")
+    }
+
     func testSystemNameFormatting() {
         XCTAssertEqual(TranscriberKind.dictation.systemName(useGlossary: false), "apple-dictation")
         XCTAssertEqual(TranscriberKind.dictation.systemName(useGlossary: true), "apple-dictation-glossary")

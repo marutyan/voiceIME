@@ -81,6 +81,7 @@ tools/apple-speech/.build/release/apple-transcribe \
 - `audio_path` が相対パスの場合は、まず入力 manifest の親ディレクトリ基準で解決します。
 - `latency_s` は、音声ファイルの読み込みと解析用フォーマットへの変換を終えた時点から、最終結果が確定するまでの経過時間（秒）です。`AssetInventory` による言語資産の準備と、先頭1発話を用いた初回実行（ウォームアップ）は最初に1回だけ行い、計測から除外します。
 - 言語資産が未導入の場合は `AssetInventory` で自動的にダウンロード・インストールし、状態と進捗を標準エラー出力へ表示します。
+- `DictationTranscriber`（`.shortDictation`）の結果は確定後も `isFinal` が false のまま届きます（`resultsFinalizationTime` が0のため）。そのため dictation では `isFinal` で絞らず、届いた結果を区間の開始時刻ごとに後着のもので置き換えて連結します。認識器が結果を1件も返さなかった発話は `hyp` が空文字になります。
 - `--use-glossary` は `DictationTranscriber` でのみ有効とされているため、`--transcriber speech` と併用した場合は標準エラー出力へ警告を出します。
 
 ### 合成音声を使った動作確認の例

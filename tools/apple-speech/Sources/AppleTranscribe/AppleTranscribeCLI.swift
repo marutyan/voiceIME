@@ -104,8 +104,9 @@ struct AppleTranscribeMain {
             try await run(options: options)
         } catch let error as CLIError {
             logStderr("エラー: \(error.localizedDescription)")
+            // 長いヘルプでエラー行が画面外へ流れないよう、引数の誤りでは案内の1行だけを出す。
             if case .invalidUsage = error {
-                logStderr("\n\(AppleTranscribeOptions.helpText)")
+                logStderr("使い方は apple-transcribe --help で表示できます。")
             }
             Darwin.exit(error.exitCode)
         } catch {

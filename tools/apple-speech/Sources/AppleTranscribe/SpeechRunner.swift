@@ -38,6 +38,23 @@ struct AnalyzerInputArraySequence: AsyncSequence, Sendable {
     }
 }
 
+/// 文字起こし結果を音声区間ごとにまとめ、1発話分の文字列を作る。
+/// 同じ区間またはそれより後ろから始まる結果が届いた場合は、先に届いた結果を新しい結果で置き換える。
+struct TranscriptAccumulator: Sendable {
+    private var segments: [(start: CMTime, text: String)] = []
+
+    /// 開始時刻 `start` の結果を追加し、それ以降に始まる既存の結果を取り除く。
+    mutating func add(start: CMTime, text: String) {
+        segments.removeAll { CMTimeCompare($0.start, start) >= 0 }
+        segments.append((start, text))
+    }
+
+    /// 開始時刻順に連結し、前後の空白を除いた文字列。
+    var text: String {
+        segments.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
 /// 言語資産の準備、初回実行によるウォームアップ、発話単位の認識と遅延計測を担う実行器。
 struct SpeechRunner: Sendable {
     let kind: TranscriberKind
@@ -225,14 +242,14 @@ struct SpeechRunner: Sendable {
             try await applyContextIfNeeded(to: analyzer, glossarySurfaces: glossarySurfaces)
             try await analyzer.prepareToAnalyze(in: analyzerFormat)
 
+            // `.shortDictation` の結果は `resultsFinalizationTime` が0のまま届き `isFinal` が常にfalseになるため、
+            // `isFinal` で絞らず、区間の開始時刻が同じか後ろの結果を後着のもので置き換えて確定文字列を作る。
             let resultTask = Task<String, Error> {
-                var transcript = AttributedString()
+                var transcript = TranscriptAccumulator()
                 for try await result in transcriber.results {
-                    if result.isFinal {
-                        transcript += result.text
-                    }
+                    transcript.add(start: result.range.start, text: String(result.text.characters))
                 }
-                return String(transcript.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+                return transcript.text
             }
             hyp = try await feedAndCollect(analyzer: analyzer, inputs: inputs, resultTask: resultTask)
 
