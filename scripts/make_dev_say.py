@@ -260,7 +260,7 @@ def build_record(index: int, voice: str) -> dict:
         "spoken_text": spoken,
         "target_text": target,
         "terms": [surface for surface, _ in terms],
-        "glossary": [{"surface": surface, "reading": reading} for surface, reading in terms],
+        "glossary": [{"surface": surface, "readings": [reading]} for surface, reading in terms],
         "speaker": f"say-{voice.split(' ')[0].lower()}",
         "source": "macos-say",
         "domain": "tech-mixed",
