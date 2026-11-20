@@ -43,7 +43,7 @@ def read_manifest(path: Path) -> list[dict]:
 def system_name(model: str, spec: ModelSpec, decode_mode: str, use_glossary: bool, two_pass: bool) -> str:
     """結果の`system`に書く名前を作る。デコードの設定と用語集の渡し方を名前に含め、条件の違う結果を混同しないようにする。"""
     name = model
-    if spec.backend in ("mlx-whisper", "whisperkit") and decode_mode == "greedy":
+    if spec.backend == "mlx-whisper" and decode_mode == "greedy":
         name += ".greedy"
     if use_glossary:
         name += "+glossary"
@@ -145,8 +145,9 @@ def main() -> None:
     parser.add_argument(
         "--glossary-file",
         type=Path,
+        nargs="+",
         default=None,
-        help="用語集のJSONL。指定するとアプリと同じtwo-passで、1回目の結果に近い語を選んで認識し直す",
+        help="用語集のJSONL（複数可）。指定するとアプリと同じtwo-passで、1回目の結果に近い語を選んで認識し直す",
     )
     parser.add_argument("--out", type=Path, required=True, help="結果のJSONL。同じ名前の`.meta.json`も書く")
     parser.add_argument("--limit", type=int, default=None, help="先頭から何件だけ動かすか（動作確認用）")
@@ -158,7 +159,7 @@ def main() -> None:
         raise SystemExit(f"{args.system}は用語集のヒントに対応していない")
     if args.glossary and args.glossary_file:
         raise SystemExit("--glossaryと--glossary-fileは同時に使わない")
-    glossary_file = load_glossary(args.glossary_file) if args.glossary_file else None
+    glossary_file = load_glossary(*args.glossary_file) if args.glossary_file else None
     records = read_manifest(args.manifest)[: args.limit]
     manifest_dir = args.manifest.parent
     system = system_name(args.system, spec, args.decode, args.glossary, glossary_file is not None)
@@ -171,7 +172,7 @@ def main() -> None:
         "source": spec.source,
         "decode": args.decode,
         "glossary": args.glossary,
-        "glossary_file": str(args.glossary_file) if args.glossary_file else None,
+        "glossary_file": [str(path) for path in args.glossary_file] if args.glossary_file else None,
         "manifest": str(args.manifest),
         "n_utterances": len(records),
         "warmup": args.warmup,
@@ -184,26 +185,21 @@ def main() -> None:
     }
     load_start = time.perf_counter()
     with open(args.out, "w", encoding="utf-8") as out:
-        if spec.backend == "whisperkit":
-            from voiceime.asr.whisperkit_backend import run_whisperkit
+        import mlx.core as mx
 
-            meta.update(run_whisperkit(spec.source, args.decode, records, manifest_dir, system, args.warmup, out))
-        else:
-            import mlx.core as mx
-
-            mx.reset_peak_memory()
-            transcriber = build_transcriber(spec, args.decode)
-            meta["model_load_s"] = time.perf_counter() - load_start
-            recognize = make_recognizer(transcriber, spec, args.glossary, glossary_file)
-            meta["load_samples"] = run_transcriber(recognize, records, manifest_dir, system, args.warmup, out)
-            # MLXが確保したGPUメモリの最大値。ONNX RuntimeなどMLXを使わない方式では0に近くなる。
-            meta["mlx_peak_memory_gb"] = mx.get_peak_memory() / 1e9
-            # macOSの`ru_maxrss`の単位はbyte。
-            meta["max_rss_gb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9
-            # 別のプロセスで動く方式（speech.cppのworker）は、終了させてからその最大の常駐メモリを記録する。
-            if hasattr(transcriber, "close"):
-                transcriber.close()
-                meta["child_max_rss_gb"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e9
+        mx.reset_peak_memory()
+        transcriber = build_transcriber(spec, args.decode)
+        meta["model_load_s"] = time.perf_counter() - load_start
+        recognize = make_recognizer(transcriber, spec, args.glossary, glossary_file)
+        meta["load_samples"] = run_transcriber(recognize, records, manifest_dir, system, args.warmup, out)
+        # MLXが確保したGPUメモリの最大値。ONNX RuntimeなどMLXを使わない方式では0に近くなる。
+        meta["mlx_peak_memory_gb"] = mx.get_peak_memory() / 1e9
+        # macOSの`ru_maxrss`の単位はbyte。
+        meta["max_rss_gb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9
+        # 別のプロセスで動く方式（speech.cppのworker）は、終了させてからその最大の常駐メモリを記録する。
+        if hasattr(transcriber, "close"):
+            transcriber.close()
+            meta["child_max_rss_gb"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e9
     meta["finished_at"] = datetime.now(timezone.utc).isoformat()
     meta["top_processes_after"] = top_processes()
     meta_path = args.out.with_name(args.out.name.removesuffix(".jsonl") + ".meta.json")
