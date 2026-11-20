@@ -46,13 +46,23 @@ def system_name(model: str, spec: ModelSpec, decode_mode: str, use_glossary: boo
 
 
 def sample_load() -> dict[str, float | None]:
-    """いまのGPUの使用率（%）とCPUの1分平均の負荷を返す。他の処理が計測へ干渉していたかを後で確かめるために使う。"""
+    """いまのGPUの使用率（%）、CPUの1分平均の負荷、swapの使用量（GB）を返す。
+
+    他の処理が計測へ干渉していたかを後で確かめるために使う。GPUの使用率は直前の自分の推論も含む平均値のため、
+    発話ごとの値は目安にとどまる。swapの使用量が増えていれば、メモリ不足で遅延が大きく崩れている。
+    """
     ioreg = subprocess.run(
         ["ioreg", "-r", "-d", "1", "-w", "0", "-c", "IOAccelerator"], capture_output=True, text=True
     ).stdout
     match = re.search(r'"Device Utilization %"=(\d+)', ioreg)
     load1 = float(subprocess.run(["sysctl", "-n", "vm.loadavg"], capture_output=True, text=True).stdout.split()[1])
-    return {"gpu_util_pct": float(match.group(1)) if match else None, "load1": load1}
+    swap = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True).stdout
+    swap_used = re.search(r"used = ([\d.]+)M", swap)
+    return {
+        "gpu_util_pct": float(match.group(1)) if match else None,
+        "load1": load1,
+        "swap_used_gb": float(swap_used.group(1)) / 1024 if swap_used else None,
+    }
 
 
 def top_processes(n: int = 8) -> list[str]:
@@ -138,14 +148,14 @@ def main() -> None:
         "machine": platform.platform(),
         "started_at": datetime.now(timezone.utc).isoformat(),
         "top_processes_before": top_processes(),
+        # 自分のモデルを読み込む前の負荷。GPUの使用率がここで高ければ、他の処理がGPUを使っていた。
+        "load_before_model": sample_load(),
     }
     load_start = time.perf_counter()
     with open(args.out, "w", encoding="utf-8") as out:
         if spec.backend == "whisperkit":
             from voiceime.asr.whisperkit_backend import run_whisperkit
 
-            # 1回のCLI実行で全発話を処理するため、負荷は開始時に1度だけ記録する。
-            meta["load_samples"] = [{"id": "start", **sample_load()}]
             meta.update(run_whisperkit(spec.source, args.decode, records, manifest_dir, system, args.warmup, out))
         else:
             import mlx.core as mx
