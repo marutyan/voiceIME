@@ -2441,7 +2441,7 @@ dev = [
 requires-dist = [
     { name = "huggingface-hub", specifier = ">=2.4.0" },
     { name = "mlx", specifier = ">=0.32.4" },
-    { name = "mlx-audio", extras = ["stt"], specifier = ">=0.6.7" },
+    { name = "mlx-audio", extras = ["stt"], specifier = "==0.6.7" },
     { name = "mlx-lm", specifier = ">=0.32.2" },
     { name = "mlx-whisper", specifier = ">=0.4.3" },
     { name = "numpy", specifier = ">=2.5.5" },
