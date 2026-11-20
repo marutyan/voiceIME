@@ -41,7 +41,10 @@ LOCAL_MERGE_PACKAGES = ("torch==2.15.0", "transformers==5.23.0", "peft==0.22.0",
 # 進み具合を確かめる間隔（秒）。
 POLL_INTERVAL_S = 120
 # `colab`の各操作の上限時間（秒）。接続の段階で固まることがあるため、必ず上限を付ける。
-TIMEOUTS_S = {"new": 900, "upload": 1800, "start": 1800, "poll": 180, "pack": 900, "download": 5400, "stop": 300}
+TIMEOUTS_S = {"new": 900, "upload": 1800, "start": 900, "poll": 180, "pack": 900, "download": 5400, "log": 300,
+              "stop": 300}
+# 学習のログが現れないまま、この回数だけ確認が続いたら起動に失敗したとみなす。
+MAX_POLLS_WITHOUT_LOG = 5
 
 # VMで依存を入れ、`train.py`を裏で起動する。終了コードは exit_code に書かれる。
 REMOTE_START = r"""
@@ -51,10 +54,13 @@ with tarfile.open(os.environ["FORMATTER_BUNDLE"]) as t:
     t.extractall(root, filter="data")
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", *os.environ["PIP_PACKAGES"].split()], check=True)
 args = json.loads(os.environ["TRAIN_ARGS"])
-env = dict(os.environ, PYTHONPATH=f"{root}/src", PYTHONUNBUFFERED="1")
+# 語彙の大きいモデルはlogitsのメモリが大きく断片化しやすいため、拡張できる領域でGPUメモリを確保する。
+env = dict(os.environ, PYTHONPATH=f"{root}/src", PYTHONUNBUFFERED="1", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")
 cmd = " ".join([sys.executable, f"{root}/train/formatter/train.py", *[shlex.quote(a) for a in args]])
+# 標準入出力をkernelから切り離す。つないだままだと`colab exec`が裏の処理の終了を待って戻らない。
 subprocess.Popen(["bash", "-c", f"{cmd} > {root}/train.log 2>&1; echo $? > {root}/exit_code"], env=env,
-                 start_new_session=True)
+                 start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                 stderr=subprocess.DEVNULL)
 print("STARTED", flush=True)
 """
 
@@ -65,19 +71,39 @@ root = "/content/formatter"
 log = open(f"{root}/train.log", errors="replace").read().replace("\r", "\n").splitlines() if os.path.exists(f"{root}/train.log") else []
 print("\n".join(l[:300] for l in log if "eval_loss" in l or "'loss'" in l or "Error" in l or "Traceback" in l)[-1500:])
 print("TAIL:", log[-1][:300] if log else "")
-print("STATUS:", open(f"{root}/exit_code").read().strip() if os.path.exists(f"{root}/exit_code") else "running", flush=True)
+status = "nolog" if not os.path.exists(f"{root}/train.log") else "running"
+if os.path.exists(f"{root}/exit_code"):
+    status = open(f"{root}/exit_code").read().strip()
+print("STATUS:", status, flush=True)
 """
 
-# VMで持ち帰る結果をtarにまとめる。
+# VMで持ち帰る結果のtarを裏で作る。重みのtarは数分かかり、その間に`colab exec`の接続が切れることがあるため。
+# 作り終えると pack_done ができる。
 REMOTE_PACK = r"""
-import os, tarfile
+import os, subprocess
 root = "/content/formatter"
-with tarfile.open(f"{root}/result.tar", "w") as t:
-    for name, arc in (("out/final", "hf"), ("out/adapter", "adapter"), ("out/train_summary.json", "train_summary.json"),
-                      ("train.log", "train.log")):
-        if os.path.exists(f"{root}/{name}"):
-            t.add(f"{root}/{name}", arcname=arc)
-print("PACKED", os.path.getsize(f"{root}/result.tar"), flush=True)
+items = [f"{src}:{arc}" for src, arc in (("out/final", "hf"), ("out/adapter", "adapter"),
+         ("out/train_summary.json", "train_summary.json"), ("train.log", "train.log")) if os.path.exists(f"{root}/{src}")]
+code = (
+    "import tarfile, sys\n"
+    "root = sys.argv[1]\n"
+    "with tarfile.open(f'{root}/result.tar', 'w') as t:\n"
+    "    for item in sys.argv[2:]:\n"
+    "        src, arc = item.split(':')\n"
+    "        t.add(f'{root}/{src}', arcname=arc)\n"
+    "open(f'{root}/pack_done', 'w').write('ok')\n"
+)
+subprocess.Popen(["python3", "-c", code, root, *items], start_new_session=True,
+                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print("PACKING", items, flush=True)
+"""
+
+# 結果のtarができたかを表示する。
+REMOTE_PACK_POLL = r"""
+import os
+root = "/content/formatter"
+print("PACK:", "done" if os.path.exists(f"{root}/pack_done") else "running",
+      os.path.getsize(f"{root}/result.tar") if os.path.exists(f"{root}/result.tar") else 0, flush=True)
 """
 
 
@@ -126,6 +152,7 @@ def run_remote(config: str | None, session: str, op: str, script_text: str, tmp:
 def wait_for_training(config: str | None, session: str, tmp: Path, timeout_hours: float) -> None:
     """学習が終わるまで定期的に進み具合を表示する。失敗、または上限時間を超えたら例外にする。"""
     deadline = time.monotonic() + timeout_hours * 3600
+    polls_without_log = 0
     while time.monotonic() < deadline:
         time.sleep(POLL_INTERVAL_S)
         try:
@@ -135,11 +162,31 @@ def wait_for_training(config: str | None, session: str, tmp: Path, timeout_hours
         lines = [line for line in out.splitlines() if line.strip()]
         print(f"[colab_train] {time.strftime('%H:%M:%S')} " + " / ".join(lines[-3:]), flush=True)
         status = re.search(r"STATUS: (\S+)", out)
+        if status and status.group(1) == "nolog":
+            polls_without_log += 1
+            if polls_without_log >= MAX_POLLS_WITHOUT_LOG:
+                raise RuntimeError("学習のログが現れません（起動に失敗した）")
+            continue
         if status and status.group(1) != "running":
             if status.group(1) != "0":
                 raise RuntimeError(f"train.py が終了コード {status.group(1)} で終わりました")
             return
     raise TimeoutError(f"学習が{timeout_hours}時間で終わりませんでした")
+
+
+def wait_for_pack(config: str | None, session: str, tmp: Path) -> None:
+    """結果のtarができるまで待つ。上限を超えたら例外にする。"""
+    deadline = time.monotonic() + TIMEOUTS_S["pack"]
+    while time.monotonic() < deadline:
+        time.sleep(20)
+        try:
+            out = run_remote(config, session, "poll", REMOTE_PACK_POLL, tmp)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            continue
+        print(f"[colab_train] {out.strip()}", flush=True)
+        if "PACK: done" in out:
+            return
+    raise TimeoutError("結果のtarが時間内にできませんでした")
 
 
 def main() -> None:
@@ -170,18 +217,23 @@ def main() -> None:
         try:
             colab(args.colab_config, "new", "new", "-s", session, "--gpu", args.gpu)
             colab(args.colab_config, "upload", "upload", "-s", session, str(bundle), REMOTE_BUNDLE, retries=1)
-            print(run_remote(args.colab_config, session, "start", REMOTE_START, tmp,
-                             f"FORMATTER_ROOT={REMOTE_ROOT}", f"FORMATTER_BUNDLE={REMOTE_BUNDLE}",
-                             f"PIP_PACKAGES={pip_packages}", f"TRAIN_ARGS={json.dumps(remote_args)}"), flush=True)
+            try:
+                print(run_remote(args.colab_config, session, "start", REMOTE_START, tmp,
+                                 f"FORMATTER_ROOT={REMOTE_ROOT}", f"FORMATTER_BUNDLE={REMOTE_BUNDLE}",
+                                 f"PIP_PACKAGES={pip_packages}", f"TRAIN_ARGS={json.dumps(remote_args)}"), flush=True)
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                # `colab exec`はVMの処理が終わっても応答を返さず固まることがある。起動できたかは進み具合の確認で判断する。
+                print("[colab_train] start の応答がありません。進み具合の確認へ進みます", flush=True)
             wait_for_training(args.colab_config, session, tmp, args.timeout_hours)
             print(run_remote(args.colab_config, session, "pack", REMOTE_PACK, tmp), flush=True)
+            wait_for_pack(args.colab_config, session, tmp)
             colab(args.colab_config, "download", "download", "-s", session, f"{REMOTE_ROOT}/result.tar", str(result),
                   retries=1)
         finally:
             # 失敗したときもログだけは持ち帰りを試み、必ずセッションを止める。
             if not result.exists():
                 try:
-                    colab(args.colab_config, "download", "download", "-s", session, f"{REMOTE_ROOT}/train.log",
+                    colab(args.colab_config, "log", "download", "-s", session, f"{REMOTE_ROOT}/train.log",
                           str(tmp / "train.log"))
                     print((tmp / "train.log").read_text(errors="replace")[-5000:])
                 except Exception as error:  # ログが無い段階の失敗もあるため、ここでは止めない
