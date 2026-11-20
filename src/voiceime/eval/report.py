@@ -18,6 +18,7 @@ from .metrics import (
     calculate_tag_metrics,
     calculate_term_accuracy,
     count_inserted_terms,
+    replace_glossary_surfaces_with_readings,
     summarize_latency,
 )
 
@@ -144,11 +145,34 @@ def _evaluate_group(
     evaluated_ids = [
         sample_id for sample_id in manifest_by_id if sample_id in hypotheses
     ]
-    references = [
+    target_references = [
         manifest_by_id[sample_id]["target_text"] for sample_id in evaluated_ids
     ]
     predicted_texts = [hypotheses[sample_id]["hyp"] for sample_id in evaluated_ids]
-    cer = calculate_cer(references, predicted_texts)
+    raw_cer = None
+    if stage == "asr":
+        spoken_references = []
+        aligned_references = []
+        aligned_hypotheses = []
+        for sample_id, hypothesis in zip(
+            evaluated_ids, predicted_texts, strict=True
+        ):
+            manifest_row = manifest_by_id[sample_id]
+            spoken_text = manifest_row.get("spoken_text")
+            if not isinstance(spoken_text, str):
+                raise ValueError(f"{run_path}: {sample_id} のspoken_textがありません")
+            glossary = manifest_row.get("glossary", [])
+            spoken_references.append(spoken_text)
+            aligned_references.append(
+                replace_glossary_surfaces_with_readings(spoken_text, glossary)
+            )
+            aligned_hypotheses.append(
+                replace_glossary_surfaces_with_readings(hypothesis, glossary)
+            )
+        raw_cer = calculate_cer(spoken_references, predicted_texts)
+        cer = calculate_cer(aligned_references, aligned_hypotheses)
+    else:
+        cer = calculate_cer(target_references, predicted_texts)
 
     exact_terms = 0
     loose_terms = 0
@@ -180,7 +204,7 @@ def _evaluate_group(
         )
 
     filler_metrics = calculate_filler_metrics(
-        references,
+        target_references,
         predicted_texts,
         [int(row["fillers"]) for row in manifest_rows],
     )
@@ -230,6 +254,7 @@ def _evaluate_group(
             "missing_predictions": missing_predictions,
         },
         "cer": cer,
+        "raw_cer": raw_cer,
         "terms": {
             "correct": exact_terms,
             "total": term_total,
@@ -333,9 +358,9 @@ def _format_rate(
     return f"{numerator}/{denominator} ({rate})"
 
 
-def _format_cer(cer: dict[str, Any]) -> str:
+def _format_cer(cer: dict[str, Any] | None) -> str:
     """CERと置換・挿入・削除の内訳を表セル向けに整える。"""
-    if cer["rate"] is None:
+    if cer is None or cer["rate"] is None:
         return "—"
     return (
         f"{cer['edit_errors']}/{cer['reference_characters']} ({cer['rate']:.2%}; "
@@ -354,7 +379,8 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
         "系統",
         "stage",
         "件数",
-        "CER（置換・挿入・削除）",
+        "CER（ASRは読み揃え、E2Eはtarget）",
+        "読み揃え前CER（ASR）",
         "用語正答率",
         "緩い正答率（ASR）",
         "話していない用語の挿入数",
@@ -383,6 +409,7 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
                     str(result["stage"]),
                     f"{result['utterances']['evaluated']}/{result['utterances']['manifest']}",
                     _format_cer(cer),
+                    _format_cer(result["raw_cer"]),
                     _format_rate(
                         terms["accuracy"], terms["correct"], terms["total"]
                     ),
