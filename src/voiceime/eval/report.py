@@ -196,6 +196,9 @@ def _evaluate_group(
             manifest_row.get("terms", []),
             manifest_row.get("glossary", []),
             hypothesis,
+            spoken_text=(
+                manifest_row["spoken_text"] if stage == "asr" else None
+            ),
         )
         tag_samples.append(
             {
@@ -267,7 +270,14 @@ def _evaluate_group(
             "loose_correct": loose_terms if stage == "asr" else None,
             "loose_accuracy": _rate(loose_terms, term_total) if stage == "asr" else None,
         },
-        "inserted_terms": {"count": inserted_terms},
+        "inserted_terms": {
+            "count": inserted_terms,
+            "basis": (
+                "spoken_textに含まれるglossaryのsurface/readings"
+                if stage == "asr"
+                else "target_textのterms"
+            ),
+        },
         "fillers": filler_metrics,
         "tags": tag_metrics,
         "latency": {
@@ -397,7 +407,8 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
         "読み揃え前CER（ASR）",
         "用語正答率",
         "緩い正答率（ASR）",
-        "話していない用語の挿入数",
+        "話していない用語の挿入数"
+        "（ASR: spoken_textのsurface/readings、E2E: target_textのterms基準）",
         "フィラー残存率",
         "遅延中央値 / p90 (秒)",
         "長さ不明で音声長別遅延から除外",
