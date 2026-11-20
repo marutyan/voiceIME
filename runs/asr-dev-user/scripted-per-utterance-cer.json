@@ -1,0 +1,602 @@
+[
+ {
+  "id": "dev-user-s000",
+  "min_cer": 0.11842105263157894,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.19736842105263158,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.19736842105263158,
+   "qwen3-asr-1.7b-8bit": 0.14473684210526316,
+   "qwen3-asr-1.7b-8bit+twopass": 0.14473684210526316,
+   "whisper-large-v3-turbo.greedy": 0.11842105263157894,
+   "whisper-large-v3-turbo.greedy+twopass": 0.11842105263157894
+  }
+ },
+ {
+  "id": "dev-user-s001",
+  "min_cer": 0.09090909090909091,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.36363636363636365,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.36363636363636365,
+   "qwen3-asr-1.7b-8bit": 0.30303030303030304,
+   "qwen3-asr-1.7b-8bit+twopass": 0.30303030303030304,
+   "whisper-large-v3-turbo.greedy": 0.09090909090909091,
+   "whisper-large-v3-turbo.greedy+twopass": 0.09090909090909091
+  }
+ },
+ {
+  "id": "dev-user-s002",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.27450980392156865,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.27450980392156865,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.09803921568627451,
+   "whisper-large-v3-turbo.greedy+twopass": 0.058823529411764705
+  }
+ },
+ {
+  "id": "dev-user-s003",
+  "min_cer": 0.022727272727272728,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.022727272727272728,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.022727272727272728,
+   "qwen3-asr-1.7b-8bit": 0.022727272727272728,
+   "qwen3-asr-1.7b-8bit+twopass": 0.022727272727272728,
+   "whisper-large-v3-turbo.greedy": 0.022727272727272728,
+   "whisper-large-v3-turbo.greedy+twopass": 0.022727272727272728
+  }
+ },
+ {
+  "id": "dev-user-s004",
+  "min_cer": 0.14705882352941177,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.17647058823529413,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.17647058823529413,
+   "qwen3-asr-1.7b-8bit": 0.20588235294117646,
+   "qwen3-asr-1.7b-8bit+twopass": 0.14705882352941177,
+   "whisper-large-v3-turbo.greedy": 0.2647058823529412,
+   "whisper-large-v3-turbo.greedy+twopass": 0.2647058823529412
+  }
+ },
+ {
+  "id": "dev-user-s005",
+  "min_cer": 0.0847457627118644,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0847457627118644,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.3220338983050847,
+   "qwen3-asr-1.7b-8bit": 0.2033898305084746,
+   "qwen3-asr-1.7b-8bit+twopass": 0.2033898305084746,
+   "whisper-large-v3-turbo.greedy": 0.288135593220339,
+   "whisper-large-v3-turbo.greedy+twopass": 0.288135593220339
+  }
+ },
+ {
+  "id": "dev-user-s006",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.10666666666666667,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.10666666666666667,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.013333333333333334,
+   "whisper-large-v3-turbo.greedy+twopass": 0.013333333333333334
+  }
+ },
+ {
+  "id": "dev-user-s007",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0,
+   "qwen3-asr-1.7b-8bit": 0.010869565217391304,
+   "qwen3-asr-1.7b-8bit+twopass": 0.010869565217391304,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s008",
+  "min_cer": 0.05172413793103448,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.05172413793103448,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.05172413793103448,
+   "qwen3-asr-1.7b-8bit": 0.22413793103448276,
+   "qwen3-asr-1.7b-8bit+twopass": 0.3103448275862069,
+   "whisper-large-v3-turbo.greedy": 0.1896551724137931,
+   "whisper-large-v3-turbo.greedy+twopass": 0.1724137931034483
+  }
+ },
+ {
+  "id": "dev-user-s009",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s010",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.010869565217391304,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.11956521739130435,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.010869565217391304,
+   "whisper-large-v3-turbo.greedy": 0.010869565217391304,
+   "whisper-large-v3-turbo.greedy+twopass": 0.010869565217391304
+  }
+ },
+ {
+  "id": "dev-user-s011",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.16822429906542055,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.16822429906542055,
+   "qwen3-asr-1.7b-8bit": 0.009345794392523364,
+   "qwen3-asr-1.7b-8bit+twopass": 0.056074766355140186,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s012",
+  "min_cer": 0.11627906976744186,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.18604651162790697,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.20930232558139536,
+   "qwen3-asr-1.7b-8bit": 0.18604651162790697,
+   "qwen3-asr-1.7b-8bit+twopass": 0.18604651162790697,
+   "whisper-large-v3-turbo.greedy": 0.11627906976744186,
+   "whisper-large-v3-turbo.greedy+twopass": 0.11627906976744186
+  }
+ },
+ {
+  "id": "dev-user-s013",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.044444444444444446,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.044444444444444446,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.35555555555555557,
+   "whisper-large-v3-turbo.greedy+twopass": 0.35555555555555557
+  }
+ },
+ {
+  "id": "dev-user-s014",
+  "min_cer": 0.09859154929577464,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.16901408450704225,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.16901408450704225,
+   "qwen3-asr-1.7b-8bit": 0.16901408450704225,
+   "qwen3-asr-1.7b-8bit+twopass": 0.09859154929577464,
+   "whisper-large-v3-turbo.greedy": 0.09859154929577464,
+   "whisper-large-v3-turbo.greedy+twopass": 0.15492957746478872
+  }
+ },
+ {
+  "id": "dev-user-s015",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s016",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.011111111111111112,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.011111111111111112,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.011111111111111112,
+   "whisper-large-v3-turbo.greedy+twopass": 0.16666666666666666
+  }
+ },
+ {
+  "id": "dev-user-s017",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.056818181818181816,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.056818181818181816,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.011363636363636364,
+   "whisper-large-v3-turbo.greedy": 0.23863636363636365,
+   "whisper-large-v3-turbo.greedy+twopass": 0.36363636363636365
+  }
+ },
+ {
+  "id": "dev-user-s018",
+  "min_cer": 0.1111111111111111,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.25925925925925924,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.2037037037037037,
+   "qwen3-asr-1.7b-8bit": 0.37037037037037035,
+   "qwen3-asr-1.7b-8bit+twopass": 0.3148148148148148,
+   "whisper-large-v3-turbo.greedy": 0.35185185185185186,
+   "whisper-large-v3-turbo.greedy+twopass": 0.1111111111111111
+  }
+ },
+ {
+  "id": "dev-user-s019",
+  "min_cer": 0.013513513513513514,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.04054054054054054,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.04054054054054054,
+   "qwen3-asr-1.7b-8bit": 0.04054054054054054,
+   "qwen3-asr-1.7b-8bit+twopass": 0.02702702702702703,
+   "whisper-large-v3-turbo.greedy": 0.02702702702702703,
+   "whisper-large-v3-turbo.greedy+twopass": 0.013513513513513514
+  }
+ },
+ {
+  "id": "dev-user-s020",
+  "min_cer": 0.15384615384615385,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.15384615384615385,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.20512820512820512,
+   "qwen3-asr-1.7b-8bit": 0.15384615384615385,
+   "qwen3-asr-1.7b-8bit+twopass": 0.15384615384615385,
+   "whisper-large-v3-turbo.greedy": 0.23076923076923078,
+   "whisper-large-v3-turbo.greedy+twopass": 0.21794871794871795
+  }
+ },
+ {
+  "id": "dev-user-s021",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s022",
+  "min_cer": 0.06666666666666667,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.13333333333333333,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.13333333333333333,
+   "qwen3-asr-1.7b-8bit": 0.06666666666666667,
+   "qwen3-asr-1.7b-8bit+twopass": 0.1,
+   "whisper-large-v3-turbo.greedy": 0.2,
+   "whisper-large-v3-turbo.greedy+twopass": 0.2
+  }
+ },
+ {
+  "id": "dev-user-s023",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.08108108108108109,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.08108108108108109,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.02702702702702703,
+   "whisper-large-v3-turbo.greedy": 0.08108108108108109,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s024",
+  "min_cer": 0.3275862068965517,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.3448275862068966,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.3448275862068966,
+   "qwen3-asr-1.7b-8bit": 0.3275862068965517,
+   "qwen3-asr-1.7b-8bit+twopass": 0.3448275862068966,
+   "whisper-large-v3-turbo.greedy": 0.4482758620689655,
+   "whisper-large-v3-turbo.greedy+twopass": 0.46551724137931033
+  }
+ },
+ {
+  "id": "dev-user-s025",
+  "min_cer": 0.06666666666666667,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.15555555555555556,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.08888888888888889,
+   "qwen3-asr-1.7b-8bit": 0.06666666666666667,
+   "qwen3-asr-1.7b-8bit+twopass": 0.24444444444444444,
+   "whisper-large-v3-turbo.greedy": 0.06666666666666667,
+   "whisper-large-v3-turbo.greedy+twopass": 0.08888888888888889
+  }
+ },
+ {
+  "id": "dev-user-s026",
+  "min_cer": 0.04878048780487805,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.04878048780487805,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.35365853658536583,
+   "qwen3-asr-1.7b-8bit": 0.06097560975609756,
+   "qwen3-asr-1.7b-8bit+twopass": 0.06097560975609756,
+   "whisper-large-v3-turbo.greedy": 0.10975609756097561,
+   "whisper-large-v3-turbo.greedy+twopass": 0.10975609756097561
+  }
+ },
+ {
+  "id": "dev-user-s027",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0,
+   "qwen3-asr-1.7b-8bit": 0.05454545454545454,
+   "qwen3-asr-1.7b-8bit+twopass": 0.05454545454545454,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s028",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.2127659574468085,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.19148936170212766,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.02127659574468085,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s029",
+  "min_cer": 0.15492957746478872,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.2676056338028169,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.15492957746478872,
+   "qwen3-asr-1.7b-8bit": 0.18309859154929578,
+   "qwen3-asr-1.7b-8bit+twopass": 0.18309859154929578,
+   "whisper-large-v3-turbo.greedy": 0.22535211267605634,
+   "whisper-large-v3-turbo.greedy+twopass": 0.15492957746478872
+  }
+ },
+ {
+  "id": "dev-user-s030",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.3333333333333333,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.3333333333333333,
+   "qwen3-asr-1.7b-8bit": 0.3333333333333333,
+   "qwen3-asr-1.7b-8bit+twopass": 0.3333333333333333,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s031",
+  "min_cer": 0.15730337078651685,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.15730337078651685,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.15730337078651685,
+   "qwen3-asr-1.7b-8bit": 0.24719101123595505,
+   "qwen3-asr-1.7b-8bit+twopass": 0.550561797752809,
+   "whisper-large-v3-turbo.greedy": 0.449438202247191,
+   "whisper-large-v3-turbo.greedy+twopass": 0.47191011235955055
+  }
+ },
+ {
+  "id": "dev-user-s032",
+  "min_cer": 0.021505376344086023,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.06451612903225806,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.06451612903225806,
+   "qwen3-asr-1.7b-8bit": 0.021505376344086023,
+   "qwen3-asr-1.7b-8bit+twopass": 0.03225806451612903,
+   "whisper-large-v3-turbo.greedy": 0.15053763440860216,
+   "whisper-large-v3-turbo.greedy+twopass": 0.2903225806451613
+  }
+ },
+ {
+  "id": "dev-user-s033",
+  "min_cer": 0.175,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.175,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.175,
+   "qwen3-asr-1.7b-8bit": 0.2,
+   "qwen3-asr-1.7b-8bit+twopass": 0.2,
+   "whisper-large-v3-turbo.greedy": 0.2,
+   "whisper-large-v3-turbo.greedy+twopass": 0.2
+  }
+ },
+ {
+  "id": "dev-user-s034",
+  "min_cer": 0.25,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.25,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.25,
+   "qwen3-asr-1.7b-8bit": 0.275,
+   "qwen3-asr-1.7b-8bit+twopass": 0.275,
+   "whisper-large-v3-turbo.greedy": 0.25,
+   "whisper-large-v3-turbo.greedy+twopass": 0.425
+  }
+ },
+ {
+  "id": "dev-user-s035",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.07317073170731707,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.06097560975609756,
+   "qwen3-asr-1.7b-8bit": 0.07317073170731707,
+   "qwen3-asr-1.7b-8bit+twopass": 0.036585365853658534,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.024390243902439025
+  }
+ },
+ {
+  "id": "dev-user-s036",
+  "min_cer": 0.3050847457627119,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.3050847457627119,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.3050847457627119,
+   "qwen3-asr-1.7b-8bit": 0.6271186440677966,
+   "qwen3-asr-1.7b-8bit+twopass": 0.6271186440677966,
+   "whisper-large-v3-turbo.greedy": 0.4915254237288136,
+   "whisper-large-v3-turbo.greedy+twopass": 0.5254237288135594
+  }
+ },
+ {
+  "id": "dev-user-s037",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.12244897959183673,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.12244897959183673,
+   "qwen3-asr-1.7b-8bit": 0.02040816326530612,
+   "qwen3-asr-1.7b-8bit+twopass": 0.02040816326530612,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.10204081632653061
+  }
+ },
+ {
+  "id": "dev-user-s038",
+  "min_cer": 0.05555555555555555,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.1388888888888889,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.1388888888888889,
+   "qwen3-asr-1.7b-8bit": 0.1388888888888889,
+   "qwen3-asr-1.7b-8bit+twopass": 0.05555555555555555,
+   "whisper-large-v3-turbo.greedy": 0.125,
+   "whisper-large-v3-turbo.greedy+twopass": 0.125
+  }
+ },
+ {
+  "id": "dev-user-s039",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0625,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0625,
+   "qwen3-asr-1.7b-8bit": 0.0625,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0625,
+   "whisper-large-v3-turbo.greedy": 0.0625,
+   "whisper-large-v3-turbo.greedy+twopass": 0.0
+  }
+ },
+ {
+  "id": "dev-user-s040",
+  "min_cer": 0.034482758620689655,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.034482758620689655,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.034482758620689655,
+   "qwen3-asr-1.7b-8bit": 0.06896551724137931,
+   "qwen3-asr-1.7b-8bit+twopass": 0.06896551724137931,
+   "whisper-large-v3-turbo.greedy": 0.27586206896551724,
+   "whisper-large-v3-turbo.greedy+twopass": 0.27586206896551724
+  }
+ },
+ {
+  "id": "dev-user-s041",
+  "min_cer": 0.011494252873563218,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.034482758620689655,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.011494252873563218,
+   "qwen3-asr-1.7b-8bit": 0.034482758620689655,
+   "qwen3-asr-1.7b-8bit+twopass": 0.034482758620689655,
+   "whisper-large-v3-turbo.greedy": 0.1839080459770115,
+   "whisper-large-v3-turbo.greedy+twopass": 0.16091954022988506
+  }
+ },
+ {
+  "id": "dev-user-s042",
+  "min_cer": 0.1111111111111111,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.2222222222222222,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.18518518518518517,
+   "qwen3-asr-1.7b-8bit": 0.2037037037037037,
+   "qwen3-asr-1.7b-8bit+twopass": 0.2037037037037037,
+   "whisper-large-v3-turbo.greedy": 0.14814814814814814,
+   "whisper-large-v3-turbo.greedy+twopass": 0.1111111111111111
+  }
+ },
+ {
+  "id": "dev-user-s043",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.04,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.04,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.04,
+   "whisper-large-v3-turbo.greedy+twopass": 0.16
+  }
+ },
+ {
+  "id": "dev-user-s044",
+  "min_cer": 0.047619047619047616,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.1111111111111111,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.1111111111111111,
+   "qwen3-asr-1.7b-8bit": 0.09523809523809523,
+   "qwen3-asr-1.7b-8bit+twopass": 0.09523809523809523,
+   "whisper-large-v3-turbo.greedy": 0.047619047619047616,
+   "whisper-large-v3-turbo.greedy+twopass": 0.047619047619047616
+  }
+ },
+ {
+  "id": "dev-user-s045",
+  "min_cer": 0.0,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.0,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.0,
+   "qwen3-asr-1.7b-8bit": 0.0,
+   "qwen3-asr-1.7b-8bit+twopass": 0.0,
+   "whisper-large-v3-turbo.greedy": 0.0,
+   "whisper-large-v3-turbo.greedy+twopass": 0.13333333333333333
+  }
+ },
+ {
+  "id": "dev-user-s046",
+  "min_cer": 0.17073170731707318,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.1951219512195122,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.1951219512195122,
+   "qwen3-asr-1.7b-8bit": 0.34146341463414637,
+   "qwen3-asr-1.7b-8bit+twopass": 0.6341463414634146,
+   "whisper-large-v3-turbo.greedy": 0.17073170731707318,
+   "whisper-large-v3-turbo.greedy+twopass": 0.17073170731707318
+  }
+ },
+ {
+  "id": "dev-user-s047",
+  "min_cer": 0.04838709677419355,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.3225806451612903,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.3064516129032258,
+   "qwen3-asr-1.7b-8bit": 0.25806451612903225,
+   "qwen3-asr-1.7b-8bit+twopass": 0.04838709677419355,
+   "whisper-large-v3-turbo.greedy": 0.3870967741935484,
+   "whisper-large-v3-turbo.greedy+twopass": 0.25806451612903225
+  }
+ },
+ {
+  "id": "dev-user-s048",
+  "min_cer": 0.11627906976744186,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.4418604651162791,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.4418604651162791,
+   "qwen3-asr-1.7b-8bit": 0.11627906976744186,
+   "qwen3-asr-1.7b-8bit+twopass": 0.11627906976744186,
+   "whisper-large-v3-turbo.greedy": 0.16279069767441862,
+   "whisper-large-v3-turbo.greedy+twopass": 0.16279069767441862
+  }
+ },
+ {
+  "id": "dev-user-s049",
+  "min_cer": 0.10526315789473684,
+  "cers": {
+   "haas-ja-v1.0-speechcpp-q8_0": 0.13157894736842105,
+   "haas-ja-v1.0-speechcpp-q8_0+twopass": 0.17105263157894737,
+   "qwen3-asr-1.7b-8bit": 0.18421052631578946,
+   "qwen3-asr-1.7b-8bit+twopass": 0.10526315789473684,
+   "whisper-large-v3-turbo.greedy": 0.18421052631578946,
+   "whisper-large-v3-turbo.greedy+twopass": 0.25
+  }
+ }
+]
