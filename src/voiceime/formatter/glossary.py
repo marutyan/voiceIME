@@ -28,29 +28,43 @@ SHORT_KEY_LENGTH = 2
 
 @dataclass(frozen=True)
 class GlossaryEntry:
-    """用語集の1語。`surface`は出力に使う表記、`readings`はASRが出しうるカタカナの読み。"""
+    """用語集の1語。`surface`は出力表記、`readings`は読み、`replace_from`は明示置換候補。"""
 
     surface: str
     readings: tuple[str, ...]
+    replace_from: tuple[str, ...] = ()
 
 
 def entry_from_record(record: dict) -> GlossaryEntry:
-    """JSONの1件を用語に変換する。`docs/PLAN.md`の`reading`（文字列）と`readings`（配列）の両方を受け付ける。"""
+    """JSONの1件を用語に変換する。旧形式の`reading`と任意の確定置換欄にも対応する。"""
     readings = record.get("readings")
     if readings is None:
         readings = [record["reading"]] if record.get("reading") else []
     elif isinstance(readings, str):
         readings = [readings]
-    return GlossaryEntry(surface=record["surface"], readings=tuple(readings))
+    replace_from = record.get("replace_from", [])
+    if isinstance(replace_from, str) or not isinstance(replace_from, list):
+        raise ValueError("replace_fromは文字列の配列で指定する")
+    if not all(isinstance(value, str) for value in replace_from):
+        raise ValueError("replace_fromは文字列の配列で指定する")
+    return GlossaryEntry(
+        surface=record["surface"], readings=tuple(readings), replace_from=tuple(replace_from)
+    )
 
 
 def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
-    """同じ表記の語をまとめ、読みを和集合にする。初出の順序を保つ。"""
+    """同じ表記の語をまとめ、読みと確定置換候補の順序付き和集合を作る。"""
     readings_by_surface: dict[str, list[str]] = {}
+    replacements_by_surface: dict[str, list[str]] = {}
     for entry in entries:
         merged = readings_by_surface.setdefault(entry.surface, [])
         merged.extend(r for r in entry.readings if r not in merged)
-    return [GlossaryEntry(s, tuple(r)) for s, r in readings_by_surface.items()]
+        replacements = replacements_by_surface.setdefault(entry.surface, [])
+        replacements.extend(alias for alias in entry.replace_from if alias not in replacements)
+    return [
+        GlossaryEntry(surface, tuple(readings), tuple(replacements_by_surface[surface]))
+        for surface, readings in readings_by_surface.items()
+    ]
 
 
 def load_glossary(path: str | Path) -> list[GlossaryEntry]:
