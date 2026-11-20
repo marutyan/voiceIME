@@ -67,11 +67,14 @@ MacBook（M3 Pro、メモリ18GB）の手元だけで、話した日本語と英
  "spoken_text": "えーと、パイトーチのデータローダーで、いや、データセットクラスで読み込みます",
  "target_text": "PyTorchのDatasetクラスで読み込みます。",
  "terms": ["PyTorch", "Dataset"],
- "glossary": [{"surface": "PyTorch", "reading": "パイトーチ"}, {"surface": "Dataset", "reading": "データセット"}],
- "speaker": "tts-voice-03", "source": "synthetic-tts", "domain": "ml-research", "fillers": 1}
+ "glossary": [{"surface": "PyTorch", "readings": ["パイトーチ"]}, {"surface": "Dataset", "readings": ["データセット"]}],
+ "speaker": "tts-voice-03", "source": "synthetic-tts", "domain": "ml-research", "fillers": 1,
+ "tags": ["self_correction"]}
 ```
 
 - `spoken_text`は読み上げた文（フィラーと言い直しを含み、英語の用語はカタカナまたは英字）。`target_text`は整形後に期待する文。
+- `glossary`の各項目は`surface`（正しい表記）と`readings`（カタカナ読みのリスト）を持つ。用語集ファイル`data/text/glossary.jsonl`も同じ形とする。
+- `tags`は発話の種類を表すリストで、`self_correction`（言い直しを含む）、`no_change`（フィラーも言い直しも用語も無い）、`instruction_like`（「〜を教えて」のような依頼の形の発話）、`list`（箇条書きにすべき列挙）、`english_phrase`（英語の句を含む）を使う。
 - 音声は16kHz、モノラル、16bitのWAVとする。
 
 推論結果は`runs/<実験名>/<系>.jsonl`へ、`{"id", "system", "stage": "asr" | "e2e", "hyp", "latency_s"}`の形で保存する。
