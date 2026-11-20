@@ -28,6 +28,7 @@ from voiceime.formatter.glossary import (
     entry_from_record,
     glossary_from_rows,
     load_glossary,
+    merge_entries,
     select_glossary,
 )
 from voiceime.formatter.prompt import needs_special_tokens, render_training_pair
@@ -201,7 +202,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--train-asr-run", help="学習の入力をASRの推論結果の`hyp`にする")
     p.add_argument("--val-asr-run", help="検証の入力をASRの推論結果の`hyp`にする")
     p.add_argument("--asr-noise-prob", type=float, default=0.0, help="学習例にASRに似せた加工をかける確率")
-    p.add_argument("--glossary", help="用語集全体。省略時はtrainとvalの`glossary`の和集合")
+    p.add_argument("--glossary", help="学習で使う用語集全体（held-out-termsを含めない）。省略時はtrainの`glossary`の和集合")
     p.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
     p.add_argument("--glossary-drop-prob", type=float, default=0.15, help="正解の用語を用語集から抜く確率")
     p.add_argument("--max-distractors", type=int, default=8, help="混ぜる無関係な語の最大数")
@@ -231,7 +232,10 @@ def main() -> None:
     train_rows, val_rows = read_jsonl(args.train), read_jsonl(args.val)
     train_inputs = load_inputs(train_rows, args.input_field, args.train_asr_run)
     val_inputs = load_inputs(val_rows, args.input_field, args.val_asr_run)
-    pool = load_glossary(args.glossary) if args.glossary else glossary_from_rows(train_rows + val_rows)
+    # 学習で混ぜる用語はtrainの用語集（または`--glossary`）から選び、valだけにある用語（held-out-termsなど）を学習の入力に出さない。
+    # valでは推論時と同じく、全体の用語集からの絞り込みにするため、valの用語を足した集合を使う。
+    pool = load_glossary(args.glossary) if args.glossary else glossary_from_rows(train_rows)
+    val_pool = merge_entries(pool + glossary_from_rows(val_rows))
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
@@ -253,7 +257,7 @@ def main() -> None:
     learning_rate = args.learning_rate or (2e-4 if args.method == "lora" else 1e-5)
 
     train_set = FormatterDataset(train_rows, train_inputs, pool, tokenizer, args, train=True)
-    val_set = FormatterDataset(val_rows, val_inputs, pool, tokenizer, args, train=False)
+    val_set = FormatterDataset(val_rows, val_inputs, val_pool, tokenizer, args, train=False)
     training_args = TrainingArguments(
         output_dir=str(out / "checkpoints"),
         num_train_epochs=args.epochs,
