@@ -48,6 +48,18 @@
 
 `data/dev-say`の40件を`whisper-large-v3-turbo`で認識した出力（`runs/asr-baseline-dev-say/whisper-large-v3-turbo.jsonl`）を`--asr-run`で入力にした（`runs/formatter-zeroshot-devsay-asr/`）。完全一致は規則3/40、Gemma 10/40、Qwen3.5-0.8B 0/40。用語集の絞り込みの取りこぼしは、`spoken_text`では0%だったが、ASRの出力では22%（79語中17語）に増えた。取りこぼした語の多くは、ASRが用語を漢字や別の語に誤認識した例（「CUDA」→「空打」、「Ubuntu」→「グッズ」）で、カタカナの読みとの曖昧一致では拾えない。
 
+### 学習の配管の確認（精度は問わない）
+
+手書きの30件をtrain 20件、val 10件に分け、Colab L4で`train/formatter/colab_train.py`を3回動かした（3 epoch、15 step、5 stepごとにvalの損失で評価）。3回とも学習、最良のcheckpointの選択、重みの持ち帰り、MLXの4bitへの変換、手元での推論が最後まで通った。
+
+| 実験名（`models/formatter/`） | 元のモデル | 方式 | valの損失（5→10→15 step） | 4bitの重み |
+| --- | --- | --- | --- | --- |
+| `pipeline-qwen3.5-0.8b-lora` | Qwen/Qwen3.5-0.8B | LoRA（r=16） | 0.386 → 0.321 → 0.307 | 424MB |
+| `pipeline-qwen3.5-0.8b-full` | Qwen/Qwen3.5-0.8B | 全パラメータ | 0.304 → 0.310 → 0.304 | 424MB |
+| `pipeline-sarashina2.2-1b-lora` | sbintuitions/sarashina2.2-1b-instruct-v0.1 | LoRA（r=16） | 0.586 → 0.573 → 0.571 | 約770MB |
+
+valの損失はtokenizerが違うためモデル間では比べられない。`pipeline-qwen3.5-0.8b-lora`だけは用語集の書式を変える前のプロンプトで学習した。
+
 ## 分かったこと
 
 - 速度だけなら、Qwen3.5-0.8B（0.17秒）とsarashina2.2-1b（0.21秒）が整形の目安0.4秒に余裕を持って収まる。Qwen3.5-2BとGemma 4 E2Bは10秒の発話で0.38〜0.39秒で、20秒の発話では0.4秒を超える見込み。
