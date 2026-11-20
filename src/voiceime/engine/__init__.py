@@ -1,0 +1,475 @@
+"""区間認識、整形、履歴保存をJSON Linesプロトコルへ接続する。"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import queue
+import re
+import sys
+import threading
+import time
+from contextlib import redirect_stdout
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterable, TextIO
+
+import numpy as np
+
+from voiceime.asr.base import Transcriber, load_audio
+from voiceime.formatter.glossary import GlossaryEntry, select_glossary
+from voiceime.formatter.output_check import is_valid_output
+from voiceime.formatter.rules import format_with_rules
+
+logger = logging.getLogger(__name__)
+
+# ASRの初期プロンプトが長くなりすぎないように、語数と合計文字数を制限する。
+ASR_GLOSSARY_MAX_TERMS = 16
+ASR_GLOSSARY_MAX_CHARS = 240
+
+
+@dataclass
+class _Session:
+    """1回の録音の区間、認識結果、終了状態を保持する。"""
+
+    session_id: str
+    app_name: str | None
+    glossary: list[GlossaryEntry]
+    seen_seq: set[int] = field(default_factory=set)
+    texts: dict[int, str] = field(default_factory=dict)
+    pending: int = 0
+    finish_at: float | None = None
+    asr_done_at: float | None = None
+    mode: str | None = None
+    cancelled: bool = False
+    finalizing: bool = False
+
+
+@dataclass(frozen=True)
+class _SegmentJob:
+    """ASR workerへ渡す区間と、それを所有するセッション。"""
+
+    session: _Session
+    seq: int
+    wav_path: Path
+
+
+@dataclass(frozen=True)
+class _FinalizeJob:
+    """区間の無いセッションをworker側で整形・出力する要求。"""
+
+    session: _Session
+
+
+class RecognitionEngine:
+    """ASRと整形器を直列workerで動かし、セッションごとの結果をJSON Linesで返す。"""
+
+    def __init__(
+        self,
+        transcriber: Transcriber,
+        glossary: list[GlossaryEntry],
+        formatter_kind: str,
+        formatter: object | None,
+        history_path: str | Path,
+        asr_name: str,
+        formatter_name: str,
+        asr_accepts_glossary: bool,
+        audio_loader: Callable[[Path], np.ndarray] = load_audio,
+    ) -> None:
+        """既存のASR・formatterと入出力先を受け取る。
+
+        履歴はセッション処理の前に本人だけが読める権限で準備する。
+        """
+        if formatter_kind not in {"rules", "none", "model"}:
+            raise ValueError(f"formatter_kindが不正: {formatter_kind}")
+        if formatter_kind == "model" and formatter is None:
+            raise ValueError("formatter_kind=modelにはformatterが必要")
+        self.transcriber = transcriber
+        self.glossary = glossary
+        self.formatter_kind = formatter_kind
+        self.formatter = formatter
+        self.history_path = Path(history_path)
+        self.asr_name = asr_name
+        self.formatter_name = formatter_name
+        self.asr_accepts_glossary = asr_accepts_glossary
+        self.audio_loader = audio_loader
+        self._sessions: dict[str, _Session] = {}
+        self._state_lock = threading.RLock()
+        self._output_lock = threading.Lock()
+        self._history_lock = threading.Lock()
+        self._jobs: queue.Queue[_SegmentJob | _FinalizeJob | None] = queue.Queue()
+        self._worker: threading.Thread | None = None
+        self._output: TextIO | None = None
+        self._prepare_history()
+
+    def _prepare_history(self) -> None:
+        """履歴ファイルを作成し、既存ファイルも本人だけが読める0600へ揃える。"""
+        self.history_path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(
+            self.history_path,
+            os.O_WRONLY | os.O_CREAT | os.O_APPEND,
+            0o600,
+        )
+        try:
+            os.fchmod(descriptor, 0o600)
+        finally:
+            os.close(descriptor)
+
+    def warm_up(self) -> None:
+        """readyを出す前にASRと、選択された整形器の初回推論を実行する。"""
+        audio = np.zeros(16000, dtype=np.float32)
+        with redirect_stdout(sys.stderr):
+            self.transcriber.transcribe(audio, None)
+            if self.formatter_kind == "rules":
+                format_with_rules("音声入力", self.glossary)
+            elif self.formatter_kind == "model":
+                self.formatter.format("音声入力", [])
+
+    def serve(self, source: Iterable[str], output: TextIO) -> None:
+        """warm-up後にreadyを返し、入力を処理してworkerの結果をすべて出力する。"""
+        self._output = output
+        self.warm_up()
+        self._write_event({"type": "ready", "asr": self.asr_name, "formatter": self.formatter_name})
+        self._worker = threading.Thread(target=self._work, name="voiceime-asr", daemon=True)
+        self._worker.start()
+        try:
+            for line in source:
+                if self.handle_line(line):
+                    break
+        finally:
+            self.close()
+
+    def handle_line(self, line: str) -> bool:
+        """JSON Linesの1件を検証して処理し、shutdownならTrueを返す。"""
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError as error:
+            self._write_event({"type": "error", "message": f"JSONを読めない: {error.msg}"})
+            return False
+        if not isinstance(message, dict):
+            self._write_event({"type": "error", "message": "要求はJSON objectで指定する"})
+            return False
+
+        message_type = message.get("type")
+        if message_type == "start":
+            self._start_session(message)
+        elif message_type == "segment":
+            self._enqueue_segment(message)
+        elif message_type == "finish":
+            self._finish_session(message)
+        elif message_type == "cancel":
+            self._cancel_session(message)
+        elif message_type == "shutdown":
+            return True
+        else:
+            self._write_event({"type": "error", "message": f"未知の要求type: {message_type!r}"})
+        return False
+
+    def close(self) -> None:
+        """未完了セッションを破棄し、finish済みの要求を完了してworkerを閉じる。"""
+        with self._state_lock:
+            for session_id, session in list(self._sessions.items()):
+                if session.finish_at is None:
+                    session.cancelled = True
+                    del self._sessions[session_id]
+        if self._worker is None:
+            return
+        self._jobs.join()
+        self._jobs.put(None)
+        self._worker.join()
+        self._worker = None
+
+    def _start_session(self, message: dict) -> None:
+        """新しい録音セッションを登録し、同じIDの古い処理があれば無効化する。"""
+        session_id = message.get("session_id")
+        app = message.get("app")
+        if not isinstance(session_id, str) or not session_id:
+            self._write_event({"type": "error", "message": "startにはsession_idが必要"})
+            return
+        app_name = app.get("name") if isinstance(app, dict) and isinstance(app.get("name"), str) else None
+        with self._state_lock:
+            previous = self._sessions.get(session_id)
+            if previous is not None:
+                previous.cancelled = True
+            self._sessions[session_id] = _Session(session_id, app_name, self.glossary)
+
+    def _enqueue_segment(self, message: dict) -> None:
+        """区間をセッションへ登録し、ASR workerへ順次送る。"""
+        session_id = message.get("session_id")
+        session = self._session_for_message(session_id)
+        if session is None:
+            return
+        seq = message.get("seq")
+        wav_path = message.get("wav_path")
+        if (
+            isinstance(seq, bool)
+            or not isinstance(seq, int)
+            or seq < 0
+            or not isinstance(wav_path, str)
+            or not wav_path.strip()
+        ):
+            self._write_session_error(session, "segmentには0以上のseqとwav_pathが必要")
+            return
+        with self._state_lock:
+            if session.cancelled or self._sessions.get(session_id) is not session:
+                return
+            if session.finish_at is not None:
+                self._write_session_error(session, "finish後にsegmentを受け取った")
+                return
+            if seq in session.seen_seq:
+                self._write_session_error(session, f"seqが重複している: {seq}")
+                return
+            session.seen_seq.add(seq)
+            session.pending += 1
+            session.asr_done_at = None
+            self._jobs.put(_SegmentJob(session, seq, Path(wav_path)))
+
+    def _finish_session(self, message: dict) -> None:
+        """終了時刻とmodeを保存し、全区間が終わった時点で結果作成を予約する。"""
+        session_id = message.get("session_id")
+        session = self._session_for_message(session_id)
+        if session is None:
+            return
+        mode = message.get("mode")
+        if not isinstance(mode, str) or mode not in {"formatted", "raw"}:
+            self._write_session_error(session, "finishのmodeはformattedまたはraw")
+            return
+        should_finalize = False
+        with self._state_lock:
+            if session.cancelled or self._sessions.get(session_id) is not session:
+                return
+            if session.finish_at is not None:
+                self._write_session_error(session, "finishを複数回受け取った")
+                return
+            if session.seen_seq != set(range(len(session.seen_seq))):
+                self._write_session_error(session, "seqは0から始まる連番で指定する")
+                return
+            session.finish_at = time.perf_counter()
+            session.mode = mode
+            if session.pending == 0:
+                session.finalizing = True
+                should_finalize = True
+        if should_finalize:
+            self._jobs.put(_FinalizeJob(session))
+
+    def _cancel_session(self, message: dict) -> None:
+        """指定セッションを無効化し、進行中のASR結果や整形結果を破棄する。"""
+        session_id = message.get("session_id")
+        session = self._session_for_message(session_id)
+        if session is None:
+            return
+        with self._state_lock:
+            session.cancelled = True
+            if self._sessions.get(session_id) is session:
+                del self._sessions[session_id]
+
+    def _session_for_message(self, session_id: object) -> _Session | None:
+        """session_idを確認し、現在処理中のセッションを返す。"""
+        if not isinstance(session_id, str) or not session_id:
+            self._write_event({"type": "error", "message": "要求にsession_idが必要"})
+            return None
+        with self._state_lock:
+            session = self._sessions.get(session_id)
+        if session is None:
+            self._write_event(
+                {"type": "error", "session_id": session_id, "message": "startされていないsession_id"}
+            )
+        return session
+
+    def _work(self) -> None:
+        """区間を到着順に認識し、完了区間とセッション結果を排他して出力する。"""
+        while True:
+            job = self._jobs.get()
+            try:
+                if job is None:
+                    return
+                if isinstance(job, _FinalizeJob):
+                    self._finalize_session(job.session)
+                    continue
+                self._transcribe_segment(job)
+            finally:
+                self._jobs.task_done()
+
+    def _transcribe_segment(self, job: _SegmentJob) -> None:
+        """WAV区間を読み取って認識し、seqに対応するpartialと結果を記録する。"""
+        session = job.session
+        with self._state_lock:
+            if session.cancelled or self._sessions.get(session.session_id) is not session:
+                session.pending -= 1
+                return
+        try:
+            audio = self.audio_loader(job.wav_path)
+            hints = self._asr_hints(session.glossary) if self.asr_accepts_glossary else None
+            with redirect_stdout(sys.stderr):
+                transcription = self.transcriber.transcribe(audio, hints)
+            if not isinstance(transcription.text, str):
+                raise TypeError("ASRの結果textは文字列ではない")
+        except Exception as error:
+            logger.exception("区間認識に失敗しました: session=%s seq=%d", session.session_id, job.seq)
+            with self._state_lock:
+                session.pending -= 1
+                if not session.cancelled and self._sessions.get(session.session_id) is session:
+                    session.cancelled = True
+                    del self._sessions[session.session_id]
+                    self._write_event(
+                        {"type": "error", "session_id": session.session_id, "message": str(error)}
+                    )
+            return
+
+        should_finalize = False
+        with self._state_lock:
+            session.pending -= 1
+            if session.cancelled or self._sessions.get(session.session_id) is not session:
+                return
+            session.texts[job.seq] = transcription.text
+            if session.pending == 0:
+                session.asr_done_at = time.perf_counter()
+            self._write_event(
+                {"type": "partial", "session_id": session.session_id, "seq": job.seq, "text": transcription.text}
+            )
+            if session.finish_at is not None and session.pending == 0 and not session.finalizing:
+                session.finalizing = True
+                should_finalize = True
+        if should_finalize:
+            self._finalize_session(session)
+
+    def _finalize_session(self, session: _Session) -> None:
+        """seq順に結合し、必要なら整形・検査して履歴とresultを出力する。"""
+        with self._state_lock:
+            if session.cancelled or self._sessions.get(session.session_id) is not session:
+                return
+            if session.finish_at is None or session.pending:
+                return
+            finish_at = session.finish_at
+            raw_text = "".join(session.texts[seq] for seq in sorted(session.texts))
+            asr_done_at = session.asr_done_at or time.perf_counter()
+
+        if session.mode == "raw" or self.formatter_kind == "none":
+            formatted_text, format_ok = raw_text, True
+            format_latency = 0.0
+        else:
+            format_started = time.perf_counter()
+            formatted_text, format_ok = self._format_text(raw_text, session.glossary, session.mode or "formatted")
+            format_latency = time.perf_counter() - format_started
+        asr_latency = max(0.0, asr_done_at - finish_at)
+
+        with self._state_lock:
+            if session.cancelled or self._sessions.get(session.session_id) is not session:
+                return
+            event = {
+                "type": "result",
+                "session_id": session.session_id,
+                "raw_text": raw_text,
+                "text": formatted_text,
+                "format_ok": format_ok,
+                "asr_latency_s": asr_latency,
+                "format_latency_s": format_latency,
+                "total_latency_s": max(0.0, time.perf_counter() - finish_at),
+            }
+            try:
+                self._append_history(
+                    {
+                        "raw_text": raw_text,
+                        "text": formatted_text,
+                        "format_ok": format_ok,
+                        "asr_latency_s": event["asr_latency_s"],
+                        "format_latency_s": event["format_latency_s"],
+                        "total_latency_s": event["total_latency_s"],
+                        "app_name": session.app_name,
+                    }
+                )
+            except OSError as error:
+                logger.exception("履歴を書けません: %s", self.history_path)
+                session.cancelled = True
+                del self._sessions[session.session_id]
+                self._write_event(
+                    {"type": "error", "session_id": session.session_id, "message": f"履歴を書けない: {error}"}
+                )
+                return
+            self._write_event(event)
+            del self._sessions[session.session_id]
+
+    def _format_text(self, raw_text: str, glossary: list[GlossaryEntry], mode: str) -> tuple[str, bool]:
+        """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。"""
+        if mode == "raw" or self.formatter_kind == "none":
+            return raw_text, True
+        try:
+            selected = select_glossary(raw_text, glossary)
+            with redirect_stdout(sys.stderr):
+                if self.formatter_kind == "rules":
+                    candidate = format_with_rules(raw_text, selected)
+                else:
+                    result = self.formatter.format(raw_text, selected)
+                    candidate = result.text if hasattr(result, "text") else result
+            candidate = apply_confirmed_replacements(candidate, glossary)
+            if not isinstance(candidate, str) or not is_valid_output(raw_text, candidate):
+                logger.warning("整形出力を検査で拒否し、認識結果を使います")
+                return raw_text, False
+            return candidate, True
+        except Exception:
+            logger.exception("整形に失敗し、認識結果を使います")
+            return raw_text, False
+
+    def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[str] | None:
+        """対応するASRへ最大16語・240文字までの表記ヒントを渡す。"""
+        hints: list[str] = []
+        for entry in glossary:
+            if entry.surface in hints or len(hints) >= ASR_GLOSSARY_MAX_TERMS:
+                continue
+            joined_length = len("、".join((*hints, entry.surface)))
+            if joined_length <= ASR_GLOSSARY_MAX_CHARS:
+                hints.append(entry.surface)
+        return hints or None
+
+    def _append_history(self, row: dict) -> None:
+        """JSONL履歴を0600のまま追記する。"""
+        line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
+        with self._history_lock:
+            descriptor = os.open(
+                self.history_path,
+                os.O_WRONLY | os.O_CREAT | os.O_APPEND,
+                0o600,
+            )
+            try:
+                os.fchmod(descriptor, 0o600)
+                remaining = memoryview(line)
+                while remaining:
+                    written = os.write(descriptor, remaining)
+                    remaining = remaining[written:]
+            finally:
+                os.close(descriptor)
+
+    def _write_session_error(self, session: _Session, message: str) -> None:
+        """壊れた要求の対象セッションを破棄してerrorを返す。
+
+        既にキューへ入った区間も、破棄済みセッションとしてworkerに無視させる。
+        """
+        with self._state_lock:
+            session.cancelled = True
+            if self._sessions.get(session.session_id) is session:
+                del self._sessions[session.session_id]
+            self._write_event({"type": "error", "session_id": session.session_id, "message": message})
+
+    def _write_event(self, event: dict) -> None:
+        """標準出力へ1行のJSONイベントだけを書き、複数スレッドの出力を直列化する。"""
+        if self._output is None:
+            raise RuntimeError("出力先が設定されていない")
+        encoded = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+        with self._output_lock:
+            self._output.write(encoded + "\n")
+            self._output.flush()
+
+
+def apply_confirmed_replacements(text: str, glossary: list[GlossaryEntry]) -> str:
+    """replace_fromに明示された表記だけを、最長一致かつ曖昧な別名を除いて置換する。"""
+    targets: dict[str, set[str]] = {}
+    for entry in glossary:
+        for alias in entry.replace_from:
+            if alias:
+                targets.setdefault(alias, set()).add(entry.surface)
+    replacements = {alias: next(iter(surfaces)) for alias, surfaces in targets.items() if len(surfaces) == 1}
+    if not replacements:
+        return text
+    pattern = re.compile("|".join(re.escape(alias) for alias in sorted(replacements, key=len, reverse=True)))
+    return pattern.sub(lambda match: replacements[match.group(0)], text)
