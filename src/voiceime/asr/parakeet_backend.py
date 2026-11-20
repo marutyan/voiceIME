@@ -13,7 +13,7 @@ from parakeet_mlx import DecodingConfig, from_pretrained
 from parakeet_mlx.audio import get_logmel
 from parakeet_mlx.alignment import sentences_to_result, tokens_to_sentences
 
-from voiceime.asr.base import Transcription
+from voiceime.asr.base import Term, Transcription
 
 
 class ParakeetTranscriber:
@@ -24,7 +24,7 @@ class ParakeetTranscriber:
         self.model = from_pretrained(model_path, dtype=mx.bfloat16)
         self.config = DecodingConfig()
 
-    def transcribe(self, audio: np.ndarray, glossary: list[str] | None = None) -> Transcription:
+    def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """log-mel、encoder、decoderの時間を分けて測りながら書き起こす。`glossary`は使わない。"""
         start = time.perf_counter()
         # shape: (1, フレーム数, n_mels)。`model.transcribe`と同じくfloat32の波形から作る（parakeet-mlxの音声読み込みもfloat32を返す）。

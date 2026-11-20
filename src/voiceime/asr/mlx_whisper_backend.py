@@ -17,7 +17,7 @@ from mlx_whisper.audio import N_FRAMES, N_SAMPLES, log_mel_spectrogram, pad_or_t
 from mlx_whisper.decoding import DecodingOptions, decode
 from mlx_whisper.transcribe import ModelHolder, transcribe
 
-from voiceime.asr.base import Transcription, glossary_prompt
+from voiceime.asr.base import Term, Transcription, glossary_prompt
 
 # 書き起こす言語。kotoba-whisper-bilingualでも、日本語の書き起こしはこの指定で行う。
 LANGUAGE = "ja"
@@ -34,7 +34,7 @@ class MLXWhisperTranscriber:
         # `mlx_whisper.transcribe`が内部で使うキャッシュへ読み込み、両方の設定で同じモデルを共有する。
         self.model = ModelHolder.get_model(model_path, mx.float16)
 
-    def transcribe(self, audio: np.ndarray, glossary: list[str] | None = None) -> Transcription:
+    def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """設定に応じて書き起こす。`greedy`ではlog-mel、encoder、decoderの時間を`details`に入れる。"""
         prompt = glossary_prompt(glossary)
         if self.decode_mode == "transcribe":
