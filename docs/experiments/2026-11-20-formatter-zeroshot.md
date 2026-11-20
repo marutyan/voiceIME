@@ -9,7 +9,8 @@
 - 入力：手書きの30件（`runs/formatter-zeroshot/input-pilot-scratch.jsonl`）の`spoken_text`。フィラー、言い直し（7件）、カタカナの用語、依頼文（3件）、変更不要の文を含む。正式の`data/text/pilot.jsonl`が未作成のため仮に作った。
 - 用語集：196語（`input-glossary-196.jsonl`。30件の正解の用語43語と、無関係な技術用語153語）。ASRの出力から最大20語を絞り込んで渡す（`--glossary-mode select`）。絞り込みの取りこぼしは0件（43語中0）。
 - プロンプト：`src/voiceime/formatter/prompt.py`の指示文と、用語集を「読み → 表記」で並べる形式。貪欲法で生成する。
-- 計測：M3 Pro（18GB）。同じMacで他の担当がASRを動かしていた時間帯があり、遅延は最大で2割程度ぶれた。
+- 計測：M3 Pro（18GB）。同じMacで他の担当のASR（mlx-whisper、WhisperKit）が動く時間帯があった。表の遅延と速度は17:37の測定（`latency-10s-estimate.jsonl`）で、このとき他の処理の負荷は記録していない。また、この担当が配管の確認のため手元で起動した学習の処理（CPU約5%で止まった状態）が17:10〜18:03に残っていた。用語集の書式を変える前の16:5x の測定（`latency-10s-estimate-oldprompt.jsonl`）とは生成速度が1割程度の差で一致した。
+- 18:07〜18:17に、他の重い処理が止まるのを待って測り直した（`latency-10s-estimate-recheck.jsonl`、測定の前後のCPU 20%超の処理を記録）。待った後も他の担当のASRやシステムの処理が始まり、Qwen3.5-0.8B（185 token/秒）とllm-jp（70 token/秒）以外は生成速度が表の1/2〜1/3に落ちた（Gemma 26 token/秒、sarashina 31 token/秒）。整形の遅延は、同じMacで重い処理が重なると数倍に延びる。
 - 10秒の発話の遅延の見積もり：話し言葉60文字（約6文字/秒と仮定）、整形後50文字のプロンプトでprefill時間と、48 tokenを固定長で生成したdecode速度を7回測り、中央値から「prefill + (整形後のtoken数 + 終端1) / decode速度」で求めた（`latency-10s-estimate.py`）。
 - 指示文のKVキャッシュの使い回し（`--prefix-cache`）：指示文から用語集の見出しまで（約190 token）を事前に計算し、毎回複製して使う。
 
