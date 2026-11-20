@@ -2,8 +2,11 @@
 
 from voiceime.eval.metrics import (
     calculate_cer,
+    calculate_filler_metrics,
+    calculate_tag_metrics,
     calculate_term_accuracy,
     count_fillers,
+    count_inserted_terms,
     count_residual_fillers,
     normalize_for_cer,
     summarize_latency,
@@ -21,8 +24,28 @@ def test_cer_is_micro_averaged_across_japanese_and_english() -> None:
 
     assert result == {
         "edit_errors": 1,
+        "substitutions": 0,
+        "insertions": 0,
+        "deletions": 1,
         "reference_characters": 5,
         "rate": 0.2,
+    }
+
+
+def test_cer_breaks_errors_into_substitutions_insertions_and_deletions() -> None:
+    """置換1、挿入2、削除3を合算し、正解12文字に対するCERを出す。"""
+    result = calculate_cer(
+        ["猫犬", "API", "feature"],
+        ["猫虎", "APIIx", "feat"],
+    )
+
+    assert result == {
+        "edit_errors": 6,
+        "substitutions": 1,
+        "insertions": 2,
+        "deletions": 3,
+        "reference_characters": 12,
+        "rate": 0.5,
     }
 
 
@@ -31,8 +54,8 @@ def test_term_accuracy_counts_repeated_reference_terms_by_occurrence() -> None:
     result = calculate_term_accuracy(
         ["PyTorch", "Dataset", "Dataset"],
         [
-            {"surface": "PyTorch", "reading": "パイトーチ"},
-            {"surface": "Dataset", "reading": "データセット"},
+            {"surface": "PyTorch", "readings": ["パイトーチ"]},
+            {"surface": "Dataset", "readings": ["データセット"]},
         ],
         "パイトーチ Dataset",
     )
@@ -46,12 +69,62 @@ def test_term_accuracy_counts_repeated_reference_terms_by_occurrence() -> None:
     }
 
 
+def test_term_accuracy_ignores_singular_reading_field() -> None:
+    """旧reading単数形は使わず、正確なsurfaceだけを正答にする。"""
+    result = calculate_term_accuracy(
+        ["Torch"], [{"surface": "Torch", "reading": "トーチ"}], "トーチ"
+    )
+
+    assert result == {
+        "correct": 0,
+        "total": 1,
+        "accuracy": 0.0,
+        "loose_correct": 0,
+        "loose_accuracy": 0.0,
+    }
+
+
+def test_term_accuracy_accepts_each_reading_in_plural_list() -> None:
+    """surfaceに対応するreadingsの2つ目も緩い一致として認める。"""
+    result = calculate_term_accuracy(
+        ["Torch"],
+        [{"surface": "Torch", "readings": ["トーチ", "トルチ"]}],
+        "トルチ",
+    )
+
+    assert result == {
+        "correct": 0,
+        "total": 1,
+        "accuracy": 0.0,
+        "loose_correct": 1,
+        "loose_accuracy": 1.0,
+    }
+
+
+def test_count_inserted_terms_counts_only_excess_glossary_surfaces() -> None:
+    """正解で1回のDatasetが出力に2回あるため、余分な1回を数える。"""
+    assert count_inserted_terms(
+        ["PyTorch", "Dataset"],
+        [
+            {"surface": "PyTorch", "readings": ["パイトーチ"]},
+            {"surface": "Dataset", "readings": ["データセット"]},
+            {"surface": "Dataset", "readings": ["データセット"]},
+        ],
+        "PyTorch Dataset Dataset",
+    ) == 1
+
+
 def test_filler_count_avoids_overlap_and_english_substrings() -> None:
     """長い日本語語形を優先し、英語語形を部分一致で数えない。"""
-    counts = count_fillers("えーと、えー、UH like uh summer")
+    counts = count_fillers("えーと、えーっと、えっと、あー、そのー、んー、UH like uh summer")
 
     assert counts["えーと"] == 1
-    assert counts["えー"] == 1
+    assert counts["えーっと"] == 1
+    assert counts["えっと"] == 1
+    assert counts["えー"] == 0
+    assert counts["あー"] == 1
+    assert counts["そのー"] == 1
+    assert counts["んー"] == 1
     assert counts["uh"] == 2
     assert "like" not in counts
 
@@ -61,6 +134,49 @@ def test_residual_fillers_subtracts_correct_text_occurrences() -> None:
     assert count_residual_fillers(
         "その理由はまあ良い。", "その理由はまあ、まあ、えーと、その"
     ) == 3
+
+
+def test_filler_zero_rows_do_not_add_to_rate_denominator() -> None:
+    """フィラー0件の行は分母に加えず、2件のmanifest数だけを使う。"""
+    result = calculate_filler_metrics(
+        ["", "その理由"],
+        ["えー", "その、その、えー"],
+        [0, 2],
+    )
+
+    assert result == {
+        "residual_count": 3,
+        "manifest_count": 2,
+        "residual_rate": 1.5,
+    }
+
+
+def test_tag_metrics_report_exact_match_and_instruction_like_suspicion() -> None:
+    """no_changeは1/2一致、言い直しは1/1一致、長い応答は1件と数える。"""
+    result = calculate_tag_metrics(
+        [
+            {"target_text": "ＡＢＣ！", "hyp": "abc", "tags": ["no_change"]},
+            {"target_text": "残す", "hyp": "削る", "tags": ["no_change"]},
+            {"target_text": "直す", "hyp": "直す", "tags": ["self_correction"]},
+            {"target_text": "猫", "hyp": "猫返答", "tags": ["instruction_like"]},
+        ]
+    )
+
+    assert result["no_change"]["count"] == 2
+    assert result["no_change"]["exact_matches"] == 1
+    assert result["no_change"]["exact_match_rate"] == 0.5
+    assert result["no_change"]["cer"] == {
+        "edit_errors": 2,
+        "substitutions": 2,
+        "insertions": 0,
+        "deletions": 0,
+        "reference_characters": 5,
+        "rate": 0.4,
+    }
+    assert result["self_correction"]["exact_match_rate"] == 1.0
+    assert result["instruction_like"]["count"] == 1
+    assert result["instruction_like"]["cer"]["insertions"] == 2
+    assert result["instruction_like"]["suspected_responses"] == 1
 
 
 def test_latency_summary_uses_median_and_linear_p90() -> None:
@@ -76,6 +192,9 @@ def test_empty_reference_and_empty_latency_are_reported_as_undefined() -> None:
     """CERと率の分母が0の場合、数値でなく未定義として扱う。"""
     assert calculate_cer(["。"], [""]) == {
         "edit_errors": 0,
+        "substitutions": 0,
+        "insertions": 0,
+        "deletions": 0,
         "reference_characters": 0,
         "rate": None,
     }

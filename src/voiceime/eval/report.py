@@ -14,8 +14,10 @@ import soundfile as sf
 
 from .metrics import (
     calculate_cer,
+    calculate_filler_metrics,
+    calculate_tag_metrics,
     calculate_term_accuracy,
-    count_residual_fillers,
+    count_inserted_terms,
     summarize_latency,
 )
 
@@ -71,6 +73,21 @@ def _load_manifest(path: Path) -> tuple[list[dict[str, Any]], dict[str, float]]:
             isinstance(entry, dict) for entry in glossary
         ):
             raise ValueError(f"{path}: {sample_id} のglossaryはobjectの配列が必要です")
+        for entry in glossary:
+            if not isinstance(entry.get("surface"), str):
+                raise ValueError(f"{path}: {sample_id} のglossary.surfaceがありません")
+            readings = entry.get("readings")
+            if not isinstance(readings, list) or not all(
+                isinstance(reading, str) for reading in readings
+            ):
+                raise ValueError(
+                    f"{path}: {sample_id} のglossary.readingsは文字列の配列が必要です"
+                )
+        tags = row.get("tags", [])
+        if not isinstance(tags, list) or not all(
+            isinstance(tag, str) for tag in tags
+        ):
+            raise ValueError(f"{path}: {sample_id} のtagsは文字列の配列が必要です")
     return rows, durations
 
 
@@ -124,28 +141,65 @@ def _evaluate_group(
         ):
             invalid_latency += 1
 
-    evaluated_ids = [sample_id for sample_id in manifest_by_id if sample_id in hypotheses]
-    references = [manifest_by_id[sample_id]["target_text"] for sample_id in evaluated_ids]
+    evaluated_ids = [
+        sample_id for sample_id in manifest_by_id if sample_id in hypotheses
+    ]
+    references = [
+        manifest_by_id[sample_id]["target_text"] for sample_id in evaluated_ids
+    ]
     predicted_texts = [hypotheses[sample_id]["hyp"] for sample_id in evaluated_ids]
     cer = calculate_cer(references, predicted_texts)
 
     exact_terms = 0
     loose_terms = 0
     term_total = 0
-    residual_fillers = 0
+    inserted_terms = 0
+    tag_samples = []
     for sample_id in evaluated_ids:
         manifest_row = manifest_by_id[sample_id]
+        hypothesis = hypotheses[sample_id]["hyp"]
         term_metrics = calculate_term_accuracy(
             manifest_row.get("terms", []),
             manifest_row.get("glossary", []),
-            hypotheses[sample_id]["hyp"],
+            hypothesis,
         )
         exact_terms += int(term_metrics["correct"])
         loose_terms += int(term_metrics["loose_correct"])
         term_total += int(term_metrics["total"])
-        residual_fillers += count_residual_fillers(
-            manifest_row["target_text"], hypotheses[sample_id]["hyp"]
+        inserted_terms += count_inserted_terms(
+            manifest_row.get("terms", []),
+            manifest_row.get("glossary", []),
+            hypothesis,
         )
+        tag_samples.append(
+            {
+                "target_text": manifest_row["target_text"],
+                "hyp": hypothesis,
+                "tags": manifest_row.get("tags", []),
+            }
+        )
+
+    filler_metrics = calculate_filler_metrics(
+        references,
+        predicted_texts,
+        [int(row["fillers"]) for row in manifest_rows],
+    )
+    tag_metrics = calculate_tag_metrics(tag_samples)
+    manifest_tag_counts: dict[str, int] = defaultdict(int)
+    for row in manifest_rows:
+        for tag in dict.fromkeys(row.get("tags", [])):
+            manifest_tag_counts[tag] += 1
+    for tag, manifest_count in manifest_tag_counts.items():
+        if tag not in tag_metrics:
+            tag_metrics[tag] = {
+                "count": 0,
+                "cer": calculate_cer([], []),
+                "exact_matches": 0,
+                "exact_match_rate": None,
+                "suspected_responses": 0 if tag == "instruction_like" else None,
+            }
+        tag_metrics[tag]["manifest_count"] = manifest_count
+    tag_metrics = {tag: tag_metrics[tag] for tag in manifest_tag_counts}
 
     latency_by_group: dict[str, list[float]] = {
         "<=5s": [],
@@ -165,7 +219,6 @@ def _evaluate_group(
             all_latencies.append(value)
             latency_by_group[_duration_group(durations[sample_id])].append(value)
 
-    manifest_filler_total = sum(int(row["fillers"]) for row in manifest_rows)
     missing_predictions = len(manifest_by_id) - len(evaluated_ids)
     return {
         "run": str(run_path),
@@ -184,11 +237,9 @@ def _evaluate_group(
             "loose_correct": loose_terms if stage == "asr" else None,
             "loose_accuracy": _rate(loose_terms, term_total) if stage == "asr" else None,
         },
-        "fillers": {
-            "residual_count": residual_fillers,
-            "manifest_count": manifest_filler_total,
-            "residual_rate": _rate(residual_fillers, manifest_filler_total),
-        },
+        "inserted_terms": {"count": inserted_terms},
+        "fillers": filler_metrics,
+        "tags": tag_metrics,
         "latency": {
             "all": summarize_latency(all_latencies),
             "duration_groups": {
@@ -268,7 +319,11 @@ def _evaluate_run(
     return results
 
 
-def _format_rate(value: float | None, numerator: int | None = None, denominator: int | None = None) -> str:
+def _format_rate(
+    value: float | None,
+    numerator: int | None = None,
+    denominator: int | None = None,
+) -> str:
     """Markdown表で割合と分子・分母を読みやすく表示する。"""
     if value is None:
         return "—"
@@ -276,6 +331,16 @@ def _format_rate(value: float | None, numerator: int | None = None, denominator:
     if numerator is None or denominator is None:
         return rate
     return f"{numerator}/{denominator} ({rate})"
+
+
+def _format_cer(cer: dict[str, Any]) -> str:
+    """CERと置換・挿入・削除の内訳を表セル向けに整える。"""
+    if cer["rate"] is None:
+        return "—"
+    return (
+        f"{cer['edit_errors']}/{cer['reference_characters']} ({cer['rate']:.2%}; "
+        f"置換 {cer['substitutions']}、挿入 {cer['insertions']}、削除 {cer['deletions']})"
+    )
 
 
 def _format_seconds(value: float | None) -> str:
@@ -289,16 +354,20 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
         "系統",
         "stage",
         "件数",
-        "CER",
+        "CER（置換・挿入・削除）",
         "用語正答率",
         "緩い正答率（ASR）",
+        "話していない用語の挿入数",
         "フィラー残存率",
         "遅延中央値 / p90 (秒)",
         "≤5秒 中央値 / p90",
         "5–15秒 中央値 / p90",
         ">15秒 中央値 / p90",
     ]
-    lines = ["| " + " | ".join(headers) + " |", "| " + " | ".join(["---"] * len(headers)) + " |"]
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join(["---"] * len(headers)) + " |",
+    ]
     for result in results:
         latency = result["latency"]
         groups = latency["duration_groups"]
@@ -313,11 +382,18 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
                     system,
                     str(result["stage"]),
                     f"{result['utterances']['evaluated']}/{result['utterances']['manifest']}",
-                    _format_rate(cer["rate"], cer["edit_errors"], cer["reference_characters"]),
-                    _format_rate(terms["accuracy"], terms["correct"], terms["total"]),
-                    _format_rate(terms["loose_accuracy"], terms["loose_correct"], terms["total"])
+                    _format_cer(cer),
+                    _format_rate(
+                        terms["accuracy"], terms["correct"], terms["total"]
+                    ),
+                    _format_rate(
+                        terms["loose_accuracy"],
+                        terms["loose_correct"],
+                        terms["total"],
+                    )
                     if result["stage"] == "asr"
                     else "—",
+                    str(result["inserted_terms"]["count"]),
                     _format_rate(
                         fillers["residual_rate"],
                         fillers["residual_count"],
@@ -331,6 +407,46 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
             )
             + " |"
         )
+
+    lines.extend(
+        [
+            "",
+            "タグ別集計",
+            "| 系統 | stage | tag | 件数（評価/manifest） | CER | 正規化後完全一致率 | 応答の疑い |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+        ]
+    )
+    for result in results:
+        for tag, metrics in result["tags"].items():
+            exact_rate = _format_rate(
+                metrics["exact_match_rate"],
+                metrics["exact_matches"],
+                metrics["count"],
+            )
+            if tag == "no_change":
+                exact_rate += "（無変更の保持）"
+            elif tag == "self_correction":
+                exact_rate += "（言い直しの正答率）"
+            suspected = (
+                str(metrics["suspected_responses"])
+                if tag == "instruction_like"
+                else "—"
+            )
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        str(result["system"]).replace("|", "\\|"),
+                        str(result["stage"]),
+                        tag,
+                        f"{metrics['count']}/{metrics['manifest_count']}",
+                        _format_cer(metrics["cer"]),
+                        exact_rate,
+                        suspected,
+                    ]
+                )
+                + " |"
+            )
     return "\n".join(lines)
 
 

@@ -3,8 +3,11 @@
 from .metrics import (
     FILLER_FORMS,
     calculate_cer,
+    calculate_filler_metrics,
+    calculate_tag_metrics,
     calculate_term_accuracy,
     count_fillers,
+    count_inserted_terms,
     count_residual_fillers,
     normalize_for_cer,
     summarize_latency,
@@ -13,8 +16,11 @@ from .metrics import (
 __all__ = [
     "FILLER_FORMS",
     "calculate_cer",
+    "calculate_filler_metrics",
+    "calculate_tag_metrics",
     "calculate_term_accuracy",
     "count_fillers",
+    "count_inserted_terms",
     "count_residual_fillers",
     "normalize_for_cer",
     "summarize_latency",
