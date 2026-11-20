@@ -120,6 +120,21 @@ def test_count_inserted_terms_counts_only_excess_glossary_surfaces() -> None:
     ) == 1
 
 
+def test_count_inserted_terms_uses_spoken_surface_or_reading_occurrences() -> None:
+    """ASRではspoken_text内のsurfaceとreadingを基準に余剰数を差し引く。"""
+    glossary = [{"surface": "SDK", "readings": ["エスディーケー"]}]
+
+    assert count_inserted_terms(
+        ["SDK"], glossary, "SDK SDK SDK SDK", spoken_text="SDKの、SDKの"
+    ) == 2
+    assert count_inserted_terms(
+        ["SDK"],
+        glossary,
+        "SDK SDK SDK SDK",
+        spoken_text="エスディーケーの、SDKの、エスディーケー",
+    ) == 1
+
+
 def test_filler_count_avoids_overlap_and_english_substrings() -> None:
     """長い日本語語形を優先し、英語語形を部分一致で数えない。"""
     counts = count_fillers("えーと、えーっと、えっと、あー、そのー、んー、UH like uh summer")
@@ -308,6 +323,55 @@ def test_e2e_report_keeps_target_text_as_reference(tmp_path) -> None:
         "rate": 0.0,
     }
     assert result["raw_cer"] is None
+
+
+def test_inserted_term_reference_depends_on_stage(tmp_path) -> None:
+    """ASRはspoken_textの2回、E2Eはtermsの1回を基準にする。"""
+    manifest_row = {
+        "id": "sample-stage-reference",
+        "spoken_text": "SDKの、SDKの",
+        "target_text": "SDK",
+        "terms": ["SDK"],
+        "glossary": [{"surface": "SDK", "readings": ["エスディーケー"]}],
+        "fillers": 0,
+        "tags": [],
+    }
+    results = []
+    for stage in ("asr", "e2e"):
+        run_path = tmp_path / f"{stage}.jsonl"
+        run_path.write_text(
+            json.dumps(
+                {
+                    "id": manifest_row["id"],
+                    "system": "test",
+                    "stage": stage,
+                    "hyp": "SDK SDK SDK",
+                    "latency_s": 0.5,
+                },
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        results.append(
+            _evaluate_run(run_path, [manifest_row], {manifest_row["id"]: 4.0})[0]
+        )
+
+    asr_result, e2e_result = results
+    assert asr_result["inserted_terms"] == {
+        "count": 1,
+        "basis": "spoken_textに含まれるglossaryのsurface/readings",
+    }
+    assert e2e_result["inserted_terms"] == {
+        "count": 2,
+        "basis": "target_textのterms",
+    }
+    assert "spoken_textのsurface/readings" in _markdown_table(results)
+    assert "target_textのterms基準" in _markdown_table(results)
+    json_result = json.loads(json.dumps({"results": results}, ensure_ascii=False))
+    assert json_result["results"][0]["inserted_terms"]["basis"] == (
+        "spoken_textに含まれるglossaryのsurface/readings"
+    )
 
 
 def test_text_only_manifest_rows_are_evaluated_without_duration_groups(

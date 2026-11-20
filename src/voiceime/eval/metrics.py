@@ -174,19 +174,61 @@ def calculate_term_accuracy(
 
 
 def count_inserted_terms(
-    terms: Sequence[str], glossary: Sequence[Mapping[str, Any]], hypothesis: str
+    terms: Sequence[str],
+    glossary: Sequence[Mapping[str, Any]],
+    hypothesis: str,
+    *,
+    spoken_text: str | None = None,
 ) -> int:
-    """正解回数を超えてhypに現れた用語集surfaceの出現数を数える。"""
+    """基準文の用語回数を超えてhypに現れたsurfaceの出現数を数える。
+
+    spoken_textが指定されたASRでは、surfaceまたは読みの出現回数を基準にする。
+    """
     expected_counts = Counter(terms)
     glossary_surfaces = {
         entry["surface"]
         for entry in glossary
         if isinstance(entry.get("surface"), str)
     }
+    if spoken_text is not None:
+        expected_counts = Counter(
+            {
+                surface: _count_glossary_form_occurrences(
+                    spoken_text, surface, glossary
+                )
+                for surface in glossary_surfaces
+            }
+        )
     return sum(
         max(hypothesis.count(surface) - expected_counts[surface], 0)
         for surface in glossary_surfaces
     )
+
+
+def _count_glossary_form_occurrences(
+    text: str, surface: str, glossary: Sequence[Mapping[str, Any]]
+) -> int:
+    """surfaceとそのreadingsを選択肢として、重複しない出現数を数える。"""
+    forms = {surface} if surface else set()
+    for entry in glossary:
+        if entry.get("surface") != surface:
+            continue
+        readings = entry.get("readings")
+        if isinstance(readings, list):
+            forms.update(
+                reading
+                for reading in readings
+                if isinstance(reading, str) and reading
+            )
+
+    if not forms:
+        return 0
+
+    pattern = re.compile(
+        "|".join(re.escape(form) for form in sorted(forms, key=len, reverse=True)),
+        re.IGNORECASE,
+    )
+    return sum(1 for _ in pattern.finditer(text))
 
 
 def count_fillers(text: str) -> dict[str, int]:
