@@ -29,7 +29,7 @@ MODELS_ROOT = Path("/Users/marutyan/PrivateDev/voiceIME/models/formatter")
 # 作業ツリーの直下（このファイルは train/formatter/ にある）。
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # `train.py`の引数のうち、手元のファイルを指すためColabへ送る必要があるもの。
-FILE_ARGS = ("--train", "--val", "--glossary", "--train-asr-run", "--val-asr-run")
+FILE_ARGS = ("--train", "--val", "--glossary", "--train-asr-run", "--train-asr-run-nohint", "--val-asr-run")
 # Colab上の作業場所。
 REMOTE_ROOT = "/content/formatter"
 # コードとデータのtarの置き場所。uploadは既存のdirへしか書けないため、/content の直下に置く。
