@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "huggingface-hub>=2.4.0",
     "mlx>=0.32.4",
+    "mlx-audio[stt]>=0.6.7",
     "mlx-lm>=0.32.2",
     "mlx-whisper>=0.4.3",
     "numpy>=2.5.5",

@@ -12,7 +12,7 @@ import numpy as np
 import sherpa_onnx
 from huggingface_hub import snapshot_download
 
-from voiceime.asr.base import SAMPLE_RATE, Transcription
+from voiceime.asr.base import SAMPLE_RATE, Term, Transcription
 
 # ONNX Runtimeに使わせるCPUのthread数。M3 Proの高性能コア6つのうち、他の処理の分を残して4つにする。
 NUM_THREADS = 4
@@ -34,7 +34,7 @@ class SherpaTransducerTranscriber:
             provider="cpu",
         )
 
-    def transcribe(self, audio: np.ndarray, glossary: list[str] | None = None) -> Transcription:
+    def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """1発話を一括で認識する。`glossary`は使わない。"""
         stream = self.recognizer.create_stream()
         stream.accept_waveform(SAMPLE_RATE, audio)

@@ -22,8 +22,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from voiceime.asr.base import Transcriber, load_audio
-from voiceime.asr.systems import MODELS, ModelSpec, build_transcriber
+from voiceime.asr.base import Transcriber, load_audio, terms_from_manifest
+from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, ModelSpec, build_transcriber
 
 # 結果の`stage`。ASR単体の出力であることを示す（`docs/PLAN.md`の推論結果の形式）。
 STAGE = "asr"
@@ -90,14 +90,14 @@ def run_transcriber(
 ) -> list[dict]:
     """warm-upの後に全発話を順に書き起こし、1発話ずつ`out`へ書く。各発話の直前の負荷の記録を返す。"""
     first_audio = load_audio(manifest_dir / records[0]["audio_path"])
-    first_glossary = [g["surface"] for g in records[0]["glossary"]] if use_glossary else None
+    first_glossary = terms_from_manifest(records[0]["glossary"]) if use_glossary else None
     for _ in range(warmup):
         transcriber.transcribe(first_audio, first_glossary)
 
     load_samples = []
     for record in records:
         audio = load_audio(manifest_dir / record["audio_path"])
-        glossary = [g["surface"] for g in record["glossary"]] if use_glossary else None
+        glossary = terms_from_manifest(record["glossary"]) if use_glossary else None
         load_samples.append({"id": record["id"], **sample_load()})
         start = time.perf_counter()
         result = transcriber.transcribe(audio, glossary)
@@ -120,14 +120,14 @@ def main() -> None:
         default="transcribe",
         help="Whisper系のデコード設定。transcribe：既定（タイムスタンプと温度のやり直しあり）、greedy：どちらも無し",
     )
-    parser.add_argument("--glossary", action="store_true", help="各発話の用語集の表記をWhisperのプロンプトとして渡す")
+    parser.add_argument("--glossary", action="store_true", help="各発話の用語集を、モデルの用語の入れ口（Whisperのプロンプトなど）へ渡す")
     parser.add_argument("--out", type=Path, required=True, help="結果のJSONL。同じ名前の`.meta.json`も書く")
     parser.add_argument("--limit", type=int, default=None, help="先頭から何件だけ動かすか（動作確認用）")
     parser.add_argument("--warmup", type=int, default=1, help="計測の前に先頭の発話を何回書き起こすか")
     args = parser.parse_args()
 
     spec = MODELS[args.system]
-    if args.glossary and spec.backend != "mlx-whisper":
+    if args.glossary and spec.backend not in GLOSSARY_BACKENDS:
         raise SystemExit(f"{args.system}は発話ごとの用語集のヒントに対応していない")
     records = read_manifest(args.manifest)[: args.limit]
     manifest_dir = args.manifest.parent
@@ -170,6 +170,10 @@ def main() -> None:
             meta["mlx_peak_memory_gb"] = mx.get_peak_memory() / 1e9
             # macOSの`ru_maxrss`の単位はbyte。
             meta["max_rss_gb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9
+            # 別のプロセスで動く方式（speech.cppのworker）は、終了させてからその最大の常駐メモリを記録する。
+            if hasattr(transcriber, "close"):
+                transcriber.close()
+                meta["child_max_rss_gb"] = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e9
     meta["finished_at"] = datetime.now(timezone.utc).isoformat()
     meta["top_processes_after"] = top_processes()
     meta_path = args.out.with_name(args.out.name.removesuffix(".jsonl") + ".meta.json")
