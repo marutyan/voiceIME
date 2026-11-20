@@ -10,6 +10,8 @@
 | 2026-11-20 | 手元のASR候補の比較基盤 | 実行中 | Opus `asr` | |
 | 2026-11-20 | 整形用LLMの推論基盤と学習スクリプト | 完了 | Opus `formatter` | 本番学習の候補はQwen3.5-0.8BとSarashina2.2-1B。記録は`docs/experiments/2026-11-20-formatter-zeroshot.md` |
 | 2026-11-20 | 計画の批判的な確認 | 完了 | Fable | 指摘を`docs/PLAN.md`へ反映 |
+| 2026-11-20 | アプリ本体（Swift、`app/`） | 実行中 | Antigravity（Neon） | worktree `feat/app`。表示はメニューバーのアイコンだけ |
+| 2026-11-20 | 認識エンジン（Python、`src/voiceime/engine/`） | 実行中 | Codex | worktree `feat/engine`。通信形式は`docs/engine-protocol.md` |
 
 ## 未決の判断
 
