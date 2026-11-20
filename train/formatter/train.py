@@ -3,7 +3,9 @@
 入力は`data/text/train.jsonl`と`val.jsonl`（`docs/PLAN.md`の形式で、`spoken_text`、`target_text`、`glossary`を持つ）。
 プロンプトは`voiceime.formatter.prompt`で作り、手元の推論と同じ形式にする。
 LoRAと全パラメータ学習を`--method`で選び、valの損失が最小のcheckpointを`<output-dir>/final`へ保存する
-（LoRAの場合は元の重みへ統合して保存し、そのままMLXへ変換できる形にする）。
+（LoRAの場合は元の重みへ統合して保存し、そのままMLXへ変換できる形にする。`--save-adapter-only`ではadapterだけを
+`<output-dir>/adapter`へ保存し、手元の`merge_lora.py`で統合する）。
+音声の無い文は、`--asr-noise-prob`の確率で`spoken_marked`から`asr_noise.py`の加工でASRに似せた入力にする。
 
 例（Colab上で実行する。`voiceime`の`src`を`PYTHONPATH`へ入れておく）:
     python train/formatter/train.py --model Qwen/Qwen3.5-0.8B --train data/text/train.jsonl \\
@@ -15,8 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import re
-from dataclasses import dataclass
 from pathlib import Path
 
 import torch
@@ -32,12 +32,11 @@ from voiceime.formatter.glossary import (
     select_glossary,
 )
 from voiceime.formatter.prompt import needs_special_tokens, render_training_pair
-from voiceime.formatter.rules import FILLER_PATTERN
+
+from asr_noise import simulate_asr_noise  # 同じdirの train/formatter/asr_noise.py
 
 # 損失を計算しない位置のラベル（PyTorchのcross entropyが無視する値）。
 IGNORE_INDEX = -100
-# ASRに似せた加工で、まとめて消す句読点。
-PUNCTUATION_PATTERN = re.compile(r"[、。，．,.!?！？]")
 
 
 def read_jsonl(path: str | Path) -> list[dict]:
@@ -55,56 +54,6 @@ def load_inputs(rows: list[dict], input_field: str, asr_run: str | None) -> list
     if missing:
         raise ValueError(f"ASRの結果が無い行が{len(missing)}件あります（例: {missing[:3]}）")
     return [hyp_by_id[r["id"]] for r in rows]
-
-
-@dataclass
-class AsrNoiseConfig:
-    """音声の無い文をASRの出力に似せる加工の確率。どれも1件の中で独立に適用する。"""
-
-    drop_punctuation: float = 0.5  # 文全体の句読点を消す確率
-    drop_filler: float = 0.3  # フィラーの1か所ごとに、ASRが聞き落としたとして消す確率
-    term_to_katakana: float = 0.5  # 英字で書かれた用語1か所ごとに、カタカナの読みへ戻す確率
-    misspell_term: float = 0.2  # 英字のまま残した用語1か所ごとに、綴りを崩す確率
-
-
-def misspell(surface: str, rng: random.Random) -> str:
-    """英字の表記を、ASRが出しがちな形（小文字化、空白の除去、1文字の脱落）のどれかに崩す。"""
-    choice = rng.randrange(3)
-    if choice == 0:
-        return surface.lower()
-    if choice == 1 and " " in surface:
-        return surface.replace(" ", "")
-    if len(surface) > 3:
-        i = rng.randrange(1, len(surface) - 1)
-        return surface[:i] + surface[i + 1 :]
-    return surface.lower()
-
-
-def simulate_asr_noise(
-    text: str, glossary: list[GlossaryEntry], rng: random.Random, config: AsrNoiseConfig
-) -> str:
-    """音声の無い文に、ASRの出力に似せた加工（句読点の除去、フィラーの一部の脱落、用語の崩れ）をかける。
-
-    正解の`target_text`は変えない。ASRの実際の出力（`--train-asr-run`）が無い文で、入力の分布を近づけるために使う。
-    """
-    text = FILLER_PATTERN.sub(lambda m: "" if rng.random() < config.drop_filler else m.group(0), text)
-    for entry in glossary:
-        if entry.surface not in text:
-            continue
-        pieces = text.split(entry.surface)
-        rebuilt = pieces[0]
-        for piece in pieces[1:]:
-            if entry.readings and rng.random() < config.term_to_katakana:
-                replacement = rng.choice(entry.readings)
-            elif rng.random() < config.misspell_term:
-                replacement = misspell(entry.surface, rng)
-            else:
-                replacement = entry.surface
-            rebuilt += replacement + piece
-        text = rebuilt
-    if rng.random() < config.drop_punctuation:
-        text = PUNCTUATION_PATTERN.sub("", text)
-    return text
 
 
 def augment_glossary(
@@ -145,32 +94,34 @@ def tokenize_pair(tokenizer, input_text: str, glossary: list[GlossaryEntry], tar
 
 
 class FormatterDataset(torch.utils.data.Dataset):
-    """整形の学習例を作るDataset。学習用は取り出すたびに加工と用語集の混ぜ方を変える。
+    """整形の学習例を作るDataset。学習用は取り出すたびにASRに似せた加工と用語集の混ぜ方を変える。
 
     検証用（`train=False`）は加工をかけず、推論時と同じ絞り込みの結果だけを渡して、checkpoint間で比べられるようにする。
+    乱数はtorchの乱数から引く。DataLoaderのworkerごとにtorchの乱数が別のseedで初期化されるため、
+    workerを増やしても同じ乱数列が重ならず、`--seed`とworker数が同じなら再現できる。
     """
 
     def __init__(self, rows, inputs, pool, tokenizer, args, train: bool):
         self.rows, self.inputs, self.pool, self.tokenizer, self.args, self.train = rows, inputs, pool, tokenizer, args, train
-        self.rng = random.Random(args.seed)
-        self.noise = AsrNoiseConfig() if args.asr_noise_prob > 0 else None
 
     def __len__(self) -> int:
         return len(self.rows)
 
     def __getitem__(self, index: int) -> dict:
         row, text = self.rows[index], self.inputs[index]
-        gold = [entry_from_record(g) for g in row.get("glossary", [])]
-        if self.train and self.noise and self.rng.random() < self.args.asr_noise_prob:
-            text = simulate_asr_noise(text, gold, self.rng, self.noise)
-        retrieved = select_glossary(text, self.pool, self.args.max_glossary)
-        if self.train:
-            glossary = augment_glossary(
-                retrieved, gold, self.pool, self.rng,
-                self.args.glossary_drop_prob, self.args.max_distractors, self.args.max_glossary,
-            )
-        else:
-            glossary = retrieved
+        if not self.train:
+            glossary = select_glossary(text, self.pool, self.args.max_glossary)
+            return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
+        rng = random.Random(int(torch.randint(0, 2**31 - 1, (1,)).item()))
+        if row.get("spoken_marked") and rng.random() < self.args.asr_noise_prob:
+            text = simulate_asr_noise(row["spoken_marked"], rng)
+        # 正解の用語：その行の用語集のうち、読みが話し言葉に現れる語（言い直しで取り消した部分の語も含む）。
+        spoken = row.get("spoken_text_kana", row.get("spoken_text", ""))
+        gold = [e for e in map(entry_from_record, row.get("glossary", [])) if any(r in spoken for r in e.readings)]
+        glossary = augment_glossary(
+            select_glossary(text, self.pool, self.args.max_glossary), gold, self.pool, rng,
+            self.args.glossary_drop_prob, self.args.max_distractors, self.args.max_glossary,
+        )
         return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
 
 
@@ -201,7 +152,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--input-field", default="spoken_text", help="入力に使う欄（ASRの出力を入れた欄に差し替えられる）")
     p.add_argument("--train-asr-run", help="学習の入力をASRの推論結果の`hyp`にする")
     p.add_argument("--val-asr-run", help="検証の入力をASRの推論結果の`hyp`にする")
-    p.add_argument("--asr-noise-prob", type=float, default=0.0, help="学習例にASRに似せた加工をかける確率")
+    p.add_argument("--asr-noise-prob", type=float, default=0.0,
+                   help="学習例の入力を`spoken_marked`からASRに似せて作る確率（残りは`--input-field`の文のまま）")
     p.add_argument("--glossary", help="学習で使う用語集全体（held-out-termsを含めない）。省略時はtrainの`glossary`の和集合")
     p.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
     p.add_argument("--glossary-drop-prob", type=float, default=0.15, help="正解の用語を用語集から抜く確率")
@@ -210,6 +162,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--lora-r", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
     p.add_argument("--lora-dropout", type=float, default=0.05)
+    p.add_argument("--lora-target-regex",
+                   help="LoRAを付ける層の正規表現。省略時は全ての線形層。画像や音声の部分を持つモデルで文章の部分に限るために使う")
     p.add_argument("--learning-rate", type=float, help="省略時はLoRAで2e-4、全パラメータで1e-5")
     p.add_argument("--epochs", type=float, default=3)
     p.add_argument("--batch-size", type=int, default=8)
@@ -217,6 +171,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--max-length", type=int, default=1024)
     p.add_argument("--eval-steps", type=int, default=50)
     p.add_argument("--gradient-checkpointing", action="store_true")
+    p.add_argument("--dataloader-workers", type=int, default=4, help="学習例を作るworker数（用語集の絞り込みが重いため）")
+    p.add_argument("--save-adapter-only", action="store_true",
+                   help="LoRAで、統合した重みでなくadapterだけを保存する（持ち帰る量を減らし、手元で統合する）")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--output-dir", required=True)
     return p.parse_args()
@@ -240,8 +197,10 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
     use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
-    # bf16が無いGPU（T4）では重みをfp32で持ち、計算だけfp16の自動混合精度にする。
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.bfloat16 if use_bf16 else torch.float32)
+    # 全パラメータ学習とbf16が無いGPU（T4）では重みをfp32で持ち、計算だけ自動混合精度にする。
+    # bf16の重みを直接更新すると、学習率1e-5程度の小さな更新が丸めで消えるため。LoRAは元の重みを更新しないのでbf16で持つ。
+    weights_dtype = torch.bfloat16 if use_bf16 and args.method == "lora" else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=weights_dtype)
     if args.gradient_checkpointing:
         model.gradient_checkpointing_enable()
         model.config.use_cache = False
@@ -249,7 +208,7 @@ def main() -> None:
         from peft import LoraConfig, get_peft_model
 
         lora = LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=args.lora_dropout,
-                          target_modules="all-linear", task_type="CAUSAL_LM")
+                          target_modules=args.lora_target_regex or "all-linear", task_type="CAUSAL_LM")
         model = get_peft_model(model, lora)
         if args.gradient_checkpointing:
             model.enable_input_require_grads()
@@ -280,7 +239,7 @@ def main() -> None:
         fp16=torch.cuda.is_available() and not use_bf16,
         seed=args.seed,
         data_seed=args.seed,
-        dataloader_num_workers=0,  # 加工の乱数を1つの生成器で順に引き、seedで再現できるようにする
+        dataloader_num_workers=args.dataloader_workers,
         remove_unused_columns=False,
         report_to="none",
     )
@@ -290,10 +249,15 @@ def main() -> None:
     best_eval = trainer.evaluate()
 
     final = trainer.model
-    if args.method == "lora":
-        final = final.merge_and_unload()
-    final.save_pretrained(out / "final", safe_serialization=True)
-    tokenizer.save_pretrained(out / "final")
+    if args.method == "lora" and args.save_adapter_only:
+        final.save_pretrained(out / "adapter", safe_serialization=True)
+        tokenizer.save_pretrained(out / "adapter")
+    else:
+        if args.method == "lora":
+            final = final.merge_and_unload()
+        # 持ち帰る量を半分にするためbf16で保存する（手元ではさらに4bitへ量子化する）。
+        final.to(torch.bfloat16).save_pretrained(out / "final", safe_serialization=True)
+        tokenizer.save_pretrained(out / "final")
     summary = {
         "args": vars(args),
         "learning_rate": learning_rate,
