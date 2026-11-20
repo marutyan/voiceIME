@@ -9,7 +9,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from common import KATAKANA_CHAR, has_latin
+from common import KATAKANA_CHAR, KATAKANA_USUAL_WORDS, has_latin
 from sentence_prompts import UNITS
 
 # 話し言葉の [[英字|読み]] の印。英字部分と読み部分に [ ] | を含まない。
@@ -30,6 +30,15 @@ STRONG_FILLER_RE = re.compile(r"えーっと|えーと|えっと|ええと|え�
 
 # 言い直しありの条件で、話し言葉に現れるべき言葉。
 RESTATEMENT_RE = re.compile(r"いや|じゃなくて|じゃなく|やっぱ|訂正|違う|違った|ちがう|っていうか|というか|間違え|ごめん")
+
+# 用語集から除いた一般語のうち、制御構文の予約語。「if文」を「イフ文」とするようにカタカナに直すと
+# 不自然な文になるため、用語集には入れないが、整形後の文では英字のまま残す。
+LATIN_KEYWORDS = frozenset(
+    "if else for from while def except finally yield async await try break continue".split()
+)
+
+# 日本語の文字（かな、漢字、全角の記号）。英字との間の空白を除くときに使う。
+JA_CHAR = r"ぁ-んァ-ヺー一-龯々、。，．！？「」『』（）・"
 
 # 「変更なし」の判定で無視する句読点と空白。
 PUNCT_RE = re.compile(r"[、。，．,.!?！？\s]")
@@ -115,9 +124,47 @@ def repair_target(target: str) -> str:
     """整形後の文に話し言葉の印が残る誤りのうち、正しい形が一つに決まるものだけを直す。
 
     {フィラー} は直後の読点ごと消し、[[英字|読み]] は英字表記にする。どちらも整形の規則そのものである。
+    英字と日本語の間の空白（例「sanity check もしておかないと」）は、日本語の文では書かないので除く。
     """
     target = re.sub(r"\{[^{}]*\}、?", "", target)
-    return TAG_RE.sub(lambda m: m.group(1).strip(), target).strip()
+    target = TAG_RE.sub(lambda m: m.group(1).strip(), target)
+    target = re.sub(rf"(?<=[A-Za-z0-9])[ 　]+(?=[{JA_CHAR}])", "", target)
+    target = re.sub(rf"(?<=[{JA_CHAR}])[ 　]+(?=[A-Za-z0-9])", "", target)
+    return target.strip()
+
+
+def untag_katakana_words(spoken: str, dropped: str, target: str) -> tuple[str, str, str]:
+    """カタカナで書くのが普通の一般語（KATAKANA_USUAL_WORDS）の印を外し、カタカナのまま残す。
+
+    話し言葉と取り消した部分では [[set|セット]] を「セット」にし、整形後の文の「set」は
+    話し言葉で使われた読み（例：セット）に置き換える。制御構文の予約語（LATIN_KEYWORDS）は、
+    カタカナにすると不自然になる（例：「イフ文」）ため、印も整形後の英字もそのまま残す。
+    """
+    kana_of: dict[str, str] = {}
+
+    def untag(m: re.Match[str]) -> str:
+        latin, kana = m.group(1).strip(), m.group(2).strip()
+        if latin in KATAKANA_USUAL_WORDS and latin not in LATIN_KEYWORDS:
+            kana_of.setdefault(latin, kana)
+            return kana
+        return m.group(0)
+
+    spoken, dropped = TAG_RE.sub(untag, spoken), TAG_RE.sub(untag, dropped)
+    for latin, kana in kana_of.items():
+        target = re.sub(r"(?<![A-Za-z0-9_])" + re.escape(latin) + r"(?![A-Za-z0-9_])", kana, target)
+    return spoken, dropped, target
+
+
+def render_spoken(marked: str) -> tuple[str, str]:
+    """印つきの話し言葉から、カタカナ読みの文と、英字を残した文を作って返す。"""
+    kana = FILLER_RE.sub(lambda m: m.group(1), TAG_RE.sub(lambda m: m.group(2).strip(), marked))
+    mixed = FILLER_RE.sub(lambda m: m.group(1), TAG_RE.sub(lambda m: m.group(1).strip(), marked))
+    return kana, mixed
+
+
+def is_no_change(spoken_kana: str, target: str) -> bool:
+    """句読点と空白を除くと、話し言葉と整形後の文が同じ文字の並びかを返す。"""
+    return PUNCT_RE.sub("", spoken_kana) == PUNCT_RE.sub("", target)
 
 
 def plain_text(marked: str) -> str:
@@ -136,6 +183,9 @@ def convert(spec: dict, spoken: str, target: str, gl: Glossary, dropped: object 
         raise Reject("empty_field")
     spoken, target = repair_spoken(spoken.strip(), gl), repair_target(target.strip())
     dropped = repair_spoken(dropped.strip(), gl) if isinstance(dropped, str) else ""
+    spoken, dropped, target = untag_katakana_words(spoken, dropped, target)
+    # 用語集から除いた一般語は、指定した用語として扱わない
+    assigned = [t for t in spec["terms"] if t["surface"] not in KATAKANA_USUAL_WORDS]
     allow_held_out = spec["split"] == "test"
 
     # 1. 印の形。話し言葉に改行や箇条書きは無い
@@ -183,7 +233,9 @@ def convert(spec: dict, spoken: str, target: str, gl: Glossary, dropped: object 
             lower = {s.lower(): s for s in gl.terms}
             if latin.lower() in lower:
                 raise Reject("surface_case_mismatch")
-            if latin in UNITS:
+            if latin in LATIN_KEYWORDS:
+                pass  # 用語集に入れない予約語。英字のまま整形後の文に残す
+            elif latin in UNITS:
                 if not spec["numbers"]:
                     raise Reject("unrequested_latin")
             elif not spec["english_phrase"]:
@@ -192,20 +244,19 @@ def convert(spec: dict, spoken: str, target: str, gl: Glossary, dropped: object 
                 n_phrases += 1
     if spec["english_phrase"] and n_phrases == 0:
         raise Reject("english_phrase_missing")
-    for t in spec["terms"]:
+    for t in assigned:
         if t["surface"] not in tag_terms:
             raise Reject("assigned_term_missing_in_spoken")
     if any(n > MAX_TAG_REPEAT for n in Counter(l.strip() for l, _ in tags).values()):
         raise Reject("excessive_repetition")
 
-    spoken_kana = FILLER_RE.sub(lambda m: m.group(1), TAG_RE.sub(lambda m: m.group(2).strip(), spoken))
-    spoken_mixed = FILLER_RE.sub(lambda m: m.group(1), TAG_RE.sub(lambda m: m.group(1).strip(), spoken))
+    spoken_kana, spoken_mixed = render_spoken(spoken)
     if has_latin(spoken_kana):
         raise Reject("latin_in_spoken_kana")
 
     # 4. 整形後の文：用語の表記と、印の無い英字が無いこと
     terms = [s for s in tag_terms if re.search(r"(?<![A-Za-z0-9])" + re.escape(s) + r"(?![A-Za-z0-9])", target)]
-    for t in spec["terms"]:
+    for t in assigned:
         # 言い直しで取り消した部分にだけ現れる用語は、正解に無くてよい
         in_dropped = f"[[{t['surface']}|" in dropped
         if t["surface"] not in terms and not (spec["restatement"] and in_dropped):
@@ -256,7 +307,7 @@ def convert(spec: dict, spoken: str, target: str, gl: Glossary, dropped: object 
     if spec["enumeration"] and n_bullets < 2:
         raise Reject("list_not_bulleted")
     # 変更なし：句読点と空白を除くと話し言葉と整形後の文が同じ文字の並びになる
-    no_change = PUNCT_RE.sub("", spoken_kana) == PUNCT_RE.sub("", target)
+    no_change = is_no_change(spoken_kana, target)
     if spec["no_change"] and not no_change:
         raise Reject("no_change_mismatch")
 

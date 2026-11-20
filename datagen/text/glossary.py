@@ -19,6 +19,7 @@ from pathlib import Path
 
 from common import (
     CATEGORIES,
+    KATAKANA_USUAL_WORDS,
     DATA_DIR,
     KATAKANA_READING_RE,
     SEED,
@@ -344,6 +345,11 @@ def build(work: Path) -> None:
     if missing_examples:
         print(f"WARNING: 例文の用語が用語集にない：{missing_examples}")
     assign_split(terms, rng)
+    # 分割を決めた後に除くので、残りの用語の train / held-out は除く前と変わらない
+    dropped_katakana = [t for t in terms if t["surface"] in KATAKANA_USUAL_WORDS]
+    terms = [t for t in terms if t["surface"] not in KATAKANA_USUAL_WORDS]
+    stats["drop_katakana_usual_word"] = len(dropped_katakana)
+    write_jsonl(work / "glossary_dropped_katakana_usual.jsonl", dropped_katakana)
     out = [
         {
             "surface": t["surface"],

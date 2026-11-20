@@ -20,6 +20,18 @@ SEED = 0
 # 用語集の分野。課題で指定された4分野に対応する。
 CATEGORIES = ("ml-research", "programming", "cloud-infra", "it-products")
 
+# 用語集から除く、日本語の文では普通カタカナで書く一般の英単語（予約語と一般的な関数名）。
+# 教師LLMはコードの識別子として用語集に入れたが、「セット」「リスト」「クラス」のように書くのが普通なので、
+# 用語集の組み立てで除き、文章の検査では印を外してカタカナのまま残す。コマンド名（grep、awk、pip など）や、
+# argmax、state_dict のような一般の英単語でない識別子は除かない。
+KATAKANA_USUAL_WORDS = frozenset(
+    """
+    set list class filter max min mean scale chunk offset break continue print return import get if for else from
+    append extend sort split slice tuple null test train view try except finally while yield constructor
+    reduce reshape flatten gather scatter pop squeeze transpose permute norm async await def
+    """.split()
+)
+
 LATIN_RE = re.compile(r"[A-Za-zＡ-Ｚａ-ｚ]")
 # 読みとして認める文字。カタカナと長音記号だけにする（スペースや中黒は前処理で除く）。
 KATAKANA_READING_RE = re.compile(r"^[ァ-ヺー]+$")

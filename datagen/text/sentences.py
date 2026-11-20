@@ -17,7 +17,7 @@ import random
 from collections import Counter
 from pathlib import Path
 
-from checks import Glossary, Reject, convert
+from checks import Glossary, Reject, convert, is_no_change, render_spoken, repair_target, untag_katakana_words
 from common import CATEGORIES, DATA_DIR, SEED, parse_items, read_jsonl, reading_pattern, write_jsonl
 from sentence_prompts import (
     ENGLISH_PHRASES,
@@ -326,8 +326,11 @@ def load_judgments(work: Path) -> dict[str, dict]:
     return out
 
 
-def build(work: Path, out_dir: Path, pilot: int, splits: list[str]) -> None:
-    """検査と判定を通った組を、集合ごとに件数をそろえて書き出す。"""
+def build(work: Path, out_dir: Path, pilot: int, splits: list[str], write: list[str]) -> None:
+    """検査と判定を通った組を、集合ごとに件数をそろえて書き出す。
+
+    splits の集合はすべて重複除去の対象にし、write に含む集合だけを書き出す（既に渡したファイルを保つため）。
+    """
     rows = load_glossary()
     gl = Glossary.from_rows(rows)
     by_surface = {r["surface"]: r for r in rows}
@@ -354,7 +357,7 @@ def build(work: Path, out_dir: Path, pilot: int, splits: list[str]) -> None:
         accepted[split] = kept
     write_jsonl(work / "judge_rejects.jsonl", judge_rejects)
 
-    for split in splits:
+    for split in [s for s in splits if s in write]:
         recs = accepted[split]
         n_final = FINAL_COUNTS[split]
         if split == "test":
@@ -409,9 +412,44 @@ def build(work: Path, out_dir: Path, pilot: int, splits: list[str]) -> None:
     write_jsonl(work / "rejects.jsonl", rejects)
 
 
+def apply_glossary_policy(path: Path) -> None:
+    """書き出し済みの行に、用語集から除いた一般語の扱い（checks.untag_katakana_words）と空白の修復をかける。
+
+    行を選び直さないので、id と読み上げ用の文（spoken_text_kana）は変わらない。用語集の方針を後から
+    変えたときに、既に他の担当へ渡した test-synth と pilot の id を保つために使う。
+    """
+    surfaces = {r["surface"] for r in load_glossary()}
+    rows = list(read_jsonl(path))
+    n_changed = 0
+    for row in rows:
+        marked, _, target = untag_katakana_words(row["spoken_marked"], "", row["target_text"])
+        target = repair_target(target)
+        kana, mixed = render_spoken(marked)
+        assert kana == row["spoken_text_kana"], row["id"]
+        tags = [t for t in row["tags"] if t != "no_change"]
+        if is_no_change(kana, target):
+            tags.insert(0, "no_change")
+        new = dict(
+            row,
+            spoken_marked=marked,
+            spoken_text_mixed=mixed,
+            target_text=target,
+            terms=[t for t in row["terms"] if t in surfaces],
+            glossary=[g for g in row["glossary"] if g["surface"] in surfaces],
+            tags=tags,
+        )
+        n_changed += new != row
+        row.clear()
+        row.update(new)
+    write_jsonl(path, rows)
+    print(f"{path.name}: {len(rows)} rows, changed {n_changed}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["requests", "judge-requests", "build"])
+    parser.add_argument("stage", choices=["requests", "judge-requests", "build", "apply-policy"])
+    parser.add_argument("--file", type=Path, action="append", help="apply-policy で書き換える行のファイル")
+    parser.add_argument("--write", default=None, help="build で書き出す集合（既定は --splits と同じ）")
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--split", choices=["train", "val", "test"])
     parser.add_argument("--n", type=int)
@@ -425,8 +463,12 @@ def main() -> None:
         requests(args.split, args.n, args.work, args.offset)
     elif args.stage == "judge-requests":
         judge_requests(args.work, args.splits.split(","))
+    elif args.stage == "apply-policy":
+        for f in args.file:
+            apply_glossary_policy(f)
     else:
-        build(args.work, args.out_dir, args.pilot, args.splits.split(","))
+        splits = args.splits.split(",")
+        build(args.work, args.out_dir, args.pilot, splits, args.write.split(",") if args.write else splits)
 
 
 if __name__ == "__main__":
