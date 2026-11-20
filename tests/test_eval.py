@@ -1,5 +1,8 @@
 """評価指標の正規化、集計、境界条件を手計算の値で確認する。"""
 
+import json
+
+from voiceime.eval.report import _evaluate_run, _markdown_table
 from voiceime.eval.metrics import (
     calculate_cer,
     calculate_filler_metrics,
@@ -203,3 +206,102 @@ def test_empty_reference_and_empty_latency_are_reported_as_undefined() -> None:
         "median_s": None,
         "p90_s": None,
     }
+
+
+def test_asr_report_aligns_glossary_readings_and_accepts_extra_run_fields(
+    tmp_path,
+) -> None:
+    """長いsurfaceを先に読みへ揃え、任意の推論欄を含む行を評価する。"""
+    manifest_row = {
+        "id": "sample-asr",
+        "spoken_text": "OpenAIとAI",
+        "target_text": "OpenAIとAI",
+        "terms": ["OpenAI", "AI"],
+        "glossary": [
+            {"surface": "AI", "readings": ["あい"]},
+            {"surface": "OpenAI", "readings": ["おーぷんあい"]},
+        ],
+        "fillers": 0,
+        "tags": [],
+    }
+    run_path = tmp_path / "asr.jsonl"
+    run_path.write_text(
+        json.dumps(
+            {
+                "id": "sample-asr",
+                "system": "test",
+                "stage": "asr",
+                "hyp": "おーぷんあいとai",
+                "latency_s": 0.5,
+                "details": {"engine": "local"},
+                "format_latency_s": 0.1,
+                "input_text": "optional field",
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    result = _evaluate_run(run_path, [manifest_row], {"sample-asr": 4.0})[0]
+
+    assert result["utterances"]["evaluated"] == 1
+    assert result["cer"] == {
+        "edit_errors": 0,
+        "substitutions": 0,
+        "insertions": 0,
+        "deletions": 0,
+        "reference_characters": 9,
+        "rate": 0.0,
+    }
+    assert result["raw_cer"] == {
+        "edit_errors": 6,
+        "substitutions": 6,
+        "insertions": 0,
+        "deletions": 0,
+        "reference_characters": 9,
+        "rate": 6 / 9,
+    }
+    table = _markdown_table([result])
+    assert "0/9 (0.00%" in table
+    assert "6/9 (66.67%" in table
+
+
+def test_e2e_report_keeps_target_text_as_reference(tmp_path) -> None:
+    """E2EのCERは読み揃えせずtarget_textだけを正解に使う。"""
+    manifest_row = {
+        "id": "sample-e2e",
+        "spoken_text": "犬",
+        "target_text": "猫",
+        "terms": [],
+        "glossary": [],
+        "fillers": 0,
+        "tags": [],
+    }
+    run_path = tmp_path / "e2e.jsonl"
+    run_path.write_text(
+        json.dumps(
+            {
+                "id": "sample-e2e",
+                "system": "test",
+                "stage": "e2e",
+                "hyp": "猫",
+                "latency_s": 0.5,
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    result = _evaluate_run(run_path, [manifest_row], {"sample-e2e": 4.0})[0]
+
+    assert result["cer"] == {
+        "edit_errors": 0,
+        "substitutions": 0,
+        "insertions": 0,
+        "deletions": 0,
+        "reference_characters": 1,
+        "rate": 0.0,
+    }
+    assert result["raw_cer"] is None

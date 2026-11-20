@@ -96,6 +96,52 @@ def calculate_cer(
     }
 
 
+def replace_glossary_surfaces_with_readings(
+    text: str, glossary: Sequence[Mapping[str, Any]]
+) -> str:
+    """表記の違いをCERから除くため、用語surfaceを最初の読みへ置換する。"""
+    replacement_by_surface: dict[str, str] = {}
+    surfaces: list[str] = []
+    for entry in glossary:
+        surface = entry.get("surface")
+        readings = entry.get("readings")
+        if (
+            not isinstance(surface, str)
+            or not surface
+            or not isinstance(readings, list)
+            or not readings
+            or not isinstance(readings[0], str)
+        ):
+            continue
+        normalized_surface = surface.casefold()
+        if normalized_surface not in replacement_by_surface:
+            replacement_by_surface[normalized_surface] = readings[0]
+            surfaces.append(surface)
+
+    if not surfaces:
+        return text
+
+    ordered_surfaces = sorted(surfaces, key=len, reverse=True)
+    surface_pattern = re.compile(
+        "|".join(re.escape(surface) for surface in ordered_surfaces),
+        re.IGNORECASE,
+    )
+
+    def replace_match(match: re.Match[str]) -> str:
+        """一致したsurfaceに対応する読みを返す。"""
+        matched_surface = match.group()
+        normalized_surface = matched_surface.casefold()
+        if normalized_surface in replacement_by_surface:
+            return replacement_by_surface[normalized_surface]
+        # re.IGNORECASEがcasefoldと異なるUnicode文字を一致させた場合も置換する。
+        for surface in ordered_surfaces:
+            if re.fullmatch(re.escape(surface), matched_surface, re.IGNORECASE):
+                return replacement_by_surface[surface.casefold()]
+        return matched_surface
+
+    return surface_pattern.sub(replace_match, text)
+
+
 def calculate_term_accuracy(
     terms: Sequence[str], glossary: Sequence[Mapping[str, Any]], hypothesis: str
 ) -> dict[str, int | float | None]:
