@@ -8,3 +8,4 @@ models/
 runs/**/*.wav
 tools/**/.build/
 .DS_Store
+.claude/
