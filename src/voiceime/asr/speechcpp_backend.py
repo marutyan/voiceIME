@@ -40,9 +40,13 @@ def format_keywords(glossary: list[Term]) -> str:
 class SpeechCppWorkerTranscriber:
     """`speech worker`を起動して常駐させ、1発話ずつ認識させる。"""
 
-    def __init__(self, model_path: str) -> None:
+    def __init__(self, model_path: str, threads: int | None = None) -> None:
+        """`threads`はworkerが使うCPUのthread数。Noneならspeech.cppの既定（高性能コアの数）。"""
+        command = [str(SPEECH_CLI), "worker", model_path]
+        if threads is not None:
+            command += ["--threads", str(threads)]
         self.process = subprocess.Popen(
-            [str(SPEECH_CLI), "worker", model_path],
+            command,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

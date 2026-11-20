@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from voiceime.asr.base import Term, Transcription
-from voiceime.engine import RecognitionEngine, apply_confirmed_replacements
+from voiceime.engine import RecognitionEngine, apply_confirmed_replacements, transcribe_two_pass
 from voiceime.formatter.glossary import GlossaryEntry, load_glossary
 from voiceime.formatter.output_check import is_valid_output
 
@@ -222,6 +222,31 @@ def test_glossary_loader_preserves_confirmed_replacements(tmp_path):
     assert load_glossary(glossary_path) == [
         GlossaryEntry("PyTorch", ("パイトーチ", "パイ・トーチ"), ("pytorch", "PT"))
     ]
+
+
+class _ScriptedTranscriber:
+    """呼ばれた順に決まった文を返し、渡された用語のヒントを記録する偽のASR。"""
+
+    def __init__(self, texts: list[str]):
+        self.texts = list(texts)
+        self.hints: list[list[Term] | None] = []
+
+    def transcribe(self, audio, glossary=None):
+        self.hints.append(glossary)
+        return Transcription(self.texts.pop(0))
+
+
+def test_transcribe_two_pass_returns_first_pass_and_final():
+    """two-passは1回目（ヒント無し）と最終結果を両方返し、近い語が無ければ認識し直さない。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",)), GlossaryEntry("Slack", ("スラック",))]
+    asr = _ScriptedTranscriber(["パイトーチで学習", "PyTorchで学習"])
+    first, final = transcribe_two_pass(asr, np.zeros(16000, dtype=np.float32), glossary, "surface-reading")
+    assert (first.text, final.text) == ("パイトーチで学習", "PyTorchで学習")
+    assert asr.hints == [None, [Term("PyTorch", "パイトーチ")]]
+
+    asr = _ScriptedTranscriber(["今日は晴れ"])
+    first, final = transcribe_two_pass(asr, np.zeros(16000, dtype=np.float32), glossary, "surface-reading")
+    assert first is final and asr.hints == [None]
 
 
 def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):
