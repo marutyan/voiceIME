@@ -162,6 +162,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--lora-r", type=int, default=16)
     p.add_argument("--lora-alpha", type=int, default=32)
     p.add_argument("--lora-dropout", type=float, default=0.05)
+    p.add_argument("--lora-target-regex",
+                   help="LoRAを付ける層の正規表現。省略時は全ての線形層。画像や音声の部分を持つモデルで文章の部分に限るために使う")
     p.add_argument("--learning-rate", type=float, help="省略時はLoRAで2e-4、全パラメータで1e-5")
     p.add_argument("--epochs", type=float, default=3)
     p.add_argument("--batch-size", type=int, default=8)
@@ -206,7 +208,7 @@ def main() -> None:
         from peft import LoraConfig, get_peft_model
 
         lora = LoraConfig(r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=args.lora_dropout,
-                          target_modules="all-linear", task_type="CAUSAL_LM")
+                          target_modules=args.lora_target_regex or "all-linear", task_type="CAUSAL_LM")
         model = get_peft_model(model, lora)
         if args.gradient_checkpointing:
             model.enable_input_require_grads()
