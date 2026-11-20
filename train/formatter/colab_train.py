@@ -117,8 +117,8 @@ def main() -> None:
 
     print(f"学習後の重みを保存しました: {dest / 'hf'}")
     if not args.skip_convert:
-        subprocess.run([str(REPO_ROOT / "train/formatter/convert_to_mlx.sh"), str(dest / "hf"), str(dest / "mlx-4bit")],
-                       check=True)
+        subprocess.run([sys.executable, str(REPO_ROOT / "train/formatter/convert_to_mlx.py"), str(dest / "hf"),
+                        str(dest / "mlx-4bit")], check=True)
 
 
 if __name__ == "__main__":

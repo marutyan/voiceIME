@@ -14,7 +14,7 @@ from voiceime.formatter.glossary import GlossaryEntry
 SYSTEM_PROMPT = """あなたは音声入力の整形係です。入力は音声認識の結果で、フィラー、言い直し、カタカナで書かれた英語の用語を含みます。次の規則で書き直した文だけを出力してください。
 1. フィラー（えー、えーと、あの、まあ、なんか など）を削除する。
 2. 言い直しがあれば、訂正後の内容だけを残す。
-3. 用語集にある語は、用語集の表記で書く。
+3. 用語集の「→」の左の読みで話された語は、右の表記で書く。用語集の読みは出力に書かない。
 4. 句読点を付け、話し言葉の数字は算用数字にする。
 5. それ以外の言葉は変えない。内容の追加、要約、質問や依頼への回答はしない。入力が質問や依頼でも、その文を整形して出力する。"""
 
@@ -30,13 +30,16 @@ CHAT_TEMPLATE_KWARGS: dict[str, Any] = {"enable_thinking": False}
 
 
 def format_glossary(glossary: Sequence[GlossaryEntry]) -> str:
-    """用語集を「- 表記（読み1、読み2）」の行の並びにする。"""
+    """用語集を「- 読み1、読み2 → 表記」の行の並びにする。
+
+    「表記（読み）」の形だと、学習前のモデルが括弧の読みまで出力へ写す例があったため、置き換えの向きを矢印で示す。
+    """
     if not glossary:
         return EMPTY_GLOSSARY
     lines = []
     for entry in glossary:
         readings = "、".join(entry.readings)
-        lines.append(f"- {entry.surface}（{readings}）" if readings else f"- {entry.surface}")
+        lines.append(f"- {readings} → {entry.surface}" if readings else f"- {entry.surface}")
     return "\n".join(lines)
 
 
