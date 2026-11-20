@@ -1,8 +1,11 @@
 """評価指標の正規化、集計、境界条件を手計算の値で確認する。"""
 
 import json
+import wave
 
-from voiceime.eval.report import _evaluate_run, _markdown_table
+import pytest
+
+from voiceime.eval.report import _evaluate_run, _load_manifest, _markdown_table
 from voiceime.eval.metrics import (
     calculate_cer,
     calculate_filler_metrics,
@@ -305,3 +308,134 @@ def test_e2e_report_keeps_target_text_as_reference(tmp_path) -> None:
         "rate": 0.0,
     }
     assert result["raw_cer"] is None
+
+
+def test_text_only_manifest_rows_are_evaluated_without_duration_groups(
+    tmp_path, capsys
+) -> None:
+    """音声なし行も通常指標へ含め、音声長別遅延からの除外数を出す。"""
+    audio_path = tmp_path / "audio.wav"
+    with wave.open(str(audio_path), "wb") as audio_file:
+        audio_file.setnchannels(1)
+        audio_file.setsampwidth(2)
+        audio_file.setframerate(8000)
+        audio_file.writeframes(bytes(16000))
+
+    manifest_rows = [
+        {
+            "id": "text-only",
+            "target_text": "えー猫 AI",
+            "terms": ["AI"],
+            "glossary": [{"surface": "AI", "readings": ["エーアイ"]}],
+            "fillers": 1,
+            "tags": ["no_change"],
+        },
+        {
+            "id": "with-audio",
+            "target_text": "犬",
+            "audio_path": "audio.wav",
+            "terms": [],
+            "glossary": [],
+            "fillers": 0,
+            "tags": ["self_correction"],
+        },
+    ]
+    manifest_path = tmp_path / "manifest.jsonl"
+    manifest_path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in manifest_rows),
+        encoding="utf-8",
+    )
+    run_path = tmp_path / "run.jsonl"
+    run_path.write_text(
+        "".join(
+            json.dumps(row, ensure_ascii=False) + "\n"
+            for row in [
+                {
+                    "id": "text-only",
+                    "system": "test",
+                    "stage": "e2e",
+                    "hyp": "えー犬 AI えー",
+                    "latency_s": 2.0,
+                },
+                {
+                    "id": "with-audio",
+                    "system": "test",
+                    "stage": "e2e",
+                    "hyp": "犬",
+                    "latency_s": 4.0,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    loaded_rows, durations = _load_manifest(manifest_path)
+    result = _evaluate_run(run_path, loaded_rows, durations)[0]
+
+    assert durations == {"with-audio": 1.0}
+    assert result["utterances"] == {
+        "manifest": 2,
+        "evaluated": 2,
+        "missing_predictions": 0,
+    }
+    assert result["cer"] == {
+        "edit_errors": 3,
+        "substitutions": 1,
+        "insertions": 2,
+        "deletions": 0,
+        "reference_characters": 6,
+        "rate": 0.5,
+    }
+    assert result["terms"] == {
+        "correct": 1,
+        "total": 1,
+        "accuracy": 1.0,
+        "loose_correct": None,
+        "loose_accuracy": None,
+    }
+    assert result["fillers"] == {
+        "residual_count": 1,
+        "manifest_count": 1,
+        "residual_rate": 1.0,
+    }
+    assert result["tags"]["no_change"]["count"] == 1
+    assert result["tags"]["self_correction"]["exact_matches"] == 1
+    assert result["latency"]["all"] == {
+        "count": 2,
+        "median_s": 3.0,
+        "p90_s": 3.8,
+    }
+    assert result["latency"]["duration_groups"]["<=5s"] == {
+        "count": 1,
+        "median_s": 4.0,
+        "p90_s": 4.0,
+    }
+    assert result["latency"]["unknown_duration_rows"] == 1
+    assert json.loads(json.dumps(result))["latency"]["unknown_duration_rows"] == 1
+
+    warning = capsys.readouterr().err
+    assert "音声長不明のため音声長別遅延集計から除外=1" in warning
+    table = _markdown_table([result])
+    assert "長さ不明で音声長別遅延から除外" in table
+    result_cells = [cell.strip() for cell in table.splitlines()[2].split("|")[1:-1]]
+    assert result_cells[10] == "1"
+
+
+def test_manifest_audio_path_to_missing_file_still_fails(tmp_path) -> None:
+    """audio_pathがある行は音声ファイルが存在しない場合に引き続き失敗する。"""
+    manifest_path = tmp_path / "manifest.jsonl"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "id": "missing-audio",
+                "target_text": "猫",
+                "audio_path": "missing.wav",
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(RuntimeError):
+        _load_manifest(manifest_path)

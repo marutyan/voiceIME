@@ -56,11 +56,12 @@ def _load_manifest(path: Path) -> tuple[list[dict[str, Any]], dict[str, float]]:
         seen_ids.add(sample_id)
         if not isinstance(row.get("target_text"), str):
             raise ValueError(f"{path}: {sample_id} のtarget_textがありません")
-        if not isinstance(row.get("audio_path"), str):
-            raise ValueError(f"{path}: {sample_id} のaudio_pathがありません")
-        audio_path = path.parent / row["audio_path"]
-        audio_info = sf.info(audio_path)
-        durations[sample_id] = audio_info.frames / audio_info.samplerate
+        if "audio_path" in row:
+            if not isinstance(row["audio_path"], str):
+                raise ValueError(f"{path}: {sample_id} のaudio_pathがありません")
+            audio_path = path.parent / row["audio_path"]
+            audio_info = sf.info(audio_path)
+            durations[sample_id] = audio_info.frames / audio_info.samplerate
         fillers = row.get("fillers")
         if not isinstance(fillers, int) or isinstance(fillers, bool) or fillers < 0:
             raise ValueError(f"{path}: {sample_id} のfillersは0以上の整数が必要です")
@@ -121,6 +122,7 @@ def _evaluate_group(
     missing_hyp = 0
     duplicate_ids = 0
     invalid_latency = 0
+    unknown_duration_rows = 0
     for row in run_rows:
         sample_id = row.get("id")
         if not isinstance(sample_id, str) or sample_id not in manifest_by_id:
@@ -241,7 +243,10 @@ def _evaluate_group(
         ):
             value = float(latency)
             all_latencies.append(value)
-            latency_by_group[_duration_group(durations[sample_id])].append(value)
+            if sample_id in durations:
+                latency_by_group[_duration_group(durations[sample_id])].append(value)
+            else:
+                unknown_duration_rows += 1
 
     missing_predictions = len(manifest_by_id) - len(evaluated_ids)
     return {
@@ -271,6 +276,7 @@ def _evaluate_group(
                 group: summarize_latency(values)
                 for group, values in latency_by_group.items()
             },
+            "unknown_duration_rows": unknown_duration_rows,
             "invalid_latency_rows": invalid_latency,
         },
         "warnings": {
@@ -289,11 +295,12 @@ def _evaluate_run(
     """run JSONLをsystemとstageごとに分け、除外行も警告対象にする。"""
     run_rows = _read_jsonl(run_path)
     groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    manifest_ids = {row["id"] for row in manifest_rows}
     unknown_ids = 0
     missing_hyp = 0
     for row in run_rows:
         sample_id = row.get("id")
-        known_id = isinstance(sample_id, str) and sample_id in durations
+        known_id = isinstance(sample_id, str) and sample_id in manifest_ids
         if not known_id:
             unknown_ids += 1
         if not isinstance(row.get("hyp"), str):
@@ -338,6 +345,13 @@ def _evaluate_run(
             print(
                 f"warning: {run_path} ({system}/{stage}): "
                 f"latency_s不正={result['latency']['invalid_latency_rows']}",
+                file=sys.stderr,
+            )
+        if result["latency"]["unknown_duration_rows"]:
+            print(
+                f"warning: {run_path} ({system}/{stage}): "
+                "音声長不明のため音声長別遅延集計から除外="
+                f"{result['latency']['unknown_duration_rows']}",
                 file=sys.stderr,
             )
         results.append(result)
@@ -386,6 +400,7 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
         "話していない用語の挿入数",
         "フィラー残存率",
         "遅延中央値 / p90 (秒)",
+        "長さ不明で音声長別遅延から除外",
         "≤5秒 中央値 / p90",
         "5–15秒 中央値 / p90",
         ">15秒 中央値 / p90",
@@ -427,6 +442,7 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
                         fillers["manifest_count"],
                     ),
                     f"{_format_seconds(latency['all']['median_s'])} / {_format_seconds(latency['all']['p90_s'])}",
+                    str(latency["unknown_duration_rows"]),
                     f"{_format_seconds(groups['<=5s']['median_s'])} / {_format_seconds(groups['<=5s']['p90_s'])}",
                     f"{_format_seconds(groups['5-15s']['median_s'])} / {_format_seconds(groups['5-15s']['p90_s'])}",
                     f"{_format_seconds(groups['>15s']['median_s'])} / {_format_seconds(groups['>15s']['p90_s'])}",
