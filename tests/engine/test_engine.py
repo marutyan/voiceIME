@@ -6,11 +6,12 @@ import io
 import json
 import stat
 import threading
+import time
 from pathlib import Path
 
 import numpy as np
 
-from voiceime.asr.base import Transcription
+from voiceime.asr.base import Term, Transcription
 from voiceime.engine import RecognitionEngine, apply_confirmed_replacements
 from voiceime.formatter.glossary import GlossaryEntry, load_glossary
 from voiceime.formatter.output_check import is_valid_output
@@ -21,18 +22,21 @@ class FakeTranscriber:
 
     def __init__(
         self,
-        texts: dict[int, str] | None = None,
+        texts: dict[int, str | list[str]] | None = None,
         print_log: bool = False,
         started_event: threading.Event | None = None,
         release_event: threading.Event | None = None,
+        delay_s: float = 0.0,
     ):
         self.texts = texts or {}
         self.print_log = print_log
         self.started_event = started_event
         self.release_event = release_event
-        self.calls: list[list[str] | None] = []
+        self.delay_s = delay_s
+        self.calls: list[list[Term] | None] = []
+        self.response_counts: dict[int, int] = {}
 
-    def transcribe(self, audio: np.ndarray, glossary: list[str] | None = None) -> Transcription:
+    def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """workerが読み込んだ区間の文と受け取った用語ヒントを記録する。"""
         self.calls.append(glossary)
         if self.print_log:
@@ -41,7 +45,17 @@ class FakeTranscriber:
             if self.started_event is not None and self.release_event is not None:
                 self.started_event.set()
                 self.release_event.wait(timeout=2)
-            return Transcription(self.texts[int(audio[0])])
+            if self.delay_s:
+                time.sleep(self.delay_s)
+            audio_id = int(audio[0])
+            responses = self.texts[audio_id]
+            if isinstance(responses, list):
+                response_index = self.response_counts.get(audio_id, 0)
+                text = responses[min(response_index, len(responses) - 1)]
+                self.response_counts[audio_id] = response_index + 1
+            else:
+                text = responses
+            return Transcription(text)
         return Transcription("warm-up")
 
 
@@ -65,6 +79,8 @@ def make_engine(
     formatter: object | None = None,
     glossary: list[GlossaryEntry] | None = None,
     asr_accepts_glossary: bool = False,
+    asr_hint_mode: str = "two-pass",
+    asr_hint_format: str = "surface",
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -76,6 +92,8 @@ def make_engine(
         asr_name="fake-asr",
         formatter_name=formatter_kind,
         asr_accepts_glossary=asr_accepts_glossary,
+        asr_hint_mode=asr_hint_mode,
+        asr_hint_format=asr_hint_format,
         audio_loader=lambda path: np.array([int(path.stem)], dtype=np.float32),
     )
 
@@ -230,18 +248,146 @@ def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):
 
 
 def test_asr_hints_obey_term_and_character_limits(tmp_path):
-    """Whisper向けの用語ヒントを既定の16語・240文字以内に制限する。"""
+    """ASR用語ヒントを既定の16語・240文字以内に制限する。"""
     entries = [GlossaryEntry(f"語{i:02d}", ()) for i in range(20)]
     engine = make_engine(tmp_path, glossary=entries, asr_accepts_glossary=True)
 
     hints = engine._asr_hints(entries)
-    assert hints == [f"語{i:02d}" for i in range(16)]
-    assert len("、".join(hints)) <= 240
+    assert hints == [Term(f"語{i:02d}", "") for i in range(16)]
+    assert len("、".join(term.surface for term in hints)) <= 240
 
     long_entries = [GlossaryEntry(f"語{i}" + "あ" * 100, ()) for i in range(4)]
     long_hints = engine._asr_hints(long_entries)
     assert len(long_hints) == 2
-    assert len("、".join(long_hints)) <= 240
+    assert len("、".join(term.surface for term in long_hints)) <= 240
+
+
+def test_keyword_backend_hints_include_the_first_reading(tmp_path):
+    """表記=読み形式のASRへ、surfaceと用語集の先頭readingを渡す。"""
+    entry = GlossaryEntry("GitHub", ("ギットハブ", "ギット・ハブ"))
+    engine = make_engine(
+        tmp_path,
+        glossary=[entry],
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+    )
+
+    hints = engine._asr_hints([entry])
+
+    assert hints == [Term("GitHub", "ギットハブ")]
+    assert len("\n".join(f"{term.surface}={term.reading}" for term in hints)) <= 240
+
+
+def test_two_pass_selects_hints_from_each_segments_first_transcript_and_counts_both(tmp_path):
+    """初回文から該当語だけを選び、二回分のASR時間をfinish後遅延へ含める。"""
+    glossary = [
+        GlossaryEntry("GitHub", ("ギットハブ",)),
+        GlossaryEntry("Docker", ("ドッカー",)),
+        GlossaryEntry("MATH", ("マス",)),
+    ]
+    first_text = "ギットハブにプッシュしました。ロッカーを再起動します。"
+    second_text = "GitHubにプッシュしました。Dockerを再起動します。"
+    started = threading.Event()
+    release = threading.Event()
+    transcriber = FakeTranscriber(
+        {0: [first_text, second_text]},
+        started_event=started,
+        release_event=release,
+        delay_s=0.01,
+    )
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+    )
+
+    def requests():
+        """finishを1回目の認識中に送り、二段分の時間が測られるようにする。"""
+        yield {"type": "start", "session_id": "two-pass"}
+        yield {"type": "segment", "session_id": "two-pass", "seq": 0, "wav_path": "0.wav"}
+        assert started.wait(timeout=1)
+        yield {"type": "finish", "session_id": "two-pass", "mode": "raw"}
+        release.set()
+        yield {"type": "shutdown"}
+
+    output = io.StringIO()
+    engine.serve((json.dumps(message) + "\n" for message in requests()), output)
+    events = [json.loads(line) for line in output.getvalue().splitlines()]
+    result = next(event for event in events if event["type"] == "result")
+
+    assert result["raw_text"] == second_text
+    assert transcriber.calls == [
+        None,
+        None,
+        [Term("GitHub", "ギットハブ"), Term("Docker", "ドッカー")],
+    ]
+    assert result["asr_latency_s"] >= 0.015
+
+
+def test_static_and_none_hint_modes_control_asr_calls(tmp_path):
+    """staticは用語集の先頭語を一度渡し、noneは常にヒントなしで一度だけ認識する。"""
+    glossary = [GlossaryEntry("GitHub", ("ギットハブ",))]
+    static_asr = FakeTranscriber({0: "raw"})
+    static_engine = make_engine(
+        tmp_path / "static",
+        transcriber=static_asr,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_mode="static",
+    )
+    run_messages(
+        static_engine,
+        [
+            {"type": "start", "session_id": "static"},
+            {"type": "segment", "session_id": "static", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "static", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    none_asr = FakeTranscriber({0: "raw"})
+    none_engine = make_engine(
+        tmp_path / "none",
+        transcriber=none_asr,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_mode="none",
+    )
+    run_messages(
+        none_engine,
+        [
+            {"type": "start", "session_id": "none"},
+            {"type": "segment", "session_id": "none", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "none", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    assert static_asr.calls == [None, [Term("GitHub", "ギットハブ")]]
+    assert none_asr.calls == [None, None]
+
+
+def test_cli_defaults_asr_hint_mode_to_two_pass(monkeypatch):
+    """CLIは指定がなければtwo-passを選び、既存のHaas名も受け付ける。"""
+    from voiceime.engine.__main__ import _arguments
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "voiceime.engine",
+            "--asr",
+            "haas-ja-v1.0-speechcpp-q8_0",
+            "--formatter",
+            "rules",
+            "--glossary",
+            "glossary.jsonl",
+            "--history",
+            "history.jsonl",
+        ],
+    )
+
+    assert _arguments().asr_hint_mode == "two-pass"
 
 
 def test_stdout_contains_only_protocol_json_when_models_print(tmp_path, capsys):

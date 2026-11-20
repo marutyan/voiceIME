@@ -17,7 +17,7 @@ from typing import Callable, Iterable, TextIO
 
 import numpy as np
 
-from voiceime.asr.base import Transcriber, load_audio
+from voiceime.asr.base import Term, Transcriber, load_audio
 from voiceime.formatter.glossary import GlossaryEntry, select_glossary
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.rules import format_with_rules
@@ -75,6 +75,8 @@ class RecognitionEngine:
         asr_name: str,
         formatter_name: str,
         asr_accepts_glossary: bool,
+        asr_hint_mode: str = "two-pass",
+        asr_hint_format: str = "surface",
         audio_loader: Callable[[Path], np.ndarray] = load_audio,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
@@ -85,6 +87,10 @@ class RecognitionEngine:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
         if formatter_kind == "model" and formatter is None:
             raise ValueError("formatter_kind=modelにはformatterが必要")
+        if asr_hint_mode not in {"none", "static", "two-pass"}:
+            raise ValueError(f"asr_hint_modeが不正: {asr_hint_mode}")
+        if asr_hint_format not in {"surface", "surface-reading"}:
+            raise ValueError(f"asr_hint_formatが不正: {asr_hint_format}")
         self.transcriber = transcriber
         self.glossary = glossary
         self.formatter_kind = formatter_kind
@@ -93,6 +99,8 @@ class RecognitionEngine:
         self.asr_name = asr_name
         self.formatter_name = formatter_name
         self.asr_accepts_glossary = asr_accepts_glossary
+        self.asr_hint_mode = asr_hint_mode
+        self.asr_hint_format = asr_hint_format
         self.audio_loader = audio_loader
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
@@ -100,6 +108,7 @@ class RecognitionEngine:
         self._history_lock = threading.Lock()
         self._jobs: queue.Queue[_SegmentJob | _FinalizeJob | None] = queue.Queue()
         self._worker: threading.Thread | None = None
+        self._transcriber_closed = False
         self._output: TextIO | None = None
         self._prepare_history()
 
@@ -129,11 +138,11 @@ class RecognitionEngine:
     def serve(self, source: Iterable[str], output: TextIO) -> None:
         """warm-up後にreadyを返し、入力を処理してworkerの結果をすべて出力する。"""
         self._output = output
-        self.warm_up()
-        self._write_event({"type": "ready", "asr": self.asr_name, "formatter": self.formatter_name})
-        self._worker = threading.Thread(target=self._work, name="voiceime-asr", daemon=True)
-        self._worker.start()
         try:
+            self.warm_up()
+            self._write_event({"type": "ready", "asr": self.asr_name, "formatter": self.formatter_name})
+            self._worker = threading.Thread(target=self._work, name="voiceime-asr", daemon=True)
+            self._worker.start()
             for line in source:
                 if self.handle_line(line):
                     break
@@ -173,12 +182,20 @@ class RecognitionEngine:
                 if session.finish_at is None:
                     session.cancelled = True
                     del self._sessions[session_id]
-        if self._worker is None:
-            return
-        self._jobs.join()
-        self._jobs.put(None)
-        self._worker.join()
-        self._worker = None
+        if self._worker is not None:
+            self._jobs.join()
+            self._jobs.put(None)
+            self._worker.join()
+            self._worker = None
+        if not self._transcriber_closed:
+            self._transcriber_closed = True
+            close_transcriber = getattr(self.transcriber, "close", None)
+            if callable(close_transcriber):
+                try:
+                    with redirect_stdout(sys.stderr):
+                        close_transcriber()
+                except Exception:
+                    logger.exception("ASR workerを終了できませんでした")
 
     def _start_session(self, message: dict) -> None:
         """新しい録音セッションを登録し、同じIDの古い処理があれば無効化する。"""
@@ -300,9 +317,8 @@ class RecognitionEngine:
                 return
         try:
             audio = self.audio_loader(job.wav_path)
-            hints = self._asr_hints(session.glossary) if self.asr_accepts_glossary else None
             with redirect_stdout(sys.stderr):
-                transcription = self.transcriber.transcribe(audio, hints)
+                transcription = self._transcribe_with_hints(audio, session.glossary)
             if not isinstance(transcription.text, str):
                 raise TypeError("ASRの結果textは文字列ではない")
         except Exception as error:
@@ -395,11 +411,11 @@ class RecognitionEngine:
         if mode == "raw" or self.formatter_kind == "none":
             return raw_text, True
         try:
-            selected = select_glossary(raw_text, glossary)
             with redirect_stdout(sys.stderr):
                 if self.formatter_kind == "rules":
-                    candidate = format_with_rules(raw_text, selected)
+                    candidate = format_with_rules(raw_text, glossary)
                 else:
+                    selected = select_glossary(raw_text, glossary)
                     result = self.formatter.format(raw_text, selected)
                     candidate = result.text if hasattr(result, "text") else result
             candidate = apply_confirmed_replacements(candidate, glossary)
@@ -411,15 +427,38 @@ class RecognitionEngine:
             logger.exception("整形に失敗し、認識結果を使います")
             return raw_text, False
 
-    def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[str] | None:
-        """対応するASRへ最大16語・240文字までの表記ヒントを渡す。"""
-        hints: list[str] = []
+    def _transcribe_with_hints(self, audio: np.ndarray, glossary: list[GlossaryEntry]):
+        """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。"""
+        if not self.asr_accepts_glossary or self.asr_hint_mode == "none":
+            return self.transcriber.transcribe(audio, None)
+        if self.asr_hint_mode == "static":
+            return self.transcriber.transcribe(audio, self._asr_hints(glossary))
+
+        first_pass = self.transcriber.transcribe(audio, None)
+        if not isinstance(first_pass.text, str):
+            raise TypeError("ASRの結果textは文字列ではない")
+        selected = select_glossary(first_pass.text, glossary)
+        hints = self._asr_hints(selected)
+        if not hints:
+            return first_pass
+        return self.transcriber.transcribe(audio, hints)
+
+    def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
+        """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
+        hints: list[Term] = []
         for entry in glossary:
-            if entry.surface in hints or len(hints) >= ASR_GLOSSARY_MAX_TERMS:
+            if any(term.surface == entry.surface for term in hints) or len(hints) >= ASR_GLOSSARY_MAX_TERMS:
                 continue
-            joined_length = len("、".join((*hints, entry.surface)))
+            reading = entry.readings[0] if entry.readings else ""
+            if self.asr_hint_format == "surface-reading" and not reading:
+                continue
+            candidate = [*hints, Term(entry.surface, reading)]
+            if self.asr_hint_format == "surface-reading":
+                joined_length = len("\n".join(f"{term.surface}={term.reading}" for term in candidate))
+            else:
+                joined_length = len("、".join(term.surface for term in candidate))
             if joined_length <= ASR_GLOSSARY_MAX_CHARS:
-                hints.append(entry.surface)
+                hints.append(candidate[-1])
         return hints or None
 
     def _append_history(self, row: dict) -> None:
