@@ -27,13 +27,20 @@ import sentencepiece as spm
 import yaml
 from mlx.utils import tree_flatten
 from parakeet_mlx import DecodingConfig
-from parakeet_mlx.audio import get_logmel
 from parakeet_mlx.utils import from_config
 
 from voiceime.asr.base import Term, Transcription
 
 # l2正規化の分母に足す値。flash-linear-attentionの`fused_recurrent_kda`の値に合わせる。
 L2NORM_EPS = 1e-6
+
+# NeMoの`AudioToMelSpectrogramPreprocessor`の既定値のうち、Haasの設定に書かれていないもの。
+# parakeet-mlxの前処理は窓の置き方、端の埋め方、振幅の計算、対数の下限、標準偏差の分母がNeMoと異なり、
+# 公式の出力と一致しなかったため、NeMoと同じ計算をここで行う。
+PREEMPH = 0.97
+LOG_ZERO_GUARD = 2.0**-24
+NORM_EPS = 1e-5
+PAD_TO = 16
 
 
 class ShortConvolution(nn.Module):
@@ -193,11 +200,37 @@ def build_model(config: dict) -> nn.Module:
     return model
 
 
+def nemo_log_mel(audio: np.ndarray, filterbank: np.ndarray, window: np.ndarray, n_fft: int, hop: int) -> tuple[np.ndarray, int]:
+    """NeMoの前処理と同じlog-melを作る。返り値は(フレーム数をPAD_TOの倍数へ埋めた(T, n_mels)の配列, 有効なフレーム数)。
+
+    手順：高域強調、両端をn_fft/2の0で埋めたSTFT（長さwinの窓を中央に置く）、パワー、melへの射影、
+    log(x + 2^-24)、有効なフレームでの特徴量ごとの正規化（標準偏差はn-1で割り1e-5を足す）、埋めたフレームは0。
+    """
+    x = audio.astype(np.float64)
+    x = np.concatenate([x[:1], x[1:] - PREEMPH * x[:-1]])
+    padded_window = np.zeros(n_fft)
+    left = (n_fft - len(window)) // 2
+    padded_window[left : left + len(window)] = window
+    x = np.pad(x, (n_fft // 2, n_fft // 2))
+    n_frames = 1 + len(audio) // hop
+    # shape: (フレーム数, n_fft)
+    frames = np.lib.stride_tricks.sliding_window_view(x, n_fft)[::hop][:n_frames] * padded_window
+    spectrum = np.fft.rfft(frames, axis=-1)
+    power = spectrum.real**2 + spectrum.imag**2
+    log_mel = np.log(power @ filterbank.T.astype(np.float64) + LOG_ZERO_GUARD)  # shape: (フレーム数, n_mels)
+    mean = log_mel.mean(axis=0)
+    std = np.sqrt(((log_mel - mean) ** 2).sum(axis=0) / max(n_frames - 1, 1)) + NORM_EPS
+    log_mel = (log_mel - mean) / std
+    total = -(-n_frames // PAD_TO) * PAD_TO
+    log_mel = np.pad(log_mel, ((0, total - n_frames), (0, 0)))
+    return log_mel.astype(np.float32), n_frames
+
+
 def convert_nemo_weights(state_dict: dict) -> dict[str, mx.array]:
     """NeMoの重みを、名前と値の型はそのままに、畳み込みの軸の順だけMLXへ合わせて変換する。"""
     converted = {}
     for key, tensor in state_dict.items():
-        # 前処理の窓とmelの係数はparakeet-mlxが同じ設定から作り直すので持たない。
+        # 前処理の窓とmelの係数は、モデルの重みとは別のファイル（frontend.safetensors）に置く。
         if key.endswith("num_batches_tracked") or key.startswith("preprocessor."):
             continue
         value = tensor.float().numpy()
@@ -214,7 +247,7 @@ def convert_nemo_weights(state_dict: dict) -> dict[str, mx.array]:
 
 
 def convert(nemo_path: Path, out_dir: Path) -> None:
-    """`.nemo`を展開し、parakeet-mlxで読める`config.json`、`model.safetensors`、`tokenizer.model`を書き出す。"""
+    """`.nemo`を展開し、`config.json`、`model.safetensors`、`frontend.safetensors`、`tokenizer.model`を書き出す。"""
     import torch
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -237,6 +270,12 @@ def convert(nemo_path: Path, out_dir: Path) -> None:
     if mismatched:
         raise ValueError(f"重みの形が合わない：{[(k, expected[k].shape, weights[k].shape) for k in mismatched[:5]]}")
     mx.save_safetensors(str(out_dir / "model.safetensors"), weights)
+    # NeMoと同じ前処理に使う、学習時の窓（長さ400）とmelの係数（n_mels, n_fft/2+1）。
+    frontend = {
+        "window": mx.array(state_dict["preprocessor.featurizer.window"].float().numpy()),
+        "filterbank": mx.array(state_dict["preprocessor.featurizer.fb"].float().numpy()[0]),
+    }
+    mx.save_safetensors(str(out_dir / "frontend.safetensors"), frontend)
     (out_dir / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -255,16 +294,23 @@ class HaasTranscriber:
         self.dtype = dtype
         self.tokenizer = spm.SentencePieceProcessor(model_file=str(root / "tokenizer.model"))
         self.config = DecodingConfig()
+        frontend = mx.load(str(root / "frontend.safetensors"))
+        self.window = np.array(frontend["window"])
+        self.filterbank = np.array(frontend["filterbank"])
+        preprocessor = config["preprocessor"]
+        self.n_fft = preprocessor["n_fft"]
+        self.hop = int(preprocessor["window_stride"] * preprocessor["sample_rate"])
 
     def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """log-mel、encoder、復号の時間を分けて測りながら書き起こす。"""
         start = time.perf_counter()
-        # shape: (1, フレーム数, n_mels)
-        mel = get_logmel(mx.array(audio, dtype=mx.float32), self.model.preprocessor_config).astype(self.dtype)
+        log_mel, n_frames = nemo_log_mel(audio, self.filterbank, self.window, self.n_fft, self.hop)
+        mel = mx.array(log_mel, dtype=self.dtype)[None]  # shape: (1, 埋めたフレーム数, n_mels)
         mx.eval(mel)
         mel_end = time.perf_counter()
 
-        features, lengths = self.model.encoder(mel)  # shape: (1, フレーム数/8, d_model)
+        # 有効なフレーム数を渡し、埋めたフレームをattentionから除く（NeMoと同じ）。shape: (1, フレーム数/8, d_model)
+        features, lengths = self.model.encoder(mel, mx.array([n_frames]))
         mx.eval(features, lengths)
         encoder_end = time.perf_counter()
 
