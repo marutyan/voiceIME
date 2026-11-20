@@ -15,7 +15,7 @@
 #   RUN_NAME      Colab上の作業場所の名前（既定 出力先のフォルダ名）。実行ごとに分け、別の実行の記録を混ぜない
 #   KEEP_SESSION  1 なら正常終了の後もセッションを止めない（異常終了では必ず止める）
 #   COLAB_TIMEOUT colab CLI の1回の呼び出しの上限（秒、既定 180）。CLIが接続の段階で止まることがあるため
-#   MAX_HOURS     開始からの上限時間（既定 8）。超えたら持ち帰ってセッションを止める
+#   MAX_MIN       開始からの上限時間（分、既定 480）。超えたら持ち帰ってセッションを止める。費用の上限から決める
 #   STALL_MIN     記録が増えない時間の上限（分、既定 30）。超えたら停滞とみなして持ち帰り、セッションを止める
 #   MAX_FAILS     Colabの呼び出しが続けて失敗してよい回数（既定 6）。超えたらセッションを止める
 set -euo pipefail
@@ -32,7 +32,7 @@ BATCH_SIZE=${BATCH_SIZE:-16}
 POLL_SEC=${POLL_SEC:-300}
 VOICE_DIR=${VOICE_DIR:-$OUT/voices}
 RUN_NAME=${RUN_NAME:-$(basename "$OUT")}
-MAX_HOURS=${MAX_HOURS:-8}
+MAX_MIN=${MAX_MIN:-480}
 STALL_MIN=${STALL_MIN:-30}
 MAX_FAILS=${MAX_FAILS:-6}
 # colab CLI は接続の段階で戻らなくなることがあるため、timeout があれば上限を付けて呼ぶ。
@@ -113,6 +113,12 @@ progress_count() {
   { cat "$OUT"/parts/*.jsonl 2>/dev/null || true; } | wc -l | tr -d ' '
 }
 
+# SYNC_ONLY=1 なら、既存のセッションから記録と音声を一度だけ持ち帰って終える（GPUを替える前の回収用）。
+if [ "${SYNC_ONLY:-0}" = 1 ]; then
+  sync_back
+  exit $?
+fi
+
 # 1. セッションを用意する（既にあれば使う）。
 if ! "${COLAB[@]}" sessions 2>&1 | grep -q "^\[$SESSION\]"; then
   "${COLAB[@]}" new -s "$SESSION" --gpu "$GPU" || abort_run "セッションを作れなかった"
@@ -188,7 +194,7 @@ while true; do
   elif [ $((NOW - LAST_CHANGE)) -ge $((STALL_MIN * 60)) ]; then
     abort_run "記録が${STALL_MIN}分増えていない"
   fi
-  [ $((NOW - T0)) -ge $((MAX_HOURS * 3600)) ] && abort_run "${MAX_HOURS}時間を超えた"
+  [ $((NOW - T0)) -ge $((MAX_MIN * 60)) ] && abort_run "${MAX_MIN}分を超えた"
 done
 
 # 5. 手元でmanifestをまとめ、セッションを止める。
