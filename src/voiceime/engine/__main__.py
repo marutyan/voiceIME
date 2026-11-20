@@ -8,7 +8,7 @@ import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, build_transcriber
+from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import RecognitionEngine
 from voiceime.formatter.glossary import load_glossary
 
@@ -62,7 +62,7 @@ def main() -> None:
             formatter_name=formatter_name,
             asr_accepts_glossary=spec.backend in GLOSSARY_BACKENDS,
             asr_hint_mode=args.asr_hint_mode,
-            asr_hint_format="surface-reading" if spec.backend == "speechcpp" else "surface",
+            asr_hint_format=asr_hint_format(spec),
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:

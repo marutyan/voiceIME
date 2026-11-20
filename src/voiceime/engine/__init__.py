@@ -429,37 +429,12 @@ class RecognitionEngine:
 
     def _transcribe_with_hints(self, audio: np.ndarray, glossary: list[GlossaryEntry]):
         """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。"""
-        if not self.asr_accepts_glossary or self.asr_hint_mode == "none":
-            return self.transcriber.transcribe(audio, None)
-        if self.asr_hint_mode == "static":
-            return self.transcriber.transcribe(audio, self._asr_hints(glossary))
-
-        first_pass = self.transcriber.transcribe(audio, None)
-        if not isinstance(first_pass.text, str):
-            raise TypeError("ASRの結果textは文字列ではない")
-        selected = select_glossary(first_pass.text, glossary)
-        hints = self._asr_hints(selected)
-        if not hints:
-            return first_pass
-        return self.transcriber.transcribe(audio, hints)
+        mode = self.asr_hint_mode if self.asr_accepts_glossary else "none"
+        return transcribe_with_hints(self.transcriber, audio, glossary, mode, self.asr_hint_format)
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
         """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
-        hints: list[Term] = []
-        for entry in glossary:
-            if any(term.surface == entry.surface for term in hints) or len(hints) >= ASR_GLOSSARY_MAX_TERMS:
-                continue
-            reading = entry.readings[0] if entry.readings else ""
-            if self.asr_hint_format == "surface-reading" and not reading:
-                continue
-            candidate = [*hints, Term(entry.surface, reading)]
-            if self.asr_hint_format == "surface-reading":
-                joined_length = len("\n".join(f"{term.surface}={term.reading}" for term in candidate))
-            else:
-                joined_length = len("、".join(term.surface for term in candidate))
-            if joined_length <= ASR_GLOSSARY_MAX_CHARS:
-                hints.append(candidate[-1])
-        return hints or None
+        return asr_hints(glossary, self.asr_hint_format)
 
     def _append_history(self, row: dict) -> None:
         """JSONL履歴を0600のまま追記する。"""
@@ -498,6 +473,47 @@ class RecognitionEngine:
         with self._output_lock:
             self._output.write(encoded + "\n")
             self._output.flush()
+
+
+def transcribe_with_hints(
+    transcriber: Transcriber, audio: np.ndarray, glossary: list[GlossaryEntry], mode: str, hint_format: str
+):
+    """用語のヒントの渡し方（none、static、two-pass）に従って1区間を認識する。
+
+    two-passでは、ヒント無しの1回目の結果に近い語を用語集から選び、選べた場合だけヒント付きで認識し直す。
+    アプリの認識と評価（`voiceime.asr.run`）で同じ選び方を使うため、ここに1つだけ置く。
+    """
+    if mode == "none":
+        return transcriber.transcribe(audio, None)
+    if mode == "static":
+        return transcriber.transcribe(audio, asr_hints(glossary, hint_format))
+
+    first_pass = transcriber.transcribe(audio, None)
+    if not isinstance(first_pass.text, str):
+        raise TypeError("ASRの結果textは文字列ではない")
+    hints = asr_hints(select_glossary(first_pass.text, glossary), hint_format)
+    if not hints:
+        return first_pass
+    return transcriber.transcribe(audio, hints)
+
+
+def asr_hints(glossary: list[GlossaryEntry], hint_format: str) -> list[Term] | None:
+    """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
+    hints: list[Term] = []
+    for entry in glossary:
+        if any(term.surface == entry.surface for term in hints) or len(hints) >= ASR_GLOSSARY_MAX_TERMS:
+            continue
+        reading = entry.readings[0] if entry.readings else ""
+        if hint_format == "surface-reading" and not reading:
+            continue
+        candidate = [*hints, Term(entry.surface, reading)]
+        if hint_format == "surface-reading":
+            joined_length = len("\n".join(f"{term.surface}={term.reading}" for term in candidate))
+        else:
+            joined_length = len("、".join(term.surface for term in candidate))
+        if joined_length <= ASR_GLOSSARY_MAX_CHARS:
+            hints.append(candidate[-1])
+    return hints or None
 
 
 def apply_confirmed_replacements(text: str, glossary: list[GlossaryEntry]) -> str:

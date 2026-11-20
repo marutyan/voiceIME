@@ -107,6 +107,11 @@ MODELS: dict[str, ModelSpec] = {
 }
 
 
+def asr_hint_format(spec: ModelSpec) -> str:
+    """用語のヒントの書式。speech.cpp（Haas）は`表記=読み`、他は表記だけを使う。"""
+    return "surface-reading" if spec.backend == "speechcpp" else "surface"
+
+
 def build_transcriber(spec: ModelSpec, decode_mode: str) -> Transcriber:
     """候補の定義から`Transcriber`を作る（モデルの読み込みを含む）。WhisperKitは別の経路で動かす。"""
     if spec.backend == "mlx-whisper":
