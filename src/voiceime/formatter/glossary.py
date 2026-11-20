@@ -68,13 +68,20 @@ def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
     ]
 
 
-def load_glossary(path: str | Path) -> list[GlossaryEntry]:
-    """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。"""
-    text = Path(path).read_text(encoding="utf-8")
-    if text.lstrip().startswith("["):
-        records = json.loads(text)
-    else:
-        records = [json.loads(line) for line in text.splitlines() if line.strip()]
+def load_glossary(*paths: str | Path) -> list[GlossaryEntry]:
+    """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
+
+    複数のファイル（学習用の用語集と本人用の用語集など）を渡すと、指定の順に並べ、同じ表記の語は読みをまとめる。
+    """
+    if not paths:
+        raise ValueError("用語集のファイルを1つ以上指定する")
+    records = []
+    for path in paths:
+        text = Path(path).read_text(encoding="utf-8")
+        if text.lstrip().startswith("["):
+            records.extend(json.loads(text))
+        else:
+            records.extend(json.loads(line) for line in text.splitlines() if line.strip())
     return merge_entries(entry_from_record(r) for r in records)
 
 
@@ -401,7 +408,9 @@ def main() -> None:
     """絞り込みの取りこぼしの割合をmanifestで測り、JSONで標準出力へ書く。"""
     parser = argparse.ArgumentParser(description="用語集の絞り込みの取りこぼしの割合を測る")
     parser.add_argument("--manifest", required=True, help="`glossary`と入力の欄を持つJSONL")
-    parser.add_argument("--glossary", help="用語集全体。省略時はmanifestの全行の`glossary`の和集合")
+    parser.add_argument(
+        "--glossary", nargs="+", help="用語集全体（複数可）。省略時はmanifestの全行の`glossary`の和集合"
+    )
     parser.add_argument("--input-field", default="spoken_text")
     parser.add_argument("--asr-run", help="ASRの推論結果（`hyp`を入力に使う）")
     parser.add_argument("--max-entries", type=int, default=DEFAULT_MAX_ENTRIES)
@@ -409,7 +418,7 @@ def main() -> None:
     args = parser.parse_args()
 
     rows = _read_jsonl(args.manifest)
-    entries = load_glossary(args.glossary) if args.glossary else glossary_from_rows(rows)
+    entries = load_glossary(*args.glossary) if args.glossary else glossary_from_rows(rows)
     input_field = args.input_field
     if args.asr_run:
         hyp_by_id = {r["id"]: r["hyp"] for r in _read_jsonl(args.asr_run)}

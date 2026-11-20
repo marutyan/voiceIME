@@ -1,6 +1,8 @@
 """整形の部品（用語集の絞り込み、規則ベースの系、プロンプトの組み立て）の確認。mlxを使わない。"""
 
-from voiceime.formatter.glossary import GlossaryEntry, entry_from_record, select_glossary
+import json
+
+from voiceime.formatter.glossary import GlossaryEntry, entry_from_record, load_glossary, select_glossary
 from voiceime.formatter.prompt import SYSTEM_PROMPT, render_prompt, render_training_pair
 from voiceime.formatter.rules import format_with_rules
 
@@ -11,6 +13,22 @@ GLOSSARY = [
     GlossaryEntry("uv", ("ユーブイ",)),
     GlossaryEntry("Slack", ("スラック",)),
 ]
+
+
+def test_load_glossary_merges_several_files(tmp_path):
+    # 学習用の用語集と本人用の用語集を並べて読み、同じ表記の読みはまとめる。
+    train = tmp_path / "train.jsonl"
+    user = tmp_path / "user.jsonl"
+    train.write_text(json.dumps({"surface": "DETR", "readings": ["ディーイーティーアール"]}) + "\n", encoding="utf-8")
+    user.write_text(
+        json.dumps({"surface": "DETR", "readings": ["ディーター"], "split": "user"}) + "\n"
+        + json.dumps({"surface": "Hungarian Matching", "readings": ["ハンガリアンマッチング"], "split": "user"}) + "\n",
+        encoding="utf-8",
+    )
+    assert load_glossary(train, user) == [
+        GlossaryEntry("DETR", ("ディーイーティーアール", "ディーター")),
+        GlossaryEntry("Hungarian Matching", ("ハンガリアンマッチング",)),
+    ]
 
 
 def test_entry_accepts_reading_and_readings():

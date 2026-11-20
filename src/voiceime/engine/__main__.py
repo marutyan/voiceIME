@@ -18,7 +18,13 @@ def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="JSON Linesで音声区間を認識し整形する")
     parser.add_argument("--asr", required=True, choices=sorted(MODELS), help="`voiceime.asr.systems.MODELS`の名前")
     parser.add_argument("--formatter", required=True, help="MLXの重みのパス、rules、またはnone")
-    parser.add_argument("--glossary", required=True, type=Path, help="用語集JSONLまたはJSON配列")
+    parser.add_argument(
+        "--glossary",
+        required=True,
+        nargs="+",
+        type=Path,
+        help="用語集JSONLまたはJSON配列（複数可。学習用の用語集と本人用の用語集など）",
+    )
     parser.add_argument("--history", required=True, type=Path, help="履歴を書き足すJSONL")
     parser.add_argument(
         "--asr-hint-mode",
@@ -34,14 +40,8 @@ def main() -> None:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s: %(message)s")
     args = _arguments()
     spec = MODELS[args.asr]
-    if spec.backend == "whisperkit":
-        raise SystemExit(
-            "WhisperKitは既存実装が一括manifest用のため、"
-            "区間単位のTranscriberとしては使えません"
-        )
-
     try:
-        glossary = load_glossary(args.glossary)
+        glossary = load_glossary(*args.glossary)
         with redirect_stdout(sys.stderr):
             transcriber = build_transcriber(spec, "greedy")
             formatter_kind = "rules" if args.formatter == "rules" else "none" if args.formatter == "none" else "model"

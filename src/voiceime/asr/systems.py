@@ -15,7 +15,7 @@ from voiceime.asr.base import Transcriber
 LOCAL_MODEL_DIR = "/Users/marutyan/PrivateDev/voiceIME/models/asr"
 
 Backend = Literal[
-    "mlx-whisper", "parakeet-mlx", "sherpa-onnx", "whisperkit", "mlx-audio-llm", "mlx-audio", "haas-mlx", "speechcpp"
+    "mlx-whisper", "parakeet-mlx", "sherpa-onnx", "mlx-audio-llm", "mlx-audio", "haas-mlx", "speechcpp"
 ]
 
 # 発話ごとの用語集のヒントを渡せる実装。これ以外の実装に`--glossary`を付けると、条件を取り違えないよう止める。
@@ -39,23 +39,12 @@ class ModelSpec:
 
 MODELS: dict[str, ModelSpec] = {
     # OpenAIのWhisper。fp16はmlx-communityの変換済みの重み、q8とq4はそれを`convert.py quantize`で量子化したもの。
+    # 重みを消した候補（kotoba-whisper、WhisperKit、large-v3のq4）は登録から外した。
     "whisper-large-v3": ModelSpec("mlx-whisper", "mlx-community/whisper-large-v3-mlx"),
     "whisper-large-v3-q8": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/whisper-large-v3-q8"),
-    "whisper-large-v3-q4": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/whisper-large-v3-q4"),
     "whisper-large-v3-turbo": ModelSpec("mlx-whisper", "mlx-community/whisper-large-v3-turbo"),
     "whisper-large-v3-turbo-q8": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/whisper-large-v3-turbo-q8"),
     "whisper-large-v3-turbo-q4": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/whisper-large-v3-turbo-q4"),
-    # kotoba-whisper。transformers形式を`convert.py hf`でfp16へ変換し、q8とq4はそれを量子化したもの。
-    "kotoba-whisper-bilingual-v1.0": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/kotoba-whisper-bilingual-v1.0"),
-    "kotoba-whisper-bilingual-v1.0-q8": ModelSpec(
-        "mlx-whisper", f"{LOCAL_MODEL_DIR}/kotoba-whisper-bilingual-v1.0-q8"
-    ),
-    "kotoba-whisper-bilingual-v1.0-q4": ModelSpec(
-        "mlx-whisper", f"{LOCAL_MODEL_DIR}/kotoba-whisper-bilingual-v1.0-q4"
-    ),
-    "kotoba-whisper-v2.2": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/kotoba-whisper-v2.2"),
-    "kotoba-whisper-v2.2-q8": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/kotoba-whisper-v2.2-q8"),
-    "kotoba-whisper-v2.2-q4": ModelSpec("mlx-whisper", f"{LOCAL_MODEL_DIR}/kotoba-whisper-v2.2-q4"),
     # NVIDIAのParakeetの日本語版（TDT-CTC、0.6B）をMLXへ変換した重み。
     "parakeet-tdt_ctc-0.6b-ja": ModelSpec("parakeet-mlx", "mlx-community/parakeet-tdt_ctc-0.6b-ja"),
     # ReazonSpeechのk2版（Zipformer transducer）。日本語版と、日英を学習した版。
@@ -74,10 +63,6 @@ MODELS: dict[str, ModelSpec] = {
         "csukuangfj/reazonspeech-k2-v2-ja-en",
         ("encoder-epoch-35-avg-1.onnx", "decoder-epoch-35-avg-1.onnx", "joiner-epoch-35-avg-1.onnx"),
     ),
-    # WhisperKit（Core MLでencoderをNeural Engineへ載せる）。名前は`whisperkit-cli --model`へ渡す値。
-    # v20240930はOpenAIのlarge-v3-turbo。WhisperKitのREADMEでは`_turbo`がmacOSで最速の推奨版、`_626MB`が重みの圧縮版。
-    "whisperkit-large-v3-v20240930_turbo": ModelSpec("whisperkit", "large-v3-v20240930_turbo"),
-    "whisperkit-large-v3-v20240930_626MB": ModelSpec("whisperkit", "large-v3-v20240930_626MB"),
     # Qwen3-ASR（mlx-community版）。日本語は4bitで大きく劣化するという報告があるため、bf16と8bitを主に測る。
     **{
         f"qwen3-asr-{size}-{precision}": ModelSpec(
@@ -113,7 +98,7 @@ def asr_hint_format(spec: ModelSpec) -> str:
 
 
 def build_transcriber(spec: ModelSpec, decode_mode: str) -> Transcriber:
-    """候補の定義から`Transcriber`を作る（モデルの読み込みを含む）。WhisperKitは別の経路で動かす。"""
+    """候補の定義から`Transcriber`を作る（モデルの読み込みを含む）。"""
     if spec.backend == "mlx-whisper":
         from voiceime.asr.mlx_whisper_backend import MLXWhisperTranscriber
 

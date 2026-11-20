@@ -83,7 +83,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--model", required=True, help=f"MLXのモデルのpathかHugging Faceのrepo。`{RULES_MODEL}`で規則ベースの系")
     p.add_argument("--system", help="出力の`system`の名前。省略時は`--out`のファイル名")
     p.add_argument("--out", required=True, help="runs/<実験名>/<系>.jsonl")
-    p.add_argument("--glossary", help="用語集全体のファイル。省略時はmanifestの全行の`glossary`の和集合")
+    p.add_argument(
+        "--glossary", nargs="+", help="用語集全体のファイル（複数可）。省略時はmanifestの全行の`glossary`の和集合"
+    )
     p.add_argument("--glossary-mode", choices=["select", "row", "none"], default="select",
                    help="select: 用語集全体から絞り込む / row: 各行の正解の用語だけ / none: 渡さない")
     p.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
@@ -99,7 +101,7 @@ def main() -> None:
     out_path = Path(args.out)
     system = args.system or out_path.stem
     inputs = build_inputs(args)[: args.limit]
-    full_glossary = load_glossary(args.glossary) if args.glossary else glossary_from_rows(read_jsonl(args.manifest))
+    full_glossary = load_glossary(*args.glossary) if args.glossary else glossary_from_rows(read_jsonl(args.manifest))
 
     load_start = time.perf_counter()
     if args.model == RULES_MODEL:
