@@ -55,6 +55,8 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 
 ## 担当への渡し方の注意
 
+- 担当の振り分け（2026-11-21 本人の指示）：facultyやColabでの学習、Metalの要らない実装はCodex。手元のMacのMetal（MLX）が要る作業（MLXでの推論、評価、速さの測定、MLXへの変換）はClaudeの補助Agent（Opus）。Codex（`codex exec`のsandbox）とAntigravity（`--sandbox`）はMetalを使えない。
+
 - 担当が裏の処理を待っている間は、SendMessageの指示が届かない。急ぐ作業は別の担当へ渡す。
 - Colab CLIの`exec`は接続の段階で固まることがある（`~/.claude/projects/-Users-marutyan-PrivateDev-voiceIME/memory/colab-cli-exec-hangs.md`）。
 
