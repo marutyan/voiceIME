@@ -42,7 +42,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | # | 作業 | 担当 | 状態 |
 | --- | --- | --- | --- |
 | 1 | 生成の崩れの検出と打ち切り（出力の検査の強化） | Codex | 完了（mainへ統合。自由発話50件で崩れ2件を打ち切り、誤検出なし） |
-| 2 | A：用語集を3〜5万語へ増やす（教師LLMで研究手法名、ライブラリ名、製品名などの英字表記とカタカナ読みを作る）。出力は`data/text/glossary-v2.jsonl`と音の近い語の一覧 | Opus `glossary2`（facultyのH100） | 実行中 |
+| 2 | A：用語集の第2版（`data/text/glossary-v2.jsonl`、31,415語。新しい語の20%がheld-out。音の近い語`glossary-v2-confusables.jsonl`） | Opus `glossary2` | 完了（mainへ統合）。目視で読みと表記の誤り約6%、一般の句7.5%。`fame`が1・2の語を優先して使う |
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて第3弾を学習（2 epoch） | 未割り当て | 承認済み。下の3a〜3dでベースを決めてから行う |
 | 3a | ベースの比較：Gemma 4 E2B（LoRA）を第2弾と同じデータで学習 | Codex（worktree `voiceIME-wt/gemma2`、faculty） | 実行中。評価はPMが手元で行う |
 | 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 実行中。評価はPMが手元で行う |
