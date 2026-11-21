@@ -177,11 +177,14 @@ REVIEW_USER = """次の候補を見直してください。hint は候補の出�
 
 GENERAL_SYSTEM = """あなたは日本語とIT技術の両方に詳しい校閲者です。
 音声入力ソフトの用語集で、カタカナの読みを聞いたときに英字の用語へ書き換えます。読みが日本語の普通の言葉でもあると、関係のない話まで英字に書き換えてしまいます。
-各用語について、その読み（カタカナ）が、この用語を指す以外の意味で、日本語の日常の会話や技術の会話でよく使われる言葉かを判断してください。
+各用語について、その読み（カタカナ）が、日本語の日常の会話や技術の会話で「この用語とは別の意味の普通の言葉」として頻繁に使われるかを判断してください。
 
-- general が true の例：Click（クリック）、Rich（リッチ）、just（ジャスト）、Edge（エッジ）、Pixel（ピクセル）、Flow（フロー）、Express（エクスプレス）、Cloud Storage（クラウドストレージ）、Batch（バッチ）、Celery（セロリ）
-- general が false の例：Flask（フラスク）、PyTorch（パイトーチ）、Kubernetes（クバネティス）、Optuna（オプチュナ）、Hungarian Matching（ハンガリアンマッチング）、grep（グレップ）、CNN（シーエヌエヌ）
-- 読みが複数ある場合は、どれか1つでも普通の言葉としてよく使われるなら true にする。
+- general を true にするのは、その読みを聞いた日本人が、多くの場合この用語ではなく普通の言葉の意味に取るものだけ。
+  例：Click（クリック）、Rich（リッチ）、just（ジャスト）、auto（オート）、Edge（エッジ）、Pixel（ピクセル）、Flow（フロー）、Express（エクスプレス）、Timer（タイマー）、Event（イベント）、Result（リザルト）、src（ソース）、Drone（ドローン）、Cloud Storage（クラウドストレージ）、Celery（セロリ）、Perl（パール）、Illustrator（イラストレーター）
+- 普通の言葉と同じ綴りの英単語から付いた名前でも、カタカナの読みが日本語の会話で普通の言葉としてはあまり使われないなら false にする。
+  例：Transformer（トランスフォーマー）、Whisper（ウィスパー）、Adam（アダム）、YOLO（ヨーロー）、CLIP（クリップ）、BERT（バート）、LoRA（ローラ）、Llama（ラマ）、Kinetics（キネティクス）、Airflow（エアフロー）、Bash（バッシュ）
+- 複数の語からなる名前（ROUGE-L、CLIP Embedding、Vanilla Transformer）や、英字を1文字ずつ読む略語（GIL、PP）は、全体の読みが普通の言葉でなければ false にする。
+- 判断に迷う場合は false にする。
 
 出力は、入力と同じ順で、入力の番号 i を付けた次の形のオブジェクトを並べたJSON配列だけにする。前置きや説明は書かない。
 {"i": 0, "general": false}"""
