@@ -23,7 +23,9 @@ import random
 from pathlib import Path
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
+from transformers import AutoTokenizer, Trainer, TrainingArguments
+
+from model_loader import load_formatter_model
 
 from voiceime.formatter.glossary import (
     DEFAULT_MAX_ENTRIES,
@@ -242,10 +244,12 @@ def main() -> None:
     # 全パラメータ学習とbf16が無いGPU（T4）では重みをfp32で持ち、計算だけ自動混合精度にする。
     # bf16の重みを直接更新すると、学習率1e-5程度の小さな更新が丸めで消えるため。LoRAは元の重みを更新しないのでbf16で持つ。
     weights_dtype = torch.bfloat16 if use_bf16 and args.method == "lora" else torch.float32
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=weights_dtype)
+    model = load_formatter_model(args.model, dtype=weights_dtype)
     if args.gradient_checkpointing:
         model.gradient_checkpointing_enable()
         model.config.use_cache = False
+        if hasattr(model.config, "text_config"):
+            model.config.text_config.use_cache = False
     if args.method == "lora":
         from peft import LoraConfig, get_peft_model
 
