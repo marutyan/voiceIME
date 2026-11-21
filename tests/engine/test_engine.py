@@ -8,6 +8,7 @@ import stat
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -193,12 +194,39 @@ def test_output_check_uses_nfkc_lengths_and_rejects_preambles_and_code_blocks():
     20文字の等長文は通る。
     40文字から2文字への縮小と10文字から51文字への増加は落とす。
     """
-    assert is_valid_output("あ" * 20, "い" * 20)
+    assert is_valid_output(
+        "あいうえおかきくけこさしすせそたちつてと",
+        "まみむめもやゆよらりるれろわをんがぎぐげ",
+    )
     assert not is_valid_output("あいうえお" * 8, "了解")
     assert not is_valid_output("あ" * 10, "い" * 51)
     assert not is_valid_output("あ" * 10, " 整形結果: い")
     assert not is_valid_output("あ" * 10, "```text\nい\n```")
     assert is_valid_output("Ａ" * 10, "い" * 2)
+
+
+def test_output_check_rejects_new_repetition_but_allows_repetition_in_asr():
+    """5文字と4回の語句反復は落とし、ASRにもある反復はそのまま通す。"""
+    raw_commas = "HellaSwagのクエリを照合します。"
+    assert not is_valid_output(raw_commas, raw_commas + "、、、、、")
+
+    raw_phrase = "Core i7のフラッシュです。"
+    assert not is_valid_output(raw_phrase, "Core i7のフラッシュ、その、その、その、その、")
+
+    repeated_asr = "会議はその、その、その、その、からです"
+    assert is_valid_output(repeated_asr, repeated_asr + "。")
+
+    assert is_valid_output("動画を再生します。", "動画を再生しますーーーーー。")
+
+
+def test_output_check_counts_punctuation_in_length_ratio():
+    """同じ箇所に句読点だけを足した場合も、非空白文字数の上限で拒否する。"""
+    punctuation = "!\"#$%&'()*+,-."
+    raw = "あいうえおかきくけこ"
+    formatted = "いろはにほへとちりぬ" + punctuation * 3
+
+    assert len(punctuation) == 14
+    assert not is_valid_output(raw, formatted)
 
 
 def test_confirmed_replacement_is_exact_longest_and_skips_ambiguous_aliases():
@@ -256,6 +284,26 @@ def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):
         formatter_kind="model",
         formatter=FakeFormatter("整形結果: zero"),
     )
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == "zero"
+    assert result["text"] == "zero"
+    assert result["format_ok"] is False
+
+
+def test_repetition_stopped_formatter_falls_back_to_raw_text(tmp_path):
+    """繰り返しで生成を打ち切った整形結果を貼らず、ASRの文を返す。"""
+    formatter = FakeFormatter(SimpleNamespace(text="partial", finish_reason="repetition"))
+    engine = make_engine(tmp_path, formatter_kind="model", formatter=formatter)
     events, _ = run_messages(
         engine,
         [

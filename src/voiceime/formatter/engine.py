@@ -17,12 +17,13 @@ from mlx_lm import load, stream_generate
 from mlx_lm.models.cache import make_prompt_cache
 
 from voiceime.formatter.glossary import GlossaryEntry
+from voiceime.formatter.output_check import RepetitionChecker
 from voiceime.formatter.prompt import GLOSSARY_HEADER, needs_special_tokens, render_prompt
 
-# 出力の最大token数の下限と、入力のtoken数に対する倍率。整形後の文は入力とほぼ同じ長さになるため、
-# 入力の2倍を上限にして、指示に答えて長文を書き出す失敗でも時間を使い切らないようにする。
+# 短文にも通常の整形分を確保し、長文では入力token数の1.5倍を上限にする。
+# 整形後は入力とほぼ同じ長さなので、表記修正用に50%余裕を残して過剰生成を抑える。
 MIN_MAX_TOKENS = 64
-MAX_TOKENS_PER_INPUT_TOKEN = 2.0
+MAX_TOKENS_PER_INPUT_TOKEN = 1.5
 # 思考出力に対応したモデルが`<think>`を出した場合に取り除くための正規表現。
 THINK_PATTERN = re.compile(r"<think>.*?(</think>|$)", re.DOTALL)
 
@@ -85,9 +86,23 @@ class MlxFormatter:
         max_tokens = max(MIN_MAX_TOKENS, int(input_tokens * MAX_TOKENS_PER_INPUT_TOKEN))
         pieces: list[str] = []
         last = None
-        for response in stream_generate(self.model, self.tokenizer, mx.array(tokens), max_tokens=max_tokens, prompt_cache=cache):
+        stopped_for_repetition = False
+        repetition_checker = RepetitionChecker(asr_text)
+        previous_partial_text = ""
+        for response in stream_generate(
+            self.model,
+            self.tokenizer,
+            mx.array(tokens),
+            max_tokens=max_tokens,
+            prompt_cache=cache,
+        ):
             pieces.append(response.text)
             last = response
+            partial_text = THINK_PATTERN.sub("", "".join(pieces)).strip()
+            if repetition_checker.has_new_repetition_since(previous_partial_text, partial_text):
+                stopped_for_repetition = True
+                break
+            previous_partial_text = partial_text
         text = THINK_PATTERN.sub("", "".join(pieces)).strip()
         elapsed = time.perf_counter() - start
         return FormatResult(
@@ -99,5 +114,5 @@ class MlxFormatter:
             prompt_tps=last.prompt_tps if last else 0.0,
             generation_tps=last.generation_tps if last else 0.0,
             peak_memory_gb=mx.get_peak_memory() / 1e9,
-            finish_reason=last.finish_reason if last else None,
+            finish_reason="repetition" if stopped_for_repetition else (last.finish_reason if last else None),
         )

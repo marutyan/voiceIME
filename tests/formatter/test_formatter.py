@@ -1,6 +1,10 @@
 """整形の部品（用語集の絞り込み、規則ベースの系、プロンプトの組み立て）の確認。mlxを使わない。"""
 
+import importlib.util
 import json
+import sys
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
 from voiceime.formatter.glossary import GlossaryEntry, entry_from_record, load_glossary, select_glossary
 from voiceime.formatter.prompt import SYSTEM_PROMPT, render_prompt, render_training_pair
@@ -111,3 +115,76 @@ def test_prompt_moves_instruction_when_template_drops_system():
     assert SYSTEM_PROMPT in render_prompt(tokenizer, "テスト", GLOSSARY[:1])
     prompt, completion = render_training_pair(tokenizer, "テスト", GLOSSARY[:1], "正解。")
     assert SYSTEM_PROMPT in prompt and completion == "正解。</s>"
+
+
+def test_generation_stops_on_new_repetition_and_records_reason(monkeypatch):
+    """Metalを使わない偽MLXで、異常反復の直後に生成を止めたことを確かめる。"""
+    mlx = ModuleType("mlx")
+    mlx.__path__ = []
+    mx = ModuleType("mlx.core")
+    mx.array = lambda value: value
+    mx.get_peak_memory = lambda: 0
+    mlx.core = mx
+
+    mlx_lm = ModuleType("mlx_lm")
+    mlx_lm.__path__ = []
+    mlx_lm.load = lambda _path: None
+    mlx_lm.stream_generate = None
+    mlx_lm_models = ModuleType("mlx_lm.models")
+    mlx_lm_models.__path__ = []
+    mlx_lm_cache = ModuleType("mlx_lm.models.cache")
+    mlx_lm_cache.make_prompt_cache = lambda _model: []
+    monkeypatch.setitem(sys.modules, "mlx", mlx)
+    monkeypatch.setitem(sys.modules, "mlx.core", mx)
+    monkeypatch.setitem(sys.modules, "mlx_lm", mlx_lm)
+    monkeypatch.setitem(sys.modules, "mlx_lm.models", mlx_lm_models)
+    monkeypatch.setitem(sys.modules, "mlx_lm.models.cache", mlx_lm_cache)
+
+    module_name = "voiceime.formatter._test_engine"
+    engine_path = Path(__file__).parents[2] / "src/voiceime/formatter/engine.py"
+    spec = importlib.util.spec_from_file_location(module_name, engine_path)
+    assert spec is not None and spec.loader is not None
+    formatter_module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, module_name, formatter_module)
+    spec.loader.exec_module(formatter_module)
+
+    chunks = []
+    yielded = []
+    generation_options = {}
+
+    def fake_stream_generate(*_args, **options):
+        """生成chunkを順に返し、消費された数と上限を記録する。"""
+        generation_options.update(options)
+        for index, chunk in enumerate(chunks, start=1):
+            yielded.append(chunk)
+            yield SimpleNamespace(
+                text=chunk,
+                generation_tokens=index,
+                prompt_tps=5.0,
+                generation_tps=10.0,
+                finish_reason=None,
+            )
+
+    formatter_module.render_prompt = lambda _tokenizer, _text, _glossary: "prompt"
+    formatter_module.stream_generate = fake_stream_generate
+    formatter = object.__new__(formatter_module.MlxFormatter)
+    formatter.model = object()
+    formatter.tokenizer = SimpleNamespace(encode=lambda _text, add_special_tokens=False: [0] * 100)
+    formatter._prefix_tokens = []
+    formatter._prefix_cache = None
+    formatter._encode = lambda _text: [1, 2, 3]
+
+    for raw_text, repetition in [
+        ("HellaSwagのクエリを照合します。", "、、、、、"),
+        ("Core i7のフラッシュです。", "その、" * 4),
+    ]:
+        chunks = [raw_text, repetition, "この応答は読まれない"]
+        yielded = []
+        generation_options = {}
+
+        result = formatter.format(raw_text, [])
+
+        assert yielded == chunks[:2]
+        assert result.text == raw_text + repetition
+        assert result.finish_reason == "repetition"
+        assert generation_options["max_tokens"] == 150
