@@ -420,36 +420,45 @@ def select_new_terms(work: Path, stats: Counter[str]) -> tuple[list[dict], list[
 GENERAL_BATCH = 50
 
 
+# 読みが普通の言葉かの判定の回ごとのファイル名の接尾辞。2回目は、1回目の後に足した語だけを判定する。
+GENERAL_ROUNDS = ("", "2")
+
+
 def general_requests(work: Path) -> None:
     """選んだ新しい語と今の用語集の語について、読みが日本語の普通の言葉でもあるかを判定させる依頼を書く。
 
     パッケージ名には just、all、Click、Rich のように普通の言葉と同じ名前が多く、読み（ジャスト、クリックなど）を
     聞いて英字へ書き換えると関係のない話まで書き換えてしまうため、新しい語からは除く。今の用語集の語は報告だけに使う。
+    すでに判定した語は除き、まだ判定していない語だけを次の回の依頼にする。
     """
+    judged = load_general(work)
+    suffix = next(sfx for sfx in GENERAL_ROUNDS if not (work / f"general{sfx}_outputs.jsonl").exists())
     v1, new_terms = select_new_terms(work, Counter())
-    terms = [{"surface": t["surface"], "readings": t["readings"]} for t in v1 + new_terms]
-    write_jsonl(work / "general_candidates.jsonl", terms)
+    terms = [{"surface": t["surface"], "readings": t["readings"]} for t in v1 + new_terms if t["surface"] not in judged]
+    write_jsonl(work / f"general{suffix}_candidates.jsonl", terms)
     reqs = []
     for b in range(0, len(terms), GENERAL_BATCH):
         chunk = terms[b : b + GENERAL_BATCH]
         items = "\n".join(json.dumps({"i": i, **t}, ensure_ascii=False) for i, t in enumerate(chunk))
-        reqs.append(make_request(f"general-{b // GENERAL_BATCH:05d}", GENERAL_SYSTEM, GENERAL_USER.format(items=items), 0.2, 4000, SEED + 200000 + len(reqs)))
-    print(f"wrote {write_jsonl(work / 'general_requests.jsonl', reqs)} requests for {len(terms)} terms")
+        rid = f"general{suffix}-{b // GENERAL_BATCH:05d}"
+        reqs.append(make_request(rid, GENERAL_SYSTEM, GENERAL_USER.format(items=items), 0.2, 4000, SEED + 200000 + 10000 * len(suffix) + len(reqs)))
+    print(f"wrote {write_jsonl(work / f'general{suffix}_requests.jsonl', reqs)} requests for {len(terms)} terms")
 
 
 def load_general(work: Path) -> dict[str, bool]:
     """読みが普通の言葉かの判定を、表記 → 判定 の辞書で返す。判定の出力が無い語は含めない。"""
     out: dict[str, bool] = {}
-    if not (work / "general_outputs.jsonl").exists():
-        return out
-    terms = list(read_jsonl(work / "general_candidates.jsonl"))
-    for row in read_jsonl(work / "general_outputs.jsonl"):
-        b = int(row["id"].split("-")[1])
-        chunk = terms[b * GENERAL_BATCH : (b + 1) * GENERAL_BATCH]
-        for it in parse_items(row["text"]):
-            i = it.get("i")
-            if isinstance(i, int) and 0 <= i < len(chunk) and isinstance(it.get("general"), bool):
-                out[chunk[i]["surface"]] = it["general"]
+    for suffix in GENERAL_ROUNDS:
+        if not (work / f"general{suffix}_outputs.jsonl").exists():
+            continue
+        terms = list(read_jsonl(work / f"general{suffix}_candidates.jsonl"))
+        for row in read_jsonl(work / f"general{suffix}_outputs.jsonl"):
+            b = int(row["id"].split("-")[1])
+            chunk = terms[b * GENERAL_BATCH : (b + 1) * GENERAL_BATCH]
+            for it in parse_items(row["text"]):
+                i = it.get("i")
+                if isinstance(i, int) and 0 <= i < len(chunk) and isinstance(it.get("general"), bool):
+                    out[chunk[i]["surface"]] = it["general"]
     return out
 
 
