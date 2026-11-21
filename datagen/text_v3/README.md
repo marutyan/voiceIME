@@ -30,9 +30,15 @@ uv run python datagen/text_v3/pipeline.py plan \
 
 `requests-train.jsonl` と `requests-test-novel.jsonl` が教師LLMへの要求です。`specs-*.jsonl` は条件、辞書、用語の割り当てを記録します。初見語は完成時に300〜500文残るよう、既定では最大500件を依頼します。500語はv1にないheld-out語から重複なく選びます。
 
+近音候補の完成版が届いたら、更新後のconfusablesを使って次のコマンドを1回実行し、別の作業ディレクトリへ計画を作り直します。既存の計画や出力は上書きしません。
+
+```bash
+uv run python datagen/text_v3/pipeline.py plan --glossary-v2 "$VOICEIME_TEXT_DATA/glossary-v2.jsonl" --confusables "$VOICEIME_TEXT_DATA/glossary-v2-confusables.jsonl" --legacy-glossary "$VOICEIME_TEXT_DATA/glossary.jsonl" --work "${WORK}-confusables-final" --minimum-repeats 5 --overgeneration 1.5 --novel-count 400
+```
+
 辞書抜け行では、教師プロンプトに正解surfaceの英字表記を渡しません。読みだけを示し、話されたカタカナを正解にも残すか、明白な崩れを読みの範囲で最小限に直すよう指示します。検査では英字surfaceがtargetや辞書へ漏れていないこと、読みがspokenとtargetに残ることを確かめます。
 
-近音語ファイルに行が無い語は近音候補を作り足しません。現時点の計画結果ではv2本体とconfusablesの更新時刻が異なり、ファイル間に欠落と古い参照が見つかりました。計画レポートは候補が無い語数と、辞書内のtrain候補を持つtrain語数を記録します。完成版のconfusablesを受け取った後に再計画してください。
+近音語ファイルに行が無い語は候補を作り足しません。計画レポートは候補が無い語数と、辞書内のtrain候補を持つtrain語数を記録します。完成版を使った再計画は上記コマンドで実行します。
 
 ## 教師LLMへの送信と再開
 
@@ -77,10 +83,22 @@ uv run python datagen/text_v3/pipeline.py plan \
 
 ### 現在の学習コードとの接続
 
-生成した行の `glossary` は推論時の形式で正確に記録します。ただし現行の `train/formatter/train.py` は、行の辞書をそのまま学習入力にせず、本文を全体poolへ照合して再選択します（132行、144〜149行）。そのため、意図的に抜いた語が学習プロンプトへ再度入る場合があります。抜いた状態を確実に学習させるには、学習コードが行の辞書を優先する対応が別途必要です。
+学習用の各行は `glossary_fixed: true` を持ち、`train/formatter/train.py` は行の `glossary` をそのまま学習入力へ渡します。未指定の既存データは、従来どおり本文からの再選択と辞書の拡張を行います。辞書抜け語は行の辞書に含まれないため、学習時にも戻りません。
 
 ## 初回確認と生成量
 
 実際の教師生成を始める前に、偽の小さな用語集と固定出力で割り当て、held-out分離、辞書抜け、近音候補、初見語の検査を確認します。v2の全件を使った計画では、`plan-summary-*.json` に要求数とprompt本文の文字数が出ます。promptのtoken数はサーバーのtokenizerに依存するため、要求ファイルにtoken数を捏造して記録しません。v1の教師出力で実測した平均を使った概算は作業報告に明記します。
 
-合成音声の作成や6声での読み上げは、このスクリプトの対象外です。`test-novel` はテキスト生成後、評価専用の6声で別途読み上げます。
+### 合成音声を付けるtrain行の選択
+
+11万件を超えるtrain文すべてに音声を付けられない場合は、音声を生成する前に `datagen/tts/select_rows.py` で部分集合を作ります。`--prioritize-terms train` は未選択の用語が多い行を先に選び、同数ならデータ中の出現行数が少ない用語を多く含む行を優先します。用語を新たに増やせなくなった後はseed付きで残りを補い、選択件数を満たします。
+
+たとえばtrainから12,000文を選ぶ場合は、手元のPCで実行します。
+
+```bash
+uv run python datagen/tts/select_rows.py --text-dir "$WORK/built" --out "$WORK/tts-train" --count train=12000 --prioritize-terms train --seed 0
+```
+
+`input.jsonl` が合成音声の入力、`selected_ids_train.txt` が選択行の一覧です。出力した `input.jsonl` を通常のTTS処理へ渡します。`--prioritize-terms` を付けない既存splitは従来どおりseed付き無作為選択です。
+
+合成音声の作成や6声での読み上げ自体は、このスクリプトの対象外です。`test-novel` はテキスト生成後、評価専用の6声で別途読み上げます。

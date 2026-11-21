@@ -481,6 +481,8 @@ def _build_rows(
             "gen_id": spec["spec_id"],
         }
         if kind == "train":
+            # 学習時に行ごとの用語集を再選択せず、生成条件と同じ内容を渡す。
+            row["glossary_fixed"] = True
             row["planned_terms"] = list(spec["planned_terms"])
             row["omitted_terms"] = [
                 {"surface": term["surface"], "readings": [term["reading"]]}

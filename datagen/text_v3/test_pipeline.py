@@ -128,6 +128,7 @@ def test_fake_teacher_build_keeps_unlisted_term_kana_and_filters_decoy() -> None
     assert not missing
     assert not errors
     omitted = next(row for row in built_train if row["omitted_terms"])
+    assert all(row["glossary_fixed"] is True for row in built_train)
     assert omitted["terms"] == []
     assert "AlphaNet" not in omitted["target_text"]
     assert "アルファネット" in omitted["target_text"]

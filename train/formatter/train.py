@@ -129,7 +129,11 @@ class FormatterDataset(torch.utils.data.Dataset):
     def __getitem__(self, index: int) -> dict:
         row, text = self.rows[index], self.inputs[index]
         if not self.train:
-            glossary = select_glossary(text, self.pool, self.args.max_glossary)
+            glossary = (
+                [entry_from_record(entry) for entry in row.get("glossary", [])]
+                if row.get("glossary_fixed") is True
+                else select_glossary(text, self.pool, self.args.max_glossary)
+            )
             return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
         rng = random.Random(int(torch.randint(0, 2**31 - 1, (1,)).item()))
         nohint = rng.random() < self.args.nohint_prob
@@ -141,6 +145,9 @@ class FormatterDataset(torch.utils.data.Dataset):
             text = simulate_asr_noise(row["spoken_marked"], rng, HAAS_NOHINT if nohint else HAAS_TWOPASS, hinted)
         if rng.random() < self.args.user_punct_prob:
             text = to_user_punctuation(text, rng)
+        if row.get("glossary_fixed") is True:
+            glossary = [entry_from_record(entry) for entry in row.get("glossary", [])]
+            return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
         # 正解の用語：その行の用語集のうち、読みが話し言葉に現れる語（言い直しで取り消した部分の語も含む）。
         spoken = row.get("spoken_text_kana", row.get("spoken_text", ""))
         gold = [e for e in map(entry_from_record, row.get("glossary", [])) if any(r in spoken for r in e.readings)]
