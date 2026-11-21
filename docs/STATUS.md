@@ -2,7 +2,7 @@
 
 このファイルを最初に読む。作業を進めたら、その都度ここを書き換える（担当、状態、次の一手）。詳しい経緯は`docs/PROGRESS.md`、計画と評価の決まりは`docs/PLAN.md`、各実験は`docs/experiments/`にある。
 
-最終更新：2026-11-22 00:30（PM）
+最終更新：2026-11-22 02:15（PM）
 
 ## 目的
 
@@ -45,13 +45,13 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 2 | A：用語集の第2版（`data/text/glossary-v2.jsonl`、31,415語。新しい語の20%がheld-out。音の近い語`glossary-v2-confusables.jsonl`） | Opus `glossary2` | 完了（mainへ統合）。目視で読みと表記の誤り約6%、一般の句7.5%。`fame`が1・2の語を優先して使う |
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて第3弾を学習（2 epoch） | 未割り当て | 承認済み。下の3a〜3dでベースを決めてから行う |
 | 3a | ベースの比較：Gemma 4 E2B（LoRA）を第2弾と同じデータで学習 | Codex | **完了・不採用**。本人の読み上げ50件でCER 9.01%（Qwen第2弾7.34%）、用語80.6%（83.6%）、見えない用語を除いた場合60%（70%）。言い直しの崩れが大きい。整形も遅い。記録は`docs/experiments/2026-11-21-formatter-sft2-gemma.md` |
-| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty GPU2） | 第1版（3,340件）はstep 8で損失がNaNになり発散。入力の検査、クリッピング、warmup、学習率などで原因を切り分けてやり直し中 |
+| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 発散はencoderの凍結で解消（3,340件の第1版は完了）。第1版の評価と、全9,990件での第2版（GPU使用率を上げてから）を実行中 |
 | 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | Codex（実装）、Opus（計測） | **見送り**。Qwen3.5は巻き戻せないcacheのため動かず、Gemmaでも10秒前後で約1.1倍しか速くならず、数値の差で3〜7%の件の出力がgreedyと食い違う。branch `feat/spec-decode`（c9740e4）は統合せず残す。記録は`runs/formatter-spec-decode/` |
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
 | 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
 | 3f | 第3弾の学習データと初見語の評価用データ（`test-novel`、用語集の第2版のheld-outの語だけ）を作る仕組み | Codex | 仕組みは完成しmainへ統合（`datagen/text_v3/`）。本番の生成は用語集の第2版の完成後 |
-| 3g | 合成音声の生成をfacultyで動かす準備（`datagen/tts/faculty_run.sh`） | Codex（worktree `voiceIME-wt/tts-faculty`） | 実行中 |
-| 3h | Haas-ja-v1.0を、英字の技術用語を書けるよう追加学習する（準備と試し学習） | Codex（worktree `voiceIME-wt/haas-ft`、faculty） | 実行中（GPUが空くまで準備） |
+| 3g | 合成音声をfacultyで作る（`datagen/tts/faculty_run.sh`） | Codex | 完了。Qwen3-ASR用の学習音声の不足6,658件を作り直し、9,990件そろった（H100 1枚、約37分、使用率98〜100%） |
+| 3h | Haas-ja-v1.0を英字の技術用語を書けるよう追加学習 | Codex | **試し学習は失敗・保留**。1 epochでval 200件の読み揃えCERが9.48%→24.56%に悪化し、英字表記も0/278。NeMoの標準手順でHaas固有の学習方法が無い。記録は`docs/experiments/2026-11-21-haas-ft.md` |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
 | 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
 | 6 | 本人による`data/dev-user/review.md`の確認（自由発話50件の正解と、本人用の用語の追加） | 本人 | 待ち |
