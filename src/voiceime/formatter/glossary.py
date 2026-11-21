@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import re
 import statistics
 import time
 import unicodedata
@@ -26,6 +27,23 @@ DEFAULT_MIN_SCORE = 75.0
 # この文字数以下の読み・表記は曖昧一致だと誤検出が多いため、完全な部分文字列の一致だけを認める。
 SHORT_KEY_LENGTH = 2
 
+# 略語の一字読みを用語集へ補う。読みのない略語でもASRの候補にできる。
+_ENGLISH_LETTER_READINGS = {
+    "A": "エー", "B": "ビー", "C": "シー", "D": "ディー", "E": "イー",
+    "F": "エフ", "G": "ジー", "H": "エイチ", "I": "アイ", "J": "ジェー",
+    "K": "ケー", "L": "エル", "M": "エム", "N": "エヌ", "O": "オー",
+    "P": "ピー", "Q": "キュー", "R": "アール", "S": "エス", "T": "ティー",
+    "U": "ユー", "V": "ブイ", "W": "ダブリュー", "X": "エックス", "Y": "ワイ",
+    "Z": "ゼット",
+}
+# 数字を含む略語は、各数字を英語で読む形を一字読みへ加える。
+_DIGIT_READINGS = {
+    "0": "ゼロ", "1": "ワン", "2": "ツー", "3": "スリー", "4": "フォー",
+    "5": "ファイブ", "6": "シックス", "7": "セブン", "8": "エイト", "9": "ナイン",
+}
+_ASCII_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9]+")
+_UPPERCASE_SEQUENCE_PATTERN = re.compile(r"[A-Z]{2,}")
+
 
 @dataclass(frozen=True)
 class GlossaryEntry:
@@ -34,6 +52,42 @@ class GlossaryEntry:
     surface: str
     readings: tuple[str, ...]
     replace_from: tuple[str, ...] = ()
+
+
+def add_abbreviation_readings(
+    entries: Iterable[GlossaryEntry], *, enabled: bool = True
+) -> list[GlossaryEntry]:
+    """略語の一字読みを、用語集ファイルを変えずに読み込み結果へ加える。"""
+    result: list[GlossaryEntry] = []
+    for entry in entries:
+        tokens = _ASCII_TOKEN_PATTERN.findall(entry.surface)
+        has_abbreviation_token = any(
+            any(character.isdigit() for character in token)
+            or _UPPERCASE_SEQUENCE_PATTERN.search(token)
+            for token in tokens
+        )
+        all_tokens_are_abbreviations = bool(tokens) and all(
+            any(character.isdigit() for character in token)
+            or _UPPERCASE_SEQUENCE_PATTERN.search(token)
+            or len(token) == 1
+            for token in tokens
+        )
+        if not enabled or not has_abbreviation_token or not all_tokens_are_abbreviations:
+            result.append(entry)
+            continue
+
+        spelled_reading = "".join(
+            _ENGLISH_LETTER_READINGS.get(character.upper(), _DIGIT_READINGS.get(character, ""))
+            for token in tokens
+            for character in token
+        )
+        readings = list(entry.readings)
+        if spelled_reading and spelled_reading not in readings:
+            readings.append(spelled_reading)
+        result.append(
+            GlossaryEntry(entry.surface, tuple(readings), entry.replace_from)
+        )
+    return result
 
 
 def entry_from_record(record: dict) -> GlossaryEntry:
@@ -85,7 +139,9 @@ def exclude_glossary(
 
 
 def load_glossary(
-    *paths: str | Path, exclude_terms: Iterable[str] | None = None
+    *paths: str | Path,
+    exclude_terms: Iterable[str] | None = None,
+    expand_abbreviation_readings: bool = False,
 ) -> list[GlossaryEntry]:
     """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
 
@@ -101,17 +157,25 @@ def load_glossary(
             records.extend(json.loads(text))
         else:
             records.extend(json.loads(line) for line in text.splitlines() if line.strip())
-    return exclude_glossary(merge_entries(entry_from_record(r) for r in records), exclude_terms)
+    entries = merge_entries(entry_from_record(r) for r in records)
+    if expand_abbreviation_readings:
+        entries = add_abbreviation_readings(entries)
+    return exclude_glossary(entries, exclude_terms)
 
 
 def glossary_from_rows(
-    rows: Iterable[dict], *, exclude_terms: Iterable[str] | None = None
+    rows: Iterable[dict],
+    *,
+    exclude_terms: Iterable[str] | None = None,
+    expand_abbreviation_readings: bool = False,
 ) -> list[GlossaryEntry]:
     """manifestの各行の`glossary`を合わせて、全体の用語集として使う。`exclude_terms`で指定語を除ける。"""
-    return exclude_glossary(
-        merge_entries(entry_from_record(g) for row in rows for g in row.get("glossary", [])),
-        exclude_terms,
+    entries = merge_entries(
+        entry_from_record(g) for row in rows for g in row.get("glossary", [])
     )
+    if expand_abbreviation_readings:
+        entries = add_abbreviation_readings(entries)
+    return exclude_glossary(entries, exclude_terms)
 
 
 def to_katakana(text: str) -> str:
@@ -362,6 +426,31 @@ def score_entry(
             for match in _find_matches_in_runs(entry.surface, latin_runs, "latin", 0.0, False)
         )
     return max(scores, default=0.0)
+
+
+def score_entry_in_text(entry: GlossaryEntry, text: str) -> float:
+    """用語集選択と同じ正規化・類似度で、1語と全文の一致点を返す。"""
+    return score_entry(
+        entry,
+        text,
+        _text_runs(text, "kana", ignore_long_vowel=True),
+        _text_runs(text, "latin"),
+    )
+
+
+def score_entry_readings(entry: GlossaryEntry, text: str) -> float:
+    """surface一致を除き、用語の読みだけでASR出力との類似度を返す。"""
+    kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
+    return max(
+        (
+            match.score
+            for reading in entry.readings
+            for match in _find_matches_in_runs(
+                reading, kana_runs, "kana", 0.0, True, True, True
+            )
+        ),
+        default=0.0,
+    )
 
 
 def select_glossary(
