@@ -2,7 +2,7 @@
 
 このファイルを最初に読む。作業を進めたら、その都度ここを書き換える（担当、状態、次の一手）。詳しい経緯は`docs/PROGRESS.md`、計画と評価の決まりは`docs/PLAN.md`、各実験は`docs/experiments/`にある。
 
-最終更新：2026-11-21 17:05（PM）
+最終更新：2026-11-21 17:30（PM）
 
 ## 目的
 
@@ -36,6 +36,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
 | 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
 | 3f | 第3弾の学習データと初見語の評価用データ（`test-novel`、用語集の第2版のheld-outの語だけ）を作る仕組み | Codex（worktree `voiceIME-wt/datagen-v3`） | 実行中（コードと検査。本番の生成は第2版の完成後） |
+| 3g | 合成音声の生成をfacultyで動かす準備（`datagen/tts/faculty_run.sh`） | Codex（worktree `voiceIME-wt/tts-faculty`） | 実行中 |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
 | 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
 | 6 | 本人による`data/dev-user/review.md`の確認（自由発話50件の正解と、本人用の用語の追加） | 本人 | 待ち |
@@ -76,3 +77,14 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 ## 2026-11-21 17:00 の状況
 
 - Opusの週の利用上限（17時リセット）で用語集の担当が止まり、facultyのGPU1〜3にvLLMが使用率0%のまま残っていた。再開時に1枚（GPU1）の構成へ移し、GPU2と3をCodexの学習（3a、3b）へ空けるよう指示した。
+
+## 予定（2026-11-21 17:30時点の見込み）
+
+| 時刻の目安 | 作業 |
+| --- | --- |
+| 〜18:30 | Gemma 4 E2Bの学習が終わる（GPU3、1ステップ約3秒）。用語集の第2版がまとまる（GPU1） |
+| 〜18:00 | Qwen3-ASRの1段化の本番の学習が始まる（GPU2、データ転送の後）。終了時刻は未定 |
+| 18:40〜19:10 | Opusが手元でGemmaを評価（本人の読み上げ50件、val、見えない用語） |
+| 〜20:00 | Qwen3-ASRの1段化を評価し、ベースを決める |
+| 20:00〜 | 第3弾：用語集の第2版で学習データとtest-novelを作る（faculty、教師LLM）→ facultyで読み上げ → 決めたベースで学習（効率のよい設定：1回に流す件数を増やし、計算し直す設定を外す）→ 評価。結果は深夜の見込み |
+| 未定 | 本人：アプリの試用、`data/dev-user/review.md`の確認 |
