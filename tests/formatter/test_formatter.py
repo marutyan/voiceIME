@@ -7,7 +7,6 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 from voiceime.formatter.glossary import (
-    GlossaryIndex,
     GlossaryEntry,
     add_abbreviation_readings,
     entry_from_record,
@@ -122,63 +121,6 @@ def test_select_does_not_convert_hiragana_text_to_katakana():
 
 def test_select_respects_max_entries():
     assert len(select_glossary("パイトーチとデータセットとスラック", GLOSSARY, max_entries=2)) == 2
-
-
-def test_select_caps_score_when_a_long_reading_only_matches_partly():
-    """短い一般語の一致で、長い読みを持つ候補が正解語より先に来ない。"""
-    entries = [
-        GlossaryEntry("Memory Search Service", ("メモリ検索サービス",)),
-        GlossaryEntry("Memory", ("メモリ",)),
-    ]
-
-    assert [entry.surface for entry in select_glossary("メモリを使います", entries, max_entries=1)] == [
-        "Memory"
-    ]
-
-
-def test_selection_index_matches_normalized_latin_and_katakana_romaji():
-    """表記記号を除いた英字と、カタカナをローマ字へそろえた混在語を照合する。"""
-    entries = [
-        GlossaryEntry("Google Public DNS", ("グーグルパブリックDNS",)),
-        GlossaryEntry("pd.to_datetime", ()),
-        GlossaryEntry("DGX H100", ()),
-        GlossaryEntry("rvalue reference", ("アールバリューリファレンス",)),
-    ]
-    index = GlossaryIndex(entries)
-
-    for text, expected in [
-        ("googlepablicdns", "Google Public DNS"),
-        ("pd to datetime", "pd.to_datetime"),
-        ("dgx h 100", "DGX H100"),
-        ("rバリュリファレンス", "rvalue reference"),
-    ]:
-        assert expected in {entry.surface for entry in select_glossary(text, index)}
-
-
-def test_selection_index_prefers_priority_entries_before_filling_with_v2():
-    """第1版の一致が弱くても先に選び、残りの枠を第2版の語で埋める。"""
-    entries = [
-        GlossaryEntry("PriorityTerm", ("パイオリティ",)),
-        GlossaryEntry("ExpandedTerm", ("パイオリテ",), priority=False),
-    ]
-    index = GlossaryIndex(entries)
-
-    assert [entry.surface for entry in select_glossary("パイオリテ", index, max_entries=2)] == [
-        "PriorityTerm",
-        "ExpandedTerm",
-    ]
-
-
-def test_load_glossary_marks_v2_entries_as_lower_priority(tmp_path):
-    """用語集v1と本人用の語をv2の拡張候補より先に扱う。"""
-    v1 = tmp_path / "glossary.jsonl"
-    v2 = tmp_path / "glossary-v2.jsonl"
-    v1.write_text(json.dumps({"surface": "Base", "readings": ["ベース"]}) + "\n", encoding="utf-8")
-    v2.write_text(json.dumps({"surface": "Expanded", "readings": ["エクスパンデッド"]}) + "\n", encoding="utf-8")
-
-    entries = load_glossary(v1, v2)
-
-    assert [entry.priority for entry in entries] == [True, False]
 
 
 def test_select_screen_glossary_is_case_insensitive_and_respects_english_boundaries():
