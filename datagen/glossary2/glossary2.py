@@ -1,0 +1,385 @@
+"""用語集v2（data/text/glossary-v2.jsonl）を、公開の一覧の種と教師LLMの出力から作る。
+
+段階（手元で実行し、依頼のJSONLを faculty の vLLM へ datagen/text/colab_client.py で送る）：
+1. topics-requests：分野ごとに細かい話題を挙げさせる依頼を作る。
+2. gen-requests：話題ごとに用語と読みを挙げさせる依頼を作る。
+3. review-requests：種（seeds.jsonl）とLLMが挙げた語をまとめ、実在、表記、読み、書き方、種類、分野を判定させる依頼を作る。
+4. build：判定の結果から用語を選び、今の用語集（glossary.jsonl）に足して train / held-out に分け、書き出す。
+
+使い方：uv run python datagen/glossary2/glossary2.py <段階> [--work <作業ディレクトリ>]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+# 今の用語集の作成と同じ判定（英字の判定、読みの整え方、表記の揺れのキー）を使うため、datagen/text から読み込む。
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "text"))
+from common import CATEGORIES, DATA_DIR, KATAKANA_USUAL_WORDS, SEED, extract_json, has_latin, parse_items, read_jsonl, write_jsonl  # noqa: E402
+from glossary import EXAMPLE_TERMS, YEAR_RE, clean_readings, norm_key  # noqa: E402
+
+from prompts import (  # noqa: E402
+    AREAS,
+    GEN_SYSTEM,
+    GEN_USER,
+    N_TERMS_PER_TOPIC,
+    N_TOPICS_PER_AREA,
+    REVIEW_SYSTEM,
+    REVIEW_USER,
+    TOPICS_SYSTEM,
+    TOPICS_USER,
+)
+from seeds import MUST_INCLUDE  # noqa: E402
+
+WORK_DIR = DATA_DIR / "work" / "glossary2"
+V1_PATH = DATA_DIR / "glossary.jsonl"
+V2_PATH = DATA_DIR / "glossary-v2.jsonl"
+# 見直しの依頼1件に入れる候補の数。出力が長くなりすぎず、取りこぼしが出にくい大きさにする。
+REVIEW_BATCH = 40
+# 1語に残す読みの最大数。多すぎる読みは教師LLMの言い換えの水増しが多いため。
+MAX_READINGS = 4
+# 表記として認める最大の長さ。長い句は用語として呼ばれない。
+MAX_SURFACE_LEN = 50
+# 新しく足した語のうちheld-outにする割合（docs/PLAN.mdの約20%）。
+HELD_OUT_RATIO = 0.2
+# 用語集の目標の上限（課題の3〜5万語）。超えた分は知られている程度（fame）の低い語から減らす。
+MAX_TERMS = 50000
+# 文中で普通カタカナで書く語の判定に使う、今の学習文の整形後の文で現れた回数の下限。
+KATAKANA_USUAL_MIN_COUNT = 3
+# 課題で英字で書く語として名指しされた開発の慣用語。今の学習文でカタカナで書かれていても残す。
+TASK_NAMED_TERMS = ("pull request", "rebase", "CI/CD")
+# 同じ語が複数の出どころから来たとき、表記と分野を採る順（前ほど優先）。
+SOURCE_PRIORITY = (
+    "must",
+    "pwc-methods",
+    "llm-gen",
+    "pwc-datasets",
+    "arxiv",
+    "hf-models",
+    "hf-datasets",
+    "pypi",
+    "npm",
+    "crates",
+    "brew-formula",
+    "brew-cask",
+    "awesome-ml",
+    "awesome-python",
+    "awesome-go",
+    "awesome-rust",
+    "awesome-swift",
+)
+JAPANESE_RE = re.compile(r"[ぁ-んァ-ヺ一-龯]")
+
+
+def make_request(rid: str, system: str, user: str, temperature: float, max_tokens: int, seed: int) -> dict:
+    """colab_client.py が読む形の依頼を1件作る。"""
+    return {
+        "id": rid,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "seed": seed,
+    }
+
+
+def topics_requests(work: Path) -> None:
+    """分野ごとに細かい話題を挙げさせる依頼を書く。"""
+    reqs = [
+        make_request(f"topics-{j:03d}", TOPICS_SYSTEM, TOPICS_USER.format(n=N_TOPICS_PER_AREA, area=area), 0.7, 3000, SEED + j)
+        for j, area in enumerate(AREAS)
+    ]
+    print(f"wrote {write_jsonl(work / 'topics_requests.jsonl', reqs)} requests")
+
+
+def load_topics(work: Path) -> list[tuple[str, str]]:
+    """話題の出力を読み、(分野, 話題) の一覧を返す。"""
+    areas = list(AREAS)
+    out = []
+    for row in sorted(read_jsonl(work / "topics_outputs.jsonl"), key=lambda r: r["id"]):
+        area = areas[int(row["id"].split("-")[1])]
+        try:
+            topics = extract_json(row["text"])
+        except ValueError:
+            print(f"parse error: {row['id']}")
+            continue
+        for t in topics if isinstance(topics, list) else []:
+            if isinstance(t, str) and t.strip():
+                out.append((area, t.strip()))
+    return out
+
+
+def gen_requests(work: Path) -> None:
+    """話題ごとに用語と読みを挙げさせる依頼を書く。"""
+    reqs = []
+    for k, (area, topic) in enumerate(load_topics(work)):
+        user = GEN_USER.format(n=N_TERMS_PER_TOPIC, area=area, topic=topic)
+        reqs.append(make_request(f"gen-{k:05d}", GEN_SYSTEM, user, 0.7, 5000, SEED + 10000 + k))
+    print(f"wrote {write_jsonl(work / 'gen_requests.jsonl', reqs)} requests")
+
+
+def v1_terms() -> list[dict]:
+    """今の用語集（変えずにそのまま含める）を読む。"""
+    return list(read_jsonl(V1_PATH))
+
+
+def collect_candidates(work: Path) -> list[dict]:
+    """種とLLMが挙げた語を、表記の揺れで重複を除いてまとめる。今の用語集にある語は除く。"""
+    v1_keys = {norm_key(t["surface"]) for t in v1_terms()}
+    reqs = {r["id"]: r for r in read_jsonl(work / "gen_requests.jsonl")}
+    cands: dict[str, dict] = {}
+    for s in read_jsonl(work / "seeds.jsonl"):
+        key = norm_key(s["term"])
+        if s["source"] == "must" or key not in v1_keys:
+            cands.setdefault(key, {"term": s["term"], "hint": s["hint"], "source": s["source"], "readings": []})
+    n_raw = 0
+    for row in sorted(read_jsonl(work / "gen_outputs.jsonl"), key=lambda r: r["id"]):
+        topic = reqs[row["id"]]["messages"][1]["content"].split("話題：")[-1].strip()
+        for it in parse_items(row["text"]):
+            n_raw += 1
+            surface = str(it.get("surface", "")).strip()
+            readings = clean_readings(it.get("readings"))
+            if not surface or not has_latin(surface) or JAPANESE_RE.search(surface) or not readings:
+                continue
+            key = norm_key(surface)
+            if key in v1_keys:
+                continue
+            if key in cands:
+                cands[key]["readings"] = list(dict.fromkeys(cands[key]["readings"] + readings))
+                continue
+            cands[key] = {"term": surface, "hint": f"AIが挙げた語（話題：{topic}）", "source": "llm-gen", "readings": readings}
+    print(f"llm-gen raw={n_raw} candidates={len(cands)}", Counter(c["source"] for c in cands.values()))
+    return list(cands.values())
+
+
+def review_requests(work: Path) -> None:
+    """候補を見直しの依頼に分けて書く。依頼の中の番号と候補の対応も保存する。"""
+    cands = collect_candidates(work)
+    write_jsonl(work / "candidates.jsonl", cands)
+    reqs = []
+    for b in range(0, len(cands), REVIEW_BATCH):
+        chunk = cands[b : b + REVIEW_BATCH]
+        lines = []
+        for i, c in enumerate(chunk):
+            item = {"i": i, "term": c["term"], "hint": c["hint"]}
+            if c["readings"]:
+                item["readings"] = c["readings"]
+            lines.append(json.dumps(item, ensure_ascii=False))
+        reqs.append(make_request(f"review-{b // REVIEW_BATCH:05d}", REVIEW_SYSTEM, REVIEW_USER.format(items="\n".join(lines)), 0.2, 6000, SEED + 50000 + len(reqs)))
+    print(f"wrote {write_jsonl(work / 'review_requests.jsonl', reqs)} requests for {len(cands)} candidates")
+
+
+def load_reviews(work: Path, stats: Counter[str]) -> list[dict]:
+    """見直しの出力を候補と番号で対応させ、判定の付いた候補の一覧を返す。"""
+    cands = list(read_jsonl(work / "candidates.jsonl"))
+    out = []
+    for row in read_jsonl(work / "review_outputs.jsonl"):
+        b = int(row["id"].split("-")[1])
+        chunk = cands[b * REVIEW_BATCH : (b + 1) * REVIEW_BATCH]
+        got = set()
+        for it in parse_items(row["text"]):
+            i = it.get("i")
+            if not isinstance(i, int) or not 0 <= i < len(chunk) or i in got:
+                continue
+            got.add(i)
+            out.append({**chunk[i], "review": it})
+        stats["review_missing"] += len(chunk) - len(got)
+    return out
+
+
+def katakana_usual_readings() -> Counter[str]:
+    """今の学習文の整形後の文で、カタカナのまま書かれている語とその回数を数える。
+
+    今の整形後の文は「英字で書く語は用語集の英字、それ以外の外来語はカタカナ」で書かれているため、
+    ここに何度も出るカタカナ語（データ、モデル、パイプラインなど）は、日本語の文中で普通カタカナで書く語とみなせる。
+    """
+    counts: Counter[str] = Counter()
+    for name in ("train.jsonl", "val.jsonl"):
+        for row in read_jsonl(DATA_DIR / name):
+            counts.update(re.findall(r"[ァ-ヺー]{2,}", row["target_text"]))
+    return counts
+
+
+def accept(c: dict, stats: Counter[str], katakana_counts: Counter[str], dropped: list[dict]) -> dict | None:
+    """判定の付いた候補を、方針に合えば用語の形にして返す。合わなければ理由を数えて None を返す。"""
+    rv = c["review"]
+    must = c["source"] == "must"
+    surface = c["term"] if must else str(rv.get("surface") or "").strip()
+    readings = clean_readings(rv.get("readings"))[:MAX_READINGS]
+    style, kind = rv.get("style"), rv.get("kind")
+
+    def drop(reason: str) -> None:
+        stats[f"drop_{reason}"] += 1
+        dropped.append({"term": c["term"], "surface": surface, "source": c["source"], "reason": reason, "review": rv})
+
+    if not readings:
+        return drop("no_reading")
+    if not must:
+        if not rv.get("keep", False):
+            return drop("not_keep")
+        if kind not in ("name", "abbrev", "code", "term"):
+            return drop(f"kind_{kind}")
+        if style not in ("latin", "either") or (kind == "term" and style != "latin"):
+            return drop(f"style_{style}_{kind}")
+        if not surface or not has_latin(surface) or JAPANESE_RE.search(surface) or len(surface) > MAX_SURFACE_LEN:
+            return drop("bad_surface")
+        # モデルやパッケージのID（例：org/name）を名前に直せなかったもの。CI/CD、TCP/IP のような短い組は残す
+        if "/" in surface and any(len(p) > 6 for p in surface.split("/")):
+            return drop("id_like_surface")
+        if YEAR_RE.search(surface):
+            return drop("with_year")
+        if surface.lower() in KATAKANA_USUAL_WORDS:
+            return drop("katakana_usual_word")
+        if surface not in TASK_NAMED_TERMS and any(katakana_counts[r] >= KATAKANA_USUAL_MIN_COUNT for r in readings):
+            return drop("reading_written_in_katakana")
+    category = rv.get("category") if rv.get("category") in CATEGORIES else "ml-research"
+    fame = rv.get("fame") if rv.get("fame") in (1, 2, 3) else 3
+    return {
+        "surface": surface,
+        "readings": readings,
+        "category": category,
+        "style": style if style in ("latin", "either") else "latin",
+        "kind": kind if kind in ("name", "abbrev", "code", "term") else "term",
+        "fame": fame,
+        "source": c["source"],
+    }
+
+
+def word_substrings(surface: str) -> set[str]:
+    """表記の中で、前後を英数字に挟まれずに現れる部分文字列をすべて返す（common.surface_pattern と同じ境界）。
+
+    「GPT-4」の中の「GPT」のように、ある用語が別の用語の中に語として現れる関係を、全組を照合せずに求めるために使う。
+    """
+    alnum = [ch.isascii() and ch.isalnum() for ch in surface]
+    n = len(surface)
+    starts = [i for i in range(n) if i == 0 or not alnum[i - 1]]
+    ends = [j for j in range(1, n + 1) if j == n or not alnum[j]]
+    return {surface[i:j] for i in starts for j in ends if i < j and surface[i:j] != surface}
+
+
+def assign_split(terms: list[dict], new_ids: list[int], rng: random.Random, stats: Counter[str]) -> None:
+    """新しく足した語の約20%を、分野ごとに層別してheld-outにする。今の用語集の分割は変えない。
+
+    held-outの語Xが、trainの語の中に語として現れると、trainの文にXが漏れる。そのため
+    「held-outの語を含む語はすべてheld-out」になるよう、Xを含む語（その語を含む語も）を一緒にheld-outにする。
+    今の用語集のtrainの語や例文の語を含めてしまう候補は、held-outにできないので飛ばす。
+    """
+    index = {t["surface"]: k for k, t in enumerate(terms)}
+    supers: dict[int, list[int]] = defaultdict(list)
+    for k, t in enumerate(terms):
+        for sub in word_substrings(t["surface"]):
+            if sub in index:
+                supers[index[sub]].append(k)
+
+    def closure(k: int) -> set[int]:
+        seen, stack = {k}, [k]
+        while stack:
+            for s in supers[stack.pop()]:
+                if s not in seen:
+                    seen.add(s)
+                    stack.append(s)
+        return seen
+
+    new_set = set(new_ids)
+    for k in new_ids:
+        terms[k]["split"] = "train"
+    # 今の用語集のheld-outの語を含む新しい語は、held-outにするしかない
+    for k, t in enumerate(terms):
+        if k not in new_set and t["split"] == "held-out":
+            for s in closure(k):
+                if s in new_set and terms[s]["split"] != "held-out":
+                    terms[s]["split"] = "held-out"
+                    stats["held_out_forced_by_v1"] += 1
+    protected = set(EXAMPLE_TERMS) | set(MUST_INCLUDE) | set(TASK_NAMED_TERMS)
+    for cat in CATEGORIES:
+        cat_new = [k for k in new_ids if terms[k]["category"] == cat]
+        target = round(len(cat_new) * HELD_OUT_RATIO)
+        order = list(cat_new)
+        rng.shuffle(order)
+        for k in order:
+            if sum(1 for j in cat_new if terms[j]["split"] == "held-out") >= target:
+                break
+            if terms[k]["split"] == "held-out" or terms[k]["surface"] in protected:
+                continue
+            group = closure(k)
+            if any(j not in new_set or terms[j]["surface"] in protected for j in group if terms[j]["split"] != "held-out"):
+                stats["held_out_skipped_conflict"] += 1
+                continue
+            for j in group:
+                terms[j]["split"] = "held-out"
+
+
+def build(work: Path) -> None:
+    """判定の結果から新しい語を選び、今の用語集に足して分割し、glossary-v2.jsonl を書く。"""
+    stats: Counter[str] = Counter()
+    katakana_counts = katakana_usual_readings()
+    dropped: list[dict] = []
+    accepted = [t for c in load_reviews(work, stats) if (t := accept(c, stats, katakana_counts, dropped))]
+    write_jsonl(work / "dropped.jsonl", dropped)
+
+    # LLMが表記を直した結果、別の候補や今の用語集と同じ語になったものをまとめる
+    v1 = v1_terms()
+    v1_keys = {norm_key(t["surface"]) for t in v1}
+    merged: dict[str, dict] = {}
+    for t in sorted(accepted, key=lambda t: SOURCE_PRIORITY.index(t["source"])):
+        key = norm_key(t["surface"])
+        if key in v1_keys:
+            stats["drop_same_as_v1"] += 1
+            continue
+        if key in merged:
+            m = merged[key]
+            m["readings"] = list(dict.fromkeys(m["readings"] + t["readings"]))[:MAX_READINGS]
+            m["fame"] = min(m["fame"], t["fame"])
+            stats["merged_duplicate"] += 1
+            continue
+        merged[key] = t
+    new_terms = list(merged.values())
+    missing_must = set(MUST_INCLUDE) - {t["surface"] for t in new_terms} - {t["surface"] for t in v1}
+    if missing_must:
+        print(f"WARNING: 必ず入れる語が無い：{missing_must}")
+
+    rng = random.Random(SEED)
+    budget = MAX_TERMS - len(v1)
+    if len(new_terms) > budget:
+        # 知られている程度の低い語から、同じ程度の中では無作為に減らす
+        rng.shuffle(new_terms)
+        new_terms.sort(key=lambda t: (t["source"] != "must", t["fame"]))
+        stats["drop_over_budget"] = len(new_terms) - budget
+        new_terms = new_terms[:budget]
+
+    new_terms.sort(key=lambda t: (CATEGORIES.index(t["category"]), t["surface"].lower()))
+    terms = [dict(t, source="v1") for t in v1] + new_terms
+    new_ids = list(range(len(v1), len(terms)))
+    assign_split(terms, new_ids, rng, stats)
+
+    fields = ("surface", "readings", "category", "split", "style", "kind", "fame", "source")
+    n = write_jsonl(V2_PATH, ({f: t[f] for f in fields if f in t} for t in terms))
+    print(f"wrote {n} terms to {V2_PATH}")
+    for k, v in sorted(stats.items()):
+        print(f"  {k}: {v}")
+    for cat in CATEGORIES:
+        c = Counter(t["split"] for t in new_terms if t["category"] == cat)
+        print(f"  new {cat}: train={c['train']} held-out={c['held-out']}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "build"])
+    parser.add_argument("--work", type=Path, default=WORK_DIR)
+    args = parser.parse_args()
+    args.work.mkdir(parents=True, exist_ok=True)
+    {
+        "topics-requests": topics_requests,
+        "gen-requests": gen_requests,
+        "review-requests": review_requests,
+        "build": build,
+    }[args.stage](args.work)
+
+
+if __name__ == "__main__":
+    main()
