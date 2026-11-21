@@ -63,6 +63,7 @@ TASK_NAMED_TERMS = ("pull request", "rebase", "CI/CD")
 MUST_READING_OVERRIDES = {
     "Shadow DETR": ["シャドウデター", "シャドーデター", "シャドウディーイーティーアール"],
     "RT-DETR": ["アールティーデター", "アールティーディーイーティーアール"],
+    "Detection Transformer": ["ディテクショントランスフォーマー", "デテクショントランスフォーマー"],
 }
 # 同じ語が複数の出どころから来たとき、表記と分野を採る順（前ほど優先）。
 SOURCE_PRIORITY = (
@@ -132,20 +133,28 @@ def load_topics(work: Path, round_: int, by_area: bool = False) -> list:
     return out
 
 
-def gen_requests(work: Path, round_: int) -> None:
-    """話題ごとに用語と読みを挙げさせる依頼を書く。
+# 候補の生成の回ごとの設定：(使う話題の回, その回の話題で既に挙がった語を示すために読む出力。None なら示さない)。
+# 1回目だけでは重複が多く語数が足りないため、2回目は同じ話題で1回目に挙がった語を示して別の語を挙げさせ、
+# 3回目は別の話題（topics2）について挙げさせ、4回目はその話題で3回目に挙がった語を示して別の語を挙げさせる。
+GEN_ROUNDS: dict[int, tuple[int, str | None]] = {
+    1: (1, None),
+    2: (1, "gen_outputs.jsonl"),
+    3: (2, None),
+    4: (2, "gen3_outputs.jsonl"),
+}
 
-    1回目だけでは重複が多く語数が足りないため、2回目は同じ話題で1回目に挙がった語を示して別の語を挙げさせ、
-    3回目は2回目に作った別の話題（topics2）について挙げさせる。
-    """
+
+def gen_requests(work: Path, round_: int) -> None:
+    """話題ごとに用語と読みを挙げさせる依頼を書く（回ごとの違いは GEN_ROUNDS）。"""
+    topics_round, known_file = GEN_ROUNDS[round_]
     known: dict[int, list[str]] = {}
-    if round_ == 2:
-        for row in read_jsonl(work / "gen_outputs.jsonl"):
+    if known_file:
+        for row in read_jsonl(work / known_file):
             known[int(row["id"].split("-")[1])] = [str(it.get("surface", "")) for it in parse_items(row["text"]) if it.get("surface")]
     reqs = []
-    for k, (area, topic) in enumerate(load_topics(work, 2 if round_ == 3 else 1)):
+    for k, (area, topic) in enumerate(load_topics(work, topics_round)):
         user = GEN_USER.format(n=N_TERMS_PER_TOPIC, area=area, topic=topic)
-        if round_ == 2:
+        if known_file:
             user += GEN_USER_MORE.format(known="、".join(known.get(k, [])))
         rid = f"gen-{k:05d}" if round_ == 1 else f"gen{round_}-{k:05d}"
         reqs.append(make_request(rid, GEN_SYSTEM, user, 0.7, 5000, SEED + 10000 * round_ + k))
@@ -425,7 +434,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "build"])
     parser.add_argument("--work", type=Path, default=WORK_DIR)
-    parser.add_argument("--round", type=int, default=1, choices=[1, 2, 3])
+    parser.add_argument("--round", type=int, default=1, choices=[1, 2, 3, 4])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
     if args.stage == "topics-requests":

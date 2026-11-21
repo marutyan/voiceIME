@@ -16,16 +16,18 @@ import sys
 from pathlib import Path
 
 # 一覧ごとに取る上位の件数。下位ほど話題にならない名前が増えるため、上位に絞る。
+# 最初は合計約3万（PyPI 5,000、npm 4,000、Homebrew 3,000と2,000、論文数の下限は手法2・データセット5）で見直したが、
+# 見直しで残る割合が約3割で目標の語数に届かなかったため、2回目の見直しの前に広げた。
 SOURCE_LIMITS = {
-    "pypi": 5000,
-    "npm": 4000,
+    "pypi": 15000,
+    "npm": 10000,
     "crates": 1500,
-    "brew-formula": 3000,
-    "brew-cask": 2000,
+    "brew-formula": 6000,
+    "brew-cask": 4000,
 }
-# Papers with Codeの一覧で残す最小の論文数。論文数1の項目には宣伝の書き込みが多く混ざるため除く。
-PWC_METHOD_MIN_PAPERS = 2
-PWC_DATASET_MIN_PAPERS = 5
+# Papers with Codeの一覧で残す最小の論文数。論文数の少ない項目には宣伝の書き込みが混ざるため、is_clean で文の形のものを除く。
+PWC_METHOD_MIN_PAPERS = 1
+PWC_DATASET_MIN_PAPERS = 2
 # awesomeリストの項目名として認める最大の長さ（長い文は名前ではない）。
 MAX_TERM_LEN = 60
 # awesomeリストの「- [名前](URL)」の行。
@@ -117,7 +119,8 @@ def list_seeds(raw: Path) -> list[dict]:
         if c is None or not c.get("name"):
             continue
         desc = (c.get("desc") or "")[:60]
-        out.append({"term": c["name"][0], "hint": f"macOSのアプリ名（{desc}）", "source": "brew-cask"})
+        hint = f"macOSのアプリ名（{desc}）" if desc else "macOSのアプリ名"
+        out.append({"term": c["name"][0], "hint": hint, "source": "brew-cask"})
     return out
 
 
