@@ -420,6 +420,13 @@ def select_new_terms(work: Path, stats: Counter[str]) -> tuple[list[dict], list[
 GENERAL_BATCH = 50
 
 
+# 英字と数字を1文字ずつ読んだだけの読み（例：GIL → ジーアイエル、PP → ピーピー）。教師LLMはこの形も「普通の言葉」と判定することがあるが、
+# 日本語の会話で別の意味に取り違える恐れは小さいため、読みがすべてこの形の語は普通の言葉の判定で除かない。
+SPELLED_OUT_RE = re.compile(
+    "^(?:エー|エイ|ビー|シー|ディー|イー|エフ|ジー|エイチ|エッチ|アイ|ジェー|ジェイ|ケー|ケイ|エル|エム|エヌ|オー|ピー|キュー|アール|エス|ティー"
+    "|ユー|ブイ|ヴィー|ダブリュー|エックス|ワイ|ゼット|ズィー|ゼロ|ワン|ツー|スリー|フォー|ファイブ|シックス|セブン|エイト|ナイン"
+    "|イチ|ニ|サン|ヨン|ゴ|ロク|ナナ|ハチ|キュウ|ジュウ|ヒャク)+$"
+)
 # 読みが普通の言葉かの判定の回ごとのファイル名の接尾辞。2回目は、1回目の後に足した語だけを判定する。
 GENERAL_ROUNDS = ("", "2")
 
@@ -469,7 +476,10 @@ def build(work: Path) -> None:
     general = load_general(work)
     stats["general_missing"] = sum(1 for t in new_terms if t["surface"] not in general)
     keep_anyway = set(MUST_INCLUDE) | set(TASK_NAMED_TERMS)
-    dropped_general = [t for t in new_terms if general.get(t["surface"]) and t["surface"] not in keep_anyway]
+    dropped_general = [
+        t for t in new_terms
+        if general.get(t["surface"]) and t["surface"] not in keep_anyway and not all(SPELLED_OUT_RE.match(r) for r in t["readings"])
+    ]
     stats["drop_general_reading"] = len(dropped_general)
     write_jsonl(work / "dropped_general.jsonl", dropped_general)
     write_jsonl(work / "v1_general_reading.jsonl", [t for t in v1 if general.get(t["surface"])])
