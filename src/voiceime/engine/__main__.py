@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
-from voiceime.engine import RecognitionEngine
+from voiceime.engine import RecognitionEngine, TWO_PASS_POLICIES
 from voiceime.formatter.glossary import load_glossary, load_term_list
 
 
@@ -62,6 +62,17 @@ def _arguments() -> argparse.Namespace:
         default="two-pass",
         help="ASR用語ヒントを使わない、用語集から固定で選ぶ、初回認識後に選び直す",
     )
+    parser.add_argument(
+        "--two-pass-policy",
+        choices=TWO_PASS_POLICIES,
+        default="always",
+        help="always、読みが近い場合だけ再認識する、読みの類似度が下がれば初回を採る、読みと対応するヒント語だけ区間ごとに採る",
+    )
+    parser.add_argument(
+        "--expand-abbreviation-readings",
+        action="store_true",
+        help="英字略語と数字を含む用語の一字読みを用語集へ補う",
+    )
     args = parser.parse_args()
     if args.glossary is None:
         args.glossary = _default_glossaries()
@@ -78,7 +89,11 @@ def main() -> None:
     spec = MODELS[args.asr]
     try:
         excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
-        glossary = load_glossary(*args.glossary, exclude_terms=excluded_terms)
+        glossary = load_glossary(
+            *args.glossary,
+            exclude_terms=excluded_terms,
+            expand_abbreviation_readings=args.expand_abbreviation_readings,
+        )
         with redirect_stdout(sys.stderr):
             transcriber = build_transcriber(spec, "greedy")
             formatter_kind = "rules" if args.formatter == "rules" else "none" if args.formatter == "none" else "model"
@@ -100,6 +115,7 @@ def main() -> None:
             asr_accepts_glossary=spec.backend in GLOSSARY_BACKENDS,
             asr_hint_mode=args.asr_hint_mode,
             asr_hint_format=asr_hint_format(spec),
+            two_pass_policy=args.two_pass_policy,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:

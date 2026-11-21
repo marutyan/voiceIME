@@ -23,6 +23,8 @@ from voiceime.eval.metrics import (
     normalize_for_cer,
     summarize_latency,
 )
+from voiceime.eval.term_trace import analyze_term_trace
+from voiceime.formatter.glossary import GlossaryEntry
 
 
 def test_normalize_nfkc_case_punctuation_symbol_and_space() -> None:
@@ -230,6 +232,39 @@ def test_empty_reference_and_empty_latency_are_reported_as_undefined() -> None:
         "median_s": None,
         "p90_s": None,
     }
+
+
+def test_term_trace_counts_each_occurrence_and_reports_each_stage():
+    """手計算で、距離0、候補あり、2回目1件、整形2件を確認する。"""
+    row = {
+        "id": "scripted-1",
+        "terms": ["API", "API"],
+        "glossary": [{"surface": "API", "readings": ["エーピーアイ"]}],
+    }
+    first = {"scripted-1": {"hyp": "エーピーアイ"}}
+    second = {"scripted-1": {"hyp": "API"}}
+    formatted = {
+        "scripted-1": {"hyp": "API API", "input_text": "API"}
+    }
+
+    trace_rows, summary = analyze_term_trace(
+        [row],
+        first,
+        second,
+        formatted,
+        [GlossaryEntry("API", ("エーピーアイ",))],
+        [GlossaryEntry("API", ("エーピーアイ",))],
+        "surface-reading",
+    )
+
+    assert len(trace_rows) == 2
+    assert [item["closest_reading_distance"] for item in trace_rows] == [0, 0]
+    assert [item["gold_candidate_selected"] for item in trace_rows] == [True, True]
+    assert [item["two_pass_exact"] for item in trace_rows] == [True, False]
+    assert all(item["formatted_exact"] for item in trace_rows)
+    assert summary["stage_counts"]["first_pass_exact"] == 0
+    assert summary["stage_counts"]["two_pass_exact"] == 1
+    assert summary["stage_counts"]["formatted_exact"] == 2
 
 
 def test_asr_report_aligns_glossary_readings_and_accepts_extra_run_fields(

@@ -11,9 +11,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from voiceime.asr.base import Term, Transcription
-from voiceime.engine import RecognitionEngine, apply_confirmed_replacements, transcribe_two_pass
+from voiceime.engine import (
+    RecognitionEngine,
+    apply_confirmed_replacements,
+    merge_two_pass_text,
+    transcribe_two_pass,
+)
 from voiceime.formatter.glossary import GlossaryEntry, load_glossary
 from voiceime.formatter.output_check import is_valid_output
 
@@ -299,6 +305,163 @@ def test_transcribe_two_pass_returns_first_pass_and_final():
         screen_glossary=glossary[:1],
     )
     assert first is final and asr.hints == [None]
+
+
+def test_segment_merge_keeps_safe_hint_replacements_and_rejects_other_spans():
+    """同じ発話の正しいPlayStation置換は採り、無関係なCloud名への変更は戻す。"""
+    glossary = [
+        GlossaryEntry("QuickSight", ("クイックサイト",)),
+        GlossaryEntry("PlayStation", ("プレイステーション",)),
+        GlossaryEntry(
+            "Cloud Natural Language API", ("クラウドナチュラルランゲージエーピーアイ",)
+        ),
+    ]
+    result = merge_two_pass_text(
+        "クイックサイト、プレイステーション",
+        "QuickSight、Cloud Natural Language API",
+        glossary,
+    )
+
+    assert result.text == "QuickSight、プレイステーション"
+    assert [edit.accepted for edit in result.edits] == [True, False]
+    assert result.edits[0].candidate_surface == "QuickSight"
+    assert result.edits[0].reading_similarity == 1.0
+
+
+def test_transcribe_two_pass_can_apply_segment_merge_policy():
+    """engineの切替引数で、1回目と2回目の安全な区間を結合する。"""
+    glossary = [
+        GlossaryEntry("QuickSight", ("クイックサイト",)),
+        GlossaryEntry("PlayStation", ("プレイステーション",)),
+        GlossaryEntry(
+            "Cloud Natural Language API", ("クラウドナチュラルランゲージエーピーアイ",)
+        ),
+    ]
+    asr = _ScriptedTranscriber(
+        ["クイックサイト、プレイステーション", "QuickSight、Cloud Natural Language API"]
+    )
+
+    first, final = transcribe_two_pass(
+        asr,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="segment-merge",
+    )
+
+    assert first.text == "クイックサイト、プレイステーション"
+    assert final.text == "QuickSight、プレイステーション"
+    assert asr.hints == [
+        None,
+        [Term("QuickSight", "クイックサイト"), Term("PlayStation", "プレイステーション")],
+    ]
+
+
+def test_no_farther_policy_falls_back_to_first_pass():
+    """2回目で候補との類似度が下がった場合、発話全体で1回目を選ぶ。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
+    asr = _ScriptedTranscriber(["パイトーチで学習", "他の話に変わりました"])
+
+    first, final = transcribe_two_pass(
+        asr,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="no-farther",
+    )
+
+    assert first.text == final.text == "パイトーチで学習"
+    assert len(asr.hints) == 2
+
+
+def test_reading_near_policy_skips_second_pass_for_surface_only_match():
+    """読みでなく英字surfaceだけが一致する場合、reading-nearは2回目を省く。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
+    asr = _ScriptedTranscriber(["PyTorchで学習"])
+
+    first, final = transcribe_two_pass(
+        asr,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="reading-near",
+    )
+
+    assert first is final
+    assert asr.hints == [None]
+
+
+def test_segment_merge_keeps_each_playstation_occurrence_and_between_word():
+    """一つのdiffに二語がまとまっても、読みの一致を各出現へ割り当てる。"""
+    result = merge_two_pass_text(
+        "プレイステーションのプレイステーション",
+        "PlayStationPlayStation",
+        [GlossaryEntry("PlayStation", ("プレイステーション",))],
+    )
+
+    assert result.text == "PlayStationのPlayStation"
+    assert sum(edit.accepted for edit in result.edits) == 2
+
+
+def test_segment_merge_accepts_case_only_change_for_a_hinted_surface():
+    """英字の大小文字だけが変わったヒント語は、周囲の文を保ったまま表記する。"""
+    result = merge_two_pass_text(
+        "fcmのコンテナイメージ",
+        "FCMのcontainerdジ",
+        [
+            GlossaryEntry("FCM", ("エフシーエム",)),
+            GlossaryEntry("containerd", ("コンテナディー",)),
+        ],
+    )
+
+    assert result.text == "FCMのコンテナイメージ"
+    assert result.edits[0].match_basis == "surface"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "surface", "reading"),
+    [
+        (
+            "ページアテンションページアテンションの数値",
+            "ページAttention U-Netの数値",
+            "Attention U-Net",
+            "アテンションユーネット",
+        ),
+        (
+            "もっとクイックイーンな方法はないですか?",
+            "もっとQuickSightはないですか?",
+            "QuickSight",
+            "クイックサイト",
+        ),
+        (
+            "オブジェクト思考がしっかりしていて",
+            "Objective-Cン結構",
+            "Objective-C",
+            "オブジェクティブシー",
+        ),
+        (
+            "オープンaiの2強だったところ",
+            "OpenCVロに最近",
+            "OpenCV",
+            "オープンシーブイ",
+        ),
+        (
+            "クエリを選択できている",
+            "QueryDetはできている",
+            "QueryDet",
+            "クエリーデット",
+        ),
+    ],
+)
+def test_segment_merge_rejects_known_unrelated_term_rewrites(
+    first, second, surface, reading
+):
+    """読みの類似度が閾値未満のヒント語置換を、区間単位で1回目へ戻す。"""
+    result = merge_two_pass_text(
+        first, second, [GlossaryEntry(surface, (reading,))]
+    )
+
+    assert result.text == first
 
 
 def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):

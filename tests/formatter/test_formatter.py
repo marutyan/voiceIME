@@ -8,6 +8,7 @@ from types import ModuleType, SimpleNamespace
 
 from voiceime.formatter.glossary import (
     GlossaryEntry,
+    add_abbreviation_readings,
     entry_from_record,
     exclude_glossary,
     glossary_from_rows,
@@ -58,6 +59,53 @@ def test_load_glossary_merges_several_files(tmp_path):
 def test_entry_accepts_reading_and_readings():
     assert entry_from_record({"surface": "A", "reading": "エー"}).readings == ("エー",)
     assert entry_from_record({"surface": "A", "readings": ["エー", "エイ"]}).readings == ("エー", "エイ")
+
+
+def test_abbreviation_readings_are_optional_and_use_general_letter_names(tmp_path):
+    """読み追加は引数で切り替え、個別語の慣用読みを足さずに一字読みだけを補う。"""
+    path = tmp_path / "glossary.jsonl"
+    path.write_text(
+        json.dumps({"surface": "DDoS", "readings": ["ディーディオス"]}, ensure_ascii=False)
+        + "\n"
+        + json.dumps({"surface": "PCIe", "readings": []}, ensure_ascii=False)
+        + "\n"
+        + json.dumps(
+            {"surface": "PCIe Gen4", "readings": ["ピーシーアイイージェンフォー"]},
+            ensure_ascii=False,
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "surface": "Cloud Natural Language API",
+                "readings": ["クラウドナチュラルランゲージエーピーアイ"],
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    original = path.read_text(encoding="utf-8")
+
+    unchanged = load_glossary(path)
+    expanded = load_glossary(path, expand_abbreviation_readings=True)
+
+    assert unchanged[0].readings == ("ディーディオス",)
+    assert expanded[0].readings == ("ディーディオス", "ディーディーオーエス")
+    assert "ディードス" not in expanded[0].readings
+    assert expanded[1].readings == ("ピーシーアイイー",)
+    assert expanded[2].readings == (
+        "ピーシーアイイージェンフォー",
+        "ピーシーアイイージーイーエヌフォー",
+    )
+    assert expanded[3] == unchanged[3]
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_abbreviation_reading_helper_can_be_disabled():
+    """関数を直接呼ぶ場合もenabled=Falseなら読みと項目を変えない。"""
+    entry = GlossaryEntry("PCIe", ())
+
+    assert add_abbreviation_readings([entry], enabled=False) == [entry]
 
 
 def test_select_matches_katakana_and_latin():
