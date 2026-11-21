@@ -22,7 +22,7 @@ from pathlib import Path
 from voiceime.asr.base import load_audio
 from voiceime.asr.run import read_manifest
 from voiceime.asr.systems import MODELS, asr_hint_format, build_transcriber
-from voiceime.engine import transcribe_two_pass
+from voiceime.engine import TWO_PASS_POLICIES, transcribe_two_pass
 from voiceime.formatter.glossary import load_glossary, load_term_list
 
 # 結果の`stage`。ASR単体の出力であることを示す（`docs/PLAN.md`の推論結果の形式）。
@@ -90,6 +90,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--out-plain", type=Path, required=True, help="ヒント無し（two-passの1回目）の結果のJSONL")
     parser.add_argument("--out-two-pass", type=Path, required=True, help="two-passの最終結果のJSONL")
+    parser.add_argument(
+        "--two-pass-policy",
+        choices=TWO_PASS_POLICIES,
+        default="always",
+        help="two-passの2回目の採り方（エンジンと同じ選択肢）",
+    )
     parser.add_argument("--workers", type=int, default=1, help="並列に動かすASRの数（speech.cppのときだけ2以上にできる）")
     parser.add_argument("--threads", type=int, default=None, help="speech.cppのworker1つが使うCPUのthread数")
     return parser.parse_args(argv)
@@ -141,7 +147,9 @@ def main(argv: list[str] | None = None) -> None:
                     return
                 audio = load_audio(manifest_dir / record["audio_path"])
                 timed.durations.clear()
-                first, final = transcribe_two_pass(timed, audio, glossary, hint_format)
+                first, final = transcribe_two_pass(
+                    timed, audio, glossary, hint_format, two_pass_policy=args.two_pass_policy
+                )
                 first_latency, latency = timed.durations[0], sum(timed.durations)
                 rows = (
                     {"id": record["id"], "system": plain_system, "stage": STAGE, "hyp": first.text,
