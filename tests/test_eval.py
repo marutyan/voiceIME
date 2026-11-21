@@ -5,12 +5,18 @@ import wave
 
 import pytest
 
-from voiceime.eval.report import _evaluate_run, _load_manifest, _markdown_table
+from voiceime.eval.report import (
+    _evaluate_run,
+    _load_manifest,
+    _markdown_table,
+    main as report_main,
+)
 from voiceime.eval.metrics import (
     calculate_cer,
     calculate_filler_metrics,
     calculate_tag_metrics,
     calculate_term_accuracy,
+    calculate_term_accuracy_split,
     count_fillers,
     count_inserted_terms,
     count_residual_fillers,
@@ -503,3 +509,230 @@ def test_manifest_audio_path_to_missing_file_still_fails(tmp_path) -> None:
 
     with pytest.raises(RuntimeError):
         _load_manifest(manifest_path)
+
+
+def test_term_accuracy_split_separates_unseen_and_seen_terms() -> None:
+    """見えない用語3出現（厳密2・緩い3）とそれ以外2出現（厳密1・緩い2）に分ける。"""
+    result = calculate_term_accuracy_split(
+        ["PyTorch", "Dataset", "Dataset", "Docker", "C#"],
+        [
+            {"surface": "PyTorch", "readings": ["パイトーチ"]},
+            {"surface": "Dataset", "readings": ["データセット"]},
+            {"surface": "Docker", "readings": ["ドッカー"]},
+            {"surface": "C#", "readings": ["シーシャープ"]},
+        ],
+        "PyTorch データセット Dataset ドッカー C#",
+        {"Dataset", "C#"},
+    )
+
+    assert result == {
+        "unseen": {
+            "correct": 2,
+            "total": 3,
+            "accuracy": 2 / 3,
+            "loose_correct": 3,
+            "loose_accuracy": 1.0,
+        },
+        "seen": {
+            "correct": 1,
+            "total": 2,
+            "accuracy": 0.5,
+            "loose_correct": 2,
+            "loose_accuracy": 1.0,
+        },
+    }
+
+
+def test_report_cli_with_unseen_terms_splits_table_and_json(tmp_path, capsys) -> None:
+    """--unseen-terms指定時にE2EとASRの両方で見えない用語とそれ以外を表とJSONに出す。"""
+    manifest_rows = [
+        {
+            "id": "u1",
+            "spoken_text": "パイトーチとデータセット",
+            "target_text": "PyTorchとDataset",
+            "terms": ["PyTorch", "Dataset"],
+            "glossary": [
+                {"surface": "PyTorch", "readings": ["パイトーチ"]},
+                {"surface": "Dataset", "readings": ["データセット"]},
+            ],
+            "fillers": 0,
+            "tags": [],
+        },
+        {
+            "id": "u2",
+            "spoken_text": "ドッカーとデータセットとシーシャープ",
+            "target_text": "DockerとDatasetとC#",
+            "terms": ["Docker", "Dataset", "C#"],
+            "glossary": [
+                {"surface": "Docker", "readings": ["ドッカー"]},
+                {"surface": "Dataset", "readings": ["データセット"]},
+                {"surface": "C#", "readings": ["シーシャープ"]},
+            ],
+            "fillers": 0,
+            "tags": [],
+        },
+    ]
+    manifest_path = tmp_path / "manifest.jsonl"
+    manifest_path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in manifest_rows),
+        encoding="utf-8",
+    )
+    unseen_path = tmp_path / "unseen.txt"
+    unseen_path.write_text("  Dataset  \n\nC#\n", encoding="utf-8")
+
+    e2e_path = tmp_path / "e2e.jsonl"
+    e2e_path.write_text(
+        "".join(
+            json.dumps(row, ensure_ascii=False) + "\n"
+            for row in [
+                {
+                    "id": "u1",
+                    "system": "sys-e2e",
+                    "stage": "e2e",
+                    "hyp": "PyTorchとデータセット",
+                    "latency_s": 0.4,
+                },
+                {
+                    "id": "u2",
+                    "system": "sys-e2e",
+                    "stage": "e2e",
+                    "hyp": "ドッカーとDatasetとシーシャープ",
+                    "latency_s": 0.6,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+    asr_path = tmp_path / "asr.jsonl"
+    asr_path.write_text(
+        "".join(
+            json.dumps(row, ensure_ascii=False) + "\n"
+            for row in [
+                {
+                    "id": "u1",
+                    "system": "sys-asr",
+                    "stage": "asr",
+                    "hyp": "パイトーチとDataset",
+                    "latency_s": 0.2,
+                },
+                {
+                    "id": "u2",
+                    "system": "sys-asr",
+                    "stage": "asr",
+                    "hyp": "DockerとデータセットとC#",
+                    "latency_s": 0.3,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    exit_code = report_main(
+        [
+            "--manifest",
+            str(manifest_path),
+            "--runs",
+            str(e2e_path),
+            str(asr_path),
+            "--unseen-terms",
+            str(unseen_path),
+        ]
+    )
+    assert exit_code == 0
+
+    output = capsys.readouterr().out
+    assert "用語正答率（見えない用語 / それ以外）" in output
+    # E2E: unseen=1/3 (33.33%), seen=1/2 (50.00%)
+    assert "| sys-e2e | e2e | 2/5 (40.00%) | 1/3 (33.33%) | 1/2 (50.00%) | — | — |" in output
+    # ASR: unseen=2/3 (66.67%) / loose 3/3 (100.00%), seen=1/2 (50.00%) / loose 2/2 (100.00%)
+    assert (
+        "| sys-asr | asr | 3/5 (60.00%) | 2/3 (66.67%) | 1/2 (50.00%) | 3/3 (100.00%) | 2/2 (100.00%) |"
+        in output
+    )
+
+    json_block = output.split("```json\n", 1)[1].rsplit("\n```", 1)[0]
+    report = json.loads(json_block)
+    assert report["unseen_terms"] == str(unseen_path)
+    e2e_terms, asr_terms = (item["terms"] for item in report["results"])
+    assert e2e_terms == {
+        "correct": 2,
+        "total": 5,
+        "accuracy": 0.4,
+        "loose_correct": None,
+        "loose_accuracy": None,
+        "unseen": {
+            "correct": 1,
+            "total": 3,
+            "accuracy": 1 / 3,
+            "loose_correct": None,
+            "loose_accuracy": None,
+        },
+        "seen": {
+            "correct": 1,
+            "total": 2,
+            "accuracy": 0.5,
+            "loose_correct": None,
+            "loose_accuracy": None,
+        },
+    }
+    assert asr_terms == {
+        "correct": 3,
+        "total": 5,
+        "accuracy": 0.6,
+        "loose_correct": 5,
+        "loose_accuracy": 1.0,
+        "unseen": {
+            "correct": 2,
+            "total": 3,
+            "accuracy": 2 / 3,
+            "loose_correct": 3,
+            "loose_accuracy": 1.0,
+        },
+        "seen": {
+            "correct": 1,
+            "total": 2,
+            "accuracy": 0.5,
+            "loose_correct": 2,
+            "loose_accuracy": 1.0,
+        },
+    }
+
+
+def test_report_with_empty_unseen_terms_marks_unseen_undefined(tmp_path) -> None:
+    """見えない用語に該当する出現が0件でも、未定義（None）として正しく集計する。"""
+    manifest_row = {
+        "id": "u1",
+        "target_text": "PyTorch",
+        "terms": ["PyTorch"],
+        "glossary": [{"surface": "PyTorch", "readings": ["パイトーチ"]}],
+        "fillers": 0,
+        "tags": [],
+    }
+    run_path = tmp_path / "e2e.jsonl"
+    run_path.write_text(
+        json.dumps(
+            {"id": "u1", "system": "test", "stage": "e2e", "hyp": "PyTorch", "latency_s": 0.5},
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    result = _evaluate_run(run_path, [manifest_row], {}, unseen_terms=set())[0]
+
+    assert result["terms"]["unseen"] == {
+        "correct": 0,
+        "total": 0,
+        "accuracy": None,
+        "loose_correct": None,
+        "loose_accuracy": None,
+    }
+    assert result["terms"]["seen"] == {
+        "correct": 1,
+        "total": 1,
+        "accuracy": 1.0,
+        "loose_correct": None,
+        "loose_accuracy": None,
+    }
+    table = _markdown_table([result])
+    assert "| test | e2e | 1/1 (100.00%) | — | 1/1 (100.00%) | — | — |" in table

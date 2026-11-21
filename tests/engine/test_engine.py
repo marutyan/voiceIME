@@ -530,7 +530,102 @@ def test_cli_defaults_asr_hint_mode_to_two_pass(monkeypatch):
         ],
     )
 
-    assert _arguments().asr_hint_mode == "two-pass"
+    args = _arguments()
+    assert args.asr_hint_mode == "two-pass"
+    assert args.exclude_terms is None
+
+
+def test_engine_cli_exclude_terms_hides_terms_from_asr_screen_and_formatter(tmp_path, monkeypatch):
+    """エンジンの--exclude-termsで除外した語は、ASRヒント・画面優先語・整形参考・確定置換に出ない。"""
+    import sys
+    from types import ModuleType
+    from voiceime.engine import __main__ as engine_main
+
+    glossary_path = tmp_path / "glossary.jsonl"
+    glossary_path.write_text(
+        json.dumps(
+            {"surface": "PyTorch", "readings": ["パイトーチ"], "replace_from": ["pt"]},
+            ensure_ascii=False,
+        )
+        + "\n"
+        + json.dumps(
+            {"surface": "Dataset", "readings": ["データセット"], "replace_from": ["ds"]},
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    exclude_path = tmp_path / "exclude.txt"
+    exclude_path.write_text("Dataset\n", encoding="utf-8")
+    history_path = tmp_path / "history.jsonl"
+
+    wav_path = tmp_path / "0.wav"
+    import wave
+
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(bytes(3200))
+
+    raw_text = "パイトーチとデータセットとptとds"
+    transcriber = FakeTranscriber({0: [raw_text, raw_text]})
+    formatter = FakeFormatter(raw_text)
+
+    class _FakeMlxFormatter:
+        def __init__(self, _path: str, use_prefix_cache: bool = True):
+            self.use_prefix_cache = use_prefix_cache
+
+        def format(self, text: str, glossary: list[GlossaryEntry]):
+            return formatter.format(text, glossary)
+
+    fake_engine_module = ModuleType("voiceime.formatter.engine")
+    fake_engine_module.MlxFormatter = _FakeMlxFormatter
+    monkeypatch.setitem(sys.modules, "voiceime.formatter.engine", fake_engine_module)
+    monkeypatch.setattr(engine_main, "build_transcriber", lambda _spec, _decode: transcriber)
+    # 音声読込の代わりにID=0を返し、FakeTranscriberで固定文を返す。
+    monkeypatch.setattr("voiceime.engine.load_audio", lambda _path: np.array([0], dtype=np.float32))
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "voiceime.engine",
+            "--asr",
+            "haas-ja-v1.0-speechcpp-q8_0",
+            "--formatter",
+            "fake-formatter-model",
+            "--glossary",
+            str(glossary_path),
+            "--exclude-terms",
+            str(exclude_path),
+            "--history",
+            str(history_path),
+        ],
+    )
+    assert engine_main._arguments().exclude_terms == exclude_path
+
+    requests = [
+        {"type": "start", "session_id": "s1", "screen_text": "Dataset PyTorch"},
+        {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(wav_path)},
+        {"type": "finish", "session_id": "s1", "mode": "formatted"},
+        {"type": "shutdown"},
+    ]
+    stdout_buffer = io.StringIO()
+    monkeypatch.setattr("sys.stdin", io.StringIO("".join(json.dumps(m) + "\n" for m in requests)))
+    monkeypatch.setattr("sys.stdout", stdout_buffer)
+
+    engine_main.main()
+
+    events = [json.loads(line) for line in stdout_buffer.getvalue().splitlines()]
+    result = next(event for event in events if event["type"] == "result")
+    # warm-up(None) -> 1回目(None) -> 2回目(PyTorchのみ。Datasetは画面にあっても出ない)
+    assert transcriber.calls == [None, None, [Term("PyTorch", "パイトーチ")]]
+    # warm-up([]) -> 本番(PyTorchのみ。Datasetは出ない)
+    assert [[entry.surface for entry in call] for call in formatter.glossary_calls] == [
+        [],
+        ["PyTorch"],
+    ]
+    # 確定置換もPyTorch(pt)だけ効き、Dataset(ds)は効かない。
+    assert result["text"] == "パイトーチとデータセットとPyTorchとds"
 
 
 def test_stdout_contains_only_protocol_json_when_models_print(tmp_path, capsys):

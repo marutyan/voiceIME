@@ -23,7 +23,7 @@ from voiceime.asr.base import load_audio
 from voiceime.asr.run import read_manifest
 from voiceime.asr.systems import MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import transcribe_two_pass
-from voiceime.formatter.glossary import load_glossary
+from voiceime.formatter.glossary import load_glossary, load_term_list
 
 # 結果の`stage`。ASR単体の出力であることを示す（`docs/PLAN.md`の推論結果の形式）。
 STAGE = "asr"
@@ -76,21 +76,34 @@ def finalize(path: Path, ids_in_order: list[str]) -> None:
             f.write(json.dumps(rows[i], ensure_ascii=False) + "\n")
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """コマンドライン引数を読む。"""
     parser = argparse.ArgumentParser(description="manifestの全発話をtwo-passで認識し、ヒント無しとtwo-passの結果を保存する")
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--system", required=True, choices=sorted(MODELS))
     parser.add_argument("--glossary-file", type=Path, nargs="+", required=True, help="two-passで語を選ぶ用語集（複数可）")
+    parser.add_argument(
+        "--exclude-terms",
+        type=Path,
+        default=None,
+        help="用語集から除く用語の一覧ファイル（1行1語）。指定した語はtwo-passのヒントへ渡さない",
+    )
     parser.add_argument("--out-plain", type=Path, required=True, help="ヒント無し（two-passの1回目）の結果のJSONL")
     parser.add_argument("--out-two-pass", type=Path, required=True, help="two-passの最終結果のJSONL")
     parser.add_argument("--workers", type=int, default=1, help="並列に動かすASRの数（speech.cppのときだけ2以上にできる）")
     parser.add_argument("--threads", type=int, default=None, help="speech.cppのworker1つが使うCPUのthread数")
-    args = parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    """manifestの全発話を並列に認識し、ヒント無しとtwo-passの結果を保存する。"""
+    args = parse_args(argv)
 
     spec = MODELS[args.system]
     if args.workers > 1 and spec.backend != "speechcpp":
         raise SystemExit("並列に動かせるのはspeech.cppの方式だけ（MLXの方式は1プロセスで1つずつ動かす）")
-    glossary = load_glossary(*args.glossary_file)
+    excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
+    glossary = load_glossary(*args.glossary_file, exclude_terms=excluded_terms)
     hint_format = asr_hint_format(spec)
     records = read_manifest(args.manifest)
     manifest_dir = args.manifest.parent

@@ -17,6 +17,7 @@ import json
 import statistics
 import sys
 import time
+from collections.abc import Iterable
 from pathlib import Path
 
 from voiceime.formatter.glossary import (
@@ -24,8 +25,10 @@ from voiceime.formatter.glossary import (
     DEFAULT_MIN_SCORE,
     GlossaryEntry,
     entry_from_record,
+    exclude_glossary,
     glossary_from_rows,
     load_glossary,
+    load_term_list,
     select_glossary,
 )
 from voiceime.formatter.rules import format_with_rules
@@ -56,14 +59,23 @@ def build_inputs(args: argparse.Namespace) -> list[dict]:
     ]
 
 
-def choose_glossary(args: argparse.Namespace, text: str, row: dict, full: list[GlossaryEntry]) -> list[GlossaryEntry]:
-    """`--glossary-mode`に従い、プロンプトへ渡す用語を決める。"""
+def choose_glossary(
+    args: argparse.Namespace,
+    text: str,
+    row: dict,
+    full: list[GlossaryEntry],
+    exclude_terms: Iterable[str] | None = None,
+) -> list[GlossaryEntry]:
+    """`--glossary-mode`に従い、プロンプトへ渡す用語を決める。`exclude_terms`の語はどの方式でも除く。"""
     if args.glossary_mode == "none":
         return []
     if args.glossary_mode == "row":
         # 各行の正解の用語だけを渡す（絞り込みが完全な場合の上限を測るため）。
-        return [entry_from_record(g) for g in row.get("glossary", [])]
-    return select_glossary(text, full, args.max_glossary, args.min_score)
+        return exclude_glossary(
+            (entry_from_record(g) for g in row.get("glossary", [])), exclude_terms
+        )
+    candidates = exclude_glossary(full, exclude_terms) if exclude_terms else full
+    return select_glossary(text, candidates, args.max_glossary, args.min_score)
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -74,7 +86,7 @@ def percentile(values: list[float], q: float) -> float:
     return ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo)
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """コマンドライン引数を読む。"""
     p = argparse.ArgumentParser(description="整形の系を実行して推論結果のJSONLを書く")
     p.add_argument("--manifest", required=True, help="`id`、`glossary`、入力の欄を持つJSONL")
@@ -86,22 +98,32 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         "--glossary", nargs="+", help="用語集全体のファイル（複数可）。省略時はmanifestの全行の`glossary`の和集合"
     )
+    p.add_argument(
+        "--exclude-terms",
+        default=None,
+        help="用語集から除く用語の一覧ファイル（1行1語）。指定した語は整形の参考へ渡さない",
+    )
     p.add_argument("--glossary-mode", choices=["select", "row", "none"], default="select",
                    help="select: 用語集全体から絞り込む / row: 各行の正解の用語だけ / none: 渡さない")
     p.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
     p.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE)
     p.add_argument("--prefix-cache", action="store_true", help="指示文のKVキャッシュを事前に作って使い回す")
     p.add_argument("--limit", type=int, help="先頭からこの件数だけ実行する（動作確認用）")
-    return p.parse_args()
+    return p.parse_args(argv)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """入力を読み、warm-upの1回の後に全件を整形して、結果と要約を書く。"""
-    args = parse_args()
+    args = parse_args(argv)
     out_path = Path(args.out)
     system = args.system or out_path.stem
     inputs = build_inputs(args)[: args.limit]
-    full_glossary = load_glossary(*args.glossary) if args.glossary else glossary_from_rows(read_jsonl(args.manifest))
+    excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
+    full_glossary = (
+        load_glossary(*args.glossary, exclude_terms=excluded_terms)
+        if args.glossary
+        else glossary_from_rows(read_jsonl(args.manifest), exclude_terms=excluded_terms)
+    )
 
     load_start = time.perf_counter()
     if args.model == RULES_MODEL:
@@ -111,7 +133,10 @@ def main() -> None:
 
         formatter = MlxFormatter(args.model, use_prefix_cache=args.prefix_cache)
         warm = inputs[0]
-        formatter.format(warm["text"], choose_glossary(args, warm["text"], warm["row"], full_glossary))
+        formatter.format(
+            warm["text"],
+            choose_glossary(args, warm["text"], warm["row"], full_glossary, excluded_terms),
+        )
     load_s = time.perf_counter() - load_start
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +144,7 @@ def main() -> None:
     with open(out_path, "w", encoding="utf-8") as f:
         for item in inputs:
             start = time.perf_counter()
-            glossary = choose_glossary(args, item["text"], item["row"], full_glossary)
+            glossary = choose_glossary(args, item["text"], item["row"], full_glossary, excluded_terms)
             record = {"id": item["id"], "system": system, "stage": "e2e"}
             if formatter is None:
                 hyp = format_with_rules(item["text"], glossary)

@@ -68,10 +68,29 @@ def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
     ]
 
 
-def load_glossary(*paths: str | Path) -> list[GlossaryEntry]:
+def load_term_list(path: str | Path) -> set[str]:
+    """1行1語のテキストファイルから用語表記の集合を読み込む。空行は無視し、前後の空白を除く。"""
+    text = Path(path).read_text(encoding="utf-8")
+    return {stripped for line in text.splitlines() if (stripped := line.strip())}
+
+
+def exclude_glossary(
+    entries: Iterable[GlossaryEntry], exclude_terms: Iterable[str] | None
+) -> list[GlossaryEntry]:
+    """指定した表記の語を用語集から除き、残りの順序を保って返す。"""
+    if not exclude_terms:
+        return list(entries)
+    excluded = exclude_terms if isinstance(exclude_terms, (set, frozenset)) else set(exclude_terms)
+    return [entry for entry in entries if entry.surface not in excluded]
+
+
+def load_glossary(
+    *paths: str | Path, exclude_terms: Iterable[str] | None = None
+) -> list[GlossaryEntry]:
     """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
 
     複数のファイル（学習用の用語集と本人用の用語集など）を渡すと、指定の順に並べ、同じ表記の語は読みをまとめる。
+    `exclude_terms`を指定すると、該当する`surface`の語を読み込み結果から除く。
     """
     if not paths:
         raise ValueError("用語集のファイルを1つ以上指定する")
@@ -82,12 +101,17 @@ def load_glossary(*paths: str | Path) -> list[GlossaryEntry]:
             records.extend(json.loads(text))
         else:
             records.extend(json.loads(line) for line in text.splitlines() if line.strip())
-    return merge_entries(entry_from_record(r) for r in records)
+    return exclude_glossary(merge_entries(entry_from_record(r) for r in records), exclude_terms)
 
 
-def glossary_from_rows(rows: Iterable[dict]) -> list[GlossaryEntry]:
-    """manifestの各行の`glossary`を合わせて、全体の用語集として使う。"""
-    return merge_entries(entry_from_record(g) for row in rows for g in row.get("glossary", []))
+def glossary_from_rows(
+    rows: Iterable[dict], *, exclude_terms: Iterable[str] | None = None
+) -> list[GlossaryEntry]:
+    """manifestの各行の`glossary`を合わせて、全体の用語集として使う。`exclude_terms`で指定語を除ける。"""
+    return exclude_glossary(
+        merge_entries(entry_from_record(g) for row in rows for g in row.get("glossary", [])),
+        exclude_terms,
+    )
 
 
 def to_katakana(text: str) -> str:
