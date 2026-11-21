@@ -2,7 +2,7 @@
 
 このファイルを最初に読む。作業を進めたら、その都度ここを書き換える（担当、状態、次の一手）。詳しい経緯は`docs/PROGRESS.md`、計画と評価の決まりは`docs/PLAN.md`、各実験は`docs/experiments/`にある。
 
-最終更新：2026-11-21 16:20（PM）
+最終更新：2026-11-21 16:45（PM）
 
 ## 目的
 
@@ -32,7 +32,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて第3弾を学習（2 epoch） | 未割り当て | 承認済み。下の3a〜3dでベースを決めてから行う |
 | 3a | ベースの比較：Gemma 4 E2B（LoRA）を第2弾と同じデータで学習 | Codex（worktree `voiceIME-wt/gemma2`、faculty） | 実行中。評価はPMが手元で行う |
 | 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 実行中。評価はPMが手元で行う |
-| 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | 実装：Codex（worktree `voiceIME-wt/spec-decode`、commit c9740e4）。実機計測：Opus `metal-spec` | 実装済み、実機で計測中（mainへは計測後に統合） |
+| 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | Codex（実装）、Opus（計測） | **見送り**。Qwen3.5は巻き戻せないcacheのため動かず、Gemmaでも10秒前後で約1.1倍しか速くならず、数値の差で3〜7%の件の出力がgreedyと食い違う。branch `feat/spec-decode`（c9740e4）は統合せず残す。記録は`runs/formatter-spec-decode/` |
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
 | 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
@@ -65,3 +65,8 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 
 - 量子化（3bit以下）は速さの伸びが小さく、用語の精度が落ちやすい。MoEは重み全体が18GBのMacに載らないため採らない。
 - 比べる構成：(1) Haas＋Qwen3.5-0.8B（第2弾、基準）、(2) Haas＋Gemma 4 E2B（第2弾と同じデータ）＋入力を下書きにする投機的デコーディング、(3) Qwen3-ASR-0.6Bの1段（音声→整形済みの文）。指標は本人の読み上げ50件でのCER、用語の正答率、見えない用語の正答率、遅延。
+
+## 2026-11-21 16:45 の判断
+
+- 投機的デコーディングは見送る。速さの伸びが小さく（10秒前後で約1.1倍）、出力がgreedyと一致しない件が残るため。Gemma 4 E2Bはgreedyでも10秒前後の整形が中央値0.33秒なので、精度で大きく勝つ場合だけ採用を検討する。
+- 今の「見えない用語」（`data/eval/unseen-terms-*.txt`）はすべて学習データに出ている語なので、初めて見る語への強さは測れていない。用語集の第2版の学習に使わない語（held-out）で文を作り、評価専用の声で合成した「初見語の評価用データ」を作る（未着手）。
