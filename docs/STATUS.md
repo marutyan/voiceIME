@@ -60,6 +60,7 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 担当の振り分け（2026-11-21 本人の指示）：facultyやColabでの学習、Metalの要らない実装はCodex。手元のMacのMetal（MLX）が要る作業（MLXでの推論、評価、速さの測定、MLXへの変換）はClaudeの補助Agent（Opus）。Codex（`codex exec`のsandbox）とAntigravity（`--sandbox`）はMetalを使えない。
 
 - 担当が裏の処理を待っている間は、SendMessageの指示が届かない。急ぐ作業は別の担当へ渡す。
+- 担当が途中で止まった（利用上限、通信エラーなど）ときは、PMがすぐにfacultyの`nvidia-smi`を見て、その担当のプロセス（vLLMなど）がVRAMを確保したまま残っていないか確かめ、残っていれば止めるか担当に止めさせる。vLLMは起動時にVRAMを先に確保するので、処理していなくてもGPUを塞ぐ。
 - Colab CLIの`exec`は接続の段階で固まることがある（`~/.claude/projects/-Users-marutyan-PrivateDev-voiceIME/memory/colab-cli-exec-hangs.md`）。
 
 ## ベースの判断（2026-11-21）
