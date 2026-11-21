@@ -2,7 +2,7 @@
 
 このファイルを最初に読む。作業を進めたら、その都度ここを書き換える（担当、状態、次の一手）。詳しい経緯は`docs/PROGRESS.md`、計画と評価の決まりは`docs/PLAN.md`、各実験は`docs/experiments/`にある。
 
-最終更新：2026-11-21 16:00（PM）
+最終更新：2026-11-21 16:20（PM）
 
 ## 目的
 
@@ -29,7 +29,11 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | --- | --- | --- | --- |
 | 1 | 生成の崩れの検出と打ち切り（出力の検査の強化） | Codex | 完了（mainへ統合。自由発話50件で崩れ2件を打ち切り、誤検出なし） |
 | 2 | A：用語集を3〜5万語へ増やす（教師LLMで研究手法名、ライブラリ名、製品名などの英字表記とカタカナ読みを作る）。出力は`data/text/glossary-v2.jsonl`と音の近い語の一覧 | Opus `glossary2`（facultyのH100） | 実行中 |
-| 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて整形LLMの第3弾を学習（2 epoch） | 未割り当て | 承認済み、Aの後 |
+| 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて第3弾を学習（2 epoch） | 未割り当て | 承認済み。下の3a〜3dでベースを決めてから行う |
+| 3a | ベースの比較：Gemma 4 E2B（LoRA）を第2弾と同じデータで学習 | Opus `gemma2`（faculty） | 実行中 |
+| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Opus `qwenasr1`（faculty） | 実行中 |
+| 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | Codex（worktree `voiceIME-wt/spec-decode`） | 実行中。実機の速さはPMが測る |
+| 3d | 評価：用語集に無い語（見えない用語）の正答率 | Antigravity（worktree `voiceIME-wt/eval-unseen`） | 実行中 |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
 | 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
 | 6 | 本人による`data/dev-user/review.md`の確認（自由発話50件の正解と、本人用の用語の追加） | 本人 | 待ち |
@@ -53,3 +57,8 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 
 - 担当が裏の処理を待っている間は、SendMessageの指示が届かない。急ぐ作業は別の担当へ渡す。
 - Colab CLIの`exec`は接続の段階で固まることがある（`~/.claude/projects/-Users-marutyan-PrivateDev-voiceIME/memory/colab-cli-exec-hangs.md`）。
+
+## ベースの判断（2026-11-21）
+
+- 量子化（3bit以下）は速さの伸びが小さく、用語の精度が落ちやすい。MoEは重み全体が18GBのMacに載らないため採らない。
+- 比べる構成：(1) Haas＋Qwen3.5-0.8B（第2弾、基準）、(2) Haas＋Gemma 4 E2B（第2弾と同じデータ）＋入力を下書きにする投機的デコーディング、(3) Qwen3-ASR-0.6Bの1段（音声→整形済みの文）。指標は本人の読み上げ50件でのCER、用語の正答率、見えない用語の正答率、遅延。
