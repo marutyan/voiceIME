@@ -35,7 +35,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | Codex（実装）、Opus（計測） | **見送り**。Qwen3.5は巻き戻せないcacheのため動かず、Gemmaでも10秒前後で約1.1倍しか速くならず、数値の差で3〜7%の件の出力がgreedyと食い違う。branch `feat/spec-decode`（c9740e4）は統合せず残す。記録は`runs/formatter-spec-decode/` |
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
 | 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
-| 3f | 第3弾の学習データと初見語の評価用データ（`test-novel`、用語集の第2版のheld-outの語だけ）を作る仕組み | Codex（worktree `voiceIME-wt/datagen-v3`） | 実行中（コードと検査。本番の生成は第2版の完成後） |
+| 3f | 第3弾の学習データと初見語の評価用データ（`test-novel`、用語集の第2版のheld-outの語だけ）を作る仕組み | Codex | 仕組みは完成しmainへ統合（`datagen/text_v3/`）。本番の生成は用語集の第2版の完成後 |
 | 3g | 合成音声の生成をfacultyで動かす準備（`datagen/tts/faculty_run.sh`） | Codex（worktree `voiceIME-wt/tts-faculty`） | 実行中 |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
 | 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
