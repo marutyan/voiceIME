@@ -21,6 +21,15 @@ from voiceime.formatter.prompt import SYSTEM_PROMPT, render_prompt, render_train
 from voiceime.formatter.rules import format_with_rules
 from voiceime.formatter import run as formatter_run
 
+TRAIN_DIR = Path(__file__).parents[2] / "train/formatter"
+if str(TRAIN_DIR) not in sys.path:
+    sys.path.insert(0, str(TRAIN_DIR))
+train_spec = importlib.util.spec_from_file_location("formatter_train_for_test", TRAIN_DIR / "train.py")
+assert train_spec is not None and train_spec.loader is not None
+formatter_train = importlib.util.module_from_spec(train_spec)
+sys.modules[train_spec.name] = formatter_train
+train_spec.loader.exec_module(formatter_train)
+
 GLOSSARY = [
     GlossaryEntry("PyTorch", ("パイトーチ",)),
     GlossaryEntry("Dataset", ("データセット",)),
@@ -125,6 +134,60 @@ def test_short_reading_replaces_only_an_exact_katakana_run():
 
 def test_rules_keep_demonstrative_without_comma():
     assert format_with_rules("あの本を読みます", []) == "あの本を読みます。"
+
+
+class _TrainingTokenizer:
+    """学習プロンプトの本文を記録する最小tokenizer。"""
+
+    bos_token = "<s>"
+    eos_token = "</s>"
+
+    def __init__(self):
+        self.inputs = []
+
+    def apply_chat_template(self, messages, tokenize, add_generation_prompt, **kwargs):
+        text = self.bos_token + "".join(f"<{item['role']}>\n{item['content']}\n" for item in messages)
+        return text + ("<assistant>" if add_generation_prompt else "")
+
+    def __call__(self, text, add_special_tokens):
+        self.inputs.append(text)
+        return {"input_ids": [ord(char) for char in text]}
+
+
+def test_training_fixed_row_glossary_does_not_restore_an_omitted_term():
+    """glossary_fixed行は行の辞書だけを学習プロンプトへ渡し、旧経路は再選択する。"""
+    pool = [
+        GlossaryEntry("AlphaNet", ("アルファネット",)),
+        GlossaryEntry("DecoyNet", ("デコイネット",)),
+    ]
+    args = SimpleNamespace(
+        nohint_prob=0.0,
+        asr_noise_prob=0.0,
+        user_punct_prob=0.0,
+        max_glossary=20,
+        glossary_drop_prob=0.0,
+        max_distractors=0,
+        max_length=2048,
+    )
+
+    for fixed, expected_omitted_term in [(True, False), (False, True)]:
+        tokenizer = _TrainingTokenizer()
+        row = {
+            "glossary_fixed": fixed,
+            "glossary": [{"surface": "DecoyNet", "readings": ["デコイネット"]}],
+            "spoken_text": "アルファネットで確認します",
+            "spoken_text_kana": "アルファネットで確認します",
+            "target_text": "アルファネットで確認します。",
+            "omitted_terms": [{"surface": "AlphaNet", "readings": ["アルファネット"]}],
+        }
+        dataset = formatter_train.FormatterDataset(
+            [row], [row["spoken_text"]], pool, tokenizer, args, train=True
+        )
+        dataset[0]
+        prompt = tokenizer.inputs[0]
+        assert ("AlphaNet" in prompt) is expected_omitted_term
+        if fixed:
+            assert "DecoyNet" in prompt
 
 
 class _SystemIgnoringTokenizer:
