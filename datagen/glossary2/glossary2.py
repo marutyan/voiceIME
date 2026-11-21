@@ -35,6 +35,7 @@ from prompts import (  # noqa: E402
     REVIEW_USER,
     TOPICS_SYSTEM,
     TOPICS_USER,
+    TOPICS_USER_MORE,
 )
 from seeds import MUST_INCLUDE  # noqa: E402
 
@@ -45,6 +46,8 @@ V2_PATH = DATA_DIR / "glossary-v2.jsonl"
 REVIEW_BATCH = 40
 # 1語に残す読みの最大数。多すぎる読みは教師LLMの言い換えの水増しが多いため。
 MAX_READINGS = 4
+# 読みの長さ（カタカナの文字数）の、表記の英数字の数に対する下限。黙字の多い語（Thought → ソート、0.43）より低くする。
+MIN_READING_RATIO = 0.35
 # 表記として認める最大の長さ。長い句は用語として呼ばれない。
 MAX_SURFACE_LEN = 50
 # 新しく足した語のうちheld-outにする割合（docs/PLAN.mdの約20%）。
@@ -55,6 +58,12 @@ MAX_TERMS = 50000
 KATAKANA_USUAL_MIN_COUNT = 3
 # 課題で英字で書く語として名指しされた開発の慣用語。今の学習文でカタカナで書かれていても残す。
 TASK_NAMED_TERMS = ("pull request", "rebase", "CI/CD")
+# 必ず入れる語のうち、教師LLMが読みを付けなかった語や、今の用語集の DETR の読み（ディーイーティーアール）と揃えたい語の読み。
+# 教師LLMは DETR を「デター」と読むことが多いため、両方を残す。
+MUST_READING_OVERRIDES = {
+    "Shadow DETR": ["シャドウデター", "シャドーデター", "シャドウディーイーティーアール"],
+    "RT-DETR": ["アールティーデター", "アールティーディーイーティーアール"],
+}
 # 同じ語が複数の出どころから来たとき、表記と分野を採る順（前ほど優先）。
 SOURCE_PRIORITY = (
     "must",
@@ -89,43 +98,52 @@ def make_request(rid: str, system: str, user: str, temperature: float, max_token
     }
 
 
-def topics_requests(work: Path) -> None:
-    """分野ごとに細かい話題を挙げさせる依頼を書く。"""
-    reqs = [
-        make_request(f"topics-{j:03d}", TOPICS_SYSTEM, TOPICS_USER.format(n=N_TOPICS_PER_AREA, area=area), 0.7, 3000, SEED + j)
-        for j, area in enumerate(AREAS)
-    ]
-    print(f"wrote {write_jsonl(work / 'topics_requests.jsonl', reqs)} requests")
+def topics_requests(work: Path, round_: int) -> None:
+    """分野ごとに細かい話題を挙げさせる依頼を書く。
+
+    2回目は1回目の話題を示し、それと重ならない別の話題を挙げさせる（候補の語数を増やすため）。
+    """
+    known = dict(load_topics(work, 1, by_area=True)) if round_ == 2 else {}
+    reqs = []
+    for j, area in enumerate(AREAS):
+        user = TOPICS_USER.format(n=N_TOPICS_PER_AREA, area=area)
+        if round_ == 2:
+            user += TOPICS_USER_MORE.format(known="\n".join(known.get(area, [])))
+        prefix = "topics" if round_ == 1 else f"topics{round_}"
+        reqs.append(make_request(f"{prefix}-{j:03d}", TOPICS_SYSTEM, user, 0.7, 3000, SEED + 100 * round_ + j))
+    name = "topics_requests.jsonl" if round_ == 1 else f"topics{round_}_requests.jsonl"
+    print(f"wrote {write_jsonl(work / name, reqs)} requests")
 
 
-def load_topics(work: Path) -> list[tuple[str, str]]:
-    """話題の出力を読み、(分野, 話題) の一覧を返す。"""
+def load_topics(work: Path, round_: int, by_area: bool = False) -> list:
+    """話題の出力を読み、(分野, 話題) の一覧を返す。by_area なら (分野, 話題の一覧) の一覧を返す。"""
     areas = list(AREAS)
+    name = "topics_outputs.jsonl" if round_ == 1 else f"topics{round_}_outputs.jsonl"
     out = []
-    for row in sorted(read_jsonl(work / "topics_outputs.jsonl"), key=lambda r: r["id"]):
+    for row in sorted(read_jsonl(work / name), key=lambda r: r["id"]):
         area = areas[int(row["id"].split("-")[1])]
         try:
             topics = extract_json(row["text"])
         except ValueError:
             print(f"parse error: {row['id']}")
             continue
-        for t in topics if isinstance(topics, list) else []:
-            if isinstance(t, str) and t.strip():
-                out.append((area, t.strip()))
+        topics = [t.strip() for t in (topics if isinstance(topics, list) else []) if isinstance(t, str) and t.strip()]
+        out += [(area, topics)] if by_area else [(area, t) for t in topics]
     return out
 
 
 def gen_requests(work: Path, round_: int) -> None:
     """話題ごとに用語と読みを挙げさせる依頼を書く。
 
-    1回目だけでは重複が多く語数が足りないため、2回目は同じ話題で1回目に挙がった語を示し、別の語を挙げさせる。
+    1回目だけでは重複が多く語数が足りないため、2回目は同じ話題で1回目に挙がった語を示して別の語を挙げさせ、
+    3回目は2回目に作った別の話題（topics2）について挙げさせる。
     """
     known: dict[int, list[str]] = {}
     if round_ == 2:
         for row in read_jsonl(work / "gen_outputs.jsonl"):
             known[int(row["id"].split("-")[1])] = [str(it.get("surface", "")) for it in parse_items(row["text"]) if it.get("surface")]
     reqs = []
-    for k, (area, topic) in enumerate(load_topics(work)):
+    for k, (area, topic) in enumerate(load_topics(work, 2 if round_ == 3 else 1)):
         user = GEN_USER.format(n=N_TERMS_PER_TOPIC, area=area, topic=topic)
         if round_ == 2:
             user += GEN_USER_MORE.format(known="、".join(known.get(k, [])))
@@ -140,8 +158,8 @@ def v1_terms() -> list[dict]:
     return list(read_jsonl(V1_PATH))
 
 
-# 見直しの回ごとの、候補と依頼と出力のファイル名の接尾辞。2回目は1回目の後に足した候補だけを見直す。
-REVIEW_ROUNDS = ("", "2")
+# 見直しの回ごとの、候補と依頼と出力のファイル名の接尾辞。各回は、それより前の回の後に足した候補だけを見直す。
+REVIEW_ROUNDS = ("", "2", "3")
 
 
 def collect_candidates(work: Path) -> list[dict]:
@@ -178,13 +196,12 @@ def collect_candidates(work: Path) -> list[dict]:
 def review_requests(work: Path, round_: int) -> None:
     """候補を見直しの依頼に分けて書く。依頼の中の番号と候補の対応は candidates{接尾辞}.jsonl の順で決まる。
 
-    2回目は、1回目に見直した候補（candidates.jsonl）に無い候補だけを書く。
+    2回目以降は、それより前の回に見直した候補に無い候補だけを書く。
     """
     suffix = REVIEW_ROUNDS[round_ - 1]
     cands = collect_candidates(work)
-    if round_ == 2:
-        done = {norm_key(c["term"]) for c in read_jsonl(work / "candidates.jsonl")}
-        cands = [c for c in cands if norm_key(c["term"]) not in done]
+    done = {norm_key(c["term"]) for sfx in REVIEW_ROUNDS[: round_ - 1] for c in read_jsonl(work / f"candidates{sfx}.jsonl")}
+    cands = [c for c in cands if norm_key(c["term"]) not in done]
     write_jsonl(work / f"candidates{suffix}.jsonl", cands)
     reqs = []
     for b in range(0, len(cands), REVIEW_BATCH):
@@ -242,18 +259,23 @@ def accept(c: dict, stats: Counter[str], katakana_counts: Counter[str], dropped:
     rv = c["review"]
     must = c["source"] == "must"
     surface = c["term"] if must else str(rv.get("surface") or "").strip()
-    readings = clean_readings(rv.get("readings"))[:MAX_READINGS]
+    # 複数語の名前で、読みを語ごとに分けて書いた出力（例：Multilingual LibriSpeech → ["マルチリンガル", "リブリスピーチ"]）を除くため、
+    # 表記の英数字の数に比べて短すぎる読みを捨てる
+    n_alnum = sum(ch.isascii() and ch.isalnum() for ch in surface)
+    readings = [r for r in clean_readings(rv.get("readings")) if len(r) >= MIN_READING_RATIO * n_alnum][:MAX_READINGS]
     style, kind = rv.get("style"), rv.get("kind")
 
     def drop(reason: str) -> None:
         stats[f"drop_{reason}"] += 1
         dropped.append({"term": c["term"], "surface": surface, "source": c["source"], "reason": reason, "review": rv})
 
+    if must and surface in MUST_READING_OVERRIDES:
+        readings = list(MUST_READING_OVERRIDES[surface])
+    if not must and not rv.get("keep", False):
+        return drop("not_keep")
     if not readings:
         return drop("no_reading")
     if not must:
-        if not rv.get("keep", False):
-            return drop("not_keep")
         if kind not in ("name", "abbrev", "code", "term"):
             return drop(f"kind_{kind}")
         if style not in ("latin", "either") or (kind == "term" and style != "latin"):
@@ -403,15 +425,17 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "build"])
     parser.add_argument("--work", type=Path, default=WORK_DIR)
-    parser.add_argument("--round", type=int, default=1, choices=[1, 2])
+    parser.add_argument("--round", type=int, default=1, choices=[1, 2, 3])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    if args.stage == "gen-requests":
+    if args.stage == "topics-requests":
+        topics_requests(args.work, args.round)
+    elif args.stage == "gen-requests":
         gen_requests(args.work, args.round)
     elif args.stage == "review-requests":
         review_requests(args.work, args.round)
     else:
-        {"topics-requests": topics_requests, "build": build}[args.stage](args.work)
+        build(args.work)
 
 
 if __name__ == "__main__":
