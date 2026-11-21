@@ -21,7 +21,7 @@ from rapidfuzz.distance import Levenshtein
 from rapidfuzz.process import cdist
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "text"))
-from common import DATA_DIR, KATAKANA_READING_RE, KATAKANA_USUAL_WORDS, SEED, read_jsonl, surface_pattern, write_jsonl  # noqa: E402
+from common import DATA_DIR, KATAKANA_READING_RE, KATAKANA_USUAL_WORDS, SEED, read_jsonl, reading_pattern, surface_pattern, write_jsonl  # noqa: E402
 from glossary import norm_key  # noqa: E402
 
 from glossary2 import V1_PATH, V2_PATH, WORK_DIR, katakana_usual_readings, word_substrings  # noqa: E402
@@ -179,6 +179,47 @@ def coverage() -> None:
               f"(train {sum(1 for s in new if split[s] == 'train')}, held-out {sum(1 for s in new if split[s] == 'held-out')})")
         print(f"  new terms: {sorted(new.items(), key=lambda kv: -kv[1])}")
         print(f"  latin tokens still not covered ({len(uncovered)} distinct): {sorted(uncovered.items(), key=lambda kv: -kv[1])[:60]}")
+    review_coverage(terms, v1_surfaces)
+
+
+def review_coverage(terms: list[dict], v1_surfaces: set[str]) -> None:
+    """dev-userの自由発話（正解文は本人の確認待ちで空）について、確認用の下書き（review.md）で数える。
+
+    - 本人用に足す候補の語（「追加する用語」の欄）が、今の用語集と新しい用語集にあるか。
+    - 下書きの spoken_text（話した通りの文。用語はカタカナか英字）に、用語集の表記か読みが何回現れるか。
+    """
+    text = (DATA_DIR.parent / "dev-user" / "review.md").read_text()
+    block = text.split("## 追加する用語", 1)[1].split("```text", 1)[1].split("```", 1)[0]
+    wanted = [line.lstrip("# ").split(" = ")[0].strip() for line in block.splitlines() if " = " in line]
+    v2 = {t["surface"]: t for t in terms}
+    v2_lower = {s.lower(): s for s in v2}
+    print(f"== dev-user review.md の追加候補 {len(wanted)}語")
+    for w in wanted:
+        hit = v2.get(w) or v2.get(v2_lower.get(w.lower(), ""))
+        where = "v1" if hit and hit["surface"] in v1_surfaces else ("v2-new " + hit["split"] if hit else "なし")
+        print(f"  {w}: {where}" + (f"（表記 {hit['surface']}、読み {hit['readings']}）" if hit else ""))
+    spoken = []
+    for sec in text.split("\n## dev-user-f")[1:]:
+        m = re.search(r"spoken_text:\n```text\n(.*?)\n```", sec, re.S)
+        if m:
+            spoken.append(m.group(1))
+    found_v1: Counter[str] = Counter()
+    found_new: Counter[str] = Counter()
+    for sp in spoken:
+        hits = []
+        for t in terms:
+            # 下書きでは英字で書いた語もあるため、表記の一致も数える
+            if len(t["surface"]) >= 2 and t["surface"] in sp and surface_pattern(t["surface"]).search(sp):
+                hits.append(t["surface"])
+            elif any(len(r) >= 3 and r in sp and reading_pattern(r).search(sp) for r in t["readings"]):
+                hits.append(t["surface"])
+        for h in hits:
+            # 「num_workers」の中の「num」のように、同じ文で一致した長い語の一部は数えない
+            if not any(h != o and h in word_substrings(o) for o in hits):
+                (found_v1 if h in v1_surfaces else found_new)[h] += 1
+    print(f"== dev-user 自由発話の下書き {len(spoken)}件の spoken_text に現れる用語（表記、または3文字以上の読み）")
+    print(f"  v1: {sum(found_v1.values())}回 {len(found_v1)}語 {sorted(found_v1.items(), key=lambda kv: -kv[1])[:40]}")
+    print(f"  v2で新しく足した語: {sum(found_new.values())}回 {len(found_new)}語 {sorted(found_new.items(), key=lambda kv: -kv[1])[:80]}")
 
 
 if __name__ == "__main__":
