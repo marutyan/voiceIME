@@ -9,6 +9,9 @@
 - `glossary-v2.jsonl`: `surface`、`readings`、`category`、`split` を持つ用語集。`style` が無い場合は表記から検査用の値を補います。
 - `glossary-v2-confusables.jsonl`: `surface` と、最大5件の `confusables` 配列を持つ用語集。候補は文字列または `surface` を持つobjectです。
 - v1の `glossary.jsonl`: v2とsurfaceを比較し、v1に無いheld-out語を選ぶために使います。
+- `glossary-v2-excluded.txt`: 用語として扱わず、文に出る場合もカタカナ表記にする語を1行ずつ並べます。`#`で始まる行は説明として読み飛ばします。
+
+第3弾では、v1のtrain語と、v2で新しく追加された `split: train` かつ `fame` 1・2の語だけに最低出現回数を課します。`fame` 3の語は出現回数を必須にしませんが、train語の参考や無関係な候補として使えます。`test-novel` はv2で新しく追加された `split: held-out` かつ `fame` 1・2の語から選び、trainには使いません。除外語は割当対象と辞書候補から外し、プロンプトでカタカナ表記を指示して英字表記を検査で拒否します。
 
 ## 計画
 
@@ -22,18 +25,21 @@ uv run python datagen/text_v3/pipeline.py plan \
   --glossary-v2 "$VOICEIME_TEXT_DATA/glossary-v2.jsonl" \
   --confusables "$VOICEIME_TEXT_DATA/glossary-v2-confusables.jsonl" \
   --legacy-glossary "$VOICEIME_TEXT_DATA/glossary.jsonl" \
+  --excluded-terms "$VOICEIME_TEXT_DATA/glossary-v2-excluded.txt" \
   --work "$WORK" \
   --minimum-repeats 5 \
   --overgeneration 1.5 \
-  --novel-count 400
+  --novel-count 500
 ```
 
 `requests-train.jsonl` と `requests-test-novel.jsonl` が教師LLMへの要求です。`specs-*.jsonl` は条件、辞書、用語の割り当てを記録します。初見語は完成時に300〜500文残るよう、既定では最大500件を依頼します。500語はv1にないheld-out語から重複なく選びます。
 
+`--novel-count 500 --overgeneration 1.5` では初見語の仕様を最大750件計画し、build時に検査を通った先頭500件を完成データにします。計画summaryのprompt文字数はtoken数ではありません。生成前にfaculty上の教師tokenizerでprompt token数を見積もり、要求数とともに記録します。生成後のclient出力には、成功した要求ごとの `prompt_tokens` と `completion_tokens` が残ります。
+
 近音候補の完成版が届いたら、更新後のconfusablesを使って次のコマンドを1回実行し、別の作業ディレクトリへ計画を作り直します。既存の計画や出力は上書きしません。
 
 ```bash
-uv run python datagen/text_v3/pipeline.py plan --glossary-v2 "$VOICEIME_TEXT_DATA/glossary-v2.jsonl" --confusables "$VOICEIME_TEXT_DATA/glossary-v2-confusables.jsonl" --legacy-glossary "$VOICEIME_TEXT_DATA/glossary.jsonl" --work "${WORK}-confusables-final" --minimum-repeats 5 --overgeneration 1.5 --novel-count 400
+uv run python datagen/text_v3/pipeline.py plan --glossary-v2 "$VOICEIME_TEXT_DATA/glossary-v2.jsonl" --confusables "$VOICEIME_TEXT_DATA/glossary-v2-confusables.jsonl" --legacy-glossary "$VOICEIME_TEXT_DATA/glossary.jsonl" --excluded-terms "$VOICEIME_TEXT_DATA/glossary-v2-excluded.txt" --work "${WORK}-confusables-final" --minimum-repeats 5 --overgeneration 1.5 --novel-count 500
 ```
 
 辞書抜け行では、教師プロンプトに正解surfaceの英字表記を渡しません。読みだけを示し、話されたカタカナを正解にも残すか、明白な崩れを読みの範囲で最小限に直すよう指示します。検査では英字surfaceがtargetや辞書へ漏れていないこと、読みがspokenとtargetに残ることを確かめます。
@@ -61,20 +67,25 @@ uv run python datagen/text_v3/client.py "$WORK/requests-test-novel.jsonl" "$WORK
 uv run python datagen/text_v3/pipeline.py build \
   --glossary-v2 "$VOICEIME_TEXT_DATA/glossary-v2.jsonl" \
   --legacy-glossary "$VOICEIME_TEXT_DATA/glossary.jsonl" \
+  --excluded-terms "$VOICEIME_TEXT_DATA/glossary-v2-excluded.txt" \
   --work "$WORK" \
   --train-outputs "$WORK/outputs-train.jsonl" \
   --novel-outputs "$WORK/outputs-test-novel.jsonl" \
   --out-dir "$WORK/built" \
-  --minimum-repeats 5
+  --minimum-repeats 5 \
+  --novel-count 500
 ```
 
-`train.jsonl` は各train語の正解surfaceが `terms` に5回以上残り、held-out語がtarget、spoken、glossaryへ漏れず、辞書抜け語がカタカナのまま保持された場合だけ完成名で書き出します。条件を満たさない場合は `train.partial.jsonl` と `coverage-train.jsonl` を残して終了コード2を返します。coverageの `accepted` はtargetにsurfaceがある件数、`spoken_assignments` は割り当てた発話件数です。欠けた語だけ追加計画を作り、出力を追記した後に新しい出力先で再度buildします。
+`build` は第1版の検査とsplit固有の条件に違反した行を除き、理由別の件数を `build-report.json` に記録します。残ったtrain行で各必須語の出現数を数え、5回以上ある場合だけ `train.jsonl` を完成名で書き出します。条件を満たさない場合は `train.partial.jsonl` と `coverage-train.jsonl` を残して終了コード2を返します。coverageの `accepted` はtargetにsurfaceがある件数、`spoken_assignments` は割り当てた発話件数です。欠けた語だけ追加計画を作り、出力を追記した後に新しい出力先で再度buildします。
+
+`test-novel.jsonl` は行単位の検査に通った候補から `--novel-count` 件を選びます。初見語の重複やtrain語の正解が残る候補は除き、指定件数に届かない場合は部分データを書いて終了コード2を返します。
 
 ```bash
 uv run python datagen/text_v3/pipeline.py plan \
   --glossary-v2 "$VOICEIME_TEXT_DATA/glossary-v2.jsonl" \
   --confusables "$VOICEIME_TEXT_DATA/glossary-v2-confusables.jsonl" \
   --legacy-glossary "$VOICEIME_TEXT_DATA/glossary.jsonl" \
+  --excluded-terms "$VOICEIME_TEXT_DATA/glossary-v2-excluded.txt" \
   --work "$WORK" --minimum-repeats 5 --overgeneration 1.5 \
   --top-up-from "$WORK/coverage-train.jsonl"
 ```

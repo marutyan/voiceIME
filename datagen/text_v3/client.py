@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import gzip
 import json
 import os
@@ -113,6 +114,10 @@ async def run(
     """成功済みidを再利用し、残りの要求を並列に実行して逐次追記する。"""
     if concurrency < 1 or retries < 0:
         raise ValueError("concurrencyは1以上、retriesは0以上が必要です")
+    # asyncio.to_threadの既定worker数では、指定した同時要求数に届かないことがある。
+    asyncio.get_running_loop().set_default_executor(
+        ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="text-v3-client")
+    )
     requests = _read_requests(requests_path)
     done = _read_done(output_path)
     pending = [request for request in requests if request["id"] not in done]
