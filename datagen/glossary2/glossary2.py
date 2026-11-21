@@ -28,6 +28,7 @@ from prompts import (  # noqa: E402
     AREAS,
     GEN_SYSTEM,
     GEN_USER,
+    GEN_USER_MORE,
     N_TERMS_PER_TOPIC,
     N_TOPICS_PER_AREA,
     REVIEW_SYSTEM,
@@ -114,13 +115,24 @@ def load_topics(work: Path) -> list[tuple[str, str]]:
     return out
 
 
-def gen_requests(work: Path) -> None:
-    """話題ごとに用語と読みを挙げさせる依頼を書く。"""
+def gen_requests(work: Path, round_: int) -> None:
+    """話題ごとに用語と読みを挙げさせる依頼を書く。
+
+    1回目だけでは重複が多く語数が足りないため、2回目は同じ話題で1回目に挙がった語を示し、別の語を挙げさせる。
+    """
+    known: dict[int, list[str]] = {}
+    if round_ == 2:
+        for row in read_jsonl(work / "gen_outputs.jsonl"):
+            known[int(row["id"].split("-")[1])] = [str(it.get("surface", "")) for it in parse_items(row["text"]) if it.get("surface")]
     reqs = []
     for k, (area, topic) in enumerate(load_topics(work)):
         user = GEN_USER.format(n=N_TERMS_PER_TOPIC, area=area, topic=topic)
-        reqs.append(make_request(f"gen-{k:05d}", GEN_SYSTEM, user, 0.7, 5000, SEED + 10000 + k))
-    print(f"wrote {write_jsonl(work / 'gen_requests.jsonl', reqs)} requests")
+        if round_ == 2:
+            user += GEN_USER_MORE.format(known="、".join(known.get(k, [])))
+        rid = f"gen-{k:05d}" if round_ == 1 else f"gen{round_}-{k:05d}"
+        reqs.append(make_request(rid, GEN_SYSTEM, user, 0.7, 5000, SEED + 10000 * round_ + k))
+    name = "gen_requests.jsonl" if round_ == 1 else f"gen{round_}_requests.jsonl"
+    print(f"wrote {write_jsonl(work / name, reqs)} requests")
 
 
 def v1_terms() -> list[dict]:
@@ -128,18 +140,24 @@ def v1_terms() -> list[dict]:
     return list(read_jsonl(V1_PATH))
 
 
+# 見直しの回ごとの、候補と依頼と出力のファイル名の接尾辞。2回目は1回目の後に足した候補だけを見直す。
+REVIEW_ROUNDS = ("", "2")
+
+
 def collect_candidates(work: Path) -> list[dict]:
-    """種とLLMが挙げた語を、表記の揺れで重複を除いてまとめる。今の用語集にある語は除く。"""
+    """種とLLMが挙げた語（1回目と2回目）を、表記の揺れで重複を除いてまとめる。今の用語集にある語は除く。"""
     v1_keys = {norm_key(t["surface"]) for t in v1_terms()}
-    reqs = {r["id"]: r for r in read_jsonl(work / "gen_requests.jsonl")}
+    reqs = {r["id"]: r for p in sorted(work.glob("gen*_requests.jsonl")) for r in read_jsonl(p)}
     cands: dict[str, dict] = {}
     for s in read_jsonl(work / "seeds.jsonl"):
         key = norm_key(s["term"])
         if s["source"] == "must" or key not in v1_keys:
             cands.setdefault(key, {"term": s["term"], "hint": s["hint"], "source": s["source"], "readings": []})
     n_raw = 0
-    for row in sorted(read_jsonl(work / "gen_outputs.jsonl"), key=lambda r: r["id"]):
-        topic = reqs[row["id"]]["messages"][1]["content"].split("話題：")[-1].strip()
+    rows = [r for p in sorted(work.glob("gen*_outputs.jsonl")) for r in read_jsonl(p)]
+    # 1回目（gen-）を先に、同じ回の中は話題の番号順に読む
+    for row in sorted(rows, key=lambda r: (not r["id"].startswith("gen-"), r["id"])):
+        topic = reqs[row["id"]]["messages"][1]["content"].split("話題：")[1].split("\n")[0].strip()
         for it in parse_items(row["text"]):
             n_raw += 1
             surface = str(it.get("surface", "")).strip()
@@ -157,10 +175,17 @@ def collect_candidates(work: Path) -> list[dict]:
     return list(cands.values())
 
 
-def review_requests(work: Path) -> None:
-    """候補を見直しの依頼に分けて書く。依頼の中の番号と候補の対応も保存する。"""
+def review_requests(work: Path, round_: int) -> None:
+    """候補を見直しの依頼に分けて書く。依頼の中の番号と候補の対応は candidates{接尾辞}.jsonl の順で決まる。
+
+    2回目は、1回目に見直した候補（candidates.jsonl）に無い候補だけを書く。
+    """
+    suffix = REVIEW_ROUNDS[round_ - 1]
     cands = collect_candidates(work)
-    write_jsonl(work / "candidates.jsonl", cands)
+    if round_ == 2:
+        done = {norm_key(c["term"]) for c in read_jsonl(work / "candidates.jsonl")}
+        cands = [c for c in cands if norm_key(c["term"]) not in done]
+    write_jsonl(work / f"candidates{suffix}.jsonl", cands)
     reqs = []
     for b in range(0, len(cands), REVIEW_BATCH):
         chunk = cands[b : b + REVIEW_BATCH]
@@ -170,25 +195,32 @@ def review_requests(work: Path) -> None:
             if c["readings"]:
                 item["readings"] = c["readings"]
             lines.append(json.dumps(item, ensure_ascii=False))
-        reqs.append(make_request(f"review-{b // REVIEW_BATCH:05d}", REVIEW_SYSTEM, REVIEW_USER.format(items="\n".join(lines)), 0.2, 6000, SEED + 50000 + len(reqs)))
-    print(f"wrote {write_jsonl(work / 'review_requests.jsonl', reqs)} requests for {len(cands)} candidates")
+        rid = f"review{suffix}-{b // REVIEW_BATCH:05d}"
+        reqs.append(make_request(rid, REVIEW_SYSTEM, REVIEW_USER.format(items="\n".join(lines)), 0.2, 6000, SEED + 50000 * round_ + len(reqs)))
+    print(f"wrote {write_jsonl(work / f'review{suffix}_requests.jsonl', reqs)} requests for {len(cands)} candidates")
 
 
 def load_reviews(work: Path, stats: Counter[str]) -> list[dict]:
     """見直しの出力を候補と番号で対応させ、判定の付いた候補の一覧を返す。"""
-    cands = list(read_jsonl(work / "candidates.jsonl"))
     out = []
-    for row in read_jsonl(work / "review_outputs.jsonl"):
-        b = int(row["id"].split("-")[1])
-        chunk = cands[b * REVIEW_BATCH : (b + 1) * REVIEW_BATCH]
-        got = set()
-        for it in parse_items(row["text"]):
-            i = it.get("i")
-            if not isinstance(i, int) or not 0 <= i < len(chunk) or i in got:
-                continue
-            got.add(i)
-            out.append({**chunk[i], "review": it})
-        stats["review_missing"] += len(chunk) - len(got)
+    for suffix in REVIEW_ROUNDS:
+        if not (work / f"review{suffix}_outputs.jsonl").exists():
+            continue
+        cands = list(read_jsonl(work / f"candidates{suffix}.jsonl"))
+        n_done = 0
+        for row in read_jsonl(work / f"review{suffix}_outputs.jsonl"):
+            b = int(row["id"].split("-")[1])
+            chunk = cands[b * REVIEW_BATCH : (b + 1) * REVIEW_BATCH]
+            n_done += len(chunk)
+            got = set()
+            for it in parse_items(row["text"]):
+                i = it.get("i")
+                if not isinstance(i, int) or not 0 <= i < len(chunk) or i in got:
+                    continue
+                got.add(i)
+                out.append({**chunk[i], "review": it})
+            stats["review_missing"] += len(chunk) - len(got)
+        stats["review_request_missing"] += len(cands) - n_done
     return out
 
 
@@ -371,14 +403,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "build"])
     parser.add_argument("--work", type=Path, default=WORK_DIR)
+    parser.add_argument("--round", type=int, default=1, choices=[1, 2])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
-    {
-        "topics-requests": topics_requests,
-        "gen-requests": gen_requests,
-        "review-requests": review_requests,
-        "build": build,
-    }[args.stage](args.work)
+    if args.stage == "gen-requests":
+        gen_requests(args.work, args.round)
+    elif args.stage == "review-requests":
+        review_requests(args.work, args.round)
+    else:
+        {"topics-requests": topics_requests, "build": build}[args.stage](args.work)
 
 
 if __name__ == "__main__":
