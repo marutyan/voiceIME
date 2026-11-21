@@ -5,7 +5,10 @@
 LoRAと全パラメータ学習を`--method`で選び、valの損失が最小のcheckpointを`<output-dir>/final`へ保存する
 （LoRAの場合は元の重みへ統合して保存し、そのままMLXへ変換できる形にする。`--save-adapter-only`ではadapterだけを
 `<output-dir>/adapter`へ保存し、手元の`merge_lora.py`で統合する）。
-音声の無い文は、`--asr-noise-prob`の確率で`spoken_marked`から`asr_noise.py`の加工でASRに似せた入力にする。
+入力は、ASRの実出力（`--train-asr-run`、確率`--nohint-prob`でヒント無しの`--train-asr-run-nohint`）を使う。
+`--allow-partial-asr`を付けると、ASRの結果が無い行（音声の無い文）は、`--asr-noise-prob`の確率で`spoken_marked`から
+`asr_noise.py`の加工でASRに似せた入力にする（同じ確率`--nohint-prob`でヒント無しの加工にする）。
+さらに確率`--user-punct-prob`で、句読点を本人の声での付き方へ寄せる。
 
 例（Colab上で実行する。`voiceime`の`src`を`PYTHONPATH`へ入れておく）:
     python train/formatter/train.py --model Qwen/Qwen3.5-0.8B --train data/text/train.jsonl \\
@@ -33,7 +36,7 @@ from voiceime.formatter.glossary import (
 )
 from voiceime.formatter.prompt import needs_special_tokens, render_training_pair
 
-from asr_noise import simulate_asr_noise  # 同じdirの train/formatter/asr_noise.py
+from asr_noise import HAAS_NOHINT, HAAS_TWOPASS, simulate_asr_noise, to_user_punctuation  # 同じdirの train/formatter/asr_noise.py
 
 # 損失を計算しない位置のラベル（PyTorchのcross entropyが無視する値）。
 IGNORE_INDEX = -100
@@ -45,15 +48,25 @@ def read_jsonl(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_inputs(rows: list[dict], input_field: str, asr_run: str | None) -> list[str]:
-    """各行の入力文を返す。`asr_run`があればASRの`hyp`、無ければ`input_field`の欄を使う。"""
+def load_inputs(rows: list[dict], input_field: str, asr_run: str | None, allow_missing: bool = False) -> list[str]:
+    """各行の入力文を返す。`asr_run`があればASRの`hyp`、無ければ`input_field`の欄を使う。
+
+    `allow_missing`が真なら、ASRの結果が無い行は`input_field`の欄を使う（学習では加工の対象にする）。
+    """
     if not asr_run:
         return [r[input_field] for r in rows]
     hyp_by_id = {r["id"]: r["hyp"] for r in read_jsonl(asr_run)}
     missing = [r["id"] for r in rows if r["id"] not in hyp_by_id]
-    if missing:
+    if missing and not allow_missing:
         raise ValueError(f"ASRの結果が無い行が{len(missing)}件あります（例: {missing[:3]}）")
-    return [hyp_by_id[r["id"]] for r in rows]
+    print(f"{asr_run}: ASRの結果がある行 {len(rows) - len(missing)}件、無い行 {len(missing)}件", flush=True)
+    return [hyp_by_id.get(r["id"], r[input_field]) for r in rows]
+
+
+def load_optional_hyps(rows: list[dict], asr_run: str | None) -> list[str | None]:
+    """各行のASRの`hyp`を返す（結果が無い行と、`asr_run`が無い場合は`None`）。加工するかどうかの判定と、別の系の入力に使う。"""
+    hyp_by_id = {r["id"]: r["hyp"] for r in read_jsonl(asr_run)} if asr_run else {}
+    return [hyp_by_id.get(r["id"]) for r in rows]
 
 
 def augment_glossary(
@@ -94,15 +107,21 @@ def tokenize_pair(tokenizer, input_text: str, glossary: list[GlossaryEntry], tar
 
 
 class FormatterDataset(torch.utils.data.Dataset):
-    """整形の学習例を作るDataset。学習用は取り出すたびにASRに似せた加工と用語集の混ぜ方を変える。
+    """整形の学習例を作るDataset。学習用は取り出すたびに入力の選び方、加工、用語集の混ぜ方を変える。
+
+    学習用の入力：ASRの実出力がある行はそれを使い（確率`nohint_prob`でヒント無しの出力）、無い行は確率`asr_noise_prob`で
+    `spoken_marked`から加工した文にする。最後に確率`user_punct_prob`で句読点を本人の声での付き方へ寄せる。
 
     検証用（`train=False`）は加工をかけず、推論時と同じ絞り込みの結果だけを渡して、checkpoint間で比べられるようにする。
     乱数はtorchの乱数から引く。DataLoaderのworkerごとにtorchの乱数が別のseedで初期化されるため、
     workerを増やしても同じ乱数列が重ならず、`--seed`とworker数が同じなら再現できる。
     """
 
-    def __init__(self, rows, inputs, pool, tokenizer, args, train: bool):
+    def __init__(self, rows, inputs, pool, tokenizer, args, train: bool, asr_hyps=None, nohint_hyps=None):
         self.rows, self.inputs, self.pool, self.tokenizer, self.args, self.train = rows, inputs, pool, tokenizer, args, train
+        # 学習用だけで使う。各行の実出力（two-passとヒント無し）。`None`の行は音声が無い。
+        self.asr_hyps = asr_hyps or [None] * len(rows)
+        self.nohint_hyps = nohint_hyps or [None] * len(rows)
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -113,8 +132,15 @@ class FormatterDataset(torch.utils.data.Dataset):
             glossary = select_glossary(text, self.pool, self.args.max_glossary)
             return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
         rng = random.Random(int(torch.randint(0, 2**31 - 1, (1,)).item()))
-        if row.get("spoken_marked") and rng.random() < self.args.asr_noise_prob:
-            text = simulate_asr_noise(row["spoken_marked"], rng)
+        nohint = rng.random() < self.args.nohint_prob
+        if self.asr_hyps[index] is not None:
+            if nohint and self.nohint_hyps[index] is not None:
+                text = self.nohint_hyps[index]
+        elif row.get("spoken_marked") and rng.random() < self.args.asr_noise_prob:
+            hinted = {g["surface"] for g in row.get("glossary", [])}
+            text = simulate_asr_noise(row["spoken_marked"], rng, HAAS_NOHINT if nohint else HAAS_TWOPASS, hinted)
+        if rng.random() < self.args.user_punct_prob:
+            text = to_user_punctuation(text, rng)
         # 正解の用語：その行の用語集のうち、読みが話し言葉に現れる語（言い直しで取り消した部分の語も含む）。
         spoken = row.get("spoken_text_kana", row.get("spoken_text", ""))
         gold = [e for e in map(entry_from_record, row.get("glossary", [])) if any(r in spoken for r in e.readings)]
@@ -152,8 +178,15 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--input-field", default="spoken_text", help="入力に使う欄（ASRの出力を入れた欄に差し替えられる）")
     p.add_argument("--train-asr-run", help="学習の入力をASRの推論結果の`hyp`にする")
     p.add_argument("--val-asr-run", help="検証の入力をASRの推論結果の`hyp`にする")
+    p.add_argument("--train-asr-run-nohint", help="学習の入力に確率`--nohint-prob`で使う、ヒント無しのASRの推論結果")
+    p.add_argument("--nohint-prob", type=float, default=0.0,
+                   help="ヒント無しの実出力、またはヒント無し相当の加工を使う確率")
+    p.add_argument("--allow-partial-asr", action="store_true",
+                   help="`--train-asr-run`に結果が無い行を許し、その行は`--asr-noise-prob`の加工の対象にする")
     p.add_argument("--asr-noise-prob", type=float, default=0.0,
-                   help="学習例の入力を`spoken_marked`からASRに似せて作る確率（残りは`--input-field`の文のまま）")
+                   help="ASRの実出力が無い学習例の入力を`spoken_marked`からASRに似せて作る確率（残りは`--input-field`の文のまま）")
+    p.add_argument("--user-punct-prob", type=float, default=0.0,
+                   help="学習例の入力の句読点を本人の声での付き方（文末の句点が多く読点が少ない）へ寄せる確率")
     p.add_argument("--glossary", help="学習で使う用語集全体（held-out-termsを含めない）。省略時はtrainの`glossary`の和集合")
     p.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
     p.add_argument("--glossary-drop-prob", type=float, default=0.15, help="正解の用語を用語集から抜く確率")
@@ -187,7 +220,9 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     train_rows, val_rows = read_jsonl(args.train), read_jsonl(args.val)
-    train_inputs = load_inputs(train_rows, args.input_field, args.train_asr_run)
+    train_inputs = load_inputs(train_rows, args.input_field, args.train_asr_run, args.allow_partial_asr)
+    train_asr_hyps = load_optional_hyps(train_rows, args.train_asr_run)
+    train_nohint_hyps = load_optional_hyps(train_rows, args.train_asr_run_nohint)
     val_inputs = load_inputs(val_rows, args.input_field, args.val_asr_run)
     # 学習で混ぜる用語はtrainの用語集（または`--glossary`）から選び、valだけにある用語（held-out-termsなど）を学習の入力に出さない。
     # valでは推論時と同じく、全体の用語集からの絞り込みにするため、valの用語を足した集合を使う。
@@ -215,7 +250,8 @@ def main() -> None:
         model.print_trainable_parameters()
     learning_rate = args.learning_rate or (2e-4 if args.method == "lora" else 1e-5)
 
-    train_set = FormatterDataset(train_rows, train_inputs, pool, tokenizer, args, train=True)
+    train_set = FormatterDataset(train_rows, train_inputs, pool, tokenizer, args, train=True,
+                                 asr_hyps=train_asr_hyps, nohint_hyps=train_nohint_hyps)
     val_set = FormatterDataset(val_rows, val_inputs, val_pool, tokenizer, args, train=False)
     training_args = TrainingArguments(
         output_dir=str(out / "checkpoints"),
