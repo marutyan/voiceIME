@@ -34,7 +34,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 実行中。評価はPMが手元で行う |
 | 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | 実装：Codex（worktree `voiceIME-wt/spec-decode`、commit c9740e4）。実機計測：Opus `metal-spec` | 実装済み、実機で計測中（mainへは計測後に統合） |
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
-| 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 実行中 |
+| 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
 | 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
 | 6 | 本人による`data/dev-user/review.md`の確認（自由発話50件の正解と、本人用の用語の追加） | 本人 | 待ち |
