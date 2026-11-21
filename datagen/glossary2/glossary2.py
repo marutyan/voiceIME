@@ -58,16 +58,17 @@ HELD_OUT_RATIO = 0.2
 MAX_TERMS = 50000
 # 文中で普通カタカナで書く語の判定に使う、今の学習文の整形後の文で現れた回数の下限。
 KATAKANA_USUAL_MIN_COUNT = 3
-# 課題で英字で書く語として名指しされた開発の慣用語。今の学習文でカタカナで書かれていても残す。
+# 課題で英字で書く語として名指しされた開発の慣用語。必ず入れる語と同じく、判定に関わらず残す（今の学習文でカタカナで書かれていても残す）。
 TASK_NAMED_TERMS = ("pull request", "rebase", "CI/CD")
 # 必ず入れる語のうち、教師LLMが読みを付けなかった語や、今の用語集の DETR の読み（ディーイーティーアール）と揃えたい語の読み。
 # 教師LLMは DETR を「デター」と読むことが多く、dev-userの確認用の下書きでは「ディーター」と書かれているため、どれも残す。
-# Optuna は下書きの「オプチューナ」を足す。
+# Optuna は下書きの「オプチューナ」を、pull request は話し言葉で多い「プルリク」を足す。
 MUST_READING_OVERRIDES = {
     "Shadow DETR": ["シャドウデター", "シャドウディーター", "シャドーデター", "シャドウディーイーティーアール"],
     "RT-DETR": ["アールティーデター", "アールティーディーター", "アールティーディーイーティーアール"],
     "Detection Transformer": ["ディテクショントランスフォーマー", "デテクショントランスフォーマー"],
     "Optuna": ["オプチュナ", "オプチューナ"],
+    "pull request": ["プルリクエスト", "プルリク"],
 }
 # 同じ語が複数の出どころから来たとき、表記と分野を採る順（前ほど優先）。
 SOURCE_PRIORITY = (
@@ -270,8 +271,11 @@ def katakana_usual_readings() -> Counter[str]:
 def accept(c: dict, stats: Counter[str], katakana_counts: Counter[str], dropped: list[dict]) -> dict | None:
     """判定の付いた候補を、方針に合えば用語の形にして返す。合わなければ理由を数えて None を返す。"""
     rv = c["review"]
-    must = c["source"] == "must"
-    surface = c["term"] if must else str(rv.get("surface") or "").strip()
+    # 必ず入れる語と課題で名指しされた語は、見直しの判定（実在、書き方、種類）に関わらず残し、表記も指定の通りにする。
+    # LLMが挙げた候補として先に見直された場合もあるため、出どころではなく表記で判定する。
+    must_surfaces = {norm_key(m): m for m in (*MUST_INCLUDE, *TASK_NAMED_TERMS)}
+    must = norm_key(c["term"]) in must_surfaces
+    surface = must_surfaces[norm_key(c["term"])] if must else str(rv.get("surface") or "").strip()
     # 複数語の名前で、読みを語ごとに分けて書いた出力（例：Multilingual LibriSpeech → ["マルチリンガル", "リブリスピーチ"]）を除くため、
     # 表記の英数字の数に比べて短すぎる読みを捨てる
     n_alnum = sum(ch.isascii() and ch.isalnum() for ch in surface)
