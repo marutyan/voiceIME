@@ -28,6 +28,8 @@ from voiceime.eval.metrics import (
 def test_normalize_nfkc_case_punctuation_symbol_and_space() -> None:
     """全角英数字をASCII化し、句読点・記号・空白を除く。"""
     assert normalize_for_cer("ＰｙＴｏｒｃｈ！ ABC，漢字 + １２３　") == "pytorchabc漢字123"
+    assert normalize_for_cer("15パーセント") == normalize_for_cer("15%") == "15"
+    assert normalize_for_cer("使うとき") == normalize_for_cer("使う時")
 
 
 def test_cer_is_micro_averaged_across_japanese_and_english() -> None:

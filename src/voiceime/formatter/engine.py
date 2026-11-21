@@ -19,6 +19,7 @@ from mlx_lm.models.cache import make_prompt_cache
 from voiceime.formatter.glossary import GlossaryEntry
 from voiceime.formatter.output_check import RepetitionChecker
 from voiceime.formatter.prompt import GLOSSARY_HEADER, needs_special_tokens, render_prompt
+from voiceime.formatter.style import apply_output_style
 
 # 短文にも通常の整形分を確保し、長文では入力token数の1.5倍を上限にする。
 # 整形後は入力とほぼ同じ長さなので、表記修正用に50%余裕を残して過剰生成を抑える。
@@ -103,7 +104,7 @@ class MlxFormatter:
                 stopped_for_repetition = True
                 break
             previous_partial_text = partial_text
-        text = THINK_PATTERN.sub("", "".join(pieces)).strip()
+        text = apply_output_style(THINK_PATTERN.sub("", "".join(pieces)).strip())
         elapsed = time.perf_counter() - start
         return FormatResult(
             text=text,

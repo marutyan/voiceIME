@@ -451,3 +451,10 @@ def test_formatter_run_exclude_terms_omits_excluded_terms_from_llm_calls(tmp_pat
 
     # warm-upと本番の2回ともPyTorchだけが渡り、Datasetは渡らない。
     assert seen_glossaries == [["PyTorch"], ["PyTorch"]]
+
+
+def test_apply_output_style_writes_percent_sign_after_numbers():
+    from voiceime.formatter.style import apply_output_style
+
+    assert apply_output_style("効率が15パーセントくらい良くなる") == "効率が15%くらい良くなる"
+    assert apply_output_style("何パーセントか") == "何パーセントか"

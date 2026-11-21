@@ -49,9 +49,16 @@ _FILLER_PATTERN = re.compile(
 )
 
 
+# CERで同じ語とみなす書き方の組（2026-11-22 本人の承認）。左を右へそろえてから比べる。
+# 「%」は記号として後で除かれるため、「15パーセント」と「15%」はどちらも「15」になる。
+CER_EQUIVALENT_FORMS = (("パーセント", "%"), ("とき", "時"))
+
+
 def normalize_for_cer(text: str) -> str:
-    """NFKC、小文字化の後、句読点・記号・空白を除く。"""
+    """NFKC、小文字化と同じ語の書き方の統一の後、句読点・記号・空白を除く。"""
     normalized = unicodedata.normalize("NFKC", text).lower()
+    for form, canonical in CER_EQUIVALENT_FORMS:
+        normalized = normalized.replace(form, canonical)
     return "".join(
         character
         for character in normalized
