@@ -49,6 +49,7 @@ def main() -> int:
             sid = msg["session_id"]
             sessions[sid] = {
                 "app": msg.get("app", {}),
+                "screen_text": msg.get("screen_text"),
                 "segments": [],
             }
         elif msg_type == "segment":

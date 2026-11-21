@@ -5,7 +5,7 @@ import VoiceIMECore
 
 /// メニューバーアイコンの状態表示と最小限のメニュー操作を担うアプリデリゲート。
 @MainActor
-final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
+final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let statusLineItem = NSMenuItem(title: "状態: 起動中...", action: nil, keyEquivalent: "")
     private let fnHoldMenuItem = NSMenuItem(
@@ -16,6 +16,16 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
     private let toggleModeMenuItem = NSMenuItem(
         title: HotkeyMode.controlOptionSpaceToggle.displayName,
         action: #selector(selectToggleMode),
+        keyEquivalent: ""
+    )
+    private let screenTextMenuItem = NSMenuItem(
+        title: ScreenTextStatus.enabled.menuTitle,
+        action: #selector(toggleScreenText),
+        keyEquivalent: ""
+    )
+    private let screenPermissionMenuItem = NSMenuItem(
+        title: "画面収録の権限を確認...",
+        action: #selector(requestScreenRecordingPermission),
         keyEquivalent: ""
     )
     private let repasteMenuItem = NSMenuItem(
@@ -61,12 +71,17 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         coordinator?.stopSynchronouslyForAppTermination()
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        coordinator?.refreshScreenRecordingPermission()
+    }
+
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem = item
 
         let menu = NSMenu()
         menu.autoenablesItems = false
+        menu.delegate = self
 
         statusLineItem.isEnabled = false
         menu.addItem(statusLineItem)
@@ -81,6 +96,15 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
 
         toggleModeMenuItem.target = self
         menu.addItem(toggleModeMenuItem)
+
+        menu.addItem(.separator())
+
+        screenTextMenuItem.target = self
+        menu.addItem(screenTextMenuItem)
+
+        screenPermissionMenuItem.target = self
+        screenPermissionMenuItem.isHidden = true
+        menu.addItem(screenPermissionMenuItem)
 
         menu.addItem(.separator())
 
@@ -105,6 +129,10 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
         statusLineItem.title = "状態: \(state.statusText)"
         fnHoldMenuItem.state = (state.hotkeyMode == .fnHold) ? .on : .off
         toggleModeMenuItem.state = (state.hotkeyMode == .controlOptionSpaceToggle) ? .on : .off
+        screenTextMenuItem.title = state.screenTextStatus.menuTitle
+        screenTextMenuItem.state = (state.screenTextStatus == .enabled) ? .on : .off
+        screenTextMenuItem.isEnabled = (coordinator != nil)
+        screenPermissionMenuItem.isHidden = (coordinator == nil || state.screenTextStatus != .permissionMissing)
         repasteMenuItem.isEnabled = (state.lastResultText?.isEmpty == false)
         updateStatusIcon(state.iconState)
     }
@@ -161,6 +189,14 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func selectToggleMode() {
         coordinator?.setHotkeyMode(.controlOptionSpaceToggle)
+    }
+
+    @objc private func toggleScreenText() {
+        coordinator?.toggleScreenTextEnabled()
+    }
+
+    @objc private func requestScreenRecordingPermission() {
+        coordinator?.requestScreenRecordingPermission()
     }
 
     @objc private func repasteLastResult() {

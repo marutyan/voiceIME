@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import os
 @testable import VoiceIMECore
 
 /// テスト用の合成録音器。任意のタイミングでPCMサンプルを流し込める。
@@ -69,6 +70,44 @@ struct MockPermissionChecker: PermissionChecking {
     }
 }
 
+/// 実行中に権限状態の変化や画面収録権限リクエスト回数を検証できるテスト用チェッカー。
+final class MutableMockPermissionChecker: PermissionChecking, @unchecked Sendable {
+    private struct State {
+        var status: PermissionStatus
+        var screenRecordingRequestCount: Int = 0
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
+
+    var status: PermissionStatus {
+        get { state.withLock { $0.status } }
+        set { state.withLock { $0.status = newValue } }
+    }
+
+    var screenRecordingRequestCount: Int {
+        state.withLock { $0.screenRecordingRequestCount }
+    }
+
+    init(status: PermissionStatus) {
+        self.state = OSAllocatedUnfairLock(initialState: State(status: status))
+    }
+
+    func currentStatus() -> PermissionStatus {
+        state.withLock { $0.status }
+    }
+
+    func requestMicrophonePermissionIfNeeded() async -> Bool {
+        state.withLock { $0.status.microphone }
+    }
+
+    func requestScreenRecordingPermission() -> Bool {
+        state.withLock {
+            $0.screenRecordingRequestCount += 1
+            return $0.status.screenRecording
+        }
+    }
+}
+
 /// テスト用の通知記録器。
 @MainActor
 final class MockNotifier: UserNotifying {
@@ -105,7 +144,10 @@ final class AppCoordinatorTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func makeEngineClient(behavior: String = "normal") throws -> EngineClient {
+    private func makeEngineClient(
+        behavior: String = "normal",
+        logFile: URL? = nil
+    ) throws -> EngineClient {
         guard let scriptURL = Bundle.module.url(
             forResource: "fake_engine",
             withExtension: "py",
@@ -116,6 +158,9 @@ final class AppCoordinatorTests: XCTestCase {
         var env = ProcessInfo.processInfo.environment
         env["PYTHONUNBUFFERED"] = "1"
         env["FAKE_ENGINE_BEHAVIOR"] = behavior
+        if let logFile {
+            env["FAKE_ENGINE_LOG_FILE"] = logFile.path
+        }
         let config = EngineLaunchConfig(
             executableURL: URL(fileURLWithPath: "/usr/bin/python3"),
             arguments: ["-u", scriptURL.path],
@@ -123,6 +168,20 @@ final class AppCoordinatorTests: XCTestCase {
             environment: env
         )
         return EngineClient(launchConfig: config, restartBackoffSeconds: [0.05])
+    }
+
+    private func parseLoggedMessages(at logFile: URL) throws -> [[String: Any]] {
+        guard FileManager.default.fileExists(atPath: logFile.path) else {
+            return []
+        }
+        let lines = try String(contentsOf: logFile, encoding: .utf8)
+            .split(separator: "\n")
+            .map(String.init)
+        return try lines.map { line in
+            try XCTUnwrap(
+                JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+            )
+        }
     }
 
     // MARK: - HotkeyStateMachine Tests
@@ -531,5 +590,495 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(driver.sendCommandVCallCount, 2)
 
         await coordinator.stop()
+    }
+
+    // MARK: - Screen Text Context Tests
+
+    func testRecordingSendsScreenTextInStartAndPreservesCommandOrder() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-ok.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let board = MockPasteboardClient()
+        let target = PasteTarget(
+            pid: 5150,
+            bundleId: "com.apple.dt.Xcode",
+            appName: "Xcode",
+            focusedElement: FocusedElementHandle("editor-1" as CFString)
+        )
+        let driver = MockPasteInputDriver()
+        let capturer = MockWindowImageCapturer(delay: .milliseconds(25))
+        let recognizer = MockImageTextRecognizer(delay: .milliseconds(25)) {
+            ["  Qwen3.5-0.8B  ", "", "Hungarian Matching", "PyTorch DataLoader"]
+        }
+        let reader = ScreenTextReader(capturer: capturer, recognizer: recognizer)
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: board,
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(
+                    microphone: true,
+                    accessibility: true,
+                    inputMonitoring: true,
+                    screenRecording: true
+                )
+            ),
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-ok", isDirectory: true),
+            userDefaults: nil,
+            screenTextTimeout: .milliseconds(300),
+            repastePreDelay: .zero
+        )
+
+        XCTAssertTrue(coordinator.isScreenTextEnabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus, .enabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus.menuTitle, "画面の文字を使う（オン）")
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        // 録音開始はOCRの完了を待たず即座に開始されること。
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertTrue(recorder.isStarted)
+        XCTAssertEqual(coordinator.uiState.iconState, .recording)
+
+        // OCR実行中に音声が入り終了しても start -> segment -> finish の順序が保たれること。
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        XCTAssertEqual(coordinator.uiState.lastResultText, "整形済み(0):wav_ok=true")
+        XCTAssertEqual(driver.sendCommandVCallCount, 1)
+        XCTAssertEqual(capturer.lastPreferredPid, 5150)
+
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
+        XCTAssertEqual(
+            messages[0]["screen_text"] as? String,
+            "Qwen3.5-0.8B\nHungarian Matching\nPyTorch DataLoader"
+        )
+    }
+
+    func testRecordingTimesOutScreenTextAndSendsStartWithoutScreenText() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-timeout.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let driver = MockPasteInputDriver()
+        let target = PasteTarget(pid: 600, bundleId: "com.apple.Preview", appName: "Preview")
+
+        let capturer = MockWindowImageCapturer()
+        let recognizer = MockImageTextRecognizer(blockingSleepSeconds: 1.0) {
+            ["遅すぎるOCR結果"]
+        }
+        let reader = ScreenTextReader(capturer: capturer, recognizer: recognizer)
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(
+                    microphone: true,
+                    accessibility: true,
+                    inputMonitoring: true,
+                    screenRecording: true
+                )
+            ),
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-timeout", isDirectory: true),
+            userDefaults: nil,
+            screenTextTimeout: .milliseconds(60),
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        let clock = ContinuousClock()
+        let startedAt = clock.now
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertTrue(recorder.isStarted)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        let elapsed = clock.now - startedAt
+        // 1.0秒かかるOCRを待ち続けず、60msタイムアウト後に完了していること。
+        XCTAssertLessThan(elapsed, .milliseconds(800))
+        XCTAssertEqual(driver.sendCommandVCallCount, 1)
+
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
+        XCTAssertFalse(messages[0].keys.contains("screen_text"))
+    }
+
+    func testRecordingOmitsScreenTextWhenOcrIsEmpty() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-empty.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let reader = ScreenTextReader(
+            capturer: MockWindowImageCapturer(),
+            recognizer: MockImageTextRecognizer { ["  ", "\n"] }
+        )
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 700)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(
+                    microphone: true,
+                    accessibility: true,
+                    inputMonitoring: true,
+                    screenRecording: true
+                )
+            ),
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-empty", isDirectory: true),
+            userDefaults: nil,
+            screenTextTimeout: .milliseconds(300),
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let startMsg = try XCTUnwrap(messages.first)
+        XCTAssertEqual(startMsg["type"] as? String, "start")
+        XCTAssertFalse(startMsg.keys.contains("screen_text"))
+    }
+
+    func testMissingScreenRecordingPermissionContinuesWithoutScreenTextAndUpdatesMenuStatus() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-noperm.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let notifier = MockNotifier()
+        let capturer = MockWindowImageCapturer()
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: MockImageTextRecognizer { ["読まれないはず"] }
+        )
+        let permissions = MutableMockPermissionChecker(
+            status: PermissionStatus(
+                microphone: true,
+                accessibility: true,
+                inputMonitoring: true,
+                screenRecording: false
+            )
+        )
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 800)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: permissions,
+            notifier: notifier,
+            screenTextReader: reader,
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-noperm", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        // 既定はオンだが権限が無いため「権限なし」になること。
+        XCTAssertTrue(coordinator.isScreenTextEnabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus, .permissionMissing)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus.menuTitle, "画面の文字を使う（権限なし）")
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+
+        // 権限なしでも録音・貼り付けは継続し、画面撮影は実行されず screen_text 欄も出ない。
+        XCTAssertEqual(capturer.callCount, 0)
+        XCTAssertEqual(coordinator.uiState.lastResultText, "整形済み(0):wav_ok=true")
+
+        // 権限要求メニューを実行するとチェッカーへ委譲され案内通知が出る。
+        coordinator.requestScreenRecordingPermission()
+        XCTAssertEqual(permissions.screenRecordingRequestCount, 1)
+        XCTAssertTrue(notifier.entries.contains(where: { $0.body.contains("画面収録") }))
+
+        // 権限が付与された後に再確認すると「オン」へ遷移する。
+        permissions.status = PermissionStatus(
+            microphone: true,
+            accessibility: true,
+            inputMonitoring: true,
+            screenRecording: true
+        )
+        coordinator.refreshScreenRecordingPermission()
+        XCTAssertEqual(coordinator.uiState.screenTextStatus, .enabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus.menuTitle, "画面の文字を使う（オン）")
+
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let startMsg = try XCTUnwrap(messages.first)
+        XCTAssertEqual(startMsg["type"] as? String, "start")
+        XCTAssertFalse(startMsg.keys.contains("screen_text"))
+    }
+
+    func testScreenTextMenuTogglePersistsToUserDefaultsAndSkipsCaptureWhenDisabled() async throws {
+        let suiteName = "com.voiceime.tests.screen-toggle.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let logFile = tempDir.appendingPathComponent("screen-disabled.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let capturer = MockWindowImageCapturer()
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: MockImageTextRecognizer { ["オフなので読まれない"] }
+        )
+        let permissions = MockPermissionChecker(
+            status: PermissionStatus(
+                microphone: true,
+                accessibility: true,
+                inputMonitoring: true,
+                screenRecording: true
+            )
+        )
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 900)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: permissions,
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-off", isDirectory: true),
+            userDefaults: defaults,
+            repastePreDelay: .zero
+        )
+
+        XCTAssertTrue(coordinator.isScreenTextEnabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus, .enabled)
+
+        coordinator.toggleScreenTextEnabled()
+        XCTAssertFalse(coordinator.isScreenTextEnabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus, .disabled)
+        XCTAssertEqual(coordinator.uiState.screenTextStatus.menuTitle, "画面の文字を使う（オフ）")
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+
+        XCTAssertEqual(capturer.callCount, 0)
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        XCTAssertEqual(messages.first?["type"] as? String, "start")
+        XCTAssertFalse(messages.first?.keys.contains("screen_text") == true)
+
+        // 再起動相当で同じ UserDefaults から生成した場合、オフ設定が引き継がれること。
+        let restored = AppCoordinator(
+            engineClient: try makeEngineClient(behavior: "normal"),
+            audioRecorder: MockAudioRecorder(),
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: nil),
+                inputDriver: MockPasteInputDriver()
+            ),
+            permissionChecker: permissions,
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-restored", isDirectory: true),
+            userDefaults: defaults
+        )
+        XCTAssertFalse(restored.isScreenTextEnabled)
+        XCTAssertEqual(restored.uiState.screenTextStatus, .disabled)
+
+        restored.toggleScreenTextEnabled()
+        XCTAssertTrue(restored.isScreenTextEnabled)
+        XCTAssertEqual(restored.uiState.screenTextStatus, .enabled)
+    }
+
+    func testEscapeCancelWhileScreenTextIsPendingDoesNotSendStartOrFinish() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-cancel.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let wavDir = tempDir.appendingPathComponent("wavs-screen-cancel", isDirectory: true)
+        let reader = ScreenTextReader(
+            capturer: MockWindowImageCapturer(delay: .seconds(2)),
+            recognizer: MockImageTextRecognizer { ["キャンセルされるので送られない"] }
+        )
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 950)),
+                inputDriver: MockPasteInputDriver()
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(
+                    microphone: true,
+                    accessibility: true,
+                    inputMonitoring: true,
+                    screenRecording: true
+                )
+            ),
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            tempDirectory: wavDir,
+            userDefaults: nil,
+            screenTextTimeout: .milliseconds(300)
+        )
+
+        let readyExp = expectation(description: "ready")
+        var becameReady = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        try await Task.sleep(for: .milliseconds(20))
+        coordinator.handleHotkeyAction(.cancelRecording)
+
+        XCTAssertEqual(coordinator.uiState.iconState, .idle)
+        XCTAssertEqual(recorder.cancelCount, 1)
+
+        // 元のタイムアウト時間を超えても、取り消したセッションの start は送られないこと。
+        try await Task.sleep(for: .milliseconds(100))
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertFalse(types.contains("start"))
+        XCTAssertFalse(types.contains("finish"))
     }
 }

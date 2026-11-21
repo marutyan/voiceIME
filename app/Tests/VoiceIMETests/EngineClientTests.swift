@@ -82,6 +82,101 @@ final class EngineClientTests: XCTestCase {
         XCTAssertEqual(shutdownObj["type"] as? String, "shutdown")
     }
 
+    func testStartEncodingHandlesScreenTextTruncationAndOmitsWhenEmpty() throws {
+        let app = TargetAppInfo(bundleId: "com.apple.dt.Xcode", name: "Xcode")
+
+        // screenText 未指定・空文字・空白のみの場合は JSON に screen_text 欄を出さない。
+        for candidate in [nil, "", "   ", "\n\t  \n"] {
+            let data = try EngineProtocolCodec.encodeLine(
+                .start(sessionId: "s-0001", app: app, screenText: candidate)
+            )
+            let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertFalse(
+                obj.keys.contains("screen_text"),
+                "空のscreenTextでscreen_text欄が出力されました: \(String(describing: candidate))"
+            )
+        }
+
+        // 通常テキスト（複数行）は1行JSONとして正しくエンコードされる。
+        let normalData = try EngineProtocolCodec.encodeLine(
+            .start(sessionId: "s-0001", app: app, screenText: "Hungarian Matching\nPyTorch DataLoader")
+        )
+        let normalLine = try XCTUnwrap(String(data: normalData, encoding: .utf8))
+        XCTAssertEqual(normalLine.filter { $0 == "\n" }.count, 1) // 末尾改行のみ
+        let normalObj = try XCTUnwrap(JSONSerialization.jsonObject(with: normalData) as? [String: Any])
+        XCTAssertEqual(normalObj["screen_text"] as? String, "Hungarian Matching\nPyTorch DataLoader")
+
+        // 4,000字を超える場合は4,000字で切り詰められる。
+        let overLimit = String(repeating: "あ", count: 4_500)
+        let truncatedData = try EngineProtocolCodec.encodeLine(
+            .start(sessionId: "s-0001", app: app, screenText: overLimit)
+        )
+        let truncatedObj = try XCTUnwrap(JSONSerialization.jsonObject(with: truncatedData) as? [String: Any])
+        let encodedScreenText = try XCTUnwrap(truncatedObj["screen_text"] as? String)
+        XCTAssertEqual(encodedScreenText.count, 4_000)
+        XCTAssertEqual(encodedScreenText, String(repeating: "あ", count: 4_000))
+    }
+
+    func testFakeEngineAcceptsStartWithScreenTextAndReturnsResult() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-text-engine.log")
+        let client = EngineClient(
+            launchConfig: try makeLaunchConfig(extraEnv: ["FAKE_ENGINE_LOG_FILE": logFile.path]),
+            restartBackoffSeconds: [0.05]
+        )
+
+        let readyExp = expectation(description: "ready")
+        let resultExp = expectation(description: "result")
+        var receivedResult: EngineResultEvent?
+
+        client.onEvent = { event in
+            switch event {
+            case .ready:
+                readyExp.fulfill()
+            case let .result(result):
+                receivedResult = result
+                resultExp.fulfill()
+            case let .error(err):
+                XCTFail("screen_text付きstartでエラーになりました: \(err.message)")
+            default:
+                break
+            }
+        }
+
+        client.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        let wav = tempDir.appendingPathComponent("s-0001-0.wav")
+        try WavWriter.write(samples: [Int16](repeating: 1000, count: 320), to: wav)
+
+        let longScreenText = "Hungarian Matching\n" + String(repeating: "漢", count: 4_200)
+        try client.send(.start(
+            sessionId: "s-0001",
+            app: TargetAppInfo(bundleId: "com.apple.Preview", name: "Preview"),
+            screenText: longScreenText
+        ))
+        try client.send(.segment(sessionId: "s-0001", seq: 0, wavPath: wav.path))
+        try client.send(.finish(sessionId: "s-0001", mode: .formatted))
+
+        await fulfillment(of: [resultExp], timeout: 5.0)
+        XCTAssertEqual(receivedResult?.sessionId, "s-0001")
+        XCTAssertEqual(receivedResult?.text, "整形済み(0):wav_ok=true")
+        XCTAssertEqual(receivedResult?.formatOk, true)
+
+        await client.stop()
+
+        let logLines = try String(contentsOf: logFile, encoding: .utf8)
+            .split(separator: "\n")
+            .map(String.init)
+        XCTAssertEqual(logLines.count, 4) // start, segment, finish, shutdown
+        let startObj = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(logLines[0].utf8)) as? [String: Any]
+        )
+        XCTAssertEqual(startObj["type"] as? String, "start")
+        let receivedScreenText = try XCTUnwrap(startObj["screen_text"] as? String)
+        XCTAssertEqual(receivedScreenText.count, 4_000)
+        XCTAssertTrue(receivedScreenText.hasPrefix("Hungarian Matching\n"))
+    }
+
     func testFullSessionRoundTripWithFakeEngine() async throws {
         let logFile = tempDir.appendingPathComponent("engine.log")
         let client = EngineClient(

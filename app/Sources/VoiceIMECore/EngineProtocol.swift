@@ -24,9 +24,40 @@ public struct TargetAppInfo: Codable, Sendable, Equatable {
     }
 }
 
+/// `start` メッセージに載せる画面テキスト（`screen_text`）の整形と上限管理を一元化するヘルパー。
+public enum EngineScreenText {
+    /// `docs/engine-protocol.md` で定められた `screen_text` の最大文字数。
+    public static let maxLength = 4_000
+
+    /// OCRで得た行一覧から空行を除いて改行でつなぎ、最大文字数までに切り詰める。
+    /// 有効な文字が残らない場合は `nil` を返す。
+    public static func format(lines: [String], maxLength: Int = maxLength) -> String? {
+        guard maxLength > 0 else { return nil }
+        let nonEmptyLines = lines
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard !nonEmptyLines.isEmpty else { return nil }
+        return truncateAndClean(nonEmptyLines.joined(separator: "\n"), maxLength: maxLength)
+    }
+
+    /// 送信直前の `screen_text` を正規化する。空または空白のみなら `nil` を返し、上限超過分は切り詰める。
+    public static func normalize(_ text: String?, maxLength: Int = maxLength) -> String? {
+        guard maxLength > 0, let text else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return truncateAndClean(trimmed, maxLength: maxLength)
+    }
+
+    private static func truncateAndClean(_ text: String, maxLength: Int) -> String? {
+        let truncated = text.count <= maxLength ? text : String(text.prefix(maxLength))
+        let cleaned = truncated.trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? nil : cleaned
+    }
+}
+
 /// アプリから認識エンジンへ標準入力で送る1行JSONメッセージ。
 public enum EngineCommand: Sendable, Equatable {
-    case start(sessionId: String, app: TargetAppInfo)
+    case start(sessionId: String, app: TargetAppInfo, screenText: String? = nil)
     case segment(sessionId: String, seq: Int, wavPath: String)
     case finish(sessionId: String, mode: FormatMode)
     case cancel(sessionId: String)
@@ -38,6 +69,7 @@ extension EngineCommand: Encodable {
         case type
         case sessionId = "session_id"
         case app
+        case screenText = "screen_text"
         case seq
         case wavPath = "wav_path"
         case mode
@@ -46,10 +78,13 @@ extension EngineCommand: Encodable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
-        case let .start(sessionId, app):
+        case let .start(sessionId, app, screenText):
             try container.encode("start", forKey: .type)
             try container.encode(sessionId, forKey: .sessionId)
             try container.encode(app, forKey: .app)
+            if let normalizedScreenText = EngineScreenText.normalize(screenText) {
+                try container.encode(normalizedScreenText, forKey: .screenText)
+            }
         case let .segment(sessionId, seq, wavPath):
             try container.encode("segment", forKey: .type)
             try container.encode(sessionId, forKey: .sessionId)
