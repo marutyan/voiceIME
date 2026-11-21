@@ -45,7 +45,8 @@ SCREEN_TEXT_MAX_CHARS = 4000
 # two-passの再認識結果の選び方。既定のalwaysは従来の出力を保つ。
 TWO_PASS_POLICIES = ("always", "reading-near", "no-farther", "segment-merge")
 # 区間の元文字列と候補語の読みを比べる正規化Levenshtein類似度の下限。
-SEGMENT_MERGE_MIN_READING_SIMILARITY = 0.75
+# valで0.60〜0.80を整形まで通して比べ、CERが最も低い0.80を選んだ（docs/experiments/2026-11-22-segment-merge.md）。
+SEGMENT_MERGE_MIN_READING_SIMILARITY = 0.80
 
 
 @dataclass

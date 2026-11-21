@@ -152,3 +152,4 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 区間ごとの採否（Codex `term-attrib`、branch c61c1cd、未統合）：本人の読み上げ50件で整形まで通すと、CER 5.45%→**3.61%**、用語56→58/67、遅延中央値0.436→0.449秒（`runs/segment-merge/`）。ただし規則と閾値は本人の録音の例を見て決めたので、val 1,000件とtest-novel 500件で効果と閾値を確かめてから既定にする（実行中）。
 - 第3弾の文（Codex `datagen-v3-run`、mainへ統合）：完了。`data/text/v3/`（gitの管理外）に学習用56,971文、test-novel 500文、音声用に選んだ12,500行。用語集第2版の11,947語のうち128語（1.07%）は5回未満。教師LLMの生成は合計約3時間（vLLMは停止済み）。
 - 第3弾の学習用12,000文の合成音声とHaasの1回目の書き起こし：Codex（`voiceIME-wt/r3-audio`、faculty、キュー経由）に依頼。2回目は用語の選び方が決まってから行う。
+- **区間ごとの採否を採用**（2026-11-22 05:10、PMの判断）：valで整形まで通すとCER 5.10%→3.78%、用語90.1%→91.2%、遅延は+0.004秒。閾値はvalで0.80に決め、エンジンの既定を`--two-pass-policy segment-merge`にした（mainへ統合、記録`docs/experiments/2026-11-22-segment-merge.md`）。英字と仮名が混ざった区間の照合はCodexが改良中。

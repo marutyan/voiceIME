@@ -65,7 +65,7 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument(
         "--two-pass-policy",
         choices=TWO_PASS_POLICIES,
-        default="always",
+        default="segment-merge",
         help="always、読みが近い場合だけ再認識する、読みの類似度が下がれば初回を採る、読みと対応するヒント語だけ区間ごとに採る",
     )
     parser.add_argument(
