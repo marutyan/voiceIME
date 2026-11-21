@@ -181,17 +181,22 @@ def v1_terms() -> list[dict]:
 REVIEW_ROUNDS = ("", "2", "3", "4")
 
 
+def gen_files(work: Path, kind: str) -> list[Path]:
+    """候補の生成の依頼（kind=requests）か出力（kind=outputs）のファイルを、回の順に返す（general_* などは含めない）。"""
+    return sorted(p for p in work.glob(f"gen*_{kind}.jsonl") if re.fullmatch(rf"gen\d*_{kind}\.jsonl", p.name))
+
+
 def collect_candidates(work: Path) -> list[dict]:
     """種とLLMが挙げた語（1回目と2回目）を、表記の揺れで重複を除いてまとめる。今の用語集にある語は除く。"""
     v1_keys = {norm_key(t["surface"]) for t in v1_terms()}
-    reqs = {r["id"]: r for p in sorted(work.glob("gen*_requests.jsonl")) for r in read_jsonl(p)}
+    reqs = {r["id"]: r for p in gen_files(work, "requests") for r in read_jsonl(p)}
     cands: dict[str, dict] = {}
     for s in read_jsonl(work / "seeds.jsonl"):
         key = norm_key(s["term"])
         if s["source"] == "must" or key not in v1_keys:
             cands.setdefault(key, {"term": s["term"], "hint": s["hint"], "source": s["source"], "readings": []})
     n_raw = 0
-    rows = [r for p in sorted(work.glob("gen*_outputs.jsonl")) for r in read_jsonl(p)]
+    rows = [r for p in gen_files(work, "outputs") for r in read_jsonl(p)]
     # 1回目（gen-）を先に、同じ回の中は話題の番号順に読む
     for row in sorted(rows, key=lambda r: (not r["id"].startswith("gen-"), r["id"])):
         topic = reqs[row["id"]]["messages"][1]["content"].split("話題：")[1].split("\n")[0].strip()
