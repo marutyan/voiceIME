@@ -107,14 +107,17 @@ def make_request(rid: str, system: str, user: str, temperature: float, max_token
 def topics_requests(work: Path, round_: int) -> None:
     """分野ごとに細かい話題を挙げさせる依頼を書く。
 
-    2回目は1回目の話題を示し、それと重ならない別の話題を挙げさせる（候補の語数を増やすため）。
+    2回目以降は、それより前の回の話題を示し、それと重ならない別の話題を挙げさせる（候補の語数を増やすため）。
     """
-    known = dict(load_topics(work, 1, by_area=True)) if round_ == 2 else {}
+    known: dict[str, list[str]] = defaultdict(list)
+    for r in range(1, round_):
+        for area, topics in load_topics(work, r, by_area=True):
+            known[area] += topics
     reqs = []
     for j, area in enumerate(AREAS):
         user = TOPICS_USER.format(n=N_TOPICS_PER_AREA, area=area)
-        if round_ == 2:
-            user += TOPICS_USER_MORE.format(known="\n".join(known.get(area, [])))
+        if round_ >= 2:
+            user += TOPICS_USER_MORE.format(known="\n".join(known[area]))
         prefix = "topics" if round_ == 1 else f"topics{round_}"
         reqs.append(make_request(f"{prefix}-{j:03d}", TOPICS_SYSTEM, user, 0.7, 3000, SEED + 100 * round_ + j))
     name = "topics_requests.jsonl" if round_ == 1 else f"topics{round_}_requests.jsonl"
@@ -140,12 +143,14 @@ def load_topics(work: Path, round_: int, by_area: bool = False) -> list:
 
 # 候補の生成の回ごとの設定：(使う話題の回, その回の話題で既に挙がった語を示すために読む出力。None なら示さない)。
 # 1回目だけでは重複が多く語数が足りないため、2回目は同じ話題で1回目に挙がった語を示して別の語を挙げさせ、
-# 3回目は別の話題（topics2）について挙げさせ、4回目はその話題で3回目に挙がった語を示して別の語を挙げさせる。
+# 3回目は別の話題（topics2）について挙げさせ、4回目はその話題で3回目に挙がった語を示して別の語を挙げさせ、
+# 5回目はさらに別の話題（topics3）について挙げさせる。
 GEN_ROUNDS: dict[int, tuple[int, str | None]] = {
     1: (1, None),
     2: (1, "gen_outputs.jsonl"),
     3: (2, None),
     4: (2, "gen3_outputs.jsonl"),
+    5: (3, None),
 }
 
 
@@ -173,7 +178,7 @@ def v1_terms() -> list[dict]:
 
 
 # 見直しの回ごとの、候補と依頼と出力のファイル名の接尾辞。各回は、それより前の回の後に足した候補だけを見直す。
-REVIEW_ROUNDS = ("", "2", "3")
+REVIEW_ROUNDS = ("", "2", "3", "4")
 
 
 def collect_candidates(work: Path) -> list[dict]:
@@ -493,7 +498,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "general-requests", "build"])
     parser.add_argument("--work", type=Path, default=WORK_DIR)
-    parser.add_argument("--round", type=int, default=1, choices=[1, 2, 3, 4])
+    parser.add_argument("--round", type=int, default=1, choices=[1, 2, 3, 4, 5])
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
     if args.stage == "topics-requests":
