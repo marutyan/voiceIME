@@ -9,22 +9,52 @@ public enum AppIconState: Sendable, Equatable {
     case error
 }
 
+/// メニューに表示する「画面の文字を使う」機能の現在状態。
+public enum ScreenTextStatus: Sendable, Equatable {
+    /// オンかつ画面収録の権限が許可されている。
+    case enabled
+    /// ユーザーがメニューでオフにしている。
+    case disabled
+    /// 機能はオンだが、画面収録の権限が無い。
+    case permissionMissing
+
+    /// 状態の短い日本語表記。
+    public var displayName: String {
+        switch self {
+        case .enabled:
+            return "オン"
+        case .disabled:
+            return "オフ"
+        case .permissionMissing:
+            return "権限なし"
+        }
+    }
+
+    /// メニュー項目へ表示するタイトル。
+    public var menuTitle: String {
+        "画面の文字を使う（\(displayName)）"
+    }
+}
+
 /// メニューバー表示へ渡す現在のアプリ状態スナップショット。
 public struct AppUIState: Sendable, Equatable {
     public let iconState: AppIconState
     public let statusText: String
     public let hotkeyMode: HotkeyMode
+    public let screenTextStatus: ScreenTextStatus
     public let lastResultText: String?
 
     public init(
         iconState: AppIconState,
         statusText: String,
         hotkeyMode: HotkeyMode,
+        screenTextStatus: ScreenTextStatus = .disabled,
         lastResultText: String?
     ) {
         self.iconState = iconState
         self.statusText = statusText
         self.hotkeyMode = hotkeyMode
+        self.screenTextStatus = screenTextStatus
         self.lastResultText = lastResultText
     }
 }
@@ -73,6 +103,9 @@ private final class RecordingPipeline: @unchecked Sendable {
 public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
     private static let hotkeyModeDefaultsKey = "VoiceIME.HotkeyMode"
+    private static let screenTextEnabledDefaultsKey = "VoiceIME.ScreenTextEnabled"
+    /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
+    public static let defaultScreenTextTimeout: Duration = .milliseconds(300)
 
     /// 録音から結果受信までの1セッションの進行状態。
     private enum SessionState {
@@ -92,6 +125,13 @@ public final class AppCoordinator {
         }
     }
 
+    /// 画面文字読み取り完了または時間切れまで `start` 送信を保留し、後続コマンドの順序を守るための状態。
+    private struct PendingStartState {
+        let sessionId: String
+        let task: Task<Void, Never>
+        var queuedCommands: [EngineCommand] = []
+    }
+
     public private(set) var uiState: AppUIState {
         didSet {
             if uiState != oldValue {
@@ -99,6 +139,9 @@ public final class AppCoordinator {
             }
         }
     }
+
+    /// メニューの「画面の文字を使う」設定値（既定はオン）。
+    public private(set) var isScreenTextEnabled: Bool
 
     public var onUIStateChange: ((AppUIState) -> Void)?
 
@@ -108,6 +151,8 @@ public final class AppCoordinator {
     private let pasteController: PasteController
     private let permissionChecker: PermissionChecking
     private let notifier: UserNotifying
+    private let screenTextReader: ScreenTextReading
+    private let screenTextTimeout: Duration
     private let segmenterConfig: SegmenterConfig
     private let tempDirectory: URL
     private let userDefaults: UserDefaults?
@@ -119,6 +164,7 @@ public final class AppCoordinator {
 
     private var sessionCounter: Int = 0
     private var sessionState: SessionState = .idle
+    private var pendingStart: PendingStartState?
     /// キャンセルや異常終了後に遅れて到着したWAVを漏れなく消せるようセッション単位で追跡する。
     private var trackedWavFiles: [String: [URL]] = [:]
     private var hotkeyStarted = false
@@ -132,10 +178,13 @@ public final class AppCoordinator {
         pasteController: PasteController = PasteController(),
         permissionChecker: PermissionChecking = SystemPermissionChecker(),
         notifier: UserNotifying = SystemUserNotifier(),
+        screenTextReader: ScreenTextReading = ScreenTextReader(),
         segmenterConfig: SegmenterConfig = .default,
         tempDirectory: URL? = nil,
         userDefaults: UserDefaults? = .standard,
         initialHotkeyMode: HotkeyMode? = nil,
+        initialScreenTextEnabled: Bool? = nil,
+        screenTextTimeout: Duration = AppCoordinator.defaultScreenTextTimeout,
         repastePreDelay: Duration = .milliseconds(100)
     ) {
         self.engineClient = engineClient
@@ -144,6 +193,8 @@ public final class AppCoordinator {
         self.pasteController = pasteController
         self.permissionChecker = permissionChecker
         self.notifier = notifier
+        self.screenTextReader = screenTextReader
+        self.screenTextTimeout = screenTextTimeout
         self.segmenterConfig = segmenterConfig
         self.tempDirectory = tempDirectory
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("voiceime", isDirectory: true)
@@ -163,11 +214,30 @@ public final class AppCoordinator {
             resolvedMode = .fnHold
         }
 
+        let resolvedScreenTextEnabled: Bool
+        if let initialScreenTextEnabled {
+            resolvedScreenTextEnabled = initialScreenTextEnabled
+        } else if let userDefaults, userDefaults.object(forKey: Self.screenTextEnabledDefaultsKey) != nil {
+            resolvedScreenTextEnabled = userDefaults.bool(forKey: Self.screenTextEnabledDefaultsKey)
+        } else {
+            resolvedScreenTextEnabled = true
+        }
+        self.isScreenTextEnabled = resolvedScreenTextEnabled
+
+        let hasScreenPermission = permissionChecker.currentStatus().screenRecording
+        let initialScreenStatus: ScreenTextStatus
+        if !resolvedScreenTextEnabled {
+            initialScreenStatus = .disabled
+        } else {
+            initialScreenStatus = hasScreenPermission ? .enabled : .permissionMissing
+        }
+
         self.hotkeyMonitor.mode = resolvedMode
         self.uiState = AppUIState(
             iconState: .processing,
             statusText: "認識エンジン起動中...",
             hotkeyMode: resolvedMode,
+            screenTextStatus: initialScreenStatus,
             lastResultText: nil
         )
 
@@ -192,6 +262,7 @@ public final class AppCoordinator {
             _ = await self.permissionChecker.requestMicrophonePermissionIfNeeded()
             guard !Task.isCancelled else { return }
             self.notifyMissingPermissionsIfAny()
+            self.refreshScreenRecordingPermission()
             if !self.hotkeyStarted && self.permissionChecker.currentStatus().inputMonitoring {
                 self.hotkeyStarted = self.hotkeyMonitor.start()
             }
@@ -204,6 +275,7 @@ public final class AppCoordinator {
         startupPermissionTask = nil
         permissionRetryTask?.cancel()
         permissionRetryTask = nil
+        cancelAnyPendingStart()
         hotkeyMonitor.stop()
         hotkeyStarted = false
 
@@ -226,6 +298,7 @@ public final class AppCoordinator {
         startupPermissionTask = nil
         permissionRetryTask?.cancel()
         permissionRetryTask = nil
+        cancelAnyPendingStart()
         hotkeyMonitor.stop()
         hotkeyStarted = false
 
@@ -255,6 +328,55 @@ public final class AppCoordinator {
             hotkeyMode: mode,
             lastResultText: uiState.lastResultText
         )
+    }
+
+    /// 「画面の文字を使う」機能のオン／オフを設定して保存し、画面収録権限と合わせて状態を更新する。
+    public func setScreenTextEnabled(_ enabled: Bool) {
+        isScreenTextEnabled = enabled
+        userDefaults?.set(enabled, forKey: Self.screenTextEnabledDefaultsKey)
+        let hasPermission = permissionChecker.currentStatus().screenRecording
+        updateUIState(
+            iconState: uiState.iconState,
+            statusText: uiState.statusText,
+            hotkeyMode: uiState.hotkeyMode,
+            screenTextStatus: resolveScreenTextStatus(hasPermission: hasPermission),
+            lastResultText: uiState.lastResultText
+        )
+    }
+
+    /// メニュー操作から「画面の文字を使う」機能のオン／オフを切り替える。
+    public func toggleScreenTextEnabled() {
+        setScreenTextEnabled(!isScreenTextEnabled)
+    }
+
+    /// 画面収録の権限状態を最新化してメニュー表示へ反映する。
+    public func refreshScreenRecordingPermission() {
+        let hasPermission = permissionChecker.currentStatus().screenRecording
+        updateUIState(
+            iconState: uiState.iconState,
+            statusText: uiState.statusText,
+            hotkeyMode: uiState.hotkeyMode,
+            screenTextStatus: resolveScreenTextStatus(hasPermission: hasPermission),
+            lastResultText: uiState.lastResultText
+        )
+    }
+
+    /// ユーザー操作に応じて画面収録の権限をシステムへ要求し、未許可であれば設定手順を通知する。
+    public func requestScreenRecordingPermission() {
+        let granted = permissionChecker.requestScreenRecordingPermission()
+        updateUIState(
+            iconState: uiState.iconState,
+            statusText: uiState.statusText,
+            hotkeyMode: uiState.hotkeyMode,
+            screenTextStatus: resolveScreenTextStatus(hasPermission: granted),
+            lastResultText: uiState.lastResultText
+        )
+        if !granted {
+            notifier.notify(
+                title: "VoiceIME 権限の確認",
+                body: PermissionStatus.screenRecordingGuidanceMessage
+            )
+        }
     }
 
     /// 直前の認識・整形結果を現在の前面アプリへもう一度貼り付ける。
@@ -333,6 +455,17 @@ public final class AppCoordinator {
         }
 
         let permissions = permissionChecker.currentStatus()
+        let latestScreenTextStatus = resolveScreenTextStatus(hasPermission: permissions.screenRecording)
+        if uiState.screenTextStatus != latestScreenTextStatus {
+            updateUIState(
+                iconState: uiState.iconState,
+                statusText: uiState.statusText,
+                hotkeyMode: uiState.hotkeyMode,
+                screenTextStatus: latestScreenTextStatus,
+                lastResultText: uiState.lastResultText
+            )
+        }
+
         guard permissions.microphone else {
             notifier.notify(title: "VoiceIME 権限の確認", body: RequiredPermission.microphone.guidanceMessage)
             return
@@ -344,13 +477,6 @@ public final class AppCoordinator {
         let target = pasteController.captureTarget()
         let appInfo = target?.appInfo ?? TargetAppInfo(bundleId: "", name: "")
 
-        do {
-            try engineClient.send(.start(sessionId: sessionId, app: appInfo))
-        } catch {
-            notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
-            return
-        }
-
         let pipeline = RecordingPipeline(
             sessionId: sessionId,
             tempDirectory: tempDirectory,
@@ -361,6 +487,7 @@ public final class AppCoordinator {
 
         let continuation = pipelineContinuation
         do {
+            // 画面の撮影・文字認識で録音の立ち上がりを遅らせないよう、先にマイク録音を即座に開始する。
             try audioRecorder.start(
                 onSamples: { [weak self] samples in
                     self?.enqueueAudioSamples(samples, pipeline: pipeline, continuation: continuation)
@@ -371,12 +498,12 @@ public final class AppCoordinator {
             )
         } catch {
             sessionState = .idle
-            try? engineClient.send(.cancel(sessionId: sessionId))
             cleanupTempFiles(for: sessionId)
             updateUIState(
                 iconState: .error,
                 statusText: "録音開始エラー",
                 hotkeyMode: uiState.hotkeyMode,
+                screenTextStatus: latestScreenTextStatus,
                 lastResultText: uiState.lastResultText
             )
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
@@ -387,8 +514,34 @@ public final class AppCoordinator {
             iconState: .recording,
             statusText: "録音中（Escで取り消し）",
             hotkeyMode: uiState.hotkeyMode,
+            screenTextStatus: latestScreenTextStatus,
             lastResultText: uiState.lastResultText
         )
+
+        if isScreenTextEnabled && permissions.screenRecording {
+            let preferredPid = target?.pid
+            let reader = screenTextReader
+            let timeout = screenTextTimeout
+            let task = Task { [weak self] in
+                let screenText = await reader.readFrontmostWindowText(
+                    preferredPid: preferredPid,
+                    timeout: timeout
+                )
+                guard let self, !Task.isCancelled else { return }
+                self.finishPendingStart(
+                    sessionId: sessionId,
+                    app: appInfo,
+                    screenText: screenText
+                )
+            }
+            pendingStart = PendingStartState(sessionId: sessionId, task: task)
+        } else {
+            do {
+                try engineClient.send(.start(sessionId: sessionId, app: appInfo, screenText: nil))
+            } catch {
+                abortStartAfterSendFailure(error, sessionId: sessionId, pipeline: pipeline)
+            }
+        }
     }
 
     private func stopRecording() {
@@ -400,8 +553,11 @@ public final class AppCoordinator {
         do {
             flushedTail = try audioRecorder.stop()
         } catch {
+            let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
-            try? engineClient.send(.cancel(sessionId: sessionId))
+            if !hadPendingStart {
+                try? engineClient.send(.cancel(sessionId: sessionId))
+            }
             cleanupTempFiles(for: sessionId)
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
@@ -460,6 +616,7 @@ public final class AppCoordinator {
         guard case let .recording(sessionId, _, pipeline) = sessionState else {
             return
         }
+        let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
         sessionState = .idle
         audioRecorder.cancel()
 
@@ -468,7 +625,7 @@ public final class AppCoordinator {
             return pipeline.wavFiles
         }
 
-        if sendCancelToEngine {
+        if sendCancelToEngine && !hadPendingStart {
             try? engineClient.send(.cancel(sessionId: sessionId))
         }
         deleteFiles(filesToDelete)
@@ -522,7 +679,10 @@ public final class AppCoordinator {
             return
         }
         do {
-            try engineClient.send(.segment(sessionId: sessionId, seq: seq, wavPath: url.path))
+            try sendOrEnqueueForSession(
+                .segment(sessionId: sessionId, seq: seq, wavPath: url.path),
+                sessionId: sessionId
+            )
         } catch {
             handleRecorderRuntimeError(error.localizedDescription, sessionId: sessionId)
         }
@@ -543,8 +703,11 @@ public final class AppCoordinator {
         }
 
         if let writeErrorMessage {
+            let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
-            try? engineClient.send(.cancel(sessionId: sessionId))
+            if !hadPendingStart {
+                try? engineClient.send(.cancel(sessionId: sessionId))
+            }
             cleanupTempFiles(for: sessionId)
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: "一時WAVファイルの書き出しに失敗しました: \(writeErrorMessage)")
@@ -552,6 +715,7 @@ public final class AppCoordinator {
         }
 
         guard engineClient.isReady else {
+            _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
             return
@@ -559,8 +723,11 @@ public final class AppCoordinator {
 
         // 発話区間が1つも確定しなかった（無音のみ等）場合は、空セッションを残さないようcancelして待機へ戻る。
         guard totalSegments > 0 else {
+            let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
-            try? engineClient.send(.cancel(sessionId: sessionId))
+            if !hadPendingStart {
+                try? engineClient.send(.cancel(sessionId: sessionId))
+            }
             cleanupTempFiles(for: sessionId)
             restoreIdleOrEngineState()
             return
@@ -568,11 +735,18 @@ public final class AppCoordinator {
 
         do {
             for item in finalSegments {
-                try engineClient.send(.segment(sessionId: sessionId, seq: item.seq, wavPath: item.url.path))
+                try sendOrEnqueueForSession(
+                    .segment(sessionId: sessionId, seq: item.seq, wavPath: item.url.path),
+                    sessionId: sessionId
+                )
             }
-            try engineClient.send(.finish(sessionId: sessionId, mode: .formatted))
+            try sendOrEnqueueForSession(
+                .finish(sessionId: sessionId, mode: .formatted),
+                sessionId: sessionId
+            )
             sessionState = .awaitingResult(sessionId: sessionId, target: target)
         } catch {
+            _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
             restoreIdleOrEngineState()
@@ -586,14 +760,104 @@ public final class AppCoordinator {
             cancelRecording(sendCancelToEngine: true)
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         case let .finishing(activeId, _) where activeId == sessionId:
+            let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
-            try? engineClient.send(.cancel(sessionId: sessionId))
+            if !hadPendingStart {
+                try? engineClient.send(.cancel(sessionId: sessionId))
+            }
             cleanupTempFiles(for: sessionId)
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         default:
             break
         }
+    }
+
+    /// `start` 送信前の場合は送信待ちキューへ積み、`start` が送られた直後にFIFO順でエンジンへ流す。
+    private func sendOrEnqueueForSession(_ command: EngineCommand, sessionId: String) throws {
+        if var pending = pendingStart, pending.sessionId == sessionId {
+            pending.queuedCommands.append(command)
+            pendingStart = pending
+            return
+        }
+        try engineClient.send(command)
+    }
+
+    /// 非同期の画面文字読み取り完了（または時間切れ）を受けて `start` と保留中コマンドを順に送信する。
+    private func finishPendingStart(
+        sessionId: String,
+        app: TargetAppInfo,
+        screenText: String?
+    ) {
+        guard let pending = pendingStart, pending.sessionId == sessionId else {
+            return
+        }
+        pendingStart = nil
+
+        guard engineClient.isReady else {
+            handlePendingStartSendFailure(EngineClientError.engineNotRunning, sessionId: sessionId)
+            return
+        }
+
+        do {
+            try engineClient.send(.start(sessionId: sessionId, app: app, screenText: screenText))
+            for command in pending.queuedCommands {
+                try engineClient.send(command)
+            }
+        } catch {
+            handlePendingStartSendFailure(error, sessionId: sessionId)
+        }
+    }
+
+    private func handlePendingStartSendFailure(_ error: Error, sessionId: String) {
+        switch sessionState {
+        case let .recording(activeId, _, _) where activeId == sessionId:
+            cancelRecording(sendCancelToEngine: false)
+        case let .finishing(activeId, _) where activeId == sessionId:
+            sessionState = .idle
+            cleanupTempFiles(for: sessionId)
+            restoreIdleOrEngineState()
+        case let .awaitingResult(activeId, _) where activeId == sessionId:
+            sessionState = .idle
+            cleanupTempFiles(for: sessionId)
+            restoreIdleOrEngineState()
+        default:
+            cleanupTempFiles(for: sessionId)
+        }
+        notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
+    }
+
+    private func abortStartAfterSendFailure(
+        _ error: Error,
+        sessionId: String,
+        pipeline: RecordingPipeline
+    ) {
+        sessionState = .idle
+        audioRecorder.cancel()
+        let filesToDelete = audioQueue.sync { () -> [URL] in
+            pipeline.isCancelled = true
+            return pipeline.wavFiles
+        }
+        deleteFiles(filesToDelete)
+        cleanupTempFiles(for: sessionId)
+        restoreIdleOrEngineState()
+        notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
+    }
+
+    @discardableResult
+    private func cancelPendingStartIfMatching(sessionId: String) -> Bool {
+        guard let pending = pendingStart, pending.sessionId == sessionId else {
+            return false
+        }
+        pendingStart = nil
+        pending.task.cancel()
+        return true
+    }
+
+    private func cancelAnyPendingStart() {
+        guard let pending = pendingStart else { return }
+        pendingStart = nil
+        pending.task.cancel()
     }
 
     // MARK: - Engine Events
@@ -715,7 +979,10 @@ public final class AppCoordinator {
 
     private func handleErrorEvent(_ errorEvent: EngineErrorEvent) {
         if let sessionId = errorEvent.sessionId {
+            _ = cancelPendingStartIfMatching(sessionId: sessionId)
             cleanupTempFiles(for: sessionId)
+        } else {
+            cancelAnyPendingStart()
         }
 
         var targetForFallback: PasteTarget?
@@ -774,6 +1041,7 @@ public final class AppCoordinator {
     }
 
     private func handleEngineCrash(_ crash: EngineCrashInfo) {
+        cancelAnyPendingStart()
         switch sessionState {
         case .recording:
             cancelRecording(sendCancelToEngine: false)
@@ -794,6 +1062,13 @@ public final class AppCoordinator {
     }
 
     // MARK: - Helpers
+
+    private func resolveScreenTextStatus(hasPermission: Bool) -> ScreenTextStatus {
+        guard isScreenTextEnabled else {
+            return .disabled
+        }
+        return hasPermission ? .enabled : .permissionMissing
+    }
 
     private func notifyMissingPermissionsIfAny() {
         let status = permissionChecker.currentStatus()
@@ -833,12 +1108,14 @@ public final class AppCoordinator {
         iconState: AppIconState,
         statusText: String,
         hotkeyMode: HotkeyMode,
+        screenTextStatus: ScreenTextStatus? = nil,
         lastResultText: String?
     ) {
         uiState = AppUIState(
             iconState: iconState,
             statusText: statusText,
             hotkeyMode: hotkeyMode,
+            screenTextStatus: screenTextStatus ?? uiState.screenTextStatus,
             lastResultText: lastResultText
         )
     }
