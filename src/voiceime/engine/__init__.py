@@ -417,6 +417,11 @@ class RecognitionEngine:
                 else:
                     selected = select_glossary(raw_text, glossary)
                     result = self.formatter.format(raw_text, selected)
+                    if getattr(result, "finish_reason", None) == "repetition":
+                        logger.warning(
+                            "整形出力の生成を繰り返しで打ち切り、認識結果を使います"
+                        )
+                        return raw_text, False
                     candidate = result.text if hasattr(result, "text") else result
             candidate = apply_confirmed_replacements(candidate, glossary)
             if not isinstance(candidate, str) or not is_valid_output(raw_text, candidate):
