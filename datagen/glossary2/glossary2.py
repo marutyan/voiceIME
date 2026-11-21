@@ -29,6 +29,8 @@ from prompts import (  # noqa: E402
     GEN_SYSTEM,
     GEN_USER,
     GEN_USER_MORE,
+    GENERAL_SYSTEM,
+    GENERAL_USER,
     N_TERMS_PER_TOPIC,
     N_TOPICS_PER_AREA,
     REVIEW_SYSTEM,
@@ -377,9 +379,8 @@ def assign_split(terms: list[dict], new_ids: list[int], rng: random.Random, stat
                 terms[j]["split"] = "held-out"
 
 
-def build(work: Path) -> None:
-    """判定の結果から新しい語を選び、今の用語集に足して分割し、glossary-v2.jsonl を書く。"""
-    stats: Counter[str] = Counter()
+def select_new_terms(work: Path, stats: Counter[str]) -> tuple[list[dict], list[dict]]:
+    """判定の結果から方針に合う新しい語を選び、表記の揺れでまとめて、(今の用語集, 新しい語) を返す。"""
     katakana_counts = katakana_usual_readings()
     dropped: list[dict] = []
     accepted = [t for c in load_reviews(work, stats) if (t := accept(c, stats, katakana_counts, dropped))]
@@ -401,7 +402,59 @@ def build(work: Path) -> None:
             stats["merged_duplicate"] += 1
             continue
         merged[key] = t
-    new_terms = list(merged.values())
+    return v1, list(merged.values())
+
+
+# 読みが普通の言葉かを判定させる依頼1件に入れる語の数。
+GENERAL_BATCH = 50
+
+
+def general_requests(work: Path) -> None:
+    """選んだ新しい語と今の用語集の語について、読みが日本語の普通の言葉でもあるかを判定させる依頼を書く。
+
+    パッケージ名には just、all、Click、Rich のように普通の言葉と同じ名前が多く、読み（ジャスト、クリックなど）を
+    聞いて英字へ書き換えると関係のない話まで書き換えてしまうため、新しい語からは除く。今の用語集の語は報告だけに使う。
+    """
+    v1, new_terms = select_new_terms(work, Counter())
+    terms = [{"surface": t["surface"], "readings": t["readings"]} for t in v1 + new_terms]
+    write_jsonl(work / "general_candidates.jsonl", terms)
+    reqs = []
+    for b in range(0, len(terms), GENERAL_BATCH):
+        chunk = terms[b : b + GENERAL_BATCH]
+        items = "\n".join(json.dumps({"i": i, **t}, ensure_ascii=False) for i, t in enumerate(chunk))
+        reqs.append(make_request(f"general-{b // GENERAL_BATCH:05d}", GENERAL_SYSTEM, GENERAL_USER.format(items=items), 0.2, 4000, SEED + 200000 + len(reqs)))
+    print(f"wrote {write_jsonl(work / 'general_requests.jsonl', reqs)} requests for {len(terms)} terms")
+
+
+def load_general(work: Path) -> dict[str, bool]:
+    """読みが普通の言葉かの判定を、表記 → 判定 の辞書で返す。判定の出力が無い語は含めない。"""
+    out: dict[str, bool] = {}
+    if not (work / "general_outputs.jsonl").exists():
+        return out
+    terms = list(read_jsonl(work / "general_candidates.jsonl"))
+    for row in read_jsonl(work / "general_outputs.jsonl"):
+        b = int(row["id"].split("-")[1])
+        chunk = terms[b * GENERAL_BATCH : (b + 1) * GENERAL_BATCH]
+        for it in parse_items(row["text"]):
+            i = it.get("i")
+            if isinstance(i, int) and 0 <= i < len(chunk) and isinstance(it.get("general"), bool):
+                out[chunk[i]["surface"]] = it["general"]
+    return out
+
+
+def build(work: Path) -> None:
+    """判定の結果から新しい語を選び、今の用語集に足して分割し、glossary-v2.jsonl を書く。"""
+    stats: Counter[str] = Counter()
+    v1, new_terms = select_new_terms(work, stats)
+    general = load_general(work)
+    stats["general_missing"] = sum(1 for t in new_terms if t["surface"] not in general)
+    keep_anyway = set(MUST_INCLUDE) | set(TASK_NAMED_TERMS)
+    dropped_general = [t for t in new_terms if general.get(t["surface"]) and t["surface"] not in keep_anyway]
+    stats["drop_general_reading"] = len(dropped_general)
+    write_jsonl(work / "dropped_general.jsonl", dropped_general)
+    write_jsonl(work / "v1_general_reading.jsonl", [t for t in v1 if general.get(t["surface"])])
+    dropped_ids = {id(t) for t in dropped_general}
+    new_terms = [t for t in new_terms if id(t) not in dropped_ids]
     missing_must = set(MUST_INCLUDE) - {t["surface"] for t in new_terms} - {t["surface"] for t in v1}
     if missing_must:
         print(f"WARNING: 必ず入れる語が無い：{missing_must}")
@@ -432,7 +485,7 @@ def build(work: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "build"])
+    parser.add_argument("stage", choices=["topics-requests", "gen-requests", "review-requests", "general-requests", "build"])
     parser.add_argument("--work", type=Path, default=WORK_DIR)
     parser.add_argument("--round", type=int, default=1, choices=[1, 2, 3, 4])
     args = parser.parse_args()
@@ -443,6 +496,8 @@ def main() -> None:
         gen_requests(args.work, args.round)
     elif args.stage == "review-requests":
         review_requests(args.work, args.round)
+    elif args.stage == "general-requests":
+        general_requests(args.work)
     else:
         build(args.work)
 

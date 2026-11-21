@@ -29,8 +29,8 @@ from glossary2 import V1_PATH, V2_PATH, WORK_DIR, katakana_usual_readings, word_
 HOMOPHONES_PATH = DATA_DIR / "glossary-v2-homophones.jsonl"
 CONFUSABLES_PATH = DATA_DIR / "glossary-v2-confusables.jsonl"
 # 音の近い語として挙げる読みの距離の上限（長い方の読みの長さで割った編集距離）と、1語あたりの最大数。
-# 0.34は、6文字の読みで2文字、9文字の読みで3文字までの違い。
-MAX_NORM_DISTANCE = 0.34
+# 0.45は、6文字の読みで2文字、11文字の読みで4文字までの違い。長い語は近い読みが少ないため、短い語より緩く取り、距離も出力して次の担当が絞れるようにする。
+MAX_NORM_DISTANCE = 0.45
 MAX_CONFUSABLES = 5
 # 目視の点検に使う無作為の語の数（課題の指定）。
 N_SAMPLE = 200
@@ -62,7 +62,7 @@ def check() -> None:
     print(f"katakana-usual words (予約語など49語): {sum(1 for t in terms if t['surface'].lower() in KATAKANA_USUAL_WORDS)}")
     # 今の学習文の整形後の文でカタカナのまま書かれている語と同じ読みを持つ語（一般のカタカナ語の混入の疑い）
     kc = katakana_usual_readings()
-    mixed = [(t["surface"], r, kc[r]) for t in terms for r in t["readings"] if kc[r] >= 3]
+    mixed = [(t["surface"], r, kc[r], t.get("source")) for t in terms for r in t["readings"] if kc[r] >= 3]
     print(f"readings that appear as katakana words in train/val targets (>=3 times): {len(mixed)} {mixed[:10]}")
 
     # held-outの語が、trainの語の中に語として現れないか（trainの文への漏れ）
