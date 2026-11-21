@@ -19,6 +19,7 @@ import numpy as np
 
 from voiceime.asr.base import Term, Transcriber, load_audio
 from voiceime.formatter.glossary import (
+    GlossaryIndex,
     GlossaryEntry,
     select_glossary,
     select_glossary_with_priority,
@@ -102,6 +103,7 @@ class RecognitionEngine:
             raise ValueError(f"asr_hint_formatが不正: {asr_hint_format}")
         self.transcriber = transcriber
         self.glossary = glossary
+        self.glossary_index = GlossaryIndex(glossary)
         self.formatter_kind = formatter_kind
         self.formatter = formatter
         self.history_path = Path(history_path)
@@ -447,6 +449,7 @@ class RecognitionEngine:
                         raw_text,
                         glossary,
                         screen_glossary or [],
+                        selection_index=self.glossary_index,
                     )
                     result = self.formatter.format(raw_text, selected)
                     if getattr(result, "finish_reason", None) == "repetition":
@@ -479,6 +482,7 @@ class RecognitionEngine:
             mode,
             self.asr_hint_format,
             screen_glossary,
+            self.glossary_index,
         )
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
@@ -531,6 +535,7 @@ def transcribe_with_hints(
     mode: str,
     hint_format: str,
     screen_glossary: list[GlossaryEntry] | None = None,
+    selection_index: GlossaryIndex | None = None,
 ):
     """用語のヒントの渡し方（none、static、two-pass）に従って1区間を認識する。
 
@@ -541,7 +546,14 @@ def transcribe_with_hints(
         return transcriber.transcribe(audio, None)
     if mode == "static":
         return transcriber.transcribe(audio, asr_hints(glossary, hint_format))
-    return transcribe_two_pass(transcriber, audio, glossary, hint_format, screen_glossary)[1]
+    return transcribe_two_pass(
+        transcriber,
+        audio,
+        glossary,
+        hint_format,
+        screen_glossary,
+        selection_index,
+    )[1]
 
 
 def transcribe_two_pass(
@@ -550,6 +562,7 @@ def transcribe_two_pass(
     glossary: list[GlossaryEntry],
     hint_format: str,
     screen_glossary: list[GlossaryEntry] | None = None,
+    selection_index: GlossaryIndex | None = None,
 ):
     """two-passの結果を返す。1回目で語を選べなければ、画面語だけでは再認識しない。
 
@@ -560,7 +573,11 @@ def transcribe_two_pass(
     first_pass = transcriber.transcribe(audio, None)
     if not isinstance(first_pass.text, str):
         raise TypeError("ASRの結果textは文字列ではない")
-    selected_from_speech = select_glossary(first_pass.text, glossary)
+    selected_from_speech = select_glossary(
+        first_pass.text,
+        glossary,
+        selection_index=selection_index,
+    )
     if not selected_from_speech:
         return first_pass, first_pass
     hints = asr_hints([*(screen_glossary or []), *selected_from_speech], hint_format)
