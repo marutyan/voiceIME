@@ -1,12 +1,15 @@
 """用語集v2（data/text/glossary-v2.jsonl）を、公開の一覧の種と教師LLMの出力から作る。
 
 段階（手元で実行し、依頼のJSONLを faculty の vLLM へ datagen/text/colab_client.py で送る）：
-1. topics-requests：分野ごとに細かい話題を挙げさせる依頼を作る。
-2. gen-requests：話題ごとに用語と読みを挙げさせる依頼を作る。
-3. review-requests：種（seeds.jsonl）とLLMが挙げた語をまとめ、実在、表記、読み、書き方、種類、分野を判定させる依頼を作る。
-4. build：判定の結果から用語を選び、今の用語集（glossary.jsonl）に足して train / held-out に分け、書き出す。
+1. topics-requests（--round 1〜3）：分野ごとに細かい話題を挙げさせる依頼を作る。
+2. gen-requests（--round 1〜5）：話題ごとに用語と読みを挙げさせる依頼を作る（回ごとの違いは GEN_ROUNDS）。
+3. review-requests（--round 1〜4）：種（seeds.jsonl）とLLMが挙げた語をまとめ、実在、表記、読み、書き方、種類、分野、
+   知られている程度を判定させる依頼を作る。各回は前の回までに見直していない候補だけを書く。
+4. general-requests：選んだ語の読みが日本語の普通の言葉でもあるかを判定させる依頼を作る（まだ判定していない語だけ）。
+5. build：判定の結果から用語を選び、今の用語集（glossary.jsonl）に足して train / held-out に分け、書き出す。
 
-使い方：uv run python datagen/glossary2/glossary2.py <段階> [--work <作業ディレクトリ>]
+使い方：uv run python datagen/glossary2/glossary2.py <段階> [--round N] [--work <作業ディレクトリ>]
+手順と各段階の件数は data/text/README.md の「用語集v2」の節にある。
 """
 
 from __future__ import annotations
@@ -413,7 +416,9 @@ def select_new_terms(work: Path, stats: Counter[str]) -> tuple[list[dict], list[
             continue
         if key in merged:
             m = merged[key]
-            m["readings"] = list(dict.fromkeys(m["readings"] + t["readings"]))[:MAX_READINGS]
+            # 必ず入れる語は指定した読みを保つため、他の候補の読みを足さない
+            if m["source"] != "must":
+                m["readings"] = list(dict.fromkeys(m["readings"] + t["readings"]))[:MAX_READINGS]
             m["fame"] = min(m["fame"], t["fame"])
             stats["merged_duplicate"] += 1
             continue
