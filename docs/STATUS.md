@@ -45,14 +45,14 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 2 | A：用語集の第2版（`data/text/glossary-v2.jsonl`、31,415語。新しい語の20%がheld-out。音の近い語`glossary-v2-confusables.jsonl`） | Opus `glossary2` | 完了（mainへ統合）。目視で読みと表記の誤り約6%、一般の句7.5%。`fame`が1・2の語を優先して使う |
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて第3弾を学習（2 epoch） | 未割り当て | 承認済み。下の3a〜3dでベースを決めてから行う |
 | 3a | ベースの比較：Gemma 4 E2B（LoRA）を第2弾と同じデータで学習 | Codex | **完了・不採用**。本人の読み上げ50件でCER 9.01%（Qwen第2弾7.34%）、用語80.6%（83.6%）、見えない用語を除いた場合60%（70%）。言い直しの崩れが大きい。整形も遅い。記録は`docs/experiments/2026-11-21-formatter-sft2-gemma.md` |
-| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 第1版（3,340件、27 step）は本人の読み上げ50件でヒントなしCER 32.1%、用語29.9%、見えない用語25%と大きく劣る（学習不足の可能性）。全9,990件の第2版を準備中 |
+| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 第1版（3,340件、27 step）は本人の読み上げ50件でヒントなしCER 32.1%、用語29.9%、見えない用語25%と大きく劣る（学習不足の可能性）。全件の第2版は優先度を下げて行わない（Fableの分析）。第1版の結果と使用率が低い原因を記録にまとめて終える |
 | 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | Codex（実装）、Opus（計測） | **見送り**。Qwen3.5は巻き戻せないcacheのため動かず、Gemmaでも10秒前後で約1.1倍しか速くならず、数値の差で3〜7%の件の出力がgreedyと食い違う。branch `feat/spec-decode`（c9740e4）は統合せず残す。記録は`runs/formatter-spec-decode/` |
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
 | 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
 | 3f | 第3弾の学習データと初見語の評価用データ（`test-novel`、用語集の第2版のheld-outの語だけ）を作る仕組み | Codex | 仕組みは完成しmainへ統合（`datagen/text_v3/`）。本番の生成は用語集の第2版の完成後 |
 | 3g | 合成音声をfacultyで作る（`datagen/tts/faculty_run.sh`） | Codex | 完了。Qwen3-ASR用の学習音声の不足6,658件を作り直し、9,990件そろった（H100 1枚、約37分、使用率98〜100%） |
 | 3h | Haas-ja-v1.0を英字の技術用語を書けるよう追加学習 | Codex | **試し学習は失敗・保留**。1 epochでval 200件の読み揃えCERが9.48%→24.56%に悪化し、英字表記も0/278。NeMoの標準手順でHaas固有の学習方法が無い。記録は`docs/experiments/2026-11-21-haas-ft.md` |
-| 3i | 第3弾：test-novelの読み上げ（評価専用の6声）と、facultyでCUDA版のspeech.cppによるHaasの書き起こし | Codex（worktree `voiceIME-wt/r3-audio`、faculty） | 実行中 |
+| 3i | 第3弾：test-novelの読み上げ（評価専用の6声）と、facultyでCUDA版のspeech.cppによるHaasの書き起こし | Codex（worktree `voiceIME-wt/r3-audio`、faculty） | 実行中（2条件で429/500件、423/500件まで済み。残りを1つのジョブにまとめて再開） |
 | 3j | 整形LLM第3弾（Qwen3.5-0.8B、第2版の用語集の文を追加、2 epoch、まず音声なし） | Codex（worktree `voiceIME-wt/formatter-r3`、faculty） | 実行中 |
 | 4 | C：話し始めに前面ウィンドウを文字認識し、画面の語をASRのヒントと整形の参考に使う（`screen_text`） | Antigravity（アプリ）、Codex（エンジン） | 完了（mainへ統合。実機の画面収録での速さと精度は本人の試用時に確認） |
 | 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
@@ -68,6 +68,7 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - **GPUの使用率を飽和させる（2026-11-21 本人の指示）**：学習や生成を始めたら、最初の数十ステップで`nvidia-smi`の使用率を数秒おきに見て、平均で90%前後に届いているか確かめる。届かなければ、次を順に試してから本番へ進む：入力の前処理（音声の読み込み、特徴量の計算、加工）を事前に済ませてファイルに保存する、DataLoaderのworkerを増やしpin_memoryを使う、1回に流す件数を増やす（更新1回あたりの実質件数と学習率は変えない）、メモリに余裕があればgradient checkpointingを外す、bf16を使う。VRAMを確保しているだけで使用率が低い状態（例：2026-11-21 18:05のQwen3-ASRの学習はVRAM 92GBで使用率0〜16%、1ステップ70〜95秒）は、入力の準備が律速になっているので放置しない。
 - facultyでは`~/voiceime-gpu-idle-reaper.sh`（原本は`scripts/faculty/gpu_idle_reaper.sh`）が常駐し、このプロジェクトのプロセス（`~/voiceime-work*`から起動したものとvLLM）がVRAMを確保したまま使用率0%を20分続けたら止める（本人が2026-11-21に許可。他人のプロセスとGPU0には触れない。記録は`~/voiceime-reaper.log`）。長い生成や学習で、20分以上GPUを使わずに待つ段階を作らないこと。
 - **facultyのGPUの処理はジョブキューへ入れる**（2026-11-22 03:20〜）：`~/voiceime-job-queue.sh`（原本`scripts/faculty/job_queue.sh`）が常駐し、`~/voiceime-queue/pending/`に置いた実行できるスクリプト（`<優先度2桁>-<名前>.sh`）を、空いているGPU1〜3へ1枚ずつ順に割り当てる（`CUDA_VISIBLE_DEVICES`は常駐役が設定する。他のプロセスが載ったGPUには割り当てない）。結果は`done/`か`failed/`に、ログと平均使用率（`.util`）と一緒に移る。履歴は`~/voiceime-queue/history.log`。エージェントは処理を入れて結果を待つだけにし、GPUを直接確保しない。キューが空になったら、最終比較で必要な別seedの学習など、後で必ず要る処理を積む。
+- **プロセスを見やすくする**（2026-11-22 本人の指示）：1つのジョブは1つのシェルスクリプト（launcher）にまとめ、その中から起動する。ワーカーを複数使う場合も1つの親プロセスが子を管理する形にし、多数の独立したプロセスを並べない（例：speech.cppのworkerを48個並べず、数個のworkerに入力を流す）。プロセスには`exec -a voiceime-<担当名>-<役割>`などで、`ps`や`nvidia-smi`で何の処理か分かる名前を付ける。faculty上の処理は`nohup`かジョブキューで動かし、手元のClaude Codeが再起動しても続くようにする。
 - facultyが使えない場合だけColabを使う。Colabは`colab` Skill（`~/.claude/skills/colab/SKILL.md`）に従い、すべての呼び出しに時間上限を付け、終わったら必ず止めて`colab sessions`で確かめる。2026-11-21までの使用は約76 CU、残高は約470 CU。
 - 手元のMacの空きディスクは約130GB。
 
@@ -127,3 +128,9 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 次に行うこと（並列）：用語ごとの失敗の切り分けと読みの別形の自動追加、2回目による破壊を防ぐ選び方（Codex、`voiceIME-wt/term-attrib`）。用語集の第2版をtwo-passへ入れた場合の測定（Opus `metal-v2gloss`）。整形LLMへASRの1回目と2回目の両方を入れる第3弾（Codex、`voiceIME-wt/formatter-r3`、キューで比較A/B）。
 - 評価の直し：67回の83.6%は95%信頼区間が約73〜91%、20回の70%は48〜85%で、目標の判定には足りない。用語は300回以上、初見語は250回以上が必要。合成の`test-novel`は順位づけにだけ使う。初見語は(a)学習に無いが推論時に用語集にある語、(b)どちらにも無い語、に分けて報告し、80%の基準は(a)に置き、(b)は参考値として報告する（2026-11-22 本人が「よしなに」で了承）。`dev-user`は選択に繰り返し使っているので、最終判定は未使用の`test-user`（本人の録音が必要）で行う。
 - 記録の訂正：今の構成のCERは、生成の崩れの打ち切りを入れた後の再実行で6.31%（7.34%は打ち切り前の値）。
+
+## 2026-11-22 手元のClaude Codeの再起動
+
+- 手元で動いていたCodexとOpusの会話がすべて止まった（facultyのジョブキューと見張りは動き続け、GPU1〜3は空いた）。同じ会話で次を再開した：第3弾の文の仕上げ（`voiceIME-wt/datagen-v3-run`）、整形LLM第3弾のA/B（`voiceIME-wt/formatter-r3`）、Qwen3-ASRのまとめ（`voiceIME-wt/qwenasr1`）、test-novelの書き起こしの残り（`voiceIME-wt/r3-audio`）、用語の切り分け（`voiceIME-wt/term-attrib`）、公開データの調査。用語集の第2版の測定（`runs/v2gloss/`）は新しいOpusが残りの整形から続ける。
+- 本人が録音中と処理中の表示に試作の「案A：画面下中央ピル」を選んだ。Antigravityが`voiceIME-wt/overlay-a`（branch `feat/overlay-a`）で実装中。
+- 目標の達成の方針について、Fableに2回目の分析を依頼した（CERの内訳、遅延の余裕の使い方、作業の優先順位、評価の母数）。
