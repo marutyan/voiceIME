@@ -36,12 +36,14 @@ public enum ScreenTextStatus: Sendable, Equatable {
     }
 }
 
-/// メニューバー表示へ渡す現在のアプリ状態スナップショット。
+/// メニューバー表示とオーバーレイへ渡す現在のアプリ状態スナップショット。
 public struct AppUIState: Sendable, Equatable {
     public let iconState: AppIconState
     public let statusText: String
     public let hotkeyMode: HotkeyMode
     public let screenTextStatus: ScreenTextStatus
+    public let isOverlayEnabled: Bool
+    public let overlayState: OverlayState
     public let lastResultText: String?
 
     public init(
@@ -49,12 +51,16 @@ public struct AppUIState: Sendable, Equatable {
         statusText: String,
         hotkeyMode: HotkeyMode,
         screenTextStatus: ScreenTextStatus = .disabled,
+        isOverlayEnabled: Bool = true,
+        overlayState: OverlayState = .hidden,
         lastResultText: String?
     ) {
         self.iconState = iconState
         self.statusText = statusText
         self.hotkeyMode = hotkeyMode
         self.screenTextStatus = screenTextStatus
+        self.isOverlayEnabled = isOverlayEnabled
+        self.overlayState = overlayState
         self.lastResultText = lastResultText
     }
 }
@@ -104,6 +110,7 @@ public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
     private static let hotkeyModeDefaultsKey = "VoiceIME.HotkeyMode"
     private static let screenTextEnabledDefaultsKey = "VoiceIME.ScreenTextEnabled"
+    public static let overlayEnabledDefaultsKey = "VoiceIME.OverlayEnabled"
     /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
     public static let defaultScreenTextTimeout: Duration = .milliseconds(300)
 
@@ -143,7 +150,14 @@ public final class AppCoordinator {
     /// メニューの「画面の文字を使う」設定値（既定はオン）。
     public private(set) var isScreenTextEnabled: Bool
 
+    /// メニューの「録音中の表示」設定値（既定はオン）。
+    public var isOverlayEnabled: Bool {
+        overlayStateMachine.isEnabled
+    }
+
     public var onUIStateChange: ((AppUIState) -> Void)?
+    /// 録音中の正規化音量レベル（0.0〜1.0）の変化通知。メニューバー再描画と分離して波形のみ高頻度更新する。
+    public var onAudioLevelChange: ((Float) -> Void)?
 
     private let engineClient: EngineClient
     private let audioRecorder: AudioRecorderProtocol
@@ -157,6 +171,8 @@ public final class AppCoordinator {
     private let tempDirectory: URL
     private let userDefaults: UserDefaults?
     private let repastePreDelay: Duration
+    private let doneAutoHideDelay: Duration
+    private let errorAutoHideDelay: Duration
 
     private let audioQueue = DispatchQueue(label: "com.voiceime.app.audio-pipeline")
     private let pipelineContinuation: AsyncStream<AudioPipelineEvent>.Continuation
@@ -170,6 +186,8 @@ public final class AppCoordinator {
     private var hotkeyStarted = false
     private var permissionRetryTask: Task<Void, Never>?
     private var startupPermissionTask: Task<Void, Never>?
+    private var overlayStateMachine: OverlayStateMachine
+    private var overlayAutoHideTask: Task<Void, Never>?
 
     public init(
         engineClient: EngineClient,
@@ -184,8 +202,11 @@ public final class AppCoordinator {
         userDefaults: UserDefaults? = .standard,
         initialHotkeyMode: HotkeyMode? = nil,
         initialScreenTextEnabled: Bool? = nil,
+        initialOverlayEnabled: Bool? = nil,
         screenTextTimeout: Duration = AppCoordinator.defaultScreenTextTimeout,
-        repastePreDelay: Duration = .milliseconds(100)
+        repastePreDelay: Duration = .milliseconds(100),
+        doneAutoHideDelay: Duration = OverlayMetrics.doneAutoHideDelay,
+        errorAutoHideDelay: Duration = OverlayMetrics.errorAutoHideDelay
     ) {
         self.engineClient = engineClient
         self.audioRecorder = audioRecorder
@@ -200,6 +221,8 @@ public final class AppCoordinator {
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("voiceime", isDirectory: true)
         self.userDefaults = userDefaults
         self.repastePreDelay = repastePreDelay
+        self.doneAutoHideDelay = doneAutoHideDelay
+        self.errorAutoHideDelay = errorAutoHideDelay
 
         let (stream, continuation) = AsyncStream<AudioPipelineEvent>.makeStream()
         self.pipelineContinuation = continuation
@@ -224,6 +247,16 @@ public final class AppCoordinator {
         }
         self.isScreenTextEnabled = resolvedScreenTextEnabled
 
+        let resolvedOverlayEnabled: Bool
+        if let initialOverlayEnabled {
+            resolvedOverlayEnabled = initialOverlayEnabled
+        } else if let userDefaults, userDefaults.object(forKey: Self.overlayEnabledDefaultsKey) != nil {
+            resolvedOverlayEnabled = userDefaults.bool(forKey: Self.overlayEnabledDefaultsKey)
+        } else {
+            resolvedOverlayEnabled = true
+        }
+        self.overlayStateMachine = OverlayStateMachine(isEnabled: resolvedOverlayEnabled)
+
         let hasScreenPermission = permissionChecker.currentStatus().screenRecording
         let initialScreenStatus: ScreenTextStatus
         if !resolvedScreenTextEnabled {
@@ -238,6 +271,8 @@ public final class AppCoordinator {
             statusText: "認識エンジン起動中...",
             hotkeyMode: resolvedMode,
             screenTextStatus: initialScreenStatus,
+            isOverlayEnabled: resolvedOverlayEnabled,
+            overlayState: .hidden,
             lastResultText: nil
         )
 
@@ -275,6 +310,7 @@ public final class AppCoordinator {
         startupPermissionTask = nil
         permissionRetryTask?.cancel()
         permissionRetryTask = nil
+        cancelOverlayAutoHideTask()
         cancelAnyPendingStart()
         hotkeyMonitor.stop()
         hotkeyStarted = false
@@ -283,6 +319,7 @@ public final class AppCoordinator {
             cancelRecording(sendCancelToEngine: false)
         } else {
             sessionState = .idle
+            applyOverlayEvent(.recordingCancelled)
         }
         pipelineContinuation.finish()
         pipelineConsumerTask?.cancel()
@@ -298,6 +335,7 @@ public final class AppCoordinator {
         startupPermissionTask = nil
         permissionRetryTask?.cancel()
         permissionRetryTask = nil
+        cancelOverlayAutoHideTask()
         cancelAnyPendingStart()
         hotkeyMonitor.stop()
         hotkeyStarted = false
@@ -306,6 +344,7 @@ public final class AppCoordinator {
             cancelRecording(sendCancelToEngine: false)
         } else {
             sessionState = .idle
+            applyOverlayEvent(.recordingCancelled)
         }
         pipelineContinuation.finish()
         pipelineConsumerTask?.cancel()
@@ -347,6 +386,20 @@ public final class AppCoordinator {
     /// メニュー操作から「画面の文字を使う」機能のオン／オフを切り替える。
     public func toggleScreenTextEnabled() {
         setScreenTextEnabled(!isScreenTextEnabled)
+    }
+
+    /// 「録音中の表示」オーバーレイのオン／オフを設定して保存し、表示状態へ即座に反映する。
+    public func setOverlayEnabled(_ enabled: Bool) {
+        userDefaults?.set(enabled, forKey: Self.overlayEnabledDefaultsKey)
+        applyOverlayEvent(.setEnabled(enabled))
+        if !enabled {
+            onAudioLevelChange?(0)
+        }
+    }
+
+    /// メニュー操作から「録音中の表示」のオン／オフを切り替える。
+    public func toggleOverlayEnabled() {
+        setOverlayEnabled(!isOverlayEnabled)
     }
 
     /// 画面収録の権限状態を最新化してメニュー表示へ反映する。
@@ -391,8 +444,14 @@ public final class AppCoordinator {
                 try? await Task.sleep(for: self.repastePreDelay)
             }
             let outcome = await self.pasteController.paste(text: text, expectedTarget: nil)
-            if case let .copiedFallback(reason) = outcome {
+            switch outcome {
+            case .pasted:
+                self.applyOverlayEvent(.pasteSucceeded)
+            case let .copiedFallback(reason):
+                self.applyOverlayEvent(.pasteFallback(reason))
                 self.notifier.notify(title: "VoiceIME", body: reason.userMessage)
+            case .skippedEmpty:
+                break
             }
         }
     }
@@ -451,6 +510,12 @@ public final class AppCoordinator {
         }
         guard engineClient.isReady else {
             Self.logger.notice("エンジン準備完了前のため録音開始を無視しました。")
+            switch engineClient.state {
+            case .restarting, .failed:
+                applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+            case .stopped, .starting, .ready:
+                break
+            }
             return
         }
 
@@ -467,6 +532,7 @@ public final class AppCoordinator {
         }
 
         guard permissions.microphone else {
+            applyOverlayEvent(.errorOccurred(message: "マイク権限がありません"))
             notifier.notify(title: "VoiceIME 権限の確認", body: RequiredPermission.microphone.guidanceMessage)
             return
         }
@@ -499,6 +565,7 @@ public final class AppCoordinator {
         } catch {
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "録音開始エラー"))
             updateUIState(
                 iconState: .error,
                 statusText: "録音開始エラー",
@@ -510,6 +577,8 @@ public final class AppCoordinator {
             return
         }
 
+        onAudioLevelChange?(0)
+        recordOverlayEvent(.recordingStarted)
         updateUIState(
             iconState: .recording,
             statusText: "録音中（Escで取り消し）",
@@ -555,10 +624,12 @@ public final class AppCoordinator {
         } catch {
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
+            onAudioLevelChange?(0)
             if !hadPendingStart {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "録音停止エラー"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
             return
@@ -566,6 +637,8 @@ public final class AppCoordinator {
 
         // audioQueue上で処理中の先行セグメントも受け取れるよう .finishing 状態で待機する。
         sessionState = .finishing(sessionId: sessionId, target: target)
+        onAudioLevelChange?(0)
+        recordOverlayEvent(.processingStarted)
         updateUIState(
             iconState: .processing,
             statusText: "認識・整形中...",
@@ -630,6 +703,8 @@ public final class AppCoordinator {
         }
         deleteFiles(filesToDelete)
         cleanupTempFiles(for: sessionId)
+        onAudioLevelChange?(0)
+        recordOverlayEvent(.recordingCancelled)
         restoreIdleOrEngineState()
     }
 
@@ -638,6 +713,12 @@ public final class AppCoordinator {
         pipeline: RecordingPipeline,
         continuation: AsyncStream<AudioPipelineEvent>.Continuation
     ) {
+        let level = OverlayAudioLevel.normalizedLevel(from: samples)
+        let sessionId = pipeline.sessionId
+        Task { @MainActor [weak self] in
+            self?.handleAudioLevel(level, sessionId: sessionId)
+        }
+
         audioQueue.async {
             guard !pipeline.isCancelled else { return }
             let closedSegments = pipeline.segmenter.push(samples: samples)
@@ -709,6 +790,7 @@ public final class AppCoordinator {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "音声の保存に失敗しました"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: "一時WAVファイルの書き出しに失敗しました: \(writeErrorMessage)")
             return
@@ -718,6 +800,7 @@ public final class AppCoordinator {
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
+            applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
             return
         }
 
@@ -729,6 +812,7 @@ public final class AppCoordinator {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.sessionFinishedEmpty)
             restoreIdleOrEngineState()
             return
         }
@@ -749,6 +833,7 @@ public final class AppCoordinator {
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "認識エンジンへの送信に失敗しました"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
         }
@@ -758,6 +843,7 @@ public final class AppCoordinator {
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
             cancelRecording(sendCancelToEngine: true)
+            applyOverlayEvent(.errorOccurred(message: "録音エラーが発生しました"))
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         case let .finishing(activeId, _) where activeId == sessionId:
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
@@ -766,6 +852,7 @@ public final class AppCoordinator {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "録音エラーが発生しました"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         default:
@@ -813,13 +900,16 @@ public final class AppCoordinator {
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
             cancelRecording(sendCancelToEngine: false)
+            applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
         case let .finishing(activeId, _) where activeId == sessionId:
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
             restoreIdleOrEngineState()
         case let .awaitingResult(activeId, _) where activeId == sessionId:
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
+            recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
             restoreIdleOrEngineState()
         default:
             cleanupTempFiles(for: sessionId)
@@ -834,12 +924,14 @@ public final class AppCoordinator {
     ) {
         sessionState = .idle
         audioRecorder.cancel()
+        onAudioLevelChange?(0)
         let filesToDelete = audioQueue.sync { () -> [URL] in
             pipeline.isCancelled = true
             return pipeline.wavFiles
         }
         deleteFiles(filesToDelete)
         cleanupTempFiles(for: sessionId)
+        recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
         restoreIdleOrEngineState()
         notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
     }
@@ -898,6 +990,7 @@ public final class AppCoordinator {
                 lastResultText: uiState.lastResultText
             )
         case .ready:
+            recordOverlayEvent(.engineReady)
             if !sessionState.isBusy {
                 updateUIState(
                     iconState: .idle,
@@ -905,6 +998,8 @@ public final class AppCoordinator {
                     hotkeyMode: uiState.hotkeyMode,
                     lastResultText: uiState.lastResultText
                 )
+            } else {
+                refreshUIStateForOverlay()
             }
         case let .restarting(attempt):
             updateUIState(
@@ -914,6 +1009,7 @@ public final class AppCoordinator {
                 lastResultText: uiState.lastResultText
             )
         case let .failed(message):
+            recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
             updateUIState(
                 iconState: .error,
                 statusText: "エンジンエラー",
@@ -928,13 +1024,21 @@ public final class AppCoordinator {
         switch event {
         case .ready:
             break
-        case .partial:
-            break
+        case let .partial(partial):
+            handlePartialEvent(partial)
         case let .result(result):
             handleResultEvent(result)
         case let .error(errorEvent):
             handleErrorEvent(errorEvent)
         }
+    }
+
+    private func handlePartialEvent(_ partial: EnginePartialEvent) {
+        guard case let .recording(activeId, _, _) = sessionState,
+              activeId == partial.sessionId else {
+            return
+        }
+        applyOverlayEvent(.partialReceived(seq: partial.seq, text: partial.text))
     }
 
     private func handleResultEvent(_ result: EngineResultEvent) {
@@ -969,9 +1073,17 @@ public final class AppCoordinator {
                     text: textToPaste,
                     expectedTarget: target
                 )
-                if case let .copiedFallback(reason) = outcome {
+                switch outcome {
+                case .pasted:
+                    self.recordOverlayEvent(.pasteSucceeded)
+                case let .copiedFallback(reason):
+                    self.recordOverlayEvent(.pasteFallback(reason))
                     self.notifier.notify(title: "VoiceIME", body: reason.userMessage)
+                case .skippedEmpty:
+                    self.recordOverlayEvent(.sessionFinishedEmpty)
                 }
+            } else {
+                self.recordOverlayEvent(.sessionFinishedEmpty)
             }
             self.restoreIdleOrEngineState()
         }
@@ -1019,14 +1131,17 @@ public final class AppCoordinator {
                 let note: String
                 if case let .copiedFallback(reason) = outcome {
                     note = "\(errorEvent.message)（\(reason.userMessage)）"
+                    self.recordOverlayEvent(.pasteFallback(reason))
                 } else {
                     note = "\(errorEvent.message)（整形前の認識結果を貼り付けました）"
+                    self.recordOverlayEvent(.errorOccurred(message: errorEvent.message))
                 }
                 self.notifier.notify(title: "VoiceIME エラー", body: note)
                 self.restoreIdleOrEngineState()
             }
         } else {
             notifier.notify(title: "VoiceIME エラー", body: errorEvent.message)
+            recordOverlayEvent(.errorOccurred(message: errorEvent.message))
             if engineClient.isReady {
                 restoreIdleOrEngineState()
             } else {
@@ -1051,6 +1166,7 @@ public final class AppCoordinator {
         case .idle:
             break
         }
+        applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
 
         let detail = crash.stderrSummary.isEmpty
             ? "終了コード \(crash.exitStatus)"
@@ -1116,8 +1232,71 @@ public final class AppCoordinator {
             statusText: statusText,
             hotkeyMode: hotkeyMode,
             screenTextStatus: screenTextStatus ?? uiState.screenTextStatus,
+            isOverlayEnabled: overlayStateMachine.isEnabled,
+            overlayState: overlayStateMachine.displayState,
             lastResultText: lastResultText
         )
+    }
+
+    // MARK: - Overlay Helpers
+
+    private func handleAudioLevel(_ level: Float, sessionId: String) {
+        guard overlayStateMachine.isEnabled,
+              case let .recording(activeId, _, _) = sessionState,
+              activeId == sessionId else {
+            return
+        }
+        onAudioLevelChange?(level)
+    }
+
+    private func recordOverlayEvent(_ event: OverlayEvent) {
+        let transition = overlayStateMachine.apply(event)
+        if transition.shouldCancelAutoHide {
+            cancelOverlayAutoHideTask()
+        }
+        if let schedule = transition.autoHideSchedule {
+            scheduleOverlayAutoHide(schedule)
+        }
+    }
+
+    private func applyOverlayEvent(_ event: OverlayEvent) {
+        recordOverlayEvent(event)
+        refreshUIStateForOverlay()
+    }
+
+    private func refreshUIStateForOverlay() {
+        updateUIState(
+            iconState: uiState.iconState,
+            statusText: uiState.statusText,
+            hotkeyMode: uiState.hotkeyMode,
+            lastResultText: uiState.lastResultText
+        )
+    }
+
+    private func scheduleOverlayAutoHide(_ schedule: OverlayAutoHideSchedule) {
+        cancelOverlayAutoHideTask()
+        let token: UInt64
+        let delay: Duration
+        switch schedule {
+        case let .done(t):
+            token = t
+            delay = doneAutoHideDelay
+        case let .error(t):
+            token = t
+            delay = errorAutoHideDelay
+        }
+        overlayAutoHideTask = Task { [weak self] in
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.applyOverlayEvent(.autoHideTimerFired(token: token))
+        }
+    }
+
+    private func cancelOverlayAutoHideTask() {
+        overlayAutoHideTask?.cancel()
+        overlayAutoHideTask = nil
     }
 
     private func ensureTempDirectory() {
