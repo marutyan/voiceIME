@@ -31,7 +31,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 2 | A：用語集を3〜5万語へ増やす（教師LLMで研究手法名、ライブラリ名、製品名などの英字表記とカタカナ読みを作る）。出力は`data/text/glossary-v2.jsonl`と音の近い語の一覧 | Opus `glossary2`（facultyのH100） | 実行中 |
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて整形LLMの第3弾を学習（2 epoch） | 未割り当て | 承認済み、Aの後 |
 | 4 | C：話し始めに前面ウィンドウを文字認識（macOSのVision）し、画面の語をASRのヒントと整形の参考に使う。通信は`docs/engine-protocol.md`の`screen_text` | アプリ側：Antigravity（worktree `voiceIME-wt/app-screen`）。エンジン側：Codex（worktree `voiceIME-wt/engine-screen`） | 両方実行中 |
-| 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み、本人の試用待ち |
+| 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み。本人は今話せないため後回し |
 | 6 | 本人による`data/dev-user/review.md`の確認（自由発話50件の正解と、本人用の用語の追加） | 本人 | 待ち |
 
 AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）と評価方法は変えない。第2弾と同じ条件で比べ、学習に出さない用語（held-out）の正答率も出す。
