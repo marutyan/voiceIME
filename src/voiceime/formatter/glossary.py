@@ -354,6 +354,60 @@ def select_glossary(
     return [e for _, _, e in kept[:max_entries]]
 
 
+def _is_ascii_word_character(character: str) -> bool:
+    """英字用語の単語境界で語中とみなすASCII英数字と下線を判定する。"""
+    return character == "_" or (character.isascii() and character.isalnum())
+
+
+def select_screen_glossary(screen_text: str, entries: list[GlossaryEntry]) -> list[GlossaryEntry]:
+    """画面文字列にsurfaceが現れる用語集項目を、用語集の順で返す。"""
+    # 未登録語は読みが無く、ASRへ渡せない。
+    # 読みを得る手段を用意した段階で、対象を広げる。
+    normalized_screen = screen_text.casefold()
+    selected: list[GlossaryEntry] = []
+    for entry in entries:
+        surface = entry.surface.casefold()
+        if not surface:
+            continue
+        has_english = any(
+            character.isascii() and character.isalpha() for character in entry.surface
+        )
+        offset = 0
+        while (start := normalized_screen.find(surface, offset)) >= 0:
+            end = start + len(surface)
+            # ASCII英数字と下線で英字の語中を防ぎ、日本語の助詞は境界として扱う。
+            if not has_english or (
+                (start == 0 or not _is_ascii_word_character(normalized_screen[start - 1]))
+                and (end == len(normalized_screen) or not _is_ascii_word_character(normalized_screen[end]))
+            ):
+                selected.append(entry)
+                break
+            offset = start + 1
+    return selected
+
+
+def select_glossary_with_priority(
+    text: str,
+    entries: list[GlossaryEntry],
+    priority_entries: list[GlossaryEntry],
+    max_entries: int = DEFAULT_MAX_ENTRIES,
+    min_score: float = DEFAULT_MIN_SCORE,
+) -> list[GlossaryEntry]:
+    """優先用語を先頭に置き、通常の絞り込み結果を補って上限件数を守る。"""
+    priority = select_glossary(text, priority_entries, max_entries, min_score)
+    selected = select_glossary(text, entries, max_entries, min_score)
+    result: list[GlossaryEntry] = []
+    seen: set[str] = set()
+    for entry in (*priority, *selected):
+        if entry.surface in seen:
+            continue
+        seen.add(entry.surface)
+        result.append(entry)
+        if len(result) == max_entries:
+            break
+    return result
+
+
 def measure_selection(
     rows: list[dict],
     entries: list[GlossaryEntry],

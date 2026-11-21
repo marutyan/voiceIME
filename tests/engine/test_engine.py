@@ -66,10 +66,12 @@ class FakeFormatter:
     def __init__(self, text: str):
         self.text = text
         self.calls = 0
+        self.glossary_calls: list[list[GlossaryEntry]] = []
 
     def format(self, raw_text: str, glossary: list[GlossaryEntry]):
         """設定した文を返す。"""
         self.calls += 1
+        self.glossary_calls.append(glossary)
         return self.text
 
 
@@ -188,6 +190,18 @@ def test_raw_mode_skips_formatter_and_records_history_permissions(tmp_path):
     assert history["raw_text"] == history["text"] == "zero"
 
 
+def test_start_stores_at_most_4000_screen_characters(tmp_path):
+    """startのscreen_textを4,000字まで保持し、省略時は空文字列にする。"""
+    engine = make_engine(tmp_path)
+    engine._output = io.StringIO()
+    engine._start_session({"session_id": "long", "screen_text": "画" * 4001})
+    engine._start_session({"session_id": "empty"})
+
+    assert engine._sessions["long"].screen_text == "画" * 4000
+    assert engine._sessions["empty"].screen_text == ""
+    engine.close()
+
+
 def test_output_check_uses_nfkc_lengths_and_rejects_preambles_and_code_blocks():
     """NFKC後の長さ比を通し、短文・前置き・コードフェンスを拒否する。
 
@@ -276,6 +290,16 @@ def test_transcribe_two_pass_returns_first_pass_and_final():
     first, final = transcribe_two_pass(asr, np.zeros(16000, dtype=np.float32), glossary, "surface-reading")
     assert first is final and asr.hints == [None]
 
+    asr = _ScriptedTranscriber(["今日は晴れ"])
+    first, final = transcribe_two_pass(
+        asr,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        screen_glossary=glossary[:1],
+    )
+    assert first is final and asr.hints == [None]
+
 
 def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):
     """前置き付きの整形文を捨て、認識結果とformat_ok=falseを返す。"""
@@ -298,6 +322,52 @@ def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):
     assert result["raw_text"] == "zero"
     assert result["text"] == "zero"
     assert result["format_ok"] is False
+
+
+def test_screen_words_are_prioritized_for_asr_and_formatter_without_history_leak(tmp_path):
+    """画面用語をASRと整形へ優先して渡し、screen_textは履歴へ書かない。"""
+    glossary = [
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+        GlossaryEntry("GitHub", ("ギットハブ",)),
+        GlossaryEntry("Docker", ("ドッカー",)),
+    ]
+    raw_text = "ギットハブとパイトーチを使います。"
+    screen_text = "GitHub Docker UnlistedScreenTerm"
+    transcriber = FakeTranscriber({0: raw_text, 1: raw_text})
+    formatter = FakeFormatter(raw_text)
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+    )
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "with-screen", "screen_text": screen_text},
+            {"type": "segment", "session_id": "with-screen", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "with-screen", "mode": "formatted"},
+            {"type": "start", "session_id": "without-screen"},
+            {"type": "segment", "session_id": "without-screen", "seq": 0, "wav_path": "1.wav"},
+            {"type": "finish", "session_id": "without-screen", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    assert transcriber.calls == [
+        None,
+        None,
+        [Term("GitHub", "ギットハブ"), Term("Docker", "ドッカー"), Term("PyTorch", "パイトーチ")],
+        None,
+        [Term("PyTorch", "パイトーチ"), Term("GitHub", "ギットハブ")],
+    ]
+    assert formatter.glossary_calls == [[], [glossary[1], glossary[0]], [glossary[0], glossary[1]]]
+    history_text = (tmp_path / "history.jsonl").read_text(encoding="utf-8")
+    assert screen_text not in history_text
+    assert "screen_text" not in history_text
+    assert not any("screen_text" in event for event in events)
 
 
 def test_repetition_stopped_formatter_falls_back_to_raw_text(tmp_path):
