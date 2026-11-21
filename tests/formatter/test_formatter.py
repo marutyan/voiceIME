@@ -6,7 +6,14 @@ import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
-from voiceime.formatter.glossary import GlossaryEntry, entry_from_record, load_glossary, select_glossary
+from voiceime.formatter.glossary import (
+    GlossaryEntry,
+    entry_from_record,
+    load_glossary,
+    select_glossary,
+    select_glossary_with_priority,
+    select_screen_glossary,
+)
 from voiceime.formatter.prompt import SYSTEM_PROMPT, render_prompt, render_training_pair
 from voiceime.formatter.rules import format_with_rules
 
@@ -53,6 +60,30 @@ def test_select_does_not_convert_hiragana_text_to_katakana():
 
 def test_select_respects_max_entries():
     assert len(select_glossary("パイトーチとデータセットとスラック", GLOSSARY, max_entries=2)) == 2
+
+
+def test_select_screen_glossary_is_case_insensitive_and_respects_english_boundaries():
+    """英字用語の大文字小文字を無視し、別の英字語に含まれる部分は選ばない。"""
+    entries = [
+        GlossaryEntry("Git", ("ギット",)),
+        GlossaryEntry("GitHub", ("ギットハブ",)),
+        GlossaryEntry("Dataset", ("データセット",)),
+        GlossaryEntry("音声認識", ()),
+    ]
+
+    selected = select_screen_glossary(
+        "Using GITHUBとGitHub2, DatasetBuilder and dataset、音声認識の設定", entries
+    )
+
+    assert [entry.surface for entry in selected] == ["GitHub", "Dataset", "音声認識"]
+
+
+def test_priority_glossary_prefers_screen_related_entries_within_limit():
+    """画面優先語を先に並べ、通常候補を補って指定上限を守る。"""
+    entries = [GlossaryEntry("PyTorch", ()), GlossaryEntry("GitHub", ()), GlossaryEntry("Docker", ())]
+    selected = select_glossary_with_priority("PyTorch GitHub Docker", entries, [entries[2]], max_entries=2)
+
+    assert selected == [entries[2], entries[0]]
 
 
 def test_rules_remove_fillers_and_replace_terms():

@@ -18,7 +18,12 @@ from typing import Callable, Iterable, TextIO
 import numpy as np
 
 from voiceime.asr.base import Term, Transcriber, load_audio
-from voiceime.formatter.glossary import GlossaryEntry, select_glossary
+from voiceime.formatter.glossary import (
+    GlossaryEntry,
+    select_glossary,
+    select_glossary_with_priority,
+    select_screen_glossary,
+)
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.rules import format_with_rules
 
@@ -27,6 +32,8 @@ logger = logging.getLogger(__name__)
 # ASRの初期プロンプトが長くなりすぎないように、語数と合計文字数を制限する。
 ASR_GLOSSARY_MAX_TERMS = 16
 ASR_GLOSSARY_MAX_CHARS = 240
+# startで受け取る画面文字列を、プロトコルの最大4,000字に切り詰める。
+SCREEN_TEXT_MAX_CHARS = 4000
 
 
 @dataclass
@@ -36,6 +43,8 @@ class _Session:
     session_id: str
     app_name: str | None
     glossary: list[GlossaryEntry]
+    screen_text: str = ""
+    screen_glossary: list[GlossaryEntry] = field(default_factory=list)
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
     pending: int = 0
@@ -205,11 +214,22 @@ class RecognitionEngine:
             self._write_event({"type": "error", "message": "startにはsession_idが必要"})
             return
         app_name = app.get("name") if isinstance(app, dict) and isinstance(app.get("name"), str) else None
+        screen_text = message.get("screen_text")
+        if not isinstance(screen_text, str):
+            screen_text = ""
+        screen_text = screen_text[:SCREEN_TEXT_MAX_CHARS]
+        screen_glossary = select_screen_glossary(screen_text, self.glossary)
         with self._state_lock:
             previous = self._sessions.get(session_id)
             if previous is not None:
                 previous.cancelled = True
-            self._sessions[session_id] = _Session(session_id, app_name, self.glossary)
+            self._sessions[session_id] = _Session(
+                session_id,
+                app_name,
+                self.glossary,
+                screen_text=screen_text,
+                screen_glossary=screen_glossary,
+            )
 
     def _enqueue_segment(self, message: dict) -> None:
         """区間をセッションへ登録し、ASR workerへ順次送る。"""
@@ -318,7 +338,7 @@ class RecognitionEngine:
         try:
             audio = self.audio_loader(job.wav_path)
             with redirect_stdout(sys.stderr):
-                transcription = self._transcribe_with_hints(audio, session.glossary)
+                transcription = self._transcribe_with_hints(audio, session.glossary, session.screen_glossary)
             if not isinstance(transcription.text, str):
                 raise TypeError("ASRの結果textは文字列ではない")
         except Exception as error:
@@ -366,7 +386,9 @@ class RecognitionEngine:
             format_latency = 0.0
         else:
             format_started = time.perf_counter()
-            formatted_text, format_ok = self._format_text(raw_text, session.glossary, session.mode or "formatted")
+            formatted_text, format_ok = self._format_text(
+                raw_text, session.glossary, session.mode or "formatted", session.screen_glossary
+            )
             format_latency = time.perf_counter() - format_started
         asr_latency = max(0.0, asr_done_at - finish_at)
 
@@ -406,7 +428,13 @@ class RecognitionEngine:
             self._write_event(event)
             del self._sessions[session.session_id]
 
-    def _format_text(self, raw_text: str, glossary: list[GlossaryEntry], mode: str) -> tuple[str, bool]:
+    def _format_text(
+        self,
+        raw_text: str,
+        glossary: list[GlossaryEntry],
+        mode: str,
+        screen_glossary: list[GlossaryEntry] | None = None,
+    ) -> tuple[str, bool]:
         """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。"""
         if mode == "raw" or self.formatter_kind == "none":
             return raw_text, True
@@ -415,7 +443,11 @@ class RecognitionEngine:
                 if self.formatter_kind == "rules":
                     candidate = format_with_rules(raw_text, glossary)
                 else:
-                    selected = select_glossary(raw_text, glossary)
+                    selected = select_glossary_with_priority(
+                        raw_text,
+                        glossary,
+                        screen_glossary or [],
+                    )
                     result = self.formatter.format(raw_text, selected)
                     if getattr(result, "finish_reason", None) == "repetition":
                         logger.warning(
@@ -432,10 +464,22 @@ class RecognitionEngine:
             logger.exception("整形に失敗し、認識結果を使います")
             return raw_text, False
 
-    def _transcribe_with_hints(self, audio: np.ndarray, glossary: list[GlossaryEntry]):
+    def _transcribe_with_hints(
+        self,
+        audio: np.ndarray,
+        glossary: list[GlossaryEntry],
+        screen_glossary: list[GlossaryEntry] | None = None,
+    ):
         """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。"""
         mode = self.asr_hint_mode if self.asr_accepts_glossary else "none"
-        return transcribe_with_hints(self.transcriber, audio, glossary, mode, self.asr_hint_format)
+        return transcribe_with_hints(
+            self.transcriber,
+            audio,
+            glossary,
+            mode,
+            self.asr_hint_format,
+            screen_glossary,
+        )
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
         """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
@@ -481,7 +525,12 @@ class RecognitionEngine:
 
 
 def transcribe_with_hints(
-    transcriber: Transcriber, audio: np.ndarray, glossary: list[GlossaryEntry], mode: str, hint_format: str
+    transcriber: Transcriber,
+    audio: np.ndarray,
+    glossary: list[GlossaryEntry],
+    mode: str,
+    hint_format: str,
+    screen_glossary: list[GlossaryEntry] | None = None,
 ):
     """用語のヒントの渡し方（none、static、two-pass）に従って1区間を認識する。
 
@@ -492,20 +541,29 @@ def transcribe_with_hints(
         return transcriber.transcribe(audio, None)
     if mode == "static":
         return transcriber.transcribe(audio, asr_hints(glossary, hint_format))
-    return transcribe_two_pass(transcriber, audio, glossary, hint_format)[1]
+    return transcribe_two_pass(transcriber, audio, glossary, hint_format, screen_glossary)[1]
 
 
 def transcribe_two_pass(
-    transcriber: Transcriber, audio: np.ndarray, glossary: list[GlossaryEntry], hint_format: str
+    transcriber: Transcriber,
+    audio: np.ndarray,
+    glossary: list[GlossaryEntry],
+    hint_format: str,
+    screen_glossary: list[GlossaryEntry] | None = None,
 ):
-    """two-passで認識し、（ヒント無しの1回目, 最終結果）の組を返す。語を選べなければ最終結果は1回目と同じ。
+    """two-passの結果を返す。1回目で語を選べなければ、画面語だけでは再認識しない。
 
-    学習データ作りでは、ヒント無しの結果も同時に保存するため、1回目を捨てずに返す。
+    画面OCRには発話と無関係な語も含まれる。
+    画面語だけで全区間を再認識すると遅延が増えるため、1回目の選択語が必要。
+    学習データ作りでは1回目の結果も使うため、最初の認識結果は捨てずに返す。
     """
     first_pass = transcriber.transcribe(audio, None)
     if not isinstance(first_pass.text, str):
         raise TypeError("ASRの結果textは文字列ではない")
-    hints = asr_hints(select_glossary(first_pass.text, glossary), hint_format)
+    selected_from_speech = select_glossary(first_pass.text, glossary)
+    if not selected_from_speech:
+        return first_pass, first_pass
+    hints = asr_hints([*(screen_glossary or []), *selected_from_speech], hint_format)
     if not hints:
         return first_pass, first_pass
     return first_pass, transcriber.transcribe(audio, hints)
