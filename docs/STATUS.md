@@ -45,7 +45,7 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 | 2 | A：用語集の第2版（`data/text/glossary-v2.jsonl`、31,415語。新しい語の20%がheld-out。音の近い語`glossary-v2-confusables.jsonl`） | Opus `glossary2` | 完了（mainへ統合）。目視で読みと表記の誤り約6%、一般の句7.5%。`fame`が1・2の語を優先して使う |
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて第3弾を学習（2 epoch） | 未割り当て | 承認済み。下の3a〜3dでベースを決めてから行う |
 | 3a | ベースの比較：Gemma 4 E2B（LoRA）を第2弾と同じデータで学習 | Codex | **完了・不採用**。本人の読み上げ50件でCER 9.01%（Qwen第2弾7.34%）、用語80.6%（83.6%）、見えない用語を除いた場合60%（70%）。言い直しの崩れが大きい。整形も遅い。記録は`docs/experiments/2026-11-21-formatter-sft2-gemma.md` |
-| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 第1版（3,340件、27 step）は本人の読み上げ50件でヒントなしCER 32.1%、用語29.9%、見えない用語25%と大きく劣る（学習不足の可能性）。全件の第2版は優先度を下げて行わない（Fableの分析）。第1版の結果と使用率が低い原因を記録にまとめて終える |
+| 3b | ベースの比較：Qwen3-ASR-0.6Bを「音声→整形済みの文」の1段に学習 | Codex（worktree `voiceIME-wt/qwenasr1`、faculty） | 第1版（3,340件、27 step）は本人の読み上げ50件でヒントなしCER 32.1%、用語29.9%、見えない用語25%と大きく劣る（学習不足の可能性）。**保留**（Fableの分析で優先度を下げた）。第1版の記録は`docs/experiments/2026-11-21-qwen3asr-e2e.md`（mainへ統合）。最良の重みはfacultyの`~/voiceime-work-qwenasr/exp-2026-11-21-qwen3asr-e2e/output/qwen-v1-frozen/checkpoint-27/`。全9,990件の特徴量はfacultyに準備済み |
 | 3c | 整形の高速化：入力を下書きにする投機的デコーディング（prompt lookup） | Codex（実装）、Opus（計測） | **見送り**。Qwen3.5は巻き戻せないcacheのため動かず、Gemmaでも10秒前後で約1.1倍しか速くならず、数値の差で3〜7%の件の出力がgreedyと食い違う。branch `feat/spec-decode`（c9740e4）は統合せず残す。記録は`runs/formatter-spec-decode/` |
 | 3d | 評価：用語集に無い語（見えない用語）の正答率（`--exclude-terms`、`--unseen-terms`、`data/eval/`） | Antigravity | 完了（mainへ統合） |
 | 3e | 今の構成の見えない用語の正答率（基準値）と、ASR単体での比較 | Opus `metal-eval` | 完了（`docs/experiments/2026-11-21-unseen-terms-baseline.md`、`runs/base-compare/`）。見えない用語は本人の録音で90%→70%、valで86.6%→69.3%。ただし一覧の語はすべて整形LLMの学習データにある語で、本当に新しい語は未測定（PMの判断待ち） |
