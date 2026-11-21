@@ -53,6 +53,8 @@ DEFAULT_BATCH_SIZE = 8
 DEFAULT_MAX_TOKENS = 4000
 # 初見語評価の既定件数。
 DEFAULT_NOVEL_COUNT = 400
+# 第2版で新しく追加した語は、fame 1・2だけを割当対象にする。
+ELIGIBLE_NEW_FAME = frozenset({1, 2})
 # 行ごとに最大5個の近音語を各正解語へ混ぜる。
 MAX_CONFUSABLES_PER_TERM = 5
 # 要求へ追加で割り当てる数。無効出力に備えた余裕で、最終データは最低数で検査する。
@@ -139,6 +141,55 @@ def new_heldout_terms(
     """第1版には無い、用語集v2のheld-out語だけを返す。"""
     legacy_surfaces = {row["surface"] for row in legacy_rows}
     return [row for row in glossary_rows if row["split"] == "held-out" and row["surface"] not in legacy_surfaces]
+
+
+def load_excluded_terms(path: Path | None) -> set[str]:
+    """説明用のコメント行を除き、用語として扱わない表記を読み込む。"""
+    if path is None:
+        return set()
+    return {
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+
+
+def eligible_training_terms(
+    glossary_rows: list[dict[str, Any]],
+    legacy_rows: list[dict[str, Any]],
+    excluded_surfaces: set[str],
+) -> list[dict[str, Any]]:
+    """v1のtrain語と、v2で新しく追加されたfame 1・2のtrain語だけを返す。"""
+    legacy_train = {row["surface"] for row in legacy_rows if row["split"] == "train"}
+    legacy_surfaces = {row["surface"] for row in legacy_rows}
+    glossary_by_surface = {row["surface"]: row for row in glossary_rows}
+    missing_legacy = legacy_train - glossary_by_surface.keys()
+    if missing_legacy:
+        raise ValueError(f"glossary-v2にv1 train語がありません: {len(missing_legacy)}語")
+
+    return [
+        row
+        for row in glossary_rows
+        if row["split"] == "train"
+        and row["surface"] not in excluded_surfaces
+        and (
+            row["surface"] in legacy_train
+            or (row["surface"] not in legacy_surfaces and row.get("fame") in ELIGIBLE_NEW_FAME)
+        )
+    ]
+
+
+def eligible_novel_terms(
+    glossary_rows: list[dict[str, Any]],
+    legacy_rows: list[dict[str, Any]],
+    excluded_surfaces: set[str],
+) -> list[dict[str, Any]]:
+    """v2で新しく追加されたheld-out語から、除外語とfame 3を外して返す。"""
+    return [
+        row
+        for row in new_heldout_terms(glossary_rows, legacy_rows)
+        if row["surface"] not in excluded_surfaces and row.get("fame") in ELIGIBLE_NEW_FAME
+    ]
 
 
 def _make_condition(
@@ -360,16 +411,33 @@ def make_novel_specs(
     return specs
 
 
+def _system_with_excluded_terms(excluded_terms: list[dict[str, Any]]) -> str:
+    """除外表記をプロンプトへ示し、文中では読みのカタカナを使うよう指示する。"""
+    if not excluded_terms:
+        return SYSTEM_V3
+    lines = [
+        SYSTEM_V3,
+        "## 用語集から除外した語",
+        "次の語は用語として扱いません。話された場合は、対応する読みをカタカナで書き、英字表記や英字の印を使わないでください。",
+    ]
+    for term in excluded_terms:
+        readings = "、".join(term.get("readings", []))
+        lines.append(f"- {term['surface']}" + (f"（読み: {readings}）" if readings else ""))
+    return "\n".join(lines)
+
+
 def make_requests(
     specs: list[dict[str, Any]],
     batch_size: int,
     split: str,
     request_prefix: str | None = None,
     seed_offset: int = 0,
+    excluded_terms: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """仕様を第1版と同じJSON応答形式の教師要求へまとめる。"""
     if batch_size < 1:
         raise ValueError("batch_sizeは1以上が必要です")
+    system_prompt = _system_with_excluded_terms(excluded_terms or [])
     requests: list[dict[str, Any]] = []
     for offset in range(0, len(specs), batch_size):
         chunk = specs[offset : offset + batch_size]
@@ -385,7 +453,7 @@ def make_requests(
             {
                 "id": request_id,
                 "spec_ids": [spec["spec_id"] for spec in chunk],
-                "messages": [{"role": "system", "content": SYSTEM_V3}, {"role": "user", "content": user}],
+                "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user}],
                 "temperature": 1.0,
                 "top_p": 0.95,
                 "top_k": 64,
@@ -439,24 +507,51 @@ def _convert_one(spec: dict[str, Any], item: dict[str, Any], full_glossary: Glos
     )
 
 
+def _excluded_surface_patterns(excluded_surfaces: set[str] | None) -> list[re.Pattern[str]]:
+    """除外表記を、文中で英字使用を検出する正規表現に変換する。"""
+    surfaces = sorted(excluded_surfaces or set(), key=len, reverse=True)
+    if not surfaces:
+        return []
+    alternatives = "|".join(re.escape(surface) for surface in surfaces)
+    return [re.compile(r"(?<![A-Za-z0-9])(?:" + alternatives + r")(?![A-Za-z0-9])", re.IGNORECASE)]
+
+
+def _contains_excluded_surface(text: str, patterns: list[re.Pattern[str]]) -> bool:
+    """除外語の英字表記が、前後を英数字に挟まれず現れるかを返す。"""
+    return any(pattern.search(text) is not None for pattern in patterns)
+
+
 def _build_rows(
     specs: list[dict[str, Any]],
     outputs: dict[str, dict[str, Any]],
     full_glossary: Glossary,
     kind: str,
+    excluded_surfaces: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """教師出力を検査し、重複のない学習または初見語評価行を返す。"""
     accepted: list[dict[str, Any]] = []
     rejects: Counter[str] = Counter()
+    excluded_patterns = _excluded_surface_patterns(excluded_surfaces)
+    parsed_items_by_request: dict[str, dict[int, dict[str, Any]]] = {}
     for spec in specs:
-        output = outputs.get(spec.get("request_id"))
+        request_id = spec.get("request_id")
+        output = outputs.get(request_id)
         if output is None:
             rejects["output_missing"] += 1
             continue
-        items = {item.get("i"): item for item in parse_items(output.get("text", "")) if isinstance(item.get("i"), int)}
-        item = items.get(spec.get("request_index"))
+        if request_id not in parsed_items_by_request:
+            parsed_items_by_request[request_id] = {
+                item["i"]: item
+                for item in parse_items(output.get("text", ""))
+                if isinstance(item.get("i"), int)
+            }
+        item = parsed_items_by_request[request_id].get(spec.get("request_index"))
         if item is None or "spoken" not in item or "target" not in item:
             rejects["item_missing_or_unparsable"] += 1
+            continue
+        raw_text = "\n".join(str(item.get(field, "")) for field in ("spoken", "target", "dropped"))
+        if _contains_excluded_surface(raw_text, excluded_patterns):
+            rejects["excluded_surface_written_in_latin"] += 1
             continue
         try:
             record = _convert_one(spec, item, full_glossary)
@@ -506,47 +601,122 @@ def _build_rows(
     return unique, rejects
 
 
+def _training_row_errors(
+    row: dict[str, Any],
+    glossary_by_surface: dict[str, dict[str, Any]],
+    train_glossary_terms: set[str],
+    train_terms: set[str],
+    full_glossary: Glossary | None,
+    excluded_patterns: list[re.Pattern[str]],
+    surface_patterns: dict[str, re.Pattern[str]],
+) -> Counter[str]:
+    """train行1件に第1版由来の保持条件と用語条件を適用する。"""
+    errors: Counter[str] = Counter()
+    text = "\n".join((row["spoken_text_mixed"], row["target_text"]))
+    if full_glossary and full_glossary.held_out_surface_re.search(text):
+        errors["held_out_surface_leak"] += 1
+    if _contains_excluded_surface(text, excluded_patterns):
+        errors["excluded_surface_written_in_latin"] += 1
+    row_glossary = {entry["surface"] for entry in row["glossary"]}
+    if any(surface not in train_glossary_terms for surface in row_glossary):
+        errors["non_train_glossary_entry"] += 1
+    for surface in row.get("planned_terms", []):
+        if surface not in train_terms:
+            errors["non_train_planned_term"] += 1
+    for surface in row["terms"]:
+        if surface not in train_terms or surface not in row_glossary:
+            errors["invalid_gold_term"] += 1
+        pattern = surface_patterns.get(surface)
+        if pattern is None:
+            pattern = surface_pattern(surface)
+            surface_patterns[surface] = pattern
+        if surface not in glossary_by_surface or not pattern.search(row["target_text"]):
+            errors["gold_term_not_in_target"] += 1
+    for omitted in row.get("omitted_terms", []):
+        surface = omitted["surface"]
+        pattern = surface_patterns.get(surface)
+        if pattern is None:
+            pattern = surface_pattern(surface)
+            surface_patterns[surface] = pattern
+        if surface in row_glossary or surface in row["terms"] or pattern.search(row["target_text"]):
+            errors["omitted_term_leak"] += 1
+        if not any(reading in row["spoken_text_kana"] for reading in omitted["readings"]):
+            errors["omitted_term_missing_from_spoken"] += 1
+        if not any(reading in row["target_text"] for reading in omitted["readings"]):
+            errors["omitted_term_not_preserved_in_target"] += 1
+    if full_glossary:
+        for match in full_glossary.reading_re.finditer(row["spoken_text_kana"]):
+            owner = full_glossary.reading_owner[match.group()]
+            if full_glossary.terms[owner]["split"] == "held-out":
+                errors["held_out_reading_leak"] += 1
+                break
+    return errors
+
+
+def _filter_invalid_training_rows(
+    rows: list[dict[str, Any]],
+    glossary_rows: list[dict[str, Any]],
+    full_glossary: Glossary,
+    required_train_surfaces: set[str],
+    excluded_surfaces: set[str],
+) -> tuple[list[dict[str, Any]], Counter[str], int]:
+    """第1版由来の行単位検査に落ちた文を除き、理由別の件数を返す。"""
+    glossary_by_surface = {row["surface"]: row for row in glossary_rows}
+    train_glossary_terms = {
+        row["surface"] for row in glossary_rows if row["split"] == "train" and row["surface"] not in excluded_surfaces
+    }
+    excluded_patterns = _excluded_surface_patterns(excluded_surfaces)
+    surface_patterns: dict[str, re.Pattern[str]] = {}
+    accepted: list[dict[str, Any]] = []
+    rejects: Counter[str] = Counter()
+    for row in rows:
+        errors = _training_row_errors(
+            row,
+            glossary_by_surface,
+            train_glossary_terms,
+            required_train_surfaces,
+            full_glossary,
+            excluded_patterns,
+            surface_patterns,
+        )
+        if errors:
+            rejects.update(dict.fromkeys(errors, 1))
+        else:
+            accepted.append(row)
+    return accepted, rejects, len(rows) - len(accepted)
+
+
 def validate_training_rows(
     rows: list[dict[str, Any]],
     glossary_rows: list[dict[str, Any]],
     minimum_repeats: int,
     full_glossary: Glossary | None = None,
+    required_train_surfaces: set[str] | None = None,
+    excluded_surfaces: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """train行のheld-out漏れ、正解語、辞書抜け、各語の出現数を再検査する。"""
     by_surface = {row["surface"]: row for row in glossary_rows}
-    train_terms = {row["surface"] for row in glossary_rows if row["split"] == "train"}
-    counts: Counter[str] = Counter()
+    excluded = excluded_surfaces or set()
+    train_glossary_terms = {
+        row["surface"] for row in glossary_rows if row["split"] == "train" and row["surface"] not in excluded
+    }
+    train_terms = required_train_surfaces if required_train_surfaces is not None else train_glossary_terms
+    counts: Counter[str] = Counter(surface for row in rows for surface in row["terms"])
     errors: Counter[str] = Counter()
+    excluded_patterns = _excluded_surface_patterns(excluded)
+    surface_patterns: dict[str, re.Pattern[str]] = {}
     for row in rows:
-        text = "\n".join((row["spoken_text_mixed"], row["target_text"]))
-        if full_glossary and full_glossary.held_out_surface_re.search(text):
-            errors["held_out_surface_leak"] += 1
-        row_glossary = {entry["surface"] for entry in row["glossary"]}
-        if any(surface not in train_terms for surface in row_glossary):
-            errors["non_train_glossary_entry"] += 1
-        for surface in row.get("planned_terms", []):
-            if surface not in train_terms:
-                errors["non_train_planned_term"] += 1
-        for surface in row["terms"]:
-            if surface not in train_terms or surface not in row_glossary:
-                errors["invalid_gold_term"] += 1
-            if surface not in by_surface or not surface_pattern(surface).search(row["target_text"]):
-                errors["gold_term_not_in_target"] += 1
-            counts[surface] += 1
-        for omitted in row.get("omitted_terms", []):
-            surface = omitted["surface"]
-            if surface in row_glossary or surface in row["terms"] or surface_pattern(surface).search(row["target_text"]):
-                errors["omitted_term_leak"] += 1
-            if not any(reading in row["spoken_text_kana"] for reading in omitted["readings"]):
-                errors["omitted_term_missing_from_spoken"] += 1
-            if not any(reading in row["target_text"] for reading in omitted["readings"]):
-                errors["omitted_term_not_preserved_in_target"] += 1
-        if full_glossary:
-            for match in full_glossary.reading_re.finditer(row["spoken_text_kana"]):
-                owner = full_glossary.reading_owner[match.group()]
-                if full_glossary.terms[owner]["split"] == "held-out":
-                    errors["held_out_reading_leak"] += 1
-                    break
+        errors.update(
+            _training_row_errors(
+                row,
+                by_surface,
+                train_glossary_terms,
+                train_terms,
+                full_glossary,
+                excluded_patterns,
+                surface_patterns,
+            )
+        )
     missing = [surface for surface in sorted(train_terms) if counts[surface] < minimum_repeats]
     if missing:
         errors["terms_below_minimum"] = len(missing)
@@ -558,13 +728,18 @@ def validate_novel_rows(
     novel_surfaces: set[str],
     glossary_by_surface: dict[str, dict[str, Any]],
     max_train_ratio: float = DEFAULT_MAX_NOVEL_TRAIN_RATIO,
+    excluded_surfaces: set[str] | None = None,
 ) -> Counter[str]:
     """test-novelのheld-out新語、train語比率、novel_termsとの対応を検査する。"""
     errors: Counter[str] = Counter()
     total_terms = 0
     train_terms = 0
     seen_novel: set[str] = set()
+    excluded_patterns = _excluded_surface_patterns(excluded_surfaces)
     for row in rows:
+        text = "\n".join((row["spoken_text_mixed"], row["target_text"]))
+        if _contains_excluded_surface(text, excluded_patterns):
+            errors["excluded_surface_written_in_latin"] += 1
         if not row.get("novel_terms"):
             errors["novel_terms_missing"] += 1
         row_glossary = {entry["surface"] for entry in row["glossary"]}
@@ -588,6 +763,32 @@ def validate_novel_rows(
     if ratio > max_train_ratio:
         errors["train_term_ratio_over_limit"] += 1
     return errors
+
+
+def _filter_invalid_novel_rows(
+    rows: list[dict[str, Any]],
+    novel_surfaces: set[str],
+    glossary_by_surface: dict[str, dict[str, Any]],
+    max_train_ratio: float,
+    excluded_surfaces: set[str],
+) -> tuple[list[dict[str, Any]], Counter[str], int]:
+    """初見語の条件を満たさない文と、初見語を再利用した文を除く。"""
+    accepted: list[dict[str, Any]] = []
+    rejects: Counter[str] = Counter()
+    seen_novel: set[str] = set()
+    for row in rows:
+        errors = validate_novel_rows(
+            [row], novel_surfaces, glossary_by_surface, max_train_ratio, excluded_surfaces
+        )
+        repeated = set(row.get("novel_terms", [])) & seen_novel
+        if repeated:
+            errors["novel_term_reused"] += len(repeated)
+        if errors:
+            rejects.update(dict.fromkeys(errors, 1))
+        else:
+            accepted.append(row)
+            seen_novel.update(row.get("novel_terms", []))
+    return accepted, rejects, len(rows) - len(accepted)
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -618,20 +819,35 @@ def plan(
     batch_size: int,
     max_confusables: int,
     top_up_from: Path | None = None,
+    excluded_path: Path | None = None,
 ) -> None:
     """trainと初見語評価の教師要求を作業ディレクトリへ書き出す。"""
     glossary_rows = load_glossary(glossary_path)
     legacy_rows = load_glossary(legacy_path)
     by_surface = {row["surface"]: row for row in glossary_rows}
+    legacy_surfaces = {row["surface"] for row in legacy_rows}
+    legacy_train_surfaces = {row["surface"] for row in legacy_rows if row["split"] == "train"}
+    excluded_surfaces = load_excluded_terms(excluded_path)
     conf_map, stale_confusable_references = load_confusables(confusables_path, by_surface)
-    train_terms = [row for row in glossary_rows if row["split"] == "train"]
-    new_terms = new_heldout_terms(glossary_rows, legacy_rows)
+    excluded_confusable_references = sum(
+        candidate["surface"] in excluded_surfaces for candidates in conf_map.values() for candidate in candidates
+    )
+    conf_map = {
+        surface: [candidate for candidate in candidates if candidate["surface"] not in excluded_surfaces]
+        for surface, candidates in conf_map.items()
+    }
+    train_terms = eligible_training_terms(glossary_rows, legacy_rows, excluded_surfaces)
+    new_terms = eligible_novel_terms(glossary_rows, legacy_rows, excluded_surfaces)
     train_terms_with_confusables = {
         row["surface"]
         for row in train_terms
         if any(candidate["split"] == "train" for candidate in conf_map.get(row["surface"], []))
     }
-    terms_without_confusable_rows = set(by_surface) - set(conf_map)
+    terms_without_confusable_rows = {row["surface"] for row in train_terms} - set(conf_map)
+    excluded_prompt_terms = [
+        {"surface": surface, "readings": by_surface.get(surface, {}).get("readings", [])}
+        for surface in sorted(excluded_surfaces)
+    ]
     work.mkdir(parents=True, exist_ok=True)
     if not top_up_from and not 300 <= novel_count <= 500:
         raise ValueError("novel-countは完成データの指定として300〜500が必要です")
@@ -670,8 +886,8 @@ def plan(
         )
         train_spec_path = work / "specs-train.jsonl"
         train_request_path = work / "requests-train.jsonl"
-        # 不採用分の再試行を見込み、最大500文まで依頼し、完成時は有効な300〜500文を残す。
-        novel_plan_count = min(500, max(novel_count, math.ceil(novel_count / 0.7)))
+        # 完成件数に余裕を持たせ、build時に有効な行から指定件数だけ選ぶ。
+        novel_plan_count = min(len(new_terms), max(novel_count, math.ceil(novel_count * overgeneration)))
         novel_specs = make_novel_specs(new_terms, by_surface, conf_map, count=novel_plan_count, max_confusables=max_confusables)
         novel_spec_path = work / "specs-test-novel.jsonl"
         novel_request_path = work / "requests-test-novel.jsonl"
@@ -684,10 +900,17 @@ def plan(
     request_prefix = prefix if top_up_from else "train"
     seed_offset = int(prefix.rsplit("-", 1)[1]) * 10**6 if top_up_from else 0
     train_requests = make_requests(
-        specs, batch_size, "train", request_prefix=request_prefix, seed_offset=seed_offset
+        specs,
+        batch_size,
+        "train",
+        request_prefix=request_prefix,
+        seed_offset=seed_offset,
+        excluded_terms=excluded_prompt_terms,
     )
     novel_requests = (
-        make_requests(novel_specs, batch_size, "test-novel") if novel_specs else []
+        make_requests(novel_specs, batch_size, "test-novel", excluded_terms=excluded_prompt_terms)
+        if novel_specs
+        else []
     )
     write_jsonl(train_spec_path, specs)
     write_jsonl(train_request_path, train_requests)
@@ -702,12 +925,17 @@ def plan(
             "planned_train_specs": len(specs),
             "train_requests": len(train_requests),
             "train_prompt_characters": _request_content_characters(train_requests),
-            "train_terms": len(selected_terms) if top_up_from else len(train_terms),
+            "train_terms": len(train_terms),
+            "topup_terms": len(selected_terms) if top_up_from else 0,
+            "legacy_train_terms": sum(row["surface"] in legacy_train_surfaces for row in train_terms),
+            "new_fame_1_2_train_terms": sum(row["surface"] not in legacy_surfaces for row in train_terms),
+            "excluded_terms": len(excluded_surfaces),
+            "excluded_confusable_references": excluded_confusable_references,
             "requested_novel_count": novel_count if novel_specs else 0,
             "planned_novel_specs": len(novel_specs),
             "novel_requests": len(novel_requests),
             "novel_prompt_characters": _request_content_characters(novel_requests),
-            "new_heldout_terms": len(new_terms),
+            "eligible_new_heldout_terms": len(new_terms),
             "confusable_references_missing_from_glossary": stale_confusable_references,
             "glossary_terms_without_confusable_rows": len(terms_without_confusable_rows),
             "train_terms_with_train_confusables": len(train_terms_with_confusables),
@@ -716,7 +944,11 @@ def plan(
         },
     )
     print(f"train: {len(specs)} specs / {len(train_requests)} requests; novel: {len(novel_specs)} specs / {len(novel_requests)} requests")
-    print(f"train terms={len(train_terms) if not top_up_from else len(selected_terms)}, new held-out candidates={len(new_terms)}, work={work}")
+    topup_count = len(selected_terms) if top_up_from else 0
+    print(
+        f"eligible train terms={len(train_terms)}, top-up targets={topup_count}, "
+        f"eligible new held-out candidates={len(new_terms)}, excluded terms={len(excluded_surfaces)}, work={work}"
+    )
     if stale_confusable_references:
         print(f"WARNING: ignored {stale_confusable_references} confusable references absent from glossary-v2")
     if terms_without_confusable_rows:
@@ -788,19 +1020,56 @@ def build(
     out_dir: Path,
     minimum_repeats: int,
     novel_train_ratio_limit: float,
+    excluded_path: Path | None = None,
+    novel_count: int = DEFAULT_NOVEL_COUNT,
 ) -> None:
     """出力を検査し、完全な場合だけtrain.jsonlとtest-novel.jsonlを完成名で保存する。"""
     glossary_rows = load_glossary(glossary_path)
     legacy_rows = load_glossary(legacy_path)
     by_surface = {row["surface"]: row for row in glossary_rows}
+    excluded_surfaces = load_excluded_terms(excluded_path)
+    required_train_rows = eligible_training_terms(glossary_rows, legacy_rows, excluded_surfaces)
+    required_train_surfaces = {row["surface"] for row in required_train_rows}
+    novel_surfaces = {
+        row["surface"] for row in eligible_novel_terms(glossary_rows, legacy_rows, excluded_surfaces)
+    }
+    if not 300 <= novel_count <= 500:
+        raise ValueError("novel-countは完成データの指定として300〜500が必要です")
     full_glossary = Glossary.from_rows(glossary_rows)
     train_specs = [row for path in sorted(work.glob("specs-train*.jsonl")) for row in read_jsonl(path)]
     novel_specs = list(read_jsonl(work / "specs-test-novel.jsonl"))
-    train_rows, train_rejects = _build_rows(train_specs, _load_outputs(train_outputs_path), full_glossary, "train")
-    novel_rows, novel_rejects = _build_rows(novel_specs, _load_outputs(novel_outputs_path), full_glossary, "novel")
-    missing, train_errors = validate_training_rows(train_rows, glossary_rows, minimum_repeats, full_glossary)
-    novel_surfaces = {row["surface"] for row in new_heldout_terms(glossary_rows, legacy_rows)}
-    novel_errors = validate_novel_rows(novel_rows, novel_surfaces, by_surface, novel_train_ratio_limit)
+    train_candidates, train_rejects = _build_rows(
+        train_specs, _load_outputs(train_outputs_path), full_glossary, "train", excluded_surfaces
+    )
+    train_rows, train_validation_rejects, train_validation_rejected = _filter_invalid_training_rows(
+        train_candidates,
+        glossary_rows,
+        full_glossary,
+        required_train_surfaces,
+        excluded_surfaces,
+    )
+    novel_candidates, novel_rejects = _build_rows(
+        novel_specs, _load_outputs(novel_outputs_path), full_glossary, "novel", excluded_surfaces
+    )
+    novel_valid_rows, novel_validation_rejects, novel_validation_rejected = _filter_invalid_novel_rows(
+        novel_candidates,
+        novel_surfaces,
+        by_surface,
+        novel_train_ratio_limit,
+        excluded_surfaces,
+    )
+    novel_rows = novel_valid_rows[:novel_count]
+    novel_errors = validate_novel_rows(
+        novel_rows, novel_surfaces, by_surface, novel_train_ratio_limit, excluded_surfaces
+    )
+    missing, train_errors = validate_training_rows(
+        train_rows,
+        glossary_rows,
+        minimum_repeats,
+        full_glossary,
+        required_train_surfaces,
+        excluded_surfaces,
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     work.mkdir(parents=True, exist_ok=True)
 
@@ -813,7 +1082,7 @@ def build(
             "spoken_assignments": spoken_counts[surface],
             "required": minimum_repeats,
         }
-        for surface in sorted(row["surface"] for row in glossary_rows if row["split"] == "train")
+        for surface in sorted(required_train_surfaces)
     ]
     coverage_path = work / "coverage-train.jsonl"
     write_jsonl(coverage_path, coverage)
@@ -821,19 +1090,30 @@ def build(
         work / "build-report.json",
         {
             "train_specs": len(train_specs),
+            "train_candidates": len(train_candidates),
             "train_accepted": len(train_rows),
             "train_rejects": dict(train_rejects),
+            "train_validation_rejected": train_validation_rejected,
+            "train_validation_rejects": dict(train_validation_rejects),
             "train_errors": dict(train_errors),
+            "required_train_terms": len(required_train_surfaces),
             "train_terms_below_minimum": len(missing),
             "novel_specs": len(novel_specs),
+            "novel_candidates": len(novel_candidates),
+            "novel_valid_candidates": len(novel_valid_rows),
+            "novel_validation_rejected": novel_validation_rejected,
+            "novel_validation_rejects": dict(novel_validation_rejects),
             "novel_accepted": len(novel_rows),
+            "novel_target_count": novel_count,
+            "novel_valid_candidates_not_selected": max(0, len(novel_valid_rows) - len(novel_rows)),
             "novel_rejects": dict(novel_rejects),
             "novel_errors": dict(novel_errors),
+            "excluded_terms": len(excluded_surfaces),
             "coverage_path": str(coverage_path),
         },
     )
     train_complete = not missing and not train_errors
-    novel_complete = 300 <= len(novel_rows) <= 500 and not novel_errors
+    novel_complete = len(novel_rows) == novel_count and not novel_errors
     final_train = out_dir / "train.jsonl"
     partial_train = out_dir / "train.partial.jsonl"
     final_novel = out_dir / "test-novel.jsonl"
@@ -849,8 +1129,16 @@ def build(
         write_jsonl(final_novel, [dict(row, id=f"novel-{index:06d}") for index, row in enumerate(novel_rows, 1)])
     else:
         write_jsonl(partial_novel, [dict(row, id=f"novel-{index:06d}") for index, row in enumerate(novel_rows, 1)])
-    print(f"train accepted={len(train_rows)}/{len(train_specs)}, missing terms={len(missing)}, errors={dict(train_errors)}")
-    print(f"test-novel accepted={len(novel_rows)}/{len(novel_specs)}, errors={dict(novel_errors)}")
+    print(
+        f"train accepted={len(train_rows)}/{len(train_specs)} after validation "
+        f"(candidates={len(train_candidates)}, validation-rejected={train_validation_rejected}), "
+        f"missing terms={len(missing)}, errors={dict(train_errors)}"
+    )
+    print(
+        f"test-novel accepted={len(novel_rows)}/{len(novel_specs)} "
+        f"(semantic-valid={len(novel_valid_rows)}, validation-rejected={novel_validation_rejected}), "
+        f"errors={dict(novel_errors)}"
+    )
     if missing:
         print(f"coverage report for top-up: {coverage_path}")
     if not train_complete or not novel_complete:
@@ -865,6 +1153,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan_parser.add_argument("--glossary-v2", type=Path, required=True)
     plan_parser.add_argument("--confusables", type=Path, required=True)
     plan_parser.add_argument("--legacy-glossary", type=Path, required=True)
+    plan_parser.add_argument("--excluded-terms", type=Path, required=True)
     plan_parser.add_argument("--work", type=Path, required=True)
     plan_parser.add_argument("--minimum-repeats", type=int, default=5)
     plan_parser.add_argument("--overgeneration", type=float, default=DEFAULT_OVERGENERATION)
@@ -875,12 +1164,14 @@ def build_parser() -> argparse.ArgumentParser:
     build_parser = subparsers.add_parser("build", help="教師出力を検査して最終JSONLを書き出す")
     build_parser.add_argument("--glossary-v2", type=Path, required=True)
     build_parser.add_argument("--legacy-glossary", type=Path, required=True)
+    build_parser.add_argument("--excluded-terms", type=Path, required=True)
     build_parser.add_argument("--work", type=Path, required=True)
     build_parser.add_argument("--train-outputs", type=Path, required=True)
     build_parser.add_argument("--novel-outputs", type=Path, required=True)
     build_parser.add_argument("--out-dir", type=Path, required=True)
     build_parser.add_argument("--minimum-repeats", type=int, default=5)
     build_parser.add_argument("--max-novel-train-ratio", type=float, default=DEFAULT_MAX_NOVEL_TRAIN_RATIO)
+    build_parser.add_argument("--novel-count", type=int, default=DEFAULT_NOVEL_COUNT)
     return parser
 
 
@@ -899,6 +1190,7 @@ def main() -> None:
             args.batch_size,
             args.max_confusables,
             args.top_up_from,
+            args.excluded_terms,
         )
     else:
         build(
@@ -910,6 +1202,8 @@ def main() -> None:
             args.out_dir,
             args.minimum_repeats,
             args.max_novel_train_ratio,
+            args.excluded_terms,
+            args.novel_count,
         )
 
 
