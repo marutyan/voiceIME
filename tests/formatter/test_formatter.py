@@ -9,13 +9,17 @@ from types import ModuleType, SimpleNamespace
 from voiceime.formatter.glossary import (
     GlossaryEntry,
     entry_from_record,
+    exclude_glossary,
+    glossary_from_rows,
     load_glossary,
+    load_term_list,
     select_glossary,
     select_glossary_with_priority,
     select_screen_glossary,
 )
 from voiceime.formatter.prompt import SYSTEM_PROMPT, render_prompt, render_training_pair
 from voiceime.formatter.rules import format_with_rules
+from voiceime.formatter import run as formatter_run
 
 GLOSSARY = [
     GlossaryEntry("PyTorch", ("パイトーチ",)),
@@ -219,3 +223,168 @@ def test_generation_stops_on_new_repetition_and_records_reason(monkeypatch):
         assert result.text == raw_text + repetition
         assert result.finish_reason == "repetition"
         assert generation_options["max_tokens"] == 150
+
+
+def test_load_term_list_and_exclude_from_glossary(tmp_path):
+    """1行1語の一覧（記号付き語や空行を含む）を読み、用語集読み込みから確実に除く。"""
+    exclude_path = tmp_path / "exclude.txt"
+    exclude_path.write_text("Dataset\n\n  C#  \n", encoding="utf-8")
+    excluded = load_term_list(exclude_path)
+    assert excluded == {"Dataset", "C#"}
+
+    g1 = tmp_path / "g1.jsonl"
+    g2 = tmp_path / "g2.jsonl"
+    g1.write_text(
+        json.dumps({"surface": "PyTorch", "readings": ["パイトーチ"]}) + "\n"
+        + json.dumps({"surface": "Dataset", "readings": ["データセット"]}) + "\n"
+        + json.dumps({"surface": "C#", "readings": ["シーシャープ"]}) + "\n",
+        encoding="utf-8",
+    )
+    g2.write_text(
+        json.dumps({"surface": "PyTorch", "readings": ["パイ・トーチ"]}) + "\n"
+        + json.dumps({"surface": "Dataset", "readings": ["データ・セット"]}) + "\n",
+        encoding="utf-8",
+    )
+
+    assert load_glossary(g1, g2, exclude_terms=excluded) == [
+        GlossaryEntry("PyTorch", ("パイトーチ", "パイ・トーチ")),
+    ]
+    rows = [
+        {
+            "glossary": [
+                {"surface": "PyTorch", "readings": ["パイトーチ"]},
+                {"surface": "Dataset", "readings": ["データセット"]},
+            ]
+        }
+    ]
+    assert glossary_from_rows(rows, exclude_terms=excluded) == [
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    assert exclude_glossary(GLOSSARY, ["Dataset", "Slack"]) == [
+        GLOSSARY[0],
+        GLOSSARY[2],
+        GLOSSARY[3],
+    ]
+
+
+def test_formatter_run_exclude_terms_hides_terms_in_select_and_row_modes(tmp_path):
+    """voiceime.formatter.runの--exclude-termsがselectとrowの両方で効き、summaryも保存できる。"""
+    manifest = tmp_path / "manifest.jsonl"
+    manifest.write_text(
+        json.dumps(
+            {
+                "id": "u1",
+                "spoken_text": "パイトーチのデータセットを使います",
+                "glossary": [
+                    {"surface": "PyTorch", "readings": ["パイトーチ"]},
+                    {"surface": "Dataset", "readings": ["データセット"]},
+                ],
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    glossary_file = tmp_path / "glossary.jsonl"
+    glossary_file.write_text(
+        json.dumps({"surface": "PyTorch", "readings": ["パイトーチ"]}, ensure_ascii=False) + "\n"
+        + json.dumps({"surface": "Dataset", "readings": ["データセット"]}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    exclude_file = tmp_path / "exclude.txt"
+    exclude_file.write_text("Dataset\n", encoding="utf-8")
+
+    for mode, extra_args in [
+        ("select", ["--glossary", str(glossary_file)]),
+        ("select", []),
+        ("row", []),
+    ]:
+        out = tmp_path / f"out-{mode}-{len(extra_args)}.jsonl"
+        formatter_run.main(
+            [
+                "--manifest",
+                str(manifest),
+                "--model",
+                "rules",
+                "--glossary-mode",
+                mode,
+                "--exclude-terms",
+                str(exclude_file),
+                "--out",
+                str(out),
+                *extra_args,
+            ]
+        )
+        rows = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines()]
+        assert rows[0]["glossary"] == ["PyTorch"]
+        assert rows[0]["hyp"] == "PyTorchのデータセットを使います。"
+        summary = json.loads(out.with_suffix(".summary.json").read_text(encoding="utf-8"))
+        assert summary["glossary_size"] == 1
+        assert summary["args"]["exclude_terms"] == str(exclude_file)
+
+
+def test_formatter_run_exclude_terms_omits_excluded_terms_from_llm_calls(tmp_path, monkeypatch):
+    """LLM整形でもwarm-up・本番ともに除外語を参考用語へ渡さない。"""
+    manifest = tmp_path / "manifest.jsonl"
+    manifest.write_text(
+        json.dumps(
+            {
+                "id": "u1",
+                "spoken_text": "パイトーチのデータセット",
+                "glossary": [
+                    {"surface": "PyTorch", "readings": ["パイトーチ"]},
+                    {"surface": "Dataset", "readings": ["データセット"]},
+                ],
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    exclude_file = tmp_path / "exclude.txt"
+    exclude_file.write_text("Dataset\n", encoding="utf-8")
+
+    seen_glossaries: list[list[str]] = []
+
+    class _FakeMlxFormatter:
+        def __init__(self, _model: str, use_prefix_cache: bool = False):
+            self.use_prefix_cache = use_prefix_cache
+
+        def format(self, raw_text: str, glossary: list[GlossaryEntry]):
+            seen_glossaries.append([entry.surface for entry in glossary])
+            return SimpleNamespace(
+                text=raw_text,
+                prompt_tokens=10,
+                cached_tokens=0,
+                generation_tokens=5,
+                generation_tps=50.0,
+                finish_reason="stop",
+            )
+
+    fake_engine = ModuleType("voiceime.formatter.engine")
+    fake_engine.MlxFormatter = _FakeMlxFormatter
+    fake_mlx = ModuleType("mlx")
+    fake_mlx.__path__ = []
+    fake_mx = ModuleType("mlx.core")
+    fake_mx.get_peak_memory = lambda: 0
+    fake_mlx.core = fake_mx
+    monkeypatch.setitem(sys.modules, "voiceime.formatter.engine", fake_engine)
+    monkeypatch.setitem(sys.modules, "mlx", fake_mlx)
+    monkeypatch.setitem(sys.modules, "mlx.core", fake_mx)
+
+    out = tmp_path / "llm.jsonl"
+    formatter_run.main(
+        [
+            "--manifest",
+            str(manifest),
+            "--model",
+            "fake-model",
+            "--exclude-terms",
+            str(exclude_file),
+            "--out",
+            str(out),
+        ]
+    )
+
+    # warm-upと本番の2回ともPyTorchだけが渡り、Datasetは渡らない。
+    assert seen_glossaries == [["PyTorch"], ["PyTorch"]]

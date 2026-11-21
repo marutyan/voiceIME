@@ -17,6 +17,7 @@ from .metrics import (
     calculate_filler_metrics,
     calculate_tag_metrics,
     calculate_term_accuracy,
+    calculate_term_accuracy_split,
     count_inserted_terms,
     replace_glossary_surfaces_with_readings,
     summarize_latency,
@@ -107,6 +108,25 @@ def _rate(correct: int, total: int) -> float | None:
     return correct / total if total else None
 
 
+def _load_unseen_terms(path: Path) -> set[str]:
+    """1行1語のテキストファイルから見えない用語の集合を読み込む。"""
+    text = path.read_text(encoding="utf-8")
+    return {stripped for line in text.splitlines() if (stripped := line.strip())}
+
+
+def _term_summary(
+    correct: int, loose_correct: int, total: int, stage: str
+) -> dict[str, int | float | None]:
+    """用語正答率の件数・割合と、ASR時のみの緩い正答率をまとめる。"""
+    return {
+        "correct": correct,
+        "total": total,
+        "accuracy": _rate(correct, total),
+        "loose_correct": loose_correct if stage == "asr" else None,
+        "loose_accuracy": _rate(loose_correct, total) if stage == "asr" else None,
+    }
+
+
 def _evaluate_group(
     run_path: Path,
     system: str,
@@ -114,6 +134,7 @@ def _evaluate_group(
     run_rows: list[dict[str, Any]],
     manifest_rows: list[dict[str, Any]],
     durations: dict[str, float],
+    unseen_terms: set[str] | None = None,
 ) -> dict[str, Any]:
     """1系統・1 stageの有効な出力を指標別に集計する。"""
     manifest_by_id = {row["id"]: row for row in manifest_rows}
@@ -179,22 +200,36 @@ def _evaluate_group(
     exact_terms = 0
     loose_terms = 0
     term_total = 0
+    unseen_exact = 0
+    unseen_loose = 0
+    unseen_total = 0
+    seen_exact = 0
+    seen_loose = 0
+    seen_total = 0
     inserted_terms = 0
     tag_samples = []
     for sample_id in evaluated_ids:
         manifest_row = manifest_by_id[sample_id]
         hypothesis = hypotheses[sample_id]["hyp"]
-        term_metrics = calculate_term_accuracy(
-            manifest_row.get("terms", []),
-            manifest_row.get("glossary", []),
-            hypothesis,
-        )
+        row_terms = manifest_row.get("terms", [])
+        row_glossary = manifest_row.get("glossary", [])
+        term_metrics = calculate_term_accuracy(row_terms, row_glossary, hypothesis)
         exact_terms += int(term_metrics["correct"])
         loose_terms += int(term_metrics["loose_correct"])
         term_total += int(term_metrics["total"])
+        if unseen_terms is not None:
+            split_metrics = calculate_term_accuracy_split(
+                row_terms, row_glossary, hypothesis, unseen_terms
+            )
+            unseen_exact += int(split_metrics["unseen"]["correct"])
+            unseen_loose += int(split_metrics["unseen"]["loose_correct"])
+            unseen_total += int(split_metrics["unseen"]["total"])
+            seen_exact += int(split_metrics["seen"]["correct"])
+            seen_loose += int(split_metrics["seen"]["loose_correct"])
+            seen_total += int(split_metrics["seen"]["total"])
         inserted_terms += count_inserted_terms(
-            manifest_row.get("terms", []),
-            manifest_row.get("glossary", []),
+            row_terms,
+            row_glossary,
             hypothesis,
             spoken_text=(
                 manifest_row["spoken_text"] if stage == "asr" else None
@@ -252,6 +287,16 @@ def _evaluate_group(
                 unknown_duration_rows += 1
 
     missing_predictions = len(manifest_by_id) - len(evaluated_ids)
+    terms_summary: dict[str, Any] = _term_summary(
+        exact_terms, loose_terms, term_total, stage
+    )
+    if unseen_terms is not None:
+        terms_summary["unseen"] = _term_summary(
+            unseen_exact, unseen_loose, unseen_total, stage
+        )
+        terms_summary["seen"] = _term_summary(
+            seen_exact, seen_loose, seen_total, stage
+        )
     return {
         "run": str(run_path),
         "system": system,
@@ -263,13 +308,7 @@ def _evaluate_group(
         },
         "cer": cer,
         "raw_cer": raw_cer,
-        "terms": {
-            "correct": exact_terms,
-            "total": term_total,
-            "accuracy": _rate(exact_terms, term_total),
-            "loose_correct": loose_terms if stage == "asr" else None,
-            "loose_accuracy": _rate(loose_terms, term_total) if stage == "asr" else None,
-        },
+        "terms": terms_summary,
         "inserted_terms": {
             "count": inserted_terms,
             "basis": (
@@ -301,6 +340,7 @@ def _evaluate_run(
     run_path: Path,
     manifest_rows: list[dict[str, Any]],
     durations: dict[str, float],
+    unseen_terms: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """run JSONLをsystemとstageごとに分け、除外行も警告対象にする。"""
     run_rows = _read_jsonl(run_path)
@@ -335,7 +375,13 @@ def _evaluate_run(
     results = []
     for (system, stage), rows in groups.items():
         result = _evaluate_group(
-            run_path, system, stage, rows, manifest_rows, durations
+            run_path,
+            system,
+            stage,
+            rows,
+            manifest_rows,
+            durations,
+            unseen_terms=unseen_terms,
         )
         result["warnings"]["unknown_ids"] = unknown_ids
         result["warnings"]["missing_hyp"] = missing_hyp
@@ -462,6 +508,55 @@ def _markdown_table(results: list[dict[str, Any]]) -> str:
             + " |"
         )
 
+    if any("unseen" in result["terms"] for result in results):
+        lines.extend(
+            [
+                "",
+                "用語正答率（見えない用語 / それ以外）",
+                "| 系統 | stage | 全体 | 見えない用語 | それ以外 | 緩い正答率：見えない用語（ASR） | 緩い正答率：それ以外（ASR） |",
+                "| --- | --- | --- | --- | --- | --- | --- |",
+            ]
+        )
+        for result in results:
+            terms = result["terms"]
+            unseen = terms.get("unseen")
+            seen = terms.get("seen")
+            lines.append(
+                "| "
+                + " | ".join(
+                    [
+                        str(result["system"]).replace("|", "\\|"),
+                        str(result["stage"]),
+                        _format_rate(
+                            terms["accuracy"], terms["correct"], terms["total"]
+                        ),
+                        _format_rate(
+                            unseen["accuracy"], unseen["correct"], unseen["total"]
+                        )
+                        if unseen is not None
+                        else "—",
+                        _format_rate(seen["accuracy"], seen["correct"], seen["total"])
+                        if seen is not None
+                        else "—",
+                        _format_rate(
+                            unseen["loose_accuracy"],
+                            unseen["loose_correct"],
+                            unseen["total"],
+                        )
+                        if unseen is not None and result["stage"] == "asr"
+                        else "—",
+                        _format_rate(
+                            seen["loose_accuracy"],
+                            seen["loose_correct"],
+                            seen["total"],
+                        )
+                        if seen is not None and result["stage"] == "asr"
+                        else "—",
+                    ]
+                )
+                + " |"
+            )
+
     lines.extend(
         [
             "",
@@ -516,17 +611,32 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="比較するrun JSONL。複数指定と複数パスのまとめ指定に対応します",
     )
+    parser.add_argument(
+        "--unseen-terms",
+        type=Path,
+        default=None,
+        help="見えない用語の一覧ファイル（1行1語）。指定すると用語正答率を見えない用語とそれ以外に分けて出します",
+    )
     args = parser.parse_args(argv)
     run_paths = [path for group in args.runs for path in group]
     manifest_rows, durations = _load_manifest(args.manifest)
+    unseen_terms = (
+        _load_unseen_terms(args.unseen_terms) if args.unseen_terms is not None else None
+    )
     results = []
     for run_path in run_paths:
-        results.extend(_evaluate_run(run_path, manifest_rows, durations))
+        results.extend(
+            _evaluate_run(
+                run_path, manifest_rows, durations, unseen_terms=unseen_terms
+            )
+        )
 
-    report = {
+    report: dict[str, Any] = {
         "manifest": str(args.manifest),
         "results": results,
     }
+    if args.unseen_terms is not None:
+        report["unseen_terms"] = str(args.unseen_terms)
     print(_markdown_table(results))
     print("\nJSON:")
     print("```json")

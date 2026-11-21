@@ -10,7 +10,7 @@ from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import RecognitionEngine
-from voiceime.formatter.glossary import load_glossary
+from voiceime.formatter.glossary import load_glossary, load_term_list
 
 
 # リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
@@ -49,6 +49,12 @@ def _arguments() -> argparse.Namespace:
         default=None,
         help="用語集JSONLまたはJSON配列（複数可。省略時は学習用と存在する本人用の用語集）",
     )
+    parser.add_argument(
+        "--exclude-terms",
+        type=Path,
+        default=None,
+        help="用語集から除く用語の一覧ファイル（1行1語）。ASRのヒントにも整形の参考にも渡さない",
+    )
     parser.add_argument("--history", default=DEFAULT_HISTORY, type=Path, help="履歴を書き足すJSONL")
     parser.add_argument(
         "--asr-hint-mode",
@@ -71,7 +77,8 @@ def main() -> None:
     args = _arguments()
     spec = MODELS[args.asr]
     try:
-        glossary = load_glossary(*args.glossary)
+        excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
+        glossary = load_glossary(*args.glossary, exclude_terms=excluded_terms)
         with redirect_stdout(sys.stderr):
             transcriber = build_transcriber(spec, "greedy")
             formatter_kind = "rules" if args.formatter == "rules" else "none" if args.formatter == "none" else "model"

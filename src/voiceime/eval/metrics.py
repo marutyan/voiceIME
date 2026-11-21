@@ -6,7 +6,7 @@ import math
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from statistics import median
 from typing import Any
 
@@ -170,6 +170,26 @@ def calculate_term_accuracy(
         "accuracy": exact_correct / total if total else None,
         "loose_correct": loose_correct,
         "loose_accuracy": loose_correct / total if total else None,
+    }
+
+
+def calculate_term_accuracy_split(
+    terms: Sequence[str],
+    glossary: Sequence[Mapping[str, Any]],
+    hypothesis: str,
+    unseen_terms: Collection[str],
+) -> dict[str, dict[str, int | float | None]]:
+    """正解termsを見えない用語とそれ以外へ分け、同じ定義で正答率を返す。"""
+    unseen_set = (
+        unseen_terms
+        if isinstance(unseen_terms, (set, frozenset))
+        else set(unseen_terms)
+    )
+    unseen = [term for term in terms if term in unseen_set]
+    seen = [term for term in terms if term not in unseen_set]
+    return {
+        "unseen": calculate_term_accuracy(unseen, glossary, hypothesis),
+        "seen": calculate_term_accuracy(seen, glossary, hypothesis),
     }
 
 
