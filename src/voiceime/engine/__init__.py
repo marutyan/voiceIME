@@ -26,6 +26,8 @@ from voiceime.formatter.glossary import (
     DEFAULT_MIN_SCORE,
     GlossaryIndex,
     GlossaryEntry,
+    find_short_reading_matches,
+    normalize_kana,
     score_entry_in_text,
     score_entry_readings,
     select_glossary,
@@ -221,12 +223,40 @@ def _best_reading_span(
     old_normalized: str,
     starts_at: int,
     entry: GlossaryEntry,
+    old_text: str,
+    old_starts: tuple[int, ...],
+    old_ends: tuple[int, ...],
+    source_text: str,
+    source_offset: int,
 ) -> tuple[int, int, float] | None:
     """元区間で候補語の読みと最も近い連続範囲を探す。"""
     best: tuple[int, int, float] | None = None
     for reading in entry.readings:
         normalized_reading = _normalize_merge_text_with_offsets(reading)[0]
         if not normalized_reading:
+            continue
+        if len(normalize_kana(reading)) <= 2:
+            for match in find_short_reading_matches(
+                reading, source_text, SEGMENT_MERGE_MIN_READING_SIMILARITY * 100
+            ):
+                local_start = match.start - source_offset
+                local_end = match.end - source_offset
+                if local_start < 0 or local_end > len(old_text):
+                    continue
+                normalized_positions = [
+                    index
+                    for index, (raw_start, raw_end) in enumerate(zip(old_starts, old_ends))
+                    if raw_start >= local_start and raw_end <= local_end
+                ]
+                if not normalized_positions or normalized_positions[0] < starts_at:
+                    continue
+                candidate = (
+                    normalized_positions[0],
+                    normalized_positions[-1] + 1,
+                    match.score / 100.0,
+                )
+                if best is None or candidate[2] > best[2]:
+                    best = candidate
             continue
         minimum_length = max(
             1,
@@ -312,7 +342,16 @@ def merge_two_pass_text(
                 )
                 old_cursor = surface_end
                 continue
-            match = _best_reading_span(normalized_old, old_cursor, entry)
+            match = _best_reading_span(
+                normalized_old,
+                old_cursor,
+                entry,
+                old_text,
+                old_starts,
+                old_ends,
+                first_text,
+                first_start,
+            )
             if match is None or match[2] < SEGMENT_MERGE_MIN_READING_SIMILARITY:
                 continue
             normalized_start_old, normalized_end_old, similarity = match
@@ -338,7 +377,14 @@ def merge_two_pass_text(
                 best_similarity = None
                 if surface_matches and normalized_old:
                     candidate_span = _best_reading_span(
-                        normalized_old, 0, surface_matches[0][4]
+                        normalized_old,
+                        0,
+                        surface_matches[0][4],
+                        old_text,
+                        old_starts,
+                        old_ends,
+                        first_text,
+                        first_start,
                     )
                     best_similarity = candidate_span[2] if candidate_span else None
                 reason = (
