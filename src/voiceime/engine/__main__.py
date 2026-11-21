@@ -13,26 +13,56 @@ from voiceime.engine import RecognitionEngine
 from voiceime.formatter.glossary import load_glossary
 
 
+# リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
+REPO_ROOT = Path(__file__).resolve().parents[3]
+# アプリの設定と履歴の置き場所（`docs/engine-protocol.md`の「設定と保存先」）。
+APP_SUPPORT_DIR = Path.home() / "Library" / "Application Support" / "voiceIME"
+# アプリが引数なしでエンジンを起動したときに使う既定値。採用中のASRと整形LLMをここだけで決める。
+DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"
+DEFAULT_FORMATTER = REPO_ROOT / "models" / "formatter" / "sft2-qwen3.5-0.8b-full" / "mlx-4bit"
+DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
+
+
+def _default_glossaries() -> list[Path]:
+    """学習用の用語集に、存在する本人用の用語集（リポジトリとアプリの置き場所）を足した一覧を返す。"""
+    candidates = [
+        REPO_ROOT / "data" / "text" / "glossary.jsonl",
+        REPO_ROOT / "data" / "user" / "glossary.jsonl",
+        APP_SUPPORT_DIR / "glossary.jsonl",
+    ]
+    return [path for path in candidates if path.exists()]
+
+
 def _arguments() -> argparse.Namespace:
-    """エンジン起動に必要なASR、整形器、用語集、履歴の引数を読む。"""
+    """エンジン起動に必要なASR、整形器、用語集、履歴の引数を読む。省略時は採用中の既定値を使う。"""
     parser = argparse.ArgumentParser(description="JSON Linesで音声区間を認識し整形する")
-    parser.add_argument("--asr", required=True, choices=sorted(MODELS), help="`voiceime.asr.systems.MODELS`の名前")
-    parser.add_argument("--formatter", required=True, help="MLXの重みのパス、rules、またはnone")
+    parser.add_argument(
+        "--asr", default=DEFAULT_ASR, choices=sorted(MODELS), help="`voiceime.asr.systems.MODELS`の名前"
+    )
+    parser.add_argument(
+        "--formatter", default=str(DEFAULT_FORMATTER), help="MLXの重みのパス、rules、またはnone"
+    )
     parser.add_argument(
         "--glossary",
-        required=True,
         nargs="+",
         type=Path,
-        help="用語集JSONLまたはJSON配列（複数可。学習用の用語集と本人用の用語集など）",
+        default=None,
+        help="用語集JSONLまたはJSON配列（複数可。省略時は学習用と存在する本人用の用語集）",
     )
-    parser.add_argument("--history", required=True, type=Path, help="履歴を書き足すJSONL")
+    parser.add_argument("--history", default=DEFAULT_HISTORY, type=Path, help="履歴を書き足すJSONL")
     parser.add_argument(
         "--asr-hint-mode",
         choices=("none", "static", "two-pass"),
         default="two-pass",
         help="ASR用語ヒントを使わない、用語集から固定で選ぶ、初回認識後に選び直す",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.glossary is None:
+        args.glossary = _default_glossaries()
+    if not args.glossary:
+        parser.error("用語集が見つかりません。--glossaryで指定してください")
+    args.history.parent.mkdir(parents=True, exist_ok=True)
+    return args
 
 
 def main() -> None:
