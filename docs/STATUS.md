@@ -2,7 +2,7 @@
 
 このファイルを最初に読む。作業を進めたら、その都度ここを書き換える（担当、状態、次の一手）。詳しい経緯は`docs/PROGRESS.md`、計画と評価の決まりは`docs/PLAN.md`、各実験は`docs/experiments/`にある。
 
-最終更新：2026-11-21 08:00（PM）
+最終更新：2026-11-21 15:30（PM）
 
 ## 目的
 
@@ -27,11 +27,11 @@ MacBook（M3 Pro、18GB）の手元だけで動く、Aqua Voiceのような音�
 
 | # | 作業 | 担当 | 状態 |
 | --- | --- | --- | --- |
-| 1 | 生成の崩れの検出と打ち切り（出力の検査の強化） | Codex（worktree `voiceIME-wt/engine-config`、branch `feat/engine-config`） | 実行中 |
+| 1 | 生成の崩れの検出と打ち切り（出力の検査の強化） | Codex | 完了（mainへ統合。自由発話50件で崩れ2件を打ち切り、誤検出なし） |
 | 2 | A：用語集を3〜5万語へ増やす（教師LLMで研究手法名、ライブラリ名、製品名などの英字表記とカタカナ読みを作る）。出力は`data/text/glossary-v2.jsonl`と音の近い語の一覧 | Opus `glossary2`（facultyのH100） | 実行中 |
 | 3 | B：Aの用語を広く含む学習データを作り、音の近い無関係な語を混ぜて整形LLMの第3弾を学習（2 epoch） | 未割り当て | 承認済み、Aの後 |
-| 4 | C：話し始めに前面ウィンドウを文字認識（macOSのVision）し、画面の語をASRのヒントと整形の参考に使う。通信は`docs/engine-protocol.md`の`screen_text` | アプリ側：Antigravity（worktree `voiceIME-wt/app-screen`）。エンジン側：1の後にCodex | アプリ側を実行中 |
-| 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | PM | 1の後 |
+| 4 | C：話し始めに前面ウィンドウを文字認識（macOSのVision）し、画面の語をASRのヒントと整形の参考に使う。通信は`docs/engine-protocol.md`の`screen_text` | アプリ側：Antigravity（worktree `voiceIME-wt/app-screen`）。エンジン側：Codex（worktree `voiceIME-wt/engine-screen`） | 両方実行中 |
+| 5 | アプリを手元で動かし、本人に権限（マイク、アクセシビリティ、入力監視）を付けてもらって試す | 本人（手順はPMが提示済み） | `app/build/VoiceIME.app`をビルド済み、本人の試用待ち |
 | 6 | 本人による`data/dev-user/review.md`の確認（自由発話50件の正解と、本人用の用語の追加） | 本人 | 待ち |
 
 AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）と評価方法は変えない。第2弾と同じ条件で比べ、学習に出さない用語（held-out）の正答率も出す。
