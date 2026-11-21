@@ -1,0 +1,50 @@
+{"id": "dev-user-s000", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "先日お送りしたDeepLを使った翻訳ファイルの共有です。内容をご確認いただけますでしょうか。thank you、よろしくお願いします。", "latency_s": 0.49376754206605256}
+{"id": "dev-user-s001", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "FP8形式でデータを分割して。さっとやってよ。", "latency_s": 0.3355894590495154}
+{"id": "dev-user-s002", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "GSM8Kの結果について、\n- 損失関数のグラフ\n- 精度推移の表\n- 学習ログのCSVを追加", "latency_s": 0.43956287496257573}
+{"id": "dev-user-s003", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "先日は、貴重なお時間をいただきまして、誠にありがとうございました。改めて、心より感謝を申し上げます。", "latency_s": 0.2103216249961406}
+{"id": "dev-user-s004", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Leaky ReLUの数値が、どうしても合わなくて。", "latency_s": 0.27374591608531773}
+{"id": "dev-user-s005", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "PagedAttention U-Netの数値が、1.2くらいになるはずなんだけど。", "latency_s": 0.37936887610703707}
+{"id": "dev-user-s006", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "新しいライブラリを入れたら、fishとの依存関係が衝突しちゃってるみたいだね。anyway、これは今のプロジェクトの構成を見直す必要があると思う。", "latency_s": 0.47480275004636496}
+{"id": "dev-user-s007", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Point Cloud Libraryを使ったコードをリファクタリングしてください。具体的には、\n- 変数名を分かりやすくすること\n- 重複した計算を関数にまとめること\n- コメントを充実させること\nをお願いします。", "latency_s": 0.6048733760835603}
+{"id": "dev-user-s008", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "計算資源の確保について、\n- RMSE\n- VGG\n- Stack\nのこれらを使うためのGPUを確保する。", "latency_s": 0.46220633399207145}
+{"id": "dev-user-s009", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "本番環境で障害が発生した。原因はデータベースの接続エラーだ。", "latency_s": 0.2928369160508737}
+{"id": "dev-user-s010", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "FCMのコンテナイメージ、これ、ちょっと重すぎじゃない？ベースイメージを見直して、マルチステージビルドを使ってもっと軽量化できると思うよ。今のままだと、デプロイに時間がかかるし。", "latency_s": 0.6935007079737261}
+{"id": "dev-user-s011", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "現在のFlaskでの実装において、エラーが発生しました。nn.Moduleの処理部分で、3つの例外がスローされています。HTML5のフロントエンド側での表示も確認してください。", "latency_s": 0.6679857509443536}
+{"id": "dev-user-s012", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "PlayStationのファイルを共有する。on trackだ。", "latency_s": 0.32609466603025794}
+{"id": "dev-user-s013", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Amazon RDSのログを調査して、エラーが出てるから。", "latency_s": 0.3605590001679957}
+{"id": "dev-user-s014", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "ICCV投稿用の可視化。\n- NLLの値\n- GPT-4oによる解析\n- Font Awesomeを用いたアイコン\nこれらを2枚の図にまとめること。", "latency_s": 0.5386505420319736}
+{"id": "dev-user-s015", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "推論の速度をもっと上げるために、この処理を最適化してください。", "latency_s": 0.16791395901236683}
+{"id": "dev-user-s016", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Valibotを使ったバリデーションの処理が、少し重い気がする。スキーマの定義方法を最適化することで、実行時のパフォーマンスを向上させた。これによって、全体の処理速度が改善された。", "latency_s": 0.6212101250421256}
+{"id": "dev-user-s017", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "CoTの実装を高速化するための変更を行った。\n- キャッシュの追加\n- 条件分岐の削減\n- メモリ割り当ての改善", "latency_s": 0.7343829589663073}
+{"id": "dev-user-s018", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "このBeamのfromの書き方、もっとQuickSightの方法はないですか？2行くらいで書きますか？", "latency_s": 0.43038849998265505}
+{"id": "dev-user-s019", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "ResNetの監視設定をお願いしたいです。\n- DoS攻撃の検知\n- CPUの使用率\n- メモリの消費量\nこの3つをアラウトするように設定してもらえますか？", "latency_s": 0.5507985409349203}
+{"id": "dev-user-s020", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "維持会に向けたベースラインとの比較実験の結果が出た。比較対象は、\n- 精度\n- スpeed\n- メモリ使用量の3つ。結果は、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず、まず", "latency_s": 0.7206021249294281}
+{"id": "dev-user-s021", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "来週の締め切りについて相談したいのですが、もし可能であれば、少しだけ日程を後ろにずらしていただくことはできますでしょうか。現在の進捗状況としては、全体の半分ほどまで進んでおります。急な相談で申し訳ありませんが、検討していただけると助かります。", "latency_s": 0.49619462504051626}
+{"id": "dev-user-s022", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "XDRのファイルを送るね。", "latency_s": 0.3425320429960266}
+{"id": "dev-user-s023", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Whisperの微調整は、後回しでいいや。", "latency_s": 0.3677993749734014}
+{"id": "dev-user-s024", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "SSHの権限設定、case by caseで決める必要がある。設定は慎重に。", "latency_s": 0.49974329210817814}
+{"id": "dev-user-s025", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "InfiniBandの負荷試験、macOSから実行できるか、ちょっと確認してみてくれる？", "latency_s": 0.35010495805181563}
+{"id": "dev-user-s026", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Cloud Natural Language APIのインスタンス、あとストレージの整理、この3つを検討しています。月額5万円くらいは減らせると思うんです。", "latency_s": 0.5816850000992417}
+{"id": "dev-user-s027", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "今日は外はすごい暑いね。気温35度超えてるよ。昨日まで涼しかったのに、急に暑くなってびっくりした。水、たくさん飲まないと。", "latency_s": 0.32378245797008276}
+{"id": "dev-user-s028", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Anthropicの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。", "latency_s": 0.3380949159618467}
+{"id": "dev-user-s029", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "共同研究者との打ち合わせの件ですが、mAP@Kの算術方法について、次回の会議で相談させてください。", "latency_s": 0.5083884579362348}
+{"id": "dev-user-s030", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "SEOの設定、looks goodです。問題ありません。", "latency_s": 0.2481736260233447}
+{"id": "dev-user-s031", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "SLIの開始とARPの設定を自動化して。DoS対策のSPAも一緒に構築しろよ。やっておいて。", "latency_s": 0.5530937920557335}
+{"id": "dev-user-s032", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "Bashのスクリプトの修正が必要です。環境構築の手順として、\n- ライブラリのインストール\n- 設定ファイルの作成\n- テストの実行\nこれらを確認してください。", "latency_s": 0.7385612500365824}
+{"id": "dev-user-s033", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "この関数の処理をもっと簡潔に書き直したほうが、効率が15%くらい良くなるよ。", "latency_s": 0.22785900009330362}
+{"id": "dev-user-s034", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "CNIのSHAを使ったデータベースの移行、完了した。", "latency_s": 0.3782106660073623}
+{"id": "dev-user-s035", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "scikit-learnを使ってグラフを、もっと分かりやすく色分けして、可視化してもらえますか？", "latency_s": 0.5404620000626892}
+{"id": "dev-user-s036", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "CNNのmIoUの値について、let me checkして、後ほどお送りいたします。", "latency_s": 0.4225788740441203}
+{"id": "dev-user-s037", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "FortLABを使って、データの前処理と拡張のコードを書いてもらえますか。効率的に動かしたいです。", "latency_s": 0.39917133399285376}
+{"id": "dev-user-s038", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "コンテナのイメージを小さくする。just in caseで、\n- イメージの軽量化\n- ベースイメージの変更\n- 不要なファイルの削除\nの、これらをやる。", "latency_s": 0.5653834990225732}
+{"id": "dev-user-s039", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "計算資源が足りないから、新しいサーバーを確保しておいたほうがいいよ。", "latency_s": 0.24932208412792534}
+{"id": "dev-user-s040", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "締め切りを少し延ばしてもらうことはできますか。", "latency_s": 0.15530908398795873}
+{"id": "dev-user-s041", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの設定値の確認が必要です。", "latency_s": 0.5488740829750896}
+{"id": "dev-user-s042", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "コンテナのイメージが原因っぽい。今のところ、復旧はon track、あと2時間はかかるかな。", "latency_s": 0.5348078750539571}
+{"id": "dev-user-s043", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "このファイルをConfluenceにアップしておいて。", "latency_s": 0.2871857089921832}
+{"id": "dev-user-s044", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "PCLの型エラーについてのご報告です。修正箇所は、\n- 変数定義の不一致\n- 関数の引数の型\n- 戻り値の型\nの3点になります。", "latency_s": 0.5602773749269545}
+{"id": "dev-user-s045", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "デプロイ作業の自動化。ビルドスクリプトの作成と、テスト工程の追加。", "latency_s": 0.3395101251080632}
+{"id": "dev-user-s046", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "BCEの計算、PPO、バグっぽい。", "latency_s": 0.36413162504322827}
+{"id": "dev-user-s047", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "QueryDetでGPT-4を使う時に、PyTorch Lightningのメモリ使用量や設定を抑えてもらえますか？", "latency_s": 0.44481741613708436}
+{"id": "dev-user-s048", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "PCIe4のバックアップ機能を実装。as isの状態を保持する。", "latency_s": 0.3533554160967469}
+{"id": "dev-user-s049", "system": "qwen3.5-0.8b-sft2-mlx4bit", "stage": "e2e", "hyp": "JestのZustandの使い方が、Electronのビルドデエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。", "latency_s": 0.5955221659969538}

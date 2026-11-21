@@ -25,6 +25,9 @@ from voiceime.formatter.glossary import (
     select_glossary,
 )
 from voiceime.formatter.prompt import needs_special_tokens, render_prompt
+from voiceime.formatter.style import apply_output_style
+
+from model_loader import load_formatter_model
 
 MIN_MAX_TOKENS = 64
 MAX_TOKENS_PER_INPUT_TOKEN = 1.5
@@ -243,7 +246,9 @@ def run_job(
             )
             visible_ids = token_ids if eos_position is None else token_ids[:eos_position]
             hypothesis = tokenizer.decode(visible_ids, skip_special_tokens=True)
-            hypothesis = THINK_PATTERN.sub("", hypothesis).strip()
+            hypothesis = apply_output_style(
+                THINK_PATTERN.sub("", hypothesis).strip()
+            )
             hit_length_limit = eos_position is None or eos_position >= item["max_new_tokens"]
             forced_lengths += int(hit_length_limit)
             total_generation_tokens += len(visible_ids)
@@ -321,16 +326,25 @@ def main() -> None:
     tokenizer.padding_side = "left"
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    model = transformers.AutoModelForCausalLM.from_pretrained(
+    model = load_formatter_model(
         args.model, dtype=torch.bfloat16, local_files_only=True
     ).to("cuda")
     model.eval()
     model.config.use_cache = True
+    if hasattr(model.config, "text_config"):
+        model.config.text_config.use_cache = True
     model_load_s = time.perf_counter() - load_started
     torch.cuda.reset_peak_memory_stats()
 
-    eos_value = model.generation_config.eos_token_id or tokenizer.eos_token_id
-    eos_ids = [eos_value] if isinstance(eos_value, int) else list(eos_value)
+    # Qwen3.5のgeneration configとtokenizerはEOS IDが異なるため、学習時に応答へ付けるtokenizer EOSを優先する。
+    eos_ids: list[int] = []
+    for eos_value in (tokenizer.eos_token_id, model.generation_config.eos_token_id):
+        if eos_value is None:
+            continue
+        values = [eos_value] if isinstance(eos_value, int) else list(eos_value)
+        for token_id in values:
+            if int(token_id) not in eos_ids:
+                eos_ids.append(int(token_id))
     if not eos_ids:
         raise ValueError("EOS token idが設定されていません")
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else eos_ids[0]
