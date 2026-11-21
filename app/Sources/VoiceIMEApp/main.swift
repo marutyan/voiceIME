@@ -18,6 +18,11 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         action: #selector(selectToggleMode),
         keyEquivalent: ""
     )
+    private let overlayMenuItem = NSMenuItem(
+        title: OverlayMetrics.menuTitle(isEnabled: true),
+        action: #selector(toggleOverlay),
+        keyEquivalent: ""
+    )
     private let screenTextMenuItem = NSMenuItem(
         title: ScreenTextStatus.enabled.menuTitle,
         action: #selector(toggleScreenText),
@@ -36,6 +41,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     private var coordinator: AppCoordinator?
     private let notifier = SystemUserNotifier()
+    private let overlayController = OverlayPanelController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         signal(SIGPIPE, SIG_IGN)
@@ -51,23 +57,38 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             coordinator.onUIStateChange = { [weak self] state in
                 self?.render(state)
             }
+            coordinator.onAudioLevelChange = { [weak self] level in
+                self?.overlayController.updateAudioLevel(level)
+            }
             self.coordinator = coordinator
             render(coordinator.uiState)
             coordinator.start()
         } catch {
+            let overlayEnabled = UserDefaults.standard.object(forKey: AppCoordinator.overlayEnabledDefaultsKey) == nil
+                ? true
+                : UserDefaults.standard.bool(forKey: AppCoordinator.overlayEnabledDefaultsKey)
             let fallbackState = AppUIState(
                 iconState: .error,
                 statusText: "起動設定エラー",
                 hotkeyMode: .fnHold,
+                isOverlayEnabled: overlayEnabled,
+                overlayState: overlayEnabled ? .error(message: "起動設定エラー") : .hidden,
                 lastResultText: nil
             )
             render(fallbackState)
+            if overlayEnabled {
+                Task { [weak self] in
+                    try? await Task.sleep(for: OverlayMetrics.errorAutoHideDelay)
+                    self?.overlayController.update(state: .hidden)
+                }
+            }
             notifier.requestAuthorizationIfAvailable()
             notifier.notify(title: "VoiceIME 起動エラー", body: error.localizedDescription)
         }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        overlayController.hideImmediately()
         coordinator?.stopSynchronouslyForAppTermination()
     }
 
@@ -99,6 +120,9 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
         menu.addItem(.separator())
 
+        overlayMenuItem.target = self
+        menu.addItem(overlayMenuItem)
+
         screenTextMenuItem.target = self
         menu.addItem(screenTextMenuItem)
 
@@ -129,12 +153,16 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         statusLineItem.title = "状態: \(state.statusText)"
         fnHoldMenuItem.state = (state.hotkeyMode == .fnHold) ? .on : .off
         toggleModeMenuItem.state = (state.hotkeyMode == .controlOptionSpaceToggle) ? .on : .off
+        overlayMenuItem.title = OverlayMetrics.menuTitle(isEnabled: state.isOverlayEnabled)
+        overlayMenuItem.state = state.isOverlayEnabled ? .on : .off
+        overlayMenuItem.isEnabled = (coordinator != nil)
         screenTextMenuItem.title = state.screenTextStatus.menuTitle
         screenTextMenuItem.state = (state.screenTextStatus == .enabled) ? .on : .off
         screenTextMenuItem.isEnabled = (coordinator != nil)
         screenPermissionMenuItem.isHidden = (coordinator == nil || state.screenTextStatus != .permissionMissing)
         repasteMenuItem.isEnabled = (state.lastResultText?.isEmpty == false)
         updateStatusIcon(state.iconState)
+        overlayController.update(state: state.overlayState)
     }
 
     private func updateStatusIcon(_ iconState: AppIconState) {
@@ -189,6 +217,10 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func selectToggleMode() {
         coordinator?.setHotkeyMode(.controlOptionSpaceToggle)
+    }
+
+    @objc private func toggleOverlay() {
+        coordinator?.toggleOverlayEnabled()
     }
 
     @objc private func toggleScreenText() {

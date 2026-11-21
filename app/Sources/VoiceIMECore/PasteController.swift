@@ -269,6 +269,22 @@ public enum PasteFallbackReason: Sendable, Equatable {
             return "クリップボードへの書き込みに失敗しました。"
         }
     }
+
+    /// オーバーレイの狭いエラーピル（最大248pt・1行）に収める短い理由文。
+    public var overlayMessage: String {
+        switch self {
+        case .targetChanged:
+            return "入力先変更：コピーしました"
+        case .modifiersTimeout:
+            return "修飾キー押下中：コピーしました"
+        case .clipboardOverwrittenBeforePaste:
+            return "クリップボード変更：中止しました"
+        case .pasteCommandFailed:
+            return "貼り付け失敗：コピーしました"
+        case .clipboardWriteFailed:
+            return "クリップボード書き込み失敗"
+        }
+    }
 }
 
 /// 貼り付けトランザクションの結果。
