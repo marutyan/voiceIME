@@ -276,3 +276,85 @@ B-2BもA/B/Cと同じ現行ASR入力で評価し、Transformers BF16 greedy、ma
 |  | B-2B | 71.33 | 568.38 | 0.0701 | 0.525 / 0.819 |
 
 評価出力はfacultyの`runs/formatter-sft3/b-2b-current-20261122/`と`runs/formatter-sft3/test-novel-b-2b-20261122/`に保存した。mainの評価集計表は`current-devuser-s50-a-b-c-b2b.report.txt`、`current-devuser-s50-no-unseen-a-b-c-b2b.report.txt`、`current-val-a-b-c-b2b.report.txt`、`current-test-novel-a-b-c-b2b.report.txt`にある。学習ログと使用率は`~/voiceime-queue/done/10-formatter-r3-b2b-sft3.{log,util}`、評価ジョブの記録は`~/voiceime-queue/done/30-formatter-r3-b2b-{current-eval,testnovel-eval}.{log,util}`。
+
+## main用語選択での再評価（2026-11-22）
+
+mainの`glossary.py`と選択呼び出しでA/B/C/B-2Bを再評価した。評価はmainの`voiceime.eval.report`、Transformers BF16では`apply_output_style`を使った。SFT2は既存MLX 4bit出力を同じ集計器で再集計した。test-novelの候補用語集31,332語で、正解語が一覧に入った件数は343/500となり、旧選択による133/500を訂正した。
+
+初回は各formatter入力から動的に用語を選んだ。AとSFT2の入力文・一覧は本人50件、val1,000件、test-novel500件ですべて一致した。B/C/B-2Bは1回目の文も選択に使うため、SFT2と完全に同じ一覧だったのはtest-novelの218/500件である。初回の表と、用語一覧の一致件数、整形時間、本人CERの照合は`runs/formatter-sft3/main-glossary-dynamic-reeval-20261122.md`に記録した。test-novelの初回結果はSFT2 225/500、A 197/500、B 243/500、C 234/500、B-2B 232/500。
+
+本人50件のSFT2 baselineは同じ50 ID、同じ入力文、同じ用語一覧でAと50/50一致し、main評価器で102/2,325文字、CER4.39%となった。PM手元の3.82%との差は一覧では説明できない。比較元manifestまたは集計処理が不明なため、原因は未特定。
+
+SFT2の保存済み用語一覧をIDごとに固定する再評価を優先度05のfaculty jobへ登録した。本人50件とvalでは保存済みSFT2出力の配列、test-novelではSFT2 baseline配列を使う。見えない用語を除く本人評価では、その除外一覧を適用して動的選択する。再評価結果は完了後にこの記録へ追記する。本人由来の推論JSONLはfaculty内に残す。
+
+## main選択の学習変種とSDPA障害（2026-11-22）
+
+学習用語の選択もmainの`select_glossary`を使う。比較条件はdrop 0 / distractors 8、drop 0.15 / distractors 0、drop 0 / distractors 0で、2 epoch、seed 0、実効batch32、同じ学習率とデータを使う。初回の2条件がstep 1,304/5,996でPyTorch `mha_graph.execute`の失敗を起こした。cuDNN SDPAが選ばれたときの実行エラーと見られるが、根本原因は未特定。
+
+PyTorch 2.13.0+cu129に`torch.backends.cuda.enable_cudnn_sdp(False)`があり、実行環境で有効/無効を切り替えられることをCPU側で確認した。失敗した条件を含む3条件はcuDNN SDPAを無効にした新しい出力先へ再投入した。これによりPyTorchが選ぶSDPA backendが変わるため、`train_summary.json`の`cudnn_sdp_enabled`とqueue使用率を確認し、結果の解釈に実行backendの差を明記する。途中checkpointを最終結果に使わない。
+
+## SFT2と同じ用語一覧での再評価（2026-11-22）
+
+動的に選んだ用語一覧による先の再評価では、B/C/B-2Bのtest-novel一覧がSFT2と218/500件しか一致しなかった。このためSFT2の保存済み一覧を全モデルへIDごとに固定して再評価した。A/B/C/B-2Bとも、test-novelの500行で表記と順序がSFT2と500/500一致し、正解語が一覧に入った件数は343/500だった。候補語はv1＋v2から除外83語を除いた31,332語、上限20語。本人50件とval1,000件でも、A型の2回目だけの入力文と一覧はSFT2保存出力に一致した。
+
+SFT3推論は複数ASR文の比較指示を含む現在の`prompt.py`を使った。SFT2の保存済み出力は旧system指示で生成されたため、SFT2との差はモデル・runtimeだけでなく指示文の変更も含む。
+
+| 系統 | 本人50件、全用語：CER / 正答 | 本人50件、見えない用語除外：CER / 正答 | val 1,000件：CER / 正答 | test-novel 500件：CER / 正答 |
+| --- | --- | --- | --- | --- |
+| SFT2（MLX 4bit） | 4.39% / 60/67 | 比較出力なし | 3.72% / 1301/1427 | 10.83% / 225/500 |
+| A: 2回目だけ | 5.55% / 59/67 | 5.98% / 56/67（見えない14/20） | 3.68% / 1309/1427 | 10.40% / 197/500 |
+| B: 1回目＋2回目 | 5.89% / 58/67 | 5.38% / 58/67（見えない16/20） | 3.31% / 1307/1427 | 8.26% / 253/500 |
+| C: 1回目＋採否後の文 | 5.98% / 59/67 | 7.27% / 55/67（見えない13/20） | 3.40% / 1315/1427 | 8.37% / 243/500 |
+| B-2B: B入力、2B | 4.52% / 61/67 | 4.43% / 61/67（見えない18/20） | 3.12% / 1328/1427 | 9.15% / 240/500 |
+
+test-novelで一覧に正解語がある場合、SFT2は218/343 (63.6%)、Aは189/343 (55.1%)、Bは235/343 (68.5%)、Cは228/343 (66.5%)、B-2Bは234/343 (68.2%)だった。一覧に正解語が無い場合は順に7/157、8/157、18/157、15/157、6/157。BはSFT2より合計28語多く正解した。未出力語の文字列分類ではBが「読みのまま」1件、「別出力」81件、「脱落」26件。分類方法は`SequenceMatcher`で正解語位置に対応する置換文字を推定するもので、語義上の置換判定ではない。
+
+本人50件のSFT2出力とAの入力・用語一覧は同一50 IDで一致したが、現行CERは102/2,325文字、4.39%となり、PM手元の3.82%は再現しなかった。SFT2出力ファイルは100行、今回のmanifestは50行で、残り50行は未知IDとして集計から除外された。3.82%側のmanifest・対象行・正規化条件は未確認で、原因は未解決。
+
+推論はSFT2がMLX 4bit、SFT3がTransformers BF16である。BはAより平均入力tokenが約2.05倍、平均prompt tokenが約11%増えた。batch生成時間を件数で割った整形時間は、valでA/B/C/B-2Bが0.0493/0.0504/0.0503/0.0520秒/件、test-novelで0.0609/0.0632/0.0615/0.0718秒/件。これはbatch throughput換算値で単発遅延ではない。test-novelの一覧内外正表記率の図は[PNG](../../figures/formatter-sft3/test-novel-glossary-selection-accuracy.png)、全条件の集計・分類・入力照合は`runs/formatter-sft3/main-glossary-frozen-reeval-retry1-20261122.md`にある。本人読み上げの行別出力はfacultyにのみ保存した。
+
+main選択を学習へ使う0.8B変種はfaculty queueで継続中。2026-11-22 19:02 JST時点でdrop 0/distractors 0のSDPA fallback版は1,961/5,996 step、drop 0.15/distractors 0のSDPA fallback版は1,759/5,996 step。drop 0/distractors 8の旧backend実行は3,463/5,996 stepで、新backendの再実行はpending。旧backend出力は公平な最終ablationには使わない。結果、平均GPU使用率、完了状態は学習後に追記する。
+
+監査の再実行では、入力書き出しのsystem/user promptを現在の`src/voiceime/formatter/prompt.py`の定数から組み立てた。test-novelは500 IDがすべて一意で、A/B/C/B-2Bの実入力形式の照合は各500/500、SFT2と同じ選択語順も各500/500、正解語の一覧内件数も各343だった。入力JSONLには参照文・仮説を含めず、合成test-novelの入力文と用語一覧を保存した。監査結果は`runs/formatter-sft3/main-glossary-frozen-reeval-retry1-20261122/test-novel-audit-summary.json`にある。
+
+### main選択variantの旧backend試行
+
+drop 0／distractors 8の旧backend試行は2 epoch・5,996 stepを終了し、best checkpointは`checkpoint-5500`、選択val損失0.13121、train loss 0.06726、Trainer時間6,543秒だった。queue記録は終了コード0、GPU3、6,702秒、平均使用率94.0%（222 sample）。ただし、他2条件でcuDNN SDPA実装がstep 1,304で失敗したため、この試行は公平なablation比較に含めず、全3条件をSDPA fallback設定で再実行している。
+
+### main選択学習変種の暫定評価（凍結SFT2用語一覧）
+
+mainの用語選択を学習に使った変種のうち、`drop=0, distractors=0`と`drop=0.15, distractors=0`が完了した。比較用にSFT2の保存済み用語一覧を固定して評価したため、これは各変種の通常のmain選択による推論評価ではない。main選択での全モデル再評価は、残る`drop=0, distractors=8`の学習完了後に別途行う。
+
+| 条件 | 本人50件 CER / 用語 | val CER / 用語 | test-novel CER / 用語 | test-novelで一覧内の正解語 / 一覧内正答率 |
+| --- | --- | --- | --- | --- |
+| 既存B（drop 0.15, distractors 8） | 5.89% / 58/67 | 3.31% / 1307/1427 | 8.26% / 253/500 | 235/343 (68.5%) |
+| drop 0, distractors 0 | 6.15% / 59/67 | 3.59% / 1295/1427 | 7.93% / 286/500 | 274/343 (79.9%) |
+| drop 0.15, distractors 0 | 5.16% / 57/67 | 3.82% / 1305/1427 | 8.13% / 263/500 | 250/343 (72.9%) |
+| drop 0, distractors 8 | 5.98% / 58/67 | 3.40% / 1309/1427 | 8.24% / 280/500 | 267/343 (77.8%) |
+
+凍結一覧での未採用内訳は、Bが108件（別出力81、脱落26、読みのまま1）、drop 0／distractors 0が69件（別出力58、脱落11）、drop 0.15／distractors 0が93件（別出力71、脱落20、読みのまま2）、drop 0／distractors 8が76件（別出力58、脱落17、読みのまま1）だった。dropを維持して無関係語の混入だけを止めた変種はBより一覧内正答を15件増やしたが、val CERは0.51ポイント悪化した。dropだけを0にした変種は一覧内正答を32件増やし、val用語正答は2件多いがCERは0.09ポイント悪化した。dropも同時に0にした変種は一覧内正答を39件増やしたが、2要因の変更なのでdrop単独の効果とは言えず、val用語正答も12件少ない。3条件ともtest-novelの総正答はSFT2の225/500を上回ったが、凍結一覧のval CERはBを下回らず、指定目標を満たす変種はなかった。
+
+-学習はいずれも2 epoch、5,996 step、seed 0、学習率`2e-5`、実効batch 32。cuDNN SDPAを無効にした同じfallback環境で学習した。`drop=0, distractors=0`はbest checkpoint 5,750、best val loss 0.128180、Trainer時間6,718秒、queue時間6,863秒、平均GPU使用率92.6%。`drop=0.15, distractors=0`はbest checkpoint 5,750、best val loss 0.128116、Trainer時間6,658秒、queue時間6,802秒、平均GPU使用率92.7%。`drop=0, distractors=8`はbest checkpoint 5,500、best val loss 0.130523、train loss 0.067080、Trainer時間6,692秒、queue時間6,835秒、平均GPU使用率93.2%で終了した。3条件ともDataLoader worker 16、gradient checkpointing有効、実効batch32。
+
+集計元は`runs/formatter-sft3/mainselect-b-clean-sdpa-fallback-20261122/`、`runs/formatter-sft3/mainselect-b-distractors0-sdpa-fallback-20261122/`、`runs/formatter-sft3/mainselect-b-drop0-sdpa-fallback-20261122/`。一覧内外・未採用分類は`runs/formatter-sft3/frozen-list-variants-drop0-audit-summary.json`に保存した。本人録音の行別出力はfaculty内に残し、ローカルへは持ち帰っていない。
+
+## main最新用語選択による7条件再評価（2026-11-22）
+
+mainの`select_glossary`を学習・評価で共通にし、A/B/C/B-2BとB系3変種を同じ現行ASR入力で再評価した。環境はTransformers BF16、greedy、batch32、用語一覧上限20。SFT2は保存済みMLX出力を参考値として載せた。Aのtest-novel用語一覧はSFT2と500/500一致し、B/C/B-2BおよびB系変種は218/500一致した。B/B-2B/B系3変種は入力と選択一覧が相互に500/500一致した。
+
+| 条件 | 本人50件 CER / 用語 | 見えない用語除外 CER / 用語 | val CER / 用語 | test-novel CER / 正答 |
+| --- | --- | --- | --- | --- |
+| SFT2（MLX 4bit、既報） | 4.39% / 60/67 | — | 3.72% / 1301/1427 | 10.83% / 225/500 |
+| A | 5.55% / 59/67 | 5.98% / 56/67 | 3.68% / 1309/1427 | 10.40% / 197/500 |
+| B | 5.72% / 58/67 | 5.38% / 58/67 | 3.31% / 1310/1427 | 8.35% / 243/500 |
+| C | 5.81% / 59/67 | 7.27% / 55/67 | 3.41% / 1315/1427 | 8.54% / 234/500 |
+| B-2B | 4.56% / 61/67 | 4.43% / 61/67 | 3.14% / 1329/1427 | 9.27% / 232/500 |
+| B-clean | 5.94% / 60/67 | 7.27% / 53/67 | 3.67% / 1297/1427 | 8.16% / 281/500 |
+| B-drop0 | 5.42% / 60/67 | 7.01% / 56/67 | 3.48% / 1306/1427 | 8.10% / 278/500 |
+| B-no-distractors | 5.46% / 57/67 | 6.67% / 56/67 | 3.77% / 1307/1427 | 7.78% / 252/500 |
+
+test-novelの正解語343件が7条件すべての一覧に入り、候補一覧外の出力は0件だった。B-cleanとB-drop0は一覧内正答265/343 (77.3%)、263/343 (76.7%)で、Bの222/343 (64.7%)より高かった。一方、どの変種もval CERはBの3.31%より悪く、Bの用語正答1310件を下回ったため、val条件とSFT2超えを同時に満たす変種は無かった。
+
+1回目＋2回目入力では入力ASR tokenが平均60.38（本人）、65.20（val）、71.33（test-novel）で、Aの2回目だけ入力の29.46、31.76、34.78より長い。promptは本人で466.78対414.58 token、test-novelで521.88対471.04 tokenだった。整形時間はbatch throughput換算でBが0.1479/0.0470/0.0607秒/件、Aが0.1451/0.0501/0.0606秒/件（本人/val/test-novel）。`causal_conv1d`未導入で参照実装へfallbackした警告が出ており、時間は最適化kernel使用時より長い可能性がある。
+
+全指標、選択語の内外別成績、失敗型、入力長・遅延は[`runs/formatter-sft3/main-selector-reeval-20261122.md`](../../runs/formatter-sft3/main-selector-reeval-20261122.md)に記録した。合成test-novelの実入力と選択一覧は`runs/formatter-sft3/inputs/test-novel-main-selector-actual-inputs.jsonl`、監査集計は`runs/formatter-sft3/main-selector-reeval-20261122/test-novel-audit-summary.json`。本人録音の行別出力はfaculty内に残した。

@@ -101,14 +101,36 @@ def read_excluded_terms(path: Path | None) -> set[str]:
     return {line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
 
 
+def read_glossary_lists(sources: list[tuple[str, Path]]) -> dict[str, dict[str, list[str]]]:
+    """評価jobごとに、既存runでモデルへ渡した用語の順序を読み込む。"""
+    glossary_by_job: dict[str, dict[str, list[str]]] = {}
+    for job_name, path in sources:
+        glossary_by_id = glossary_by_job.setdefault(job_name, {})
+        for line_number, row in enumerate(read_jsonl(path), start=1):
+            sample_id = row.get("id")
+            glossary = row.get("glossary")
+            if (
+                not isinstance(sample_id, str)
+                or not isinstance(glossary, list)
+                or not all(isinstance(surface, str) for surface in glossary)
+            ):
+                raise ValueError(f"{path}:{line_number}: idとglossaryの文字列配列が必要です")
+            previous = glossary_by_id.get(sample_id)
+            if previous is not None and previous != glossary:
+                raise ValueError(f"{job_name}/{sample_id}: 複数runのglossary一覧が一致しません")
+            glossary_by_id[sample_id] = glossary
+    return glossary_by_job
+
+
 def prepare_job(
     job: EvaluationJob,
     tokenizer: Any,
     full_glossary: list[GlossaryEntry],
     max_glossary: int,
     min_score: float,
+    glossary_lists_by_id: dict[str, list[str]] | None = None,
 ) -> PreparedJob:
-    """manifestと1つ以上のASR runをidで結び、既定の絞り込みでpromptを作る。"""
+    """manifestとASR runをidで結び、既定または保存済みの用語一覧でpromptを作る。"""
     manifest_rows = read_jsonl(job.manifest)
     manifest_ids = [row.get("id") for row in manifest_rows]
     if any(not isinstance(sample_id, str) for sample_id in manifest_ids):
@@ -145,6 +167,7 @@ def prepare_job(
 
     excluded = read_excluded_terms(job.excluded_terms)
     candidates = [entry for entry in full_glossary if entry.surface not in excluded]
+    entries_by_surface = {entry.surface: entry for entry in candidates}
     items = []
     for index, row in enumerate(manifest_rows):
         sample_id = row["id"]
@@ -169,7 +192,20 @@ def prepare_job(
         latency_row = second or combined or first
         assert latency_row is not None
         raw_input_text = formatter_input_text(text)
-        glossary = select_glossary(raw_input_text, candidates, max_glossary, min_score)
+        if glossary_lists_by_id is None:
+            glossary = select_glossary(raw_input_text, candidates, max_glossary, min_score)
+        else:
+            surfaces = glossary_lists_by_id.get(sample_id)
+            if surfaces is None:
+                raise ValueError(f"保存済み用語一覧にidがありません: {sample_id}")
+            missing_surfaces = [
+                surface for surface in surfaces if surface not in entries_by_surface
+            ]
+            if missing_surfaces:
+                raise ValueError(
+                    f"{sample_id}: 保存済み一覧に評価用語集で使えない表記が{len(missing_surfaces)}件あります"
+                )
+            glossary = [entries_by_surface[surface] for surface in surfaces]
         prompt = render_prompt(tokenizer, text, glossary)
         prompt_ids = tokenizer.encode(
             prompt, add_special_tokens=needs_special_tokens(tokenizer, prompt)
@@ -210,6 +246,14 @@ def parse_args() -> argparse.Namespace:
         help="Qwen3.5の構成に応じたmodel_loaderを使う",
     )
     parser.add_argument("--glossary", required=True, nargs="+", type=Path)
+    parser.add_argument(
+        "--glossary-run",
+        action="append",
+        nargs=2,
+        metavar=("JOB_NAME", "RUN_JSONL"),
+        default=None,
+        help="指定jobのidごとに固定するglossary配列を持つ既存run JSONL",
+    )
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument(
         "--job",
@@ -243,6 +287,12 @@ def parse_args() -> argparse.Namespace:
     all_specs = [*(args.job or []), *(args.job_both or []), *(args.job_combined_first or [])]
     if any(Path(spec[0]).name != spec[0] for spec in all_specs):
         parser.error("job名にpathを指定できません")
+    available_jobs = {spec[0] for spec in all_specs}
+    unknown_glossary_jobs = {
+        name for name, _ in (args.glossary_run or []) if name not in available_jobs
+    }
+    if unknown_glossary_jobs:
+        parser.error("glossary-runのjob名が評価jobにありません")
     return args
 
 
@@ -425,6 +475,13 @@ def main() -> None:
         raise ValueError("EOS token idが設定されていません")
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else eos_ids[0]
     full_glossary = load_glossary(*args.glossary)
+    glossary_lists_by_job = (
+        read_glossary_lists(
+            [(job_name, Path(run_path)) for job_name, run_path in args.glossary_run]
+        )
+        if args.glossary_run
+        else {}
+    )
 
     jobs = []
     for name, manifest, asr_run, excluded_terms in args.job or []:
@@ -440,6 +497,7 @@ def main() -> None:
                 full_glossary,
                 args.max_glossary,
                 args.min_score,
+                glossary_lists_by_job.get(name),
             )
         )
     for name, manifest, first_run, second_run, excluded_terms in args.job_both or []:
@@ -456,6 +514,7 @@ def main() -> None:
                 full_glossary,
                 args.max_glossary,
                 args.min_score,
+                glossary_lists_by_job.get(name),
             )
         )
     for name, manifest, first_run, combined_run, excluded_terms in args.job_combined_first or []:
@@ -473,6 +532,7 @@ def main() -> None:
                 full_glossary,
                 args.max_glossary,
                 args.min_score,
+                glossary_lists_by_job.get(name),
             )
         )
 

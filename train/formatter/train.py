@@ -357,6 +357,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--max-length", type=int, default=1024)
     p.add_argument("--eval-steps", type=int, default=50)
     p.add_argument("--gradient-checkpointing", action="store_true")
+    p.add_argument(
+        "--disable-cudnn-sdp",
+        action="store_true",
+        help="scaled dot product attentionでcuDNN backendを使わない",
+    )
     p.add_argument("--dataloader-workers", type=int, default=4, help="学習例を作るworker数（用語集の絞り込みが重いため）")
     p.add_argument("--save-adapter-only", action="store_true",
                    help="LoRAで、統合した重みでなくadapterだけを保存する（持ち帰る量を減らし、手元で統合する）")
@@ -368,6 +373,9 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     """データを読み、学習し、valの損失が最小のcheckpointを統合して保存する。"""
     args = parse_args()
+    # cuDNN SDPAが可変長batchで失敗する場合、PyTorchの他のSDPA backendへ切り替える。
+    if args.disable_cudnn_sdp:
+        torch.backends.cuda.enable_cudnn_sdp(False)
     torch.manual_seed(args.seed)
     out = Path(args.output_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -487,6 +495,7 @@ def main() -> None:
         tokenizer.save_pretrained(out / "final")
     summary = {
         "args": vars(args),
+        "cudnn_sdp_enabled": torch.backends.cuda.cudnn_sdp_enabled(),
         "learning_rate": learning_rate,
         "best_checkpoint": trainer.state.best_model_checkpoint,
         "best_eval_loss": best_eval["eval_loss"],
