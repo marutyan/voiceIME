@@ -26,6 +26,8 @@ from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
 
+from model_loader import load_formatter_model
+
 from voiceime.formatter.glossary import (
     DEFAULT_MAX_ENTRIES,
     GlossaryEntry,
@@ -133,7 +135,7 @@ class FormatterDataset(torch.utils.data.Dataset):
     """整形の学習例を作るDataset。学習用は取り出すたびに入力の選び方、加工、用語集の混ぜ方を変える。
 
     `single`では実出力を確率`nohint_prob`で選び、ASRが無い行は確率`asr_noise_prob`で`spoken_marked`から加工する。
-    `both`では2つの実出力か、加工した1回目と2回目の両方を渡す。`combined_first`は1回目と結合文の実出力を要求する。
+    `both`では2つの実出力か、加工した1回目と2回目の両方を渡す。`combined_first`は実ASRを優先し、無い行は同じ加工で1回目と結合文相当を作る。
     最後に確率`user_punct_prob`で句読点を本人の声での付き方へ寄せる。
 
     検証用（`train=False`）は加工をかけず、推論時と同じ絞り込みの結果だけを渡して、checkpoint間で比べられるようにする。
@@ -222,8 +224,26 @@ class FormatterDataset(torch.utils.data.Dataset):
                 asr_input = FormatterInput(first_pass=text, second_pass=text)
         elif self.input_passes == "combined_first":
             first, combined = self.nohint_hyps[index], self.combined_hyps[index]
-            if first is None or combined is None:
-                raise ValueError(f"学習で1回目と結合文の両方の結果がありません: {row['id']}")
+            if first is None and row.get("spoken_marked"):
+                hinted = {g["surface"] for g in row.get("glossary", [])}
+                if random.Random(sample_seed + 401).random() < self.args.asr_noise_prob:
+                    first_overrides, combined_overrides = ({}, {})
+                    if row.get("glossary_fixed") is True:
+                        first_overrides, combined_overrides, _ = plan_two_pass_error_overrides(
+                            row["spoken_marked"], row.get("glossary", []), random.Random(sample_seed + 701)
+                        )
+                    first = simulate_asr_noise(
+                        row["spoken_marked"], random.Random(sample_seed + 101), HAAS_NOHINT, hinted,
+                        term_overrides=first_overrides,
+                    )
+                    combined = simulate_asr_noise(
+                        row["spoken_marked"], random.Random(sample_seed + 211), HAAS_TWOPASS, hinted,
+                        term_overrides=combined_overrides,
+                    )
+                else:
+                    first = combined = text
+            elif first is None:
+                first = combined = text
             asr_input = FormatterInput(first_pass=first, combined_text=combined)
         else:
             asr_input = text
@@ -296,6 +316,11 @@ def parse_args() -> argparse.Namespace:
     """コマンドライン引数を読む。"""
     p = argparse.ArgumentParser(description="整形用LLMの教師あり学習")
     p.add_argument("--model", required=True, help="Hugging Faceのrepoかpath")
+    p.add_argument(
+        "--use-model-loader",
+        action="store_true",
+        help="Qwen3.5の構成に応じたmodel_loaderを使う",
+    )
     p.add_argument("--train", required=True)
     p.add_argument("--val", required=True)
     p.add_argument("--input-field", default="spoken_text", help="入力に使う欄（ASRの出力を入れた欄に差し替えられる）")
@@ -380,10 +405,16 @@ def main() -> None:
     # 全パラメータ学習とbf16が無いGPU（T4）では重みをfp32で持ち、計算だけ自動混合精度にする。
     # bf16の重みを直接更新すると、学習率1e-5程度の小さな更新が丸めで消えるため。LoRAは元の重みを更新しないのでbf16で持つ。
     weights_dtype = torch.bfloat16 if use_bf16 and args.method == "lora" else torch.float32
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=weights_dtype)
+    model = (
+        load_formatter_model(args.model, dtype=weights_dtype)
+        if args.use_model_loader
+        else AutoModelForCausalLM.from_pretrained(args.model, dtype=weights_dtype)
+    )
     if args.gradient_checkpointing:
         model.gradient_checkpointing_enable()
         model.config.use_cache = False
+        if hasattr(model.config, "text_config"):
+            model.config.text_config.use_cache = False
     if args.method == "lora":
         from peft import LoraConfig, get_peft_model
 
@@ -435,7 +466,11 @@ def main() -> None:
     if best_checkpoint is None or not Path(best_checkpoint).is_dir():
         raise RuntimeError("val損失で選ばれたcheckpointが見つかりません")
     # from_pretrainedを通してkey名をモデル形式へ合わせてから、学習済みモデルへ厳密に反映する。
-    best_model = AutoModelForCausalLM.from_pretrained(best_checkpoint, dtype=weights_dtype)
+    best_model = (
+        load_formatter_model(best_checkpoint, dtype=weights_dtype)
+        if args.use_model_loader
+        else AutoModelForCausalLM.from_pretrained(best_checkpoint, dtype=weights_dtype)
+    )
     trainer.model.load_state_dict(best_model.state_dict(), strict=True)
     del best_model
     best_eval = trainer.evaluate()

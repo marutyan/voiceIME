@@ -32,6 +32,7 @@ from voiceime.formatter.prompt import (
     render_prompt,
 )
 from voiceime.formatter.style import apply_output_style
+from model_loader import load_formatter_model
 
 MIN_MAX_TOKENS = 64
 MAX_TOKENS_PER_INPUT_TOKEN = 1.5
@@ -203,6 +204,11 @@ def parse_args() -> argparse.Namespace:
     """一度のモデル読み込みで複数の比較条件を受け取る。"""
     parser = argparse.ArgumentParser(description="整形モデルをTransformersで一括評価します")
     parser.add_argument("--model", required=True, type=Path)
+    parser.add_argument(
+        "--use-model-loader",
+        action="store_true",
+        help="Qwen3.5の構成に応じたmodel_loaderを使う",
+    )
     parser.add_argument("--glossary", required=True, nargs="+", type=Path)
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument(
@@ -391,21 +397,30 @@ def main() -> None:
     tokenizer.padding_side = "left"
     if tokenizer.pad_token_id is None:
         tokenizer.pad_token = tokenizer.eos_token
-    model = transformers.AutoModelForCausalLM.from_pretrained(
-        args.model, dtype=torch.bfloat16, local_files_only=True
-    ).to("cuda")
+    if args.use_model_loader:
+        model = load_formatter_model(
+            args.model, dtype=torch.bfloat16, local_files_only=True
+        ).to("cuda")
+    else:
+        model = transformers.AutoModelForCausalLM.from_pretrained(
+            args.model, dtype=torch.bfloat16, local_files_only=True
+        ).to("cuda")
     model.eval()
     model.config.use_cache = True
+    if hasattr(model.config, "text_config"):
+        model.config.text_config.use_cache = True
     model_load_s = time.perf_counter() - load_started
     torch.cuda.reset_peak_memory_stats()
 
     # Qwenの学習ラベルはtokenizerのEOSで終わるため、generation configと異なる場合も両方で停止する。
     eos_ids: list[int] = []
-    for eos_value in (model.generation_config.eos_token_id, tokenizer.eos_token_id):
+    for eos_value in (tokenizer.eos_token_id, model.generation_config.eos_token_id):
         if eos_value is None:
             continue
         values = [eos_value] if isinstance(eos_value, int) else list(eos_value)
-        eos_ids.extend(token_id for token_id in values if token_id not in eos_ids)
+        for token_id in values:
+            if int(token_id) not in eos_ids:
+                eos_ids.append(int(token_id))
     if not eos_ids:
         raise ValueError("EOS token idが設定されていません")
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else eos_ids[0]

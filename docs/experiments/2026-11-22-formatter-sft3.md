@@ -158,3 +158,121 @@ BではASR入力長がほぼ2倍、promptは約10–11%長くなったが、batc
 - 条件Cは区間結合文が未着のため未実施。結合文＋1回目の入力を切り替えられる状態までコードを準備済みであり、結合文が届いた後にA/Bと同じ設定で比較する。
 
 評価結果と生成時間の出典はfacultyの`runs/formatter-sft3-eosfix-a-20261122/`および`runs/formatter-sft3-eosfix-b-retry1-20261122/`。学習ログとGPU平均使用率は`~/voiceime-queue/done/20-formatter-r3-{a,b}-sft3.{log,util}`。
+
+## 現行ASR選択での再評価とB-2B（2026-11-22）
+
+### 条件
+
+最新のASR入力選択と区間ごとの採否後の2回目を使い、学習済みA/Bを追加学習なしで評価した。Aは2回目だけ、Bは1回目と採否後の2回目を入力した。valは1,000件、本人の読み上げは既存baselineと同じ`dev-user-s` 50件を使った。用語集はv1（1,458語）、評価は`src/voiceime/eval/`のCER定義と`apply_output_style`を適用したTransformers BF16 greedy推論である。本人の録音から作った入力と推論出力はfaculty内に置いている。
+
+baselineは同じ入力に対する保存済みMLX出力を、現在の評価集計器で再集計した。valは依頼値のCER 3.72%、用語1,301/1,427（91.17%）と一致した。本人50件は用語60/67（89.55%）は一致したが、CERは4.39%となり、依頼値3.82%と異なる。baseline出力には`dev-user-f`も含まれており、今回の比較ではmanifestと一致する50件だけを集計した（未知ID 50件は除外）。この差の原因は未特定であり、同一manifest・同一集計器での比較には下記4.39%を使う。
+
+### 現行入力の評価結果
+
+| 評価 | SFT2 baseline（MLX） | A: 2回目 | B: 1回目＋採否後2回目 |
+| --- | --- | --- | --- |
+| 本人50件、用語集全件：CER / 用語 | 4.39% / 60/67 (89.55%) | 5.55% / 57/67 (85.07%) | 6.11% / 58/67 (86.57%) |
+| 本人50件、見えない用語を用語集から除外：CER / 用語 | 比較出力なし | 6.71% / 54/67 (80.60%; unseen 14/20) | 6.19% / 58/67 (86.57%; unseen 16/20) |
+| val 1,000件：CER / 用語 | 3.72% / 1301/1427 (91.17%) | 3.66% / 1300/1427 (91.10%) | 3.47% / 1305/1427 (91.45%) |
+| test-novel 500件、v1+v2用語集から除外83語：CER / 用語 | 比較出力なし | 11.26% / 168/500 (33.60%) | 9.46% / 186/500 (37.20%) |
+
+valではBがAよりCERを0.19ポイント下げた。本人50件ではA/Bとも再集計baselineを上回れず、BのCERはAより0.56ポイント高かった。単一seedの結果で、seed間のばらつきは未測定である。全用語条件のA/B出力と集計はfacultyの`runs/formatter-sft3/term-select-{a,b}-20261122/`および`runs/formatter-sft3/current-{devuser-s50,val}.report.txt`。
+
+test-novelではnovel語を含む1回目と区間結合後の文を使った。入力用語集はv1とv2を統合し、`glossary-v2-excluded.txt`の83語を除いた31,332語である。BはAよりCERが1.80ポイント低く、用語正答率は3.60ポイント高かった。Bの生成は500件中1件が長さ上限に達した。比較対象のSFT2出力は無い。
+
+### 入力長と整形時間
+
+以下の整形時間はbatch生成時間を件数で割ったthroughput換算値で、単発遅延ではない。Bでは入力token数が約2.05倍、prompt token数が約1.11倍になった。整形時間は本人50件で0.1498秒から0.1535秒、valで0.0501秒から0.0526秒へ増加した。
+
+| 評価 | 平均入力token A → B | 平均prompt token A → B | 平均整形時間 A → B |
+| --- | ---: | ---: | ---: |
+| 本人50件 | 29.46 → 60.38 | 428.24 → 478.94 | 0.1498 → 0.1535秒/件 |
+| val 1,000件 | 31.76 → 65.20 | 444.99 → 500.10 | 0.0501 → 0.0526秒/件 |
+| test-novel 500件 | 34.78 → 71.33 | 513.52 → 568.38 | 0.0712 → 0.0662秒/件 |
+
+test-novelの生成時間もbatch throughput換算値であり、単発遅延ではない。推論出力と集計はfacultyの`runs/formatter-sft3/test-novel-{a,b}-20261122/`と`runs/formatter-sft3/current-test-novel.report.txt`。
+
+### 継続中の条件
+
+B-2BはBと同じ95,934件の学習データ、2 epoch、seed 0、学習率`2e-5`、実効batch 32、gradient checkpointing、Transformers BF16でfacultyのジョブキューから学習中である。2Bはmicrobatch 4・累積8、0.8BのBはmicrobatch 32・累積1とし、実効batchを揃えた。学習と評価の終了後に同じ現行入力で比較を追記する。
+
+見えない用語を除外した本人50件では、Aはそれ以外40/47 (85.11%)、Bは42/47 (89.36%)だった。出力と集計はfacultyの`runs/formatter-sft3/term-select-{a,b}-no-unseen-20261122/`と`runs/formatter-sft3/current-devuser-s50-no-unseen.report.txt`。
+
+CのASRペアは旧学習文9,990件、v3文12,000件、val1,000件。学習manifestに一致した21,720件を調べ、held-out表記68件、held-out読み153件、test-novel読み4件（理由は重複あり）のいずれかが1回目または採否後文に現れた223件を除いた。Cの実ASR入力は21,497件、音声なし加工は74,437件。checkpoint選択に使う`val-select.jsonl`は970件で、1,000件の新val ASR runからこの970 IDに一致するものを抽出した。監査の件数・SHA-256・生成コードはfacultyの`runs/formatter-sft3/c-input-audit.json`と`runs/formatter-sft3/prepare-c-inputs.py`、学習入力は`inputs/c-asr-20261122/`。Cは同じ2 epoch・seed 0・`2e-5`・実効batch32でfacultyキューに登録済み。B-2BとCの学習・評価の終了後、faculty内の本人録音由来入力と推論出力を削除する。
+
+## 条件Cの学習と評価（2026-11-22）
+
+CはQwen3.5-0.8Bを全パラメータ学習し、入力を1回目＋区間ごとの採否後の2回目にした。学習文95,934件、2 epoch、5,996 step、学習率`2e-5`、seed 0、batch32・累積1、gradient checkpointing有効、worker16、最大長1,024、句読点加工確率0.5、用語集drop確率0.15である。実ASR入力21,497組以外の74,437件は`asr_noise.py`で加工した。選択valは漏れ監査済みの970件を使った。
+
+学習は終了コード0。Trainerの学習時間は7,671.8秒、キュー全体は7,727秒、平均GPU使用率86.6%（256 sample）だった。選択checkpointは`checkpoint-5500`、val lossは0.117835。最終重みは`outputs/formatter-sft3-c-accepted-20261122/final/`にある。評価も両ジョブが終了コード0で、current-ASRの平均GPU使用率は21.8%、test-novelは3.6%だった。C評価はTransformers BF16 greedyで、`apply_output_style`とmainの`voiceime.eval.report`を使った。`causal-conv1d`は未導入のため参照実装へfallbackした。
+
+### 現行ASR入力での比較
+
+下表はmainのCER定義で再集計した値である。本人50件とvalはA/B/Cで同一manifestを使い、本人の用語集はv1、test-novelではv1+v2から除外83語を引いた31,332語を使った。本人録音由来のASR入力と推論出力はfacultyの作業場所にのみ保存している。
+
+| 評価 | SFT2 baseline（MLX） | A: 2回目 | B: 1回目＋採否後2回目 | C: 1回目＋採否後2回目で学習 |
+| --- | --- | --- | --- | --- |
+| 本人50件、用語集全件：CER / 用語 | 4.39% / 60/67 | 5.55% / 57/67 | 6.11% / 58/67 | 4.56% / 61/67 |
+| 本人50件、見えない用語を除外：CER / 用語 | 比較出力なし | 6.71% / 54/67 | 6.19% / 58/67 | 5.76% / 57/67 |
+| val 1,000件：CER / 用語 | 3.72% / 1301/1427 | 3.66% / 1300/1427 | 3.47% / 1305/1427 | 3.88% / 1305/1427 |
+| test-novel 500件：CER / 用語 | 比較出力なし | 11.26% / 168/500 | 9.46% / 186/500 | 9.41% / 186/500 |
+
+本人の全用語条件ではCがAより0.99ポイント、Bより1.55ポイントCERを下げ、用語は61/67（91.04%）となった。baselineのCER 4.39%はCより0.17ポイント低い一方、用語正答はCの方が1語多い。見えない用語を除く条件ではCのCERがA/Bより低かったが、用語はBの58/67に対しCは57/67だった。valではCのCER 3.88%がBより0.41ポイント高く、baselineより0.16ポイント高かった。test-novelではCとBの用語正答数が同じで、CのCERが0.05ポイント低かった。単一seedの結果であり、seed間のばらつきは未測定。
+
+全用語条件でCは見えない20語中18語、それ以外47語中43語に正解した。見えない用語をプロンプトから除いた場合は、見えない語14/20、それ以外43/47だった。test-novelは初見語を含む用語集で評価し、500語中186語に正解した。SFT2のtest-novel出力は無い。
+
+### 入力長と遅延
+
+`format_latency_mean_s_amortized`はbatch生成wall timeを件数で割ったthroughput換算値で、単発遅延ではない。mainの集計器が出す中央値/p90は、各runのASR遅延と整形遅延を合わせた値である。
+
+| 評価 | 条件 | 平均入力token | 平均prompt token | 整形時間（秒/件） | ASR込み中央値 / p90（秒） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 本人50件、全用語 | A | 29.46 | 428.24 | 0.1498 | 0.532 / 0.690 |
+|  | B | 60.38 | 478.94 | 0.1535 | 0.533 / 0.704 |
+|  | C | 60.38 | 485.94 | 0.1479 | 0.533 / 0.706 |
+| val 1,000件 | A | 31.76 | 444.99 | 0.0501 | 0.394 / 0.620 |
+|  | B | 65.20 | 500.10 | 0.0526 | 0.392 / 0.623 |
+|  | C | 65.20 | 507.10 | 0.0516 | 0.392 / 0.624 |
+| test-novel 500件 | A | 34.78 | 513.52 | 0.0712 | 0.533 / 0.813 |
+|  | B | 71.33 | 568.38 | 0.0662 | 0.524 / 0.815 |
+|  | C | 71.33 | 575.38 | 0.0637 | 0.522 / 0.800 |
+
+B/Cは1回目を追加するため、平均入力tokenはAの約2.05倍、prompt tokenはAより約11%長い。CはBよりprompt tokenが約7多い一方、throughput換算の整形時間は本人50件・val・test-novelでBより短かった。音声長はmanifestに無く、音声長別の遅延は未評価である。
+
+生成JSONLはfacultyの`runs/formatter-sft3/c-current-20261122/`と`runs/formatter-sft3/test-novel-c-20261122/`にある。A/B/Cの集計は`current-devuser-s50-a-b-c.report.txt`、`current-devuser-s50-no-unseen-a-b-c.report.txt`、`current-val-a-b-c.report.txt`、`current-test-novel-a-b-c.report.txt`に保存した。
+
+## 条件B-2Bの学習と評価（2026-11-22）
+
+Bと同じ95,934件のデータ、1回目＋採否後の2回目、2 epoch、seed 0、学習率`2e-5`、実効batch 32、最大長1,024、gradient checkpointing有効で、モデルを`Qwen/Qwen3.5-2B`へ替えて学習した。mainの`train/formatter/model_loader.py`を使い、全パラメータをTransformers BF16で更新した。GPUメモリに合わせ、Bのmicrobatch 32・累積1に対してB-2Bはmicrobatch 4・累積8とし、実効batchは揃えた。DataLoader workerはBの16に対してB-2Bでは4だった。
+
+学習は5,996 stepで終了し、終了コード0。最良checkpointは`checkpoint-5996`、選択val lossは0.125154。Trainer学習時間は18,379秒（5時間6分19秒）、キュー全体は18,527秒（5時間8分47秒）。キューが記録した平均GPU使用率は52.2%（614 sample）だった。faculty環境はPyTorch `2.13.0+cu129`、Transformers `5.23.0`、H100。重みは`outputs/formatter-sft3-b-2b-20261122/final/`に保存した。
+
+### 現行ASR入力の評価
+
+B-2BもA/B/Cと同じ現行ASR入力で評価し、Transformers BF16 greedy、mainの`CER_EQUIVALENT_FORMS`を含む評価定義と`apply_output_style`を使った。本人の読み上げは同じ50件のmanifestを使い、用語集はv1。valは1,000件。test-novelはv1+v2から除外83語を引いた31,332語の用語集を使った。B-2Bの現行ASR評価はキュー終了コード0・平均GPU使用率30.5%、test-novel評価は終了コード0・平均4.2%だった。test-novelの500件中1件は生成長上限に達した。
+
+| 評価 | SFT2 baseline（MLX） | A: 2回目 | B: 1回目＋採否後2回目 | C: 1回目＋採否後2回目で学習 | B-2B: Bと同じ入力で2B学習 |
+| --- | --- | --- | --- | --- | --- |
+| 本人50件、用語集全件：CER / 用語 | 4.39% / 60/67 | 5.55% / 57/67 | 6.11% / 58/67 | 4.56% / 61/67 | 4.95% / 61/67 |
+| 本人50件、見えない用語を除外：CER / 用語 | 比較出力なし | 6.71% / 54/67 | 6.19% / 58/67 | 5.76% / 57/67 | 5.29% / 59/67 |
+| val 1,000件：CER / 用語 | 3.72% / 1301/1427 | 3.66% / 1300/1427 | 3.47% / 1305/1427 | 3.88% / 1305/1427 | 3.28% / 1329/1427 |
+| test-novel 500件：CER / 用語 | 比較出力なし | 11.26% / 168/500 | 9.46% / 186/500 | 9.41% / 186/500 | 10.47% / 174/500 |
+
+見えない用語を用語集から除いたB-2Bは、見えない用語17/20（85.00%）、それ以外42/47（89.36%）だった。全用語の本人50件ではB-2Bは61/67でCと並んだが、CERは4.95%で再集計SFT2 baselineの4.39%より0.56ポイント高い。見えない用語除外のCERは5.29%で、A/B/Cより低かった。valはB-2Bが今回の比較で最良（3.28%、1329/1427）で、BよりCERを0.19ポイント下げた。test-novelはB/CよりCERが約1ポイント高く、用語正答数も12語少なかった。SFT2 baselineとの直接比較は、MLXとTransformers BF16のruntime差を含む。すべて単一seedであり、seed間のばらつきは未測定。
+
+### 入力長と整形時間
+
+整形時間はbatch生成wall timeを件数で割ったthroughput換算値で、単発遅延ではない。音声長はmanifestに無く、音声長別の遅延は評価できていない。
+
+| 評価 | 条件 | 平均入力token | 平均prompt token | 整形時間（秒/件） | ASR込み中央値 / p90（秒） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 本人50件、全用語 | B | 60.38 | 478.94 | 0.1535 | 0.533 / 0.704 |
+|  | B-2B | 60.38 | 478.94 | 0.1440 | 0.528 / 0.702 |
+| 本人50件、見えない用語除外 | B | 60.38 | 530.30 | 0.1503 | 0.530 / 0.701 |
+|  | B-2B | 60.38 | 477.32 | 0.0543 | 0.434 / 0.603 |
+| val 1,000件 | B | 65.20 | 500.10 | 0.0526 | 0.392 / 0.623 |
+|  | B-2B | 65.20 | 500.10 | 0.0530 | 0.394 / 0.628 |
+| test-novel 500件 | B | 71.33 | 568.38 | 0.0662 | 0.524 / 0.815 |
+|  | B-2B | 71.33 | 568.38 | 0.0701 | 0.525 / 0.819 |
+
+評価出力はfacultyの`runs/formatter-sft3/b-2b-current-20261122/`と`runs/formatter-sft3/test-novel-b-2b-20261122/`に保存した。mainの評価集計表は`current-devuser-s50-a-b-c-b2b.report.txt`、`current-devuser-s50-no-unseen-a-b-c-b2b.report.txt`、`current-val-a-b-c-b2b.report.txt`、`current-test-novel-a-b-c-b2b.report.txt`にある。学習ログと使用率は`~/voiceime-queue/done/10-formatter-r3-b2b-sft3.{log,util}`、評価ジョブの記録は`~/voiceime-queue/done/30-formatter-r3-b2b-{current-eval,testnovel-eval}.{log,util}`。
