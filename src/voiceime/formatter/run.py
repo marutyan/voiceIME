@@ -18,6 +18,7 @@ import statistics
 import sys
 import time
 from collections.abc import Iterable
+from dataclasses import asdict
 from pathlib import Path
 
 from voiceime.formatter.glossary import (
@@ -31,6 +32,7 @@ from voiceime.formatter.glossary import (
     load_term_list,
     select_glossary,
 )
+from voiceime.formatter.prompt import FormatterInput, formatter_input_text
 from voiceime.formatter.rules import format_with_rules
 
 # `--model`にこの値を渡すと、LLMを使わない規則ベースの系で整形する。
@@ -44,24 +46,64 @@ def read_jsonl(path: str | Path) -> list[dict]:
 
 
 def build_inputs(args: argparse.Namespace) -> list[dict]:
-    """各行の`id`、入力文、その行の用語集、ASRの遅延（無ければ0）をまとめる。"""
+    """各行の入力文と、利用したASR結果の遅延をidで対応づける。"""
     rows = read_jsonl(args.manifest)
-    if not args.asr_run:
+    if not any((args.asr_run, args.asr_run_first, args.asr_run_combined)):
         return [{"id": r["id"], "text": r[args.input_field], "row": r, "asr_latency_s": 0.0} for r in rows]
-    asr_by_id = {r["id"]: r for r in read_jsonl(args.asr_run)}
-    missing = [r["id"] for r in rows if r["id"] not in asr_by_id]
+
+    runs = {
+        "first": {r["id"]: r for r in read_jsonl(args.asr_run_first)} if args.asr_run_first else None,
+        "second": {r["id"]: r for r in read_jsonl(args.asr_run)} if args.asr_run else None,
+        "combined": {r["id"]: r for r in read_jsonl(args.asr_run_combined)} if args.asr_run_combined else None,
+    }
+    if args.asr_run and args.asr_run_combined:
+        raise ValueError("--asr-runと--asr-run-combinedは同時に指定できません")
+
+    def available(sample_id: str) -> bool:
+        return all(run is None or sample_id in run for run in runs.values())
+
+    missing = [r["id"] for r in rows if not available(r["id"])]
     if missing:
         print(f"警告: ASRの結果が無い{len(missing)}件を飛ばします（例: {missing[:3]}）", file=sys.stderr)
-    return [
-        {"id": r["id"], "text": asr_by_id[r["id"]]["hyp"], "row": r, "asr_latency_s": asr_by_id[r["id"]]["latency_s"]}
-        for r in rows
-        if r["id"] in asr_by_id
-    ]
+    inputs = []
+    for row in rows:
+        sample_id = row["id"]
+        if not available(sample_id):
+            continue
+        first_run, second_run, combined_run = (runs[key] for key in ("first", "second", "combined"))
+        if first_run is not None and second_run is not None:
+            text: str | FormatterInput = FormatterInput(
+                first_pass=first_run[sample_id]["hyp"], second_pass=second_run[sample_id]["hyp"]
+            )
+            latency_row = second_run[sample_id]
+        elif first_run is not None and combined_run is not None:
+            text = FormatterInput(
+                first_pass=first_run[sample_id]["hyp"], combined_text=combined_run[sample_id]["hyp"]
+            )
+            latency_row = combined_run[sample_id]
+        elif first_run is not None:
+            text = FormatterInput(first_pass=first_run[sample_id]["hyp"])
+            latency_row = first_run[sample_id]
+        elif combined_run is not None:
+            text = FormatterInput(combined_text=combined_run[sample_id]["hyp"])
+            latency_row = combined_run[sample_id]
+        else:
+            text = second_run[sample_id]["hyp"]
+            latency_row = second_run[sample_id]
+        inputs.append(
+            {
+                "id": sample_id,
+                "text": text,
+                "row": row,
+                "asr_latency_s": latency_row.get("latency_s", 0.0),
+            }
+        )
+    return inputs
 
 
 def choose_glossary(
     args: argparse.Namespace,
-    text: str,
+    text: str | FormatterInput,
     row: dict,
     full: list[GlossaryEntry],
     exclude_terms: Iterable[str] | None = None,
@@ -75,7 +117,7 @@ def choose_glossary(
             (entry_from_record(g) for g in row.get("glossary", [])), exclude_terms
         )
     candidates = exclude_glossary(full, exclude_terms) if exclude_terms else full
-    return select_glossary(text, candidates, args.max_glossary, args.min_score)
+    return select_glossary(formatter_input_text(text), candidates, args.max_glossary, args.min_score)
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -92,6 +134,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--manifest", required=True, help="`id`、`glossary`、入力の欄を持つJSONL")
     p.add_argument("--input-field", default="spoken_text", help="`--asr-run`が無いときに入力に使う欄")
     p.add_argument("--asr-run", help="ASRの推論結果のJSONL。指定すると`hyp`を入力にする")
+    p.add_argument("--asr-run-first", help="1回目（ヒントなし）のASR結果。`--asr-run`または`--asr-run-combined`と併用できる")
+    p.add_argument("--asr-run-combined", help="区間単位の結合文のASR結果。`--asr-run-first`と併用して条件Cを作る")
     p.add_argument("--model", required=True, help=f"MLXのモデルのpathかHugging Faceのrepo。`{RULES_MODEL}`で規則ベースの系")
     p.add_argument("--system", help="出力の`system`の名前。省略時は`--out`のファイル名")
     p.add_argument("--out", required=True, help="runs/<実験名>/<系>.jsonl")
@@ -147,7 +191,7 @@ def main(argv: list[str] | None = None) -> None:
             glossary = choose_glossary(args, item["text"], item["row"], full_glossary, excluded_terms)
             record = {"id": item["id"], "system": system, "stage": "e2e"}
             if formatter is None:
-                hyp = format_with_rules(item["text"], glossary)
+                hyp = format_with_rules(formatter_input_text(item["text"]), glossary)
                 format_s = time.perf_counter() - start
                 extra = {}
             else:
@@ -165,7 +209,7 @@ def main(argv: list[str] | None = None) -> None:
                 hyp=hyp,
                 latency_s=item["asr_latency_s"] + format_s,
                 format_latency_s=format_s,
-                input_text=item["text"],
+                input_text=asdict(item["text"]) if isinstance(item["text"], FormatterInput) else item["text"],
                 glossary=[e.surface for e in glossary],
                 **extra,
             )

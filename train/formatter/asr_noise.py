@@ -24,6 +24,7 @@ import argparse
 import json
 import random
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 # `spoken_marked`の印。1つ目の組がフィラー、2つ目と3つ目の組が英字の表記と読み。
@@ -55,6 +56,12 @@ USER_ADD_FINAL_PERIOD = 0.7  # 文末に句読点が無い文へ句点を足す�
 USER_STRIP_ALL = 0.05  # 句読点をすべて消す確率（句読点が1つも無い出力 3%→8%）
 # 文末とみなす句読点。
 SENTENCE_END = ("。", "?", "!", "？", "！")
+# 実ASRで見つけた率を、v3で各型を作れる行の割合に合わせた条件付き確率。
+# v3は56,971行中、長い候補との置換が19,394行、表記後の読み残りが44,764行で作れる。
+LONG_CONFUSABLE_REPLACEMENT_RATE = (60 / 9_990) / (19_394 / 56_971)
+RESIDUAL_KATAKANA_RATE = (607 / 9_990) / (44_764 / 56_971)
+# 実ASRで、繰り返し語の一方だけ置換できる行は995件中6件だった。
+REPEATED_CONFUSABLE_REPLACEMENT_RATE = 6 / 995
 
 
 @dataclass(frozen=True)
@@ -150,11 +157,84 @@ def _render_punctuation(text: str, rng: random.Random, config: AsrNoiseConfig) -
     return "".join(out)
 
 
+def plan_two_pass_error_overrides(
+    marked: str, glossary: Sequence[dict], rng: random.Random
+) -> tuple[dict[tuple[str, int], str], dict[tuple[str, int], str], tuple[str, ...]]:
+    """音声の無い文で、実ASRに見つかった誤り型を一回目・二回目の組にする。"""
+    occurrences: dict[str, list[tuple[int, str]]] = {}
+    for match in MARK_PATTERN.finditer(marked):
+        if match.group(1) is not None:
+            continue
+        surface, reading = match.group(2), match.group(3)
+        indexed = occurrences.setdefault(surface, [])
+        indexed.append((len(indexed), reading))
+
+    hinted_surfaces = {
+        entry.get("surface")
+        for entry in glossary
+        if isinstance(entry, dict) and isinstance(entry.get("surface"), str)
+    }
+    target_surfaces = set(occurrences)
+    distractors = [surface for surface in hinted_surfaces if surface not in target_surfaces]
+    first_overrides: dict[tuple[str, int], str] = {}
+    second_overrides: dict[tuple[str, int], str] = {}
+    patterns: list[str] = []
+    used_surfaces: set[str] = set()
+
+    # 2回目の誤置換で、1回目の読みが正しい手がかりになる組を作る。
+    long_distractors = [surface for surface in distractors if len(surface) >= 10]
+    replaceable = [
+        (surface, index, reading)
+        for surface, mentions in occurrences.items()
+        if surface in hinted_surfaces
+        for index, reading in mentions
+    ]
+    if long_distractors and replaceable and rng.random() < LONG_CONFUSABLE_REPLACEMENT_RATE:
+        surface, index, reading = rng.choice(replaceable)
+        first_overrides[(surface, index)] = reading
+        second_overrides[(surface, index)] = rng.choice(long_distractors)
+        patterns.append("long_confusable_replacement")
+        used_surfaces.add(surface)
+
+    # 同じ用語の繰り返しでは、1回目を両方正しく読み、2回目は片方だけ別語へ変える。
+    repeated = [
+        (surface, mentions)
+        for surface, mentions in occurrences.items()
+        if surface in hinted_surfaces and len(mentions) >= 2 and surface not in used_surfaces
+    ]
+    if distractors and repeated and rng.random() < REPEATED_CONFUSABLE_REPLACEMENT_RATE:
+        surface, mentions = rng.choice(repeated)
+        first_overrides[(surface, mentions[0][0])] = mentions[0][1]
+        first_overrides[(surface, mentions[1][0])] = mentions[1][1]
+        second_overrides[(surface, mentions[0][0])] = surface
+        second_overrides[(surface, mentions[1][0])] = rng.choice(distractors)
+        patterns.append("repeated_confusable_replacement")
+        used_surfaces.add(surface)
+
+    # 英字表記の後ろに読みの末尾が残る入力を、読み末尾の1〜2文字で再現する。
+    residual_targets = [
+        (surface, index, reading)
+        for surface, mentions in occurrences.items()
+        if surface in hinted_surfaces and re.search(r"[A-Za-z]", surface) and surface not in used_surfaces
+        for index, reading in mentions
+        if re.search(r"[ァ-ヺ]", reading)
+    ]
+    if residual_targets and rng.random() < RESIDUAL_KATAKANA_RATE:
+        surface, index, reading = rng.choice(residual_targets)
+        kana_runs = re.findall(r"[ァ-ヺー]+", reading)
+        suffix = kana_runs[-1][-2:]
+        second_overrides[(surface, index)] = surface + suffix
+        patterns.append("residual_katakana")
+
+    return first_overrides, second_overrides, tuple(patterns)
+
+
 def simulate_asr_noise(
     marked: str,
     rng: random.Random,
     config: AsrNoiseConfig = HAAS_TWOPASS,
     hinted: frozenset[str] | set[str] | None = None,
+    term_overrides: Mapping[tuple[str, int], str] | None = None,
 ) -> str:
     """`spoken_marked`の文から、ASRの出力に似せた文を作る。正解の`target_text`は変えない。
 
@@ -163,6 +243,7 @@ def simulate_asr_noise(
     pieces: list[str] = []
     pos = 0
     after_filler = ""  # 直前のフィラーの扱い（""：無し、"drop"：落とした、"ellipsis"：後ろに「...」を書く）
+    occurrence_counts: dict[str, int] = {}
     for m in MARK_PATTERN.finditer(marked):
         plain = marked[pos : m.start()]
         if after_filler and plain[:1] in ("、", ","):
@@ -180,7 +261,14 @@ def simulate_asr_noise(
                 after_filler = "ellipsis"
         else:
             surface = m.group(2)
-            pieces.append(_render_term(surface, m.group(3), rng, config, hinted is None or surface in hinted))
+            occurrence = occurrence_counts.get(surface, 0)
+            occurrence_counts[surface] = occurrence + 1
+            override = term_overrides.get((surface, occurrence)) if term_overrides else None
+            pieces.append(
+                override
+                if override is not None
+                else _render_term(surface, m.group(3), rng, config, hinted is None or surface in hinted)
+            )
         pos = m.end()
     tail = marked[pos:]
     if after_filler and tail[:1] in ("、", ","):

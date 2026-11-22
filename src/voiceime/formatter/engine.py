@@ -18,7 +18,15 @@ from mlx_lm.models.cache import make_prompt_cache
 
 from voiceime.formatter.glossary import GlossaryEntry
 from voiceime.formatter.output_check import RepetitionChecker
-from voiceime.formatter.prompt import GLOSSARY_HEADER, needs_special_tokens, render_prompt
+from voiceime.formatter.style import apply_output_style
+from voiceime.formatter.prompt import (
+    GLOSSARY_HEADER,
+    FormatterInput,
+    formatter_output_reference_text,
+    formatter_input_text,
+    needs_special_tokens,
+    render_prompt,
+)
 
 # 短文にも通常の整形分を確保し、長文では入力token数の1.5倍を上限にする。
 # 整形後は入力とほぼ同じ長さなので、表記修正用に50%余裕を残して過剰生成を抑える。
@@ -70,10 +78,11 @@ class MlxFormatter:
         self.model(mx.array(self._prefix_tokens)[None], cache=self._prefix_cache)
         mx.eval([c.state for c in self._prefix_cache])
 
-    def format(self, asr_text: str, glossary: Sequence[GlossaryEntry]) -> FormatResult:
+    def format(self, asr_text: str | FormatterInput, glossary: Sequence[GlossaryEntry]) -> FormatResult:
         """1件を貪欲法で整形する。経過時間はプロンプトの作成から出力の確定までを測る。"""
         start = time.perf_counter()
         tokens = self._encode(render_prompt(self.tokenizer, asr_text, glossary))
+        source_text = formatter_input_text(asr_text)
         cache = None
         cached = 0
         n = len(self._prefix_tokens)
@@ -82,12 +91,13 @@ class MlxFormatter:
             cache = copy.deepcopy(self._prefix_cache)
             cached = n
             tokens = tokens[n:]
-        input_tokens = len(self.tokenizer.encode(asr_text, add_special_tokens=False))
+        output_reference = formatter_output_reference_text(asr_text)
+        input_tokens = len(self.tokenizer.encode(output_reference, add_special_tokens=False))
         max_tokens = max(MIN_MAX_TOKENS, int(input_tokens * MAX_TOKENS_PER_INPUT_TOKEN))
         pieces: list[str] = []
         last = None
         stopped_for_repetition = False
-        repetition_checker = RepetitionChecker(asr_text)
+        repetition_checker = RepetitionChecker(source_text)
         previous_partial_text = ""
         for response in stream_generate(
             self.model,
@@ -103,7 +113,7 @@ class MlxFormatter:
                 stopped_for_repetition = True
                 break
             previous_partial_text = partial_text
-        text = THINK_PATTERN.sub("", "".join(pieces)).strip()
+        text = apply_output_style(THINK_PATTERN.sub("", "".join(pieces)).strip())
         elapsed = time.perf_counter() - start
         return FormatResult(
             text=text,

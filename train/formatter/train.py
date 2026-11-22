@@ -5,7 +5,8 @@
 LoRAと全パラメータ学習を`--method`で選び、valの損失が最小のcheckpointを`<output-dir>/final`へ保存する
 （LoRAの場合は元の重みへ統合して保存し、そのままMLXへ変換できる形にする。`--save-adapter-only`ではadapterだけを
 `<output-dir>/adapter`へ保存し、手元の`merge_lora.py`で統合する）。
-入力は、ASRの実出力（`--train-asr-run`、確率`--nohint-prob`でヒント無しの`--train-asr-run-nohint`）を使う。
+入力はASRの実出力（`--train-asr-run`、確率`--nohint-prob`でヒント無しの`--train-asr-run-nohint`）を使う。
+`--input-passes both`では1回目と2回目を両方渡し、`combined_first`では1回目と区間単位の結合文を渡す。
 `--allow-partial-asr`を付けると、ASRの結果が無い行（音声の無い文）は、`--asr-noise-prob`の確率で`spoken_marked`から
 `asr_noise.py`の加工でASRに似せた入力にする（同じ確率`--nohint-prob`でヒント無しの加工にする）。
 さらに確率`--user-punct-prob`で、句読点を本人の声での付き方へ寄せる。
@@ -34,9 +35,16 @@ from voiceime.formatter.glossary import (
     merge_entries,
     select_glossary,
 )
-from voiceime.formatter.prompt import needs_special_tokens, render_training_pair
+from voiceime.formatter.prompt import FormatterInput, formatter_input_text, needs_special_tokens, render_training_pair
+from voiceime.formatter.style import apply_output_style
 
-from asr_noise import HAAS_NOHINT, HAAS_TWOPASS, simulate_asr_noise, to_user_punctuation  # 同じdirの train/formatter/asr_noise.py
+from asr_noise import (
+    HAAS_NOHINT,
+    HAAS_TWOPASS,
+    plan_two_pass_error_overrides,
+    simulate_asr_noise,
+    to_user_punctuation,
+)  # 同じdirの train/formatter/asr_noise.py
 
 # 損失を計算しない位置のラベル（PyTorchのcross entropyが無視する値）。
 IGNORE_INDEX = -100
@@ -48,6 +56,21 @@ def read_jsonl(path: str | Path) -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def load_hyps_by_id(asr_run: str | None) -> dict[str, str]:
+    """ASR runをidで引ける形にし、重複IDや空でない文字列以外のhypを拒否する。"""
+    if not asr_run:
+        return {}
+    hyps = {}
+    for row in read_jsonl(asr_run):
+        sample_id, hyp = row.get("id"), row.get("hyp")
+        if not isinstance(sample_id, str) or not isinstance(hyp, str):
+            raise ValueError(f"{asr_run}: idとhypは文字列である必要があります")
+        if sample_id in hyps:
+            raise ValueError(f"{asr_run}: idが重複しています: {sample_id}")
+        hyps[sample_id] = hyp
+    return hyps
+
+
 def load_inputs(rows: list[dict], input_field: str, asr_run: str | None, allow_missing: bool = False) -> list[str]:
     """各行の入力文を返す。`asr_run`があればASRの`hyp`、無ければ`input_field`の欄を使う。
 
@@ -55,7 +78,7 @@ def load_inputs(rows: list[dict], input_field: str, asr_run: str | None, allow_m
     """
     if not asr_run:
         return [r[input_field] for r in rows]
-    hyp_by_id = {r["id"]: r["hyp"] for r in read_jsonl(asr_run)}
+    hyp_by_id = load_hyps_by_id(asr_run)
     missing = [r["id"] for r in rows if r["id"] not in hyp_by_id]
     if missing and not allow_missing:
         raise ValueError(f"ASRの結果が無い行が{len(missing)}件あります（例: {missing[:3]}）")
@@ -65,7 +88,7 @@ def load_inputs(rows: list[dict], input_field: str, asr_run: str | None, allow_m
 
 def load_optional_hyps(rows: list[dict], asr_run: str | None) -> list[str | None]:
     """各行のASRの`hyp`を返す（結果が無い行と、`asr_run`が無い場合は`None`）。加工するかどうかの判定と、別の系の入力に使う。"""
-    hyp_by_id = {r["id"]: r["hyp"] for r in read_jsonl(asr_run)} if asr_run else {}
+    hyp_by_id = load_hyps_by_id(asr_run)
     return [hyp_by_id.get(r["id"]) for r in rows]
 
 
@@ -93,12 +116,12 @@ def augment_glossary(
     return kept[:max_entries]
 
 
-def tokenize_pair(tokenizer, input_text: str, glossary: list[GlossaryEntry], target: str, max_length: int) -> dict:
+def tokenize_pair(tokenizer, input_text: str | FormatterInput, glossary: list[GlossaryEntry], target: str, max_length: int) -> dict:
     """プロンプトと応答をtoken化し、応答部分だけに損失がかかるラベルを作る。
 
     プロンプトは推論時と同じく単独でtoken化し、応答は続きとしてtoken化する。
     """
-    prompt, completion = render_training_pair(tokenizer, input_text, glossary, target)
+    prompt, completion = render_training_pair(tokenizer, input_text, glossary, apply_output_style(target))
     prompt_ids = tokenizer(prompt, add_special_tokens=needs_special_tokens(tokenizer, prompt))["input_ids"]
     completion_ids = tokenizer(completion, add_special_tokens=False)["input_ids"]
     input_ids = (prompt_ids + completion_ids)[:max_length]
@@ -109,19 +132,38 @@ def tokenize_pair(tokenizer, input_text: str, glossary: list[GlossaryEntry], tar
 class FormatterDataset(torch.utils.data.Dataset):
     """整形の学習例を作るDataset。学習用は取り出すたびに入力の選び方、加工、用語集の混ぜ方を変える。
 
-    学習用の入力：ASRの実出力がある行はそれを使い（確率`nohint_prob`でヒント無しの出力）、無い行は確率`asr_noise_prob`で
-    `spoken_marked`から加工した文にする。最後に確率`user_punct_prob`で句読点を本人の声での付き方へ寄せる。
+    `single`では実出力を確率`nohint_prob`で選び、ASRが無い行は確率`asr_noise_prob`で`spoken_marked`から加工する。
+    `both`では2つの実出力か、加工した1回目と2回目の両方を渡す。`combined_first`は1回目と結合文の実出力を要求する。
+    最後に確率`user_punct_prob`で句読点を本人の声での付き方へ寄せる。
 
     検証用（`train=False`）は加工をかけず、推論時と同じ絞り込みの結果だけを渡して、checkpoint間で比べられるようにする。
     乱数はtorchの乱数から引く。DataLoaderのworkerごとにtorchの乱数が別のseedで初期化されるため、
     workerを増やしても同じ乱数列が重ならず、`--seed`とworker数が同じなら再現できる。
     """
 
-    def __init__(self, rows, inputs, pool, tokenizer, args, train: bool, asr_hyps=None, nohint_hyps=None):
+    def __init__(
+        self, rows, inputs, pool, tokenizer, args, train: bool,
+        asr_hyps=None, nohint_hyps=None, combined_hyps=None,
+    ):
         self.rows, self.inputs, self.pool, self.tokenizer, self.args, self.train = rows, inputs, pool, tokenizer, args, train
         # 学習用だけで使う。各行の実出力（two-passとヒント無し）。`None`の行は音声が無い。
         self.asr_hyps = asr_hyps or [None] * len(rows)
         self.nohint_hyps = nohint_hyps or [None] * len(rows)
+        self.combined_hyps = combined_hyps or [None] * len(rows)
+        self.input_passes = getattr(args, "input_passes", "single")
+        if self.input_passes in {"both", "combined_first"}:
+            mismatched = [
+                i for i, (second, first, combined) in enumerate(
+                    zip(self.asr_hyps, self.nohint_hyps, self.combined_hyps, strict=True)
+                )
+                if (
+                    self.input_passes == "both" and ((second is None) != (first is None))
+                ) or (
+                    self.input_passes == "combined_first" and ((combined is None) != (first is None))
+                )
+            ]
+            if mismatched:
+                raise ValueError(f"入力に使うASR結果の有無が行ごとに異なります: {mismatched[:3]}")
 
     def __len__(self) -> int:
         return len(self.rows)
@@ -129,33 +171,107 @@ class FormatterDataset(torch.utils.data.Dataset):
     def __getitem__(self, index: int) -> dict:
         row, text = self.rows[index], self.inputs[index]
         if not self.train:
+            asr_input: str | FormatterInput = text
+            if self.input_passes == "both":
+                first, second = self.nohint_hyps[index], self.asr_hyps[index]
+                if first is None or second is None:
+                    raise ValueError(f"valでASRの両方の結果がありません: {row['id']}")
+                asr_input = FormatterInput(first_pass=first, second_pass=second)
+            elif self.input_passes == "combined_first":
+                first, combined = self.nohint_hyps[index], self.combined_hyps[index]
+                if first is None or combined is None:
+                    raise ValueError(f"valで1回目と結合文の両方の結果がありません: {row['id']}")
+                asr_input = FormatterInput(first_pass=first, combined_text=combined)
             glossary = (
                 [entry_from_record(entry) for entry in row.get("glossary", [])]
                 if row.get("glossary_fixed") is True
-                else select_glossary(text, self.pool, self.args.max_glossary)
+                else select_glossary(formatter_input_text(asr_input), self.pool, self.args.max_glossary)
             )
-            return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
-        rng = random.Random(int(torch.randint(0, 2**31 - 1, (1,)).item()))
-        nohint = rng.random() < self.args.nohint_prob
-        if self.asr_hyps[index] is not None:
-            if nohint and self.nohint_hyps[index] is not None:
-                text = self.nohint_hyps[index]
-        elif row.get("spoken_marked") and rng.random() < self.args.asr_noise_prob:
-            hinted = {g["surface"] for g in row.get("glossary", [])}
-            text = simulate_asr_noise(row["spoken_marked"], rng, HAAS_NOHINT if nohint else HAAS_TWOPASS, hinted)
-        if rng.random() < self.args.user_punct_prob:
-            text = to_user_punctuation(text, rng)
+            return tokenize_pair(self.tokenizer, asr_input, glossary, row["target_text"], self.args.max_length)
+        sample_seed = int(torch.randint(0, 2**31 - 1, (1,)).item())
+        # A/Bで同じsample_seedなら、実効上の介入ではない加工の乱数列を揃える。
+        rng = random.Random(sample_seed)
+        nohint = (
+            self.input_passes == "single"
+            and random.Random(sample_seed + 307).random() < self.args.nohint_prob
+        )
+        if self.input_passes == "both":
+            first, second = self.nohint_hyps[index], self.asr_hyps[index]
+            if first is not None:
+                asr_input = FormatterInput(first_pass=first, second_pass=second)
+            elif row.get("spoken_marked"):
+                hinted = {g["surface"] for g in row.get("glossary", [])}
+                if random.Random(sample_seed + 401).random() < self.args.asr_noise_prob:
+                    first_overrides, second_overrides = ({}, {})
+                    if row.get("glossary_fixed") is True:
+                        first_overrides, second_overrides, _ = plan_two_pass_error_overrides(
+                            row["spoken_marked"], row.get("glossary", []), random.Random(sample_seed + 701)
+                        )
+                    first = simulate_asr_noise(
+                        row["spoken_marked"], random.Random(sample_seed + 101), HAAS_NOHINT, hinted,
+                        term_overrides=first_overrides,
+                    )
+                    second = simulate_asr_noise(
+                        row["spoken_marked"], random.Random(sample_seed + 211), HAAS_TWOPASS, hinted,
+                        term_overrides=second_overrides,
+                    )
+                else:
+                    first = second = text
+                asr_input = FormatterInput(first_pass=first, second_pass=second)
+            else:
+                asr_input = FormatterInput(first_pass=text, second_pass=text)
+        elif self.input_passes == "combined_first":
+            first, combined = self.nohint_hyps[index], self.combined_hyps[index]
+            if first is None or combined is None:
+                raise ValueError(f"学習で1回目と結合文の両方の結果がありません: {row['id']}")
+            asr_input = FormatterInput(first_pass=first, combined_text=combined)
+        else:
+            asr_input = text
+            if self.asr_hyps[index] is not None:
+                if nohint and self.nohint_hyps[index] is not None:
+                    asr_input = self.nohint_hyps[index]
+            elif (
+                row.get("spoken_marked")
+                and random.Random(sample_seed + 401).random() < self.args.asr_noise_prob
+            ):
+                hinted = {g["surface"] for g in row.get("glossary", [])}
+                term_overrides = {}
+                if not nohint and row.get("glossary_fixed") is True:
+                    _, term_overrides, _ = plan_two_pass_error_overrides(
+                        row["spoken_marked"], row.get("glossary", []), random.Random(sample_seed + 701)
+                    )
+                asr_input = simulate_asr_noise(
+                    row["spoken_marked"],
+                    random.Random(sample_seed + (101 if nohint else 211)),
+                    HAAS_NOHINT if nohint else HAAS_TWOPASS,
+                    hinted,
+                    term_overrides=term_overrides,
+                )
+        if random.Random(sample_seed + 503).random() < self.args.user_punct_prob:
+            if isinstance(asr_input, FormatterInput):
+                asr_input = FormatterInput(
+                    first_pass=(to_user_punctuation(asr_input.first_pass, random.Random(sample_seed + 601))
+                                if asr_input.first_pass is not None else None),
+                    second_pass=(to_user_punctuation(asr_input.second_pass, random.Random(sample_seed + 602))
+                                 if asr_input.second_pass is not None else None),
+                    combined_text=(to_user_punctuation(asr_input.combined_text, random.Random(sample_seed + 603))
+                                   if asr_input.combined_text is not None else None),
+                )
+            else:
+                asr_input = to_user_punctuation(
+                    asr_input, random.Random(sample_seed + (601 if nohint else 602))
+                )
         if row.get("glossary_fixed") is True:
             glossary = [entry_from_record(entry) for entry in row.get("glossary", [])]
-            return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
+            return tokenize_pair(self.tokenizer, asr_input, glossary, row["target_text"], self.args.max_length)
         # 正解の用語：その行の用語集のうち、読みが話し言葉に現れる語（言い直しで取り消した部分の語も含む）。
         spoken = row.get("spoken_text_kana", row.get("spoken_text", ""))
         gold = [e for e in map(entry_from_record, row.get("glossary", [])) if any(r in spoken for r in e.readings)]
         glossary = augment_glossary(
-            select_glossary(text, self.pool, self.args.max_glossary), gold, self.pool, rng,
+            select_glossary(formatter_input_text(asr_input), self.pool, self.args.max_glossary), gold, self.pool, rng,
             self.args.glossary_drop_prob, self.args.max_distractors, self.args.max_glossary,
         )
-        return tokenize_pair(self.tokenizer, text, glossary, row["target_text"], self.args.max_length)
+        return tokenize_pair(self.tokenizer, asr_input, glossary, row["target_text"], self.args.max_length)
 
 
 def make_collator(pad_id: int):
@@ -185,7 +301,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--input-field", default="spoken_text", help="入力に使う欄（ASRの出力を入れた欄に差し替えられる）")
     p.add_argument("--train-asr-run", help="学習の入力をASRの推論結果の`hyp`にする")
     p.add_argument("--val-asr-run", help="検証の入力をASRの推論結果の`hyp`にする")
-    p.add_argument("--train-asr-run-nohint", help="学習の入力に確率`--nohint-prob`で使う、ヒント無しのASRの推論結果")
+    p.add_argument("--train-asr-run-nohint", help="singleでは確率`--nohint-prob`で使い、bothでは1回目として使うASR結果")
+    p.add_argument("--val-asr-run-nohint", help="`both`または`combined_first`で使う検証用の1回目（ヒント無し）のASR結果")
+    p.add_argument("--train-asr-run-combined", help="`combined_first`で使う学習用の区間単位の結合文")
+    p.add_argument("--val-asr-run-combined", help="`combined_first`で使う検証用の区間単位の結合文")
+    p.add_argument("--input-passes", choices=["single", "both", "combined_first"], default="single",
+                   help="入力形式: 従来の1本文、1回目+2回目、または1回目+区間単位の結合文")
     p.add_argument("--nohint-prob", type=float, default=0.0,
                    help="ヒント無しの実出力、またはヒント無し相当の加工を使う確率")
     p.add_argument("--allow-partial-asr", action="store_true",
@@ -227,10 +348,27 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     train_rows, val_rows = read_jsonl(args.train), read_jsonl(args.val)
-    train_inputs = load_inputs(train_rows, args.input_field, args.train_asr_run, args.allow_partial_asr)
+    train_input_run = args.train_asr_run_combined if args.input_passes == "combined_first" else args.train_asr_run
+    val_input_run = args.val_asr_run_combined if args.input_passes == "combined_first" else args.val_asr_run
+    train_inputs = load_inputs(train_rows, args.input_field, train_input_run, args.allow_partial_asr)
     train_asr_hyps = load_optional_hyps(train_rows, args.train_asr_run)
     train_nohint_hyps = load_optional_hyps(train_rows, args.train_asr_run_nohint)
-    val_inputs = load_inputs(val_rows, args.input_field, args.val_asr_run)
+    train_combined_hyps = load_optional_hyps(train_rows, args.train_asr_run_combined)
+    val_inputs = load_inputs(val_rows, args.input_field, val_input_run)
+    val_asr_hyps = load_optional_hyps(val_rows, args.val_asr_run)
+    val_nohint_hyps = load_optional_hyps(val_rows, args.val_asr_run_nohint)
+    val_combined_hyps = load_optional_hyps(val_rows, args.val_asr_run_combined)
+    if args.input_passes == "both":
+        if not all((args.train_asr_run, args.train_asr_run_nohint, args.val_asr_run, args.val_asr_run_nohint)):
+            raise ValueError("--input-passes bothには学習・検証用の1回目と2回目のASR結果が必要です")
+        load_inputs(val_rows, args.input_field, args.val_asr_run_nohint)
+    if args.input_passes == "combined_first":
+        if not all((
+            args.train_asr_run_combined, args.train_asr_run_nohint,
+            args.val_asr_run_combined, args.val_asr_run_nohint,
+        )):
+            raise ValueError("--input-passes combined_firstには学習・検証用の1回目と結合文が必要です")
+        load_inputs(val_rows, args.input_field, args.val_asr_run_nohint)
     # 学習で混ぜる用語はtrainの用語集（または`--glossary`）から選び、valだけにある用語（held-out-termsなど）を学習の入力に出さない。
     # valでは推論時と同じく、全体の用語集からの絞り込みにするため、valの用語を足した集合を使う。
     pool = load_glossary(args.glossary) if args.glossary else glossary_from_rows(train_rows)
@@ -258,8 +396,11 @@ def main() -> None:
     learning_rate = args.learning_rate or (2e-4 if args.method == "lora" else 1e-5)
 
     train_set = FormatterDataset(train_rows, train_inputs, pool, tokenizer, args, train=True,
-                                 asr_hyps=train_asr_hyps, nohint_hyps=train_nohint_hyps)
-    val_set = FormatterDataset(val_rows, val_inputs, val_pool, tokenizer, args, train=False)
+                                 asr_hyps=train_asr_hyps, nohint_hyps=train_nohint_hyps,
+                                 combined_hyps=train_combined_hyps)
+    val_set = FormatterDataset(val_rows, val_inputs, val_pool, tokenizer, args, train=False,
+                               asr_hyps=val_asr_hyps, nohint_hyps=val_nohint_hyps,
+                               combined_hyps=val_combined_hyps)
     training_args = TrainingArguments(
         output_dir=str(out / "checkpoints"),
         num_train_epochs=args.epochs,
@@ -275,7 +416,8 @@ def main() -> None:
         save_strategy="steps",
         save_steps=args.eval_steps,
         save_total_limit=2,
-        load_best_model_at_end=True,
+        # Qwen3.5の保存keyはロード時に接頭辞が正規化されるため、Trainerの直接読込を避ける。
+        load_best_model_at_end=False,
         metric_for_best_model="eval_loss",
         greater_is_better=False,
         bf16=use_bf16,
@@ -289,6 +431,13 @@ def main() -> None:
     trainer = Trainer(model=model, args=training_args, train_dataset=train_set, eval_dataset=val_set,
                       data_collator=make_collator(pad_id))
     trainer.train()
+    best_checkpoint = trainer.state.best_model_checkpoint
+    if best_checkpoint is None or not Path(best_checkpoint).is_dir():
+        raise RuntimeError("val損失で選ばれたcheckpointが見つかりません")
+    # from_pretrainedを通してkey名をモデル形式へ合わせてから、学習済みモデルへ厳密に反映する。
+    best_model = AutoModelForCausalLM.from_pretrained(best_checkpoint, dtype=weights_dtype)
+    trainer.model.load_state_dict(best_model.state_dict(), strict=True)
+    del best_model
     best_eval = trainer.evaluate()
 
     final = trainer.model

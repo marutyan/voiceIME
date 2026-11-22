@@ -8,7 +8,7 @@ import os
 import re
 import statistics
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -24,7 +24,14 @@ from voiceime.formatter.glossary import (
     load_glossary,
     select_glossary,
 )
-from voiceime.formatter.prompt import needs_special_tokens, render_prompt
+from voiceime.formatter.prompt import (
+    FormatterInput,
+    formatter_input_text,
+    formatter_output_reference_text,
+    needs_special_tokens,
+    render_prompt,
+)
+from voiceime.formatter.style import apply_output_style
 
 MIN_MAX_TOKENS = 64
 MAX_TOKENS_PER_INPUT_TOKEN = 1.5
@@ -37,8 +44,10 @@ class EvaluationJob:
 
     name: str
     manifest: Path
-    asr_run: Path
+    asr_run: Path | None
     excluded_terms: Path | None
+    first_pass_run: Path | None = None
+    combined_run: Path | None = None
 
 
 @dataclass
@@ -98,44 +107,77 @@ def prepare_job(
     max_glossary: int,
     min_score: float,
 ) -> PreparedJob:
-    """manifestとASR runをidで結び、既定の絞り込みでpromptを作る。"""
+    """manifestと1つ以上のASR runをidで結び、既定の絞り込みでpromptを作る。"""
     manifest_rows = read_jsonl(job.manifest)
-    asr_rows = read_jsonl(job.asr_run)
     manifest_ids = [row.get("id") for row in manifest_rows]
     if any(not isinstance(sample_id, str) for sample_id in manifest_ids):
         raise ValueError(f"{job.manifest}: idがありません")
     if len(set(manifest_ids)) != len(manifest_ids):
         raise ValueError(f"{job.manifest}: idが重複しています")
 
-    asr_by_id: dict[str, dict[str, Any]] = {}
-    for row in asr_rows:
-        sample_id = row.get("id")
-        if not isinstance(sample_id, str):
-            continue
-        if sample_id in asr_by_id:
-            raise ValueError(f"{job.asr_run}: idが重複しています: {sample_id}")
-        asr_by_id[sample_id] = row
+    if job.asr_run is not None and job.combined_run is not None:
+        raise ValueError("2回目のASR runと結合文runは同時に指定できません")
+    if job.asr_run is None and job.first_pass_run is None and job.combined_run is None:
+        raise ValueError("評価jobにはASR runを1つ以上指定してください")
 
-    missing_ids = [sample_id for sample_id in manifest_ids if sample_id not in asr_by_id]
-    if missing_ids:
-        raise ValueError(f"{job.asr_run}: manifestの入力が{len(missing_ids)}件ありません")
+    asr_runs: dict[str, dict[str, dict[str, Any]] | None] = {}
+    for name, path in (
+        ("first", job.first_pass_run),
+        ("second", job.asr_run),
+        ("combined", job.combined_run),
+    ):
+        if path is None:
+            asr_runs[name] = None
+            continue
+        asr_by_id: dict[str, dict[str, Any]] = {}
+        for row in read_jsonl(path):
+            sample_id = row.get("id")
+            if not isinstance(sample_id, str):
+                continue
+            if sample_id in asr_by_id:
+                raise ValueError(f"{path}: idが重複しています: {sample_id}")
+            asr_by_id[sample_id] = row
+        missing_ids = [sample_id for sample_id in manifest_ids if sample_id not in asr_by_id]
+        if missing_ids:
+            raise ValueError(f"{path}: manifestの入力が{len(missing_ids)}件ありません")
+        asr_runs[name] = asr_by_id
 
     excluded = read_excluded_terms(job.excluded_terms)
     candidates = [entry for entry in full_glossary if entry.surface not in excluded]
     items = []
     for index, row in enumerate(manifest_rows):
         sample_id = row["id"]
-        asr_row = asr_by_id[sample_id]
-        text = asr_row.get("hyp")
-        if not isinstance(text, str):
-            raise ValueError(f"{job.asr_run}: {sample_id} のhypがありません")
-        glossary = select_glossary(text, candidates, max_glossary, min_score)
+        first = asr_runs["first"][sample_id] if asr_runs["first"] is not None else None
+        second = asr_runs["second"][sample_id] if asr_runs["second"] is not None else None
+        combined = asr_runs["combined"][sample_id] if asr_runs["combined"] is not None else None
+        for source, source_row in (("1回目", first), ("2回目", second), ("結合文", combined)):
+            if source_row is not None and not isinstance(source_row.get("hyp"), str):
+                raise ValueError(f"{sample_id} の{source}にhypがありません")
+        if first is not None and second is not None:
+            text: str | FormatterInput = FormatterInput(
+                first_pass=first["hyp"], second_pass=second["hyp"]
+            )
+        elif first is not None and combined is not None:
+            text = FormatterInput(first_pass=first["hyp"], combined_text=combined["hyp"])
+        elif first is not None:
+            text = FormatterInput(first_pass=first["hyp"])
+        elif combined is not None:
+            text = FormatterInput(combined_text=combined["hyp"])
+        else:
+            text = second["hyp"]
+        latency_row = second or combined or first
+        assert latency_row is not None
+        raw_input_text = formatter_input_text(text)
+        glossary = select_glossary(raw_input_text, candidates, max_glossary, min_score)
         prompt = render_prompt(tokenizer, text, glossary)
         prompt_ids = tokenizer.encode(
             prompt, add_special_tokens=needs_special_tokens(tokenizer, prompt)
         )
-        input_token_count = len(tokenizer.encode(text, add_special_tokens=False))
-        asr_latency = asr_row.get("latency_s", 0.0)
+        input_token_count = len(tokenizer.encode(raw_input_text, add_special_tokens=False))
+        output_reference_tokens = len(
+            tokenizer.encode(formatter_output_reference_text(text), add_special_tokens=False)
+        )
+        asr_latency = latency_row.get("latency_s", 0.0)
         if not isinstance(asr_latency, (int, float)) or isinstance(asr_latency, bool):
             asr_latency = 0.0
         items.append(
@@ -143,11 +185,14 @@ def prepare_job(
                 "index": index,
                 "id": sample_id,
                 "text": text,
+                "input_token_count": input_token_count,
+                "output_reference_token_count": output_reference_tokens,
+                "prompt_token_count": len(prompt_ids),
                 "asr_latency_s": float(asr_latency),
                 "glossary": glossary,
                 "prompt_ids": prompt_ids,
                 "max_new_tokens": max(
-                    MIN_MAX_TOKENS, int(input_token_count * MAX_TOKENS_PER_INPUT_TOKEN)
+                    MIN_MAX_TOKENS, int(output_reference_tokens * MAX_TOKENS_PER_INPUT_TOKEN)
                 ),
             }
         )
@@ -162,19 +207,35 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument(
         "--job",
-        required=True,
         action="append",
         nargs=4,
         metavar=("NAME", "MANIFEST", "ASR_RUN", "EXCLUDE_TERMS"),
         help="1件の評価条件。除外語ファイルが無い場合は`-`を指定",
     )
+    parser.add_argument(
+        "--job-both",
+        action="append",
+        nargs=5,
+        metavar=("NAME", "MANIFEST", "FIRST_ASR_RUN", "SECOND_ASR_RUN", "EXCLUDE_TERMS"),
+        help="1回目と2回目のASR結果を使う評価条件",
+    )
+    parser.add_argument(
+        "--job-combined-first",
+        action="append",
+        nargs=5,
+        metavar=("NAME", "MANIFEST", "FIRST_ASR_RUN", "COMBINED_RUN", "EXCLUDE_TERMS"),
+        help="1回目と区間ごとの結合文を使う評価条件",
+    )
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
     parser.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE)
     args = parser.parse_args()
+    if not (args.job or args.job_both or args.job_combined_first):
+        parser.error("jobを1件以上指定してください")
     if args.batch_size < 1 or args.max_glossary < 1:
         parser.error("batch-sizeとmax-glossaryは1以上にしてください")
-    if any(Path(spec[0]).name != spec[0] for spec in args.job):
+    all_specs = [*(args.job or []), *(args.job_both or []), *(args.job_combined_first or [])]
+    if any(Path(spec[0]).name != spec[0] for spec in all_specs):
         parser.error("job名にpathを指定できません")
     return args
 
@@ -210,7 +271,8 @@ def run_job(
         prompt_width = encoded["input_ids"].shape[1]
         limits = [item["max_new_tokens"] for item in batch]
         max_new_tokens = max(limits) + 1
-        stopper = PerRowLengthCap(prompt_width, limits, eos_ids[0])
+        length_cap_eos_id = tokenizer.eos_token_id or eos_ids[0]
+        stopper = PerRowLengthCap(prompt_width, limits, length_cap_eos_id)
 
         torch.cuda.synchronize()
         started = time.perf_counter()
@@ -243,7 +305,7 @@ def run_job(
             )
             visible_ids = token_ids if eos_position is None else token_ids[:eos_position]
             hypothesis = tokenizer.decode(visible_ids, skip_special_tokens=True)
-            hypothesis = THINK_PATTERN.sub("", hypothesis).strip()
+            hypothesis = apply_output_style(THINK_PATTERN.sub("", hypothesis).strip())
             hit_length_limit = eos_position is None or eos_position >= item["max_new_tokens"]
             forced_lengths += int(hit_length_limit)
             total_generation_tokens += len(visible_ids)
@@ -254,7 +316,10 @@ def run_job(
                 "hyp": hypothesis,
                 "latency_s": item["asr_latency_s"] + amortized_s,
                 "format_latency_s": amortized_s,
-                "input_text": item["text"],
+                "input_text": asdict(item["text"]) if isinstance(item["text"], FormatterInput) else item["text"],
+                "input_token_count": item["input_token_count"],
+                "output_reference_token_count": item["output_reference_token_count"],
+                "prompt_token_count": item["prompt_token_count"],
                 "glossary": [entry.surface for entry in item["glossary"]],
                 "generation_tokens": len(visible_ids),
                 "finish_reason": "length" if hit_length_limit else "eos",
@@ -283,12 +348,17 @@ def run_job(
         "runtime": "Transformers",
         "runtime_dtype": "bfloat16",
         "decoding": "greedy",
-        "max_new_tokens_rule": "max(64, floor(input_tokens * 1.5))",
+        "max_new_tokens_rule": "max(64, floor(output_reference_tokens * 1.5))",
         "repetition_stop": "not applied during batched inference",
         "n": len(records),
         "glossary_size": job.glossary_size,
         "excluded_term_count": job.excluded_count,
         "mean_glossary_entries": statistics.mean(len(row["glossary"]) for row in records),
+        "mean_input_tokens": statistics.mean(row["input_token_count"] for row in records),
+        "mean_output_reference_tokens": statistics.mean(
+            row["output_reference_token_count"] for row in records
+        ),
+        "mean_prompt_tokens": statistics.mean(row["prompt_token_count"] for row in records),
         "batch_size": args.batch_size,
         "batches": batch_count,
         "generation_wall_s": total_generation_s,
@@ -329,15 +399,20 @@ def main() -> None:
     model_load_s = time.perf_counter() - load_started
     torch.cuda.reset_peak_memory_stats()
 
-    eos_value = model.generation_config.eos_token_id or tokenizer.eos_token_id
-    eos_ids = [eos_value] if isinstance(eos_value, int) else list(eos_value)
+    # Qwenの学習ラベルはtokenizerのEOSで終わるため、generation configと異なる場合も両方で停止する。
+    eos_ids: list[int] = []
+    for eos_value in (model.generation_config.eos_token_id, tokenizer.eos_token_id):
+        if eos_value is None:
+            continue
+        values = [eos_value] if isinstance(eos_value, int) else list(eos_value)
+        eos_ids.extend(token_id for token_id in values if token_id not in eos_ids)
     if not eos_ids:
         raise ValueError("EOS token idが設定されていません")
     pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else eos_ids[0]
     full_glossary = load_glossary(*args.glossary)
 
     jobs = []
-    for name, manifest, asr_run, excluded_terms in args.job:
+    for name, manifest, asr_run, excluded_terms in args.job or []:
         jobs.append(
             prepare_job(
                 EvaluationJob(
@@ -345,6 +420,39 @@ def main() -> None:
                     Path(manifest),
                     Path(asr_run),
                     None if excluded_terms == "-" else Path(excluded_terms),
+                ),
+                tokenizer,
+                full_glossary,
+                args.max_glossary,
+                args.min_score,
+            )
+        )
+    for name, manifest, first_run, second_run, excluded_terms in args.job_both or []:
+        jobs.append(
+            prepare_job(
+                EvaluationJob(
+                    name,
+                    Path(manifest),
+                    Path(second_run),
+                    None if excluded_terms == "-" else Path(excluded_terms),
+                    first_pass_run=Path(first_run),
+                ),
+                tokenizer,
+                full_glossary,
+                args.max_glossary,
+                args.min_score,
+            )
+        )
+    for name, manifest, first_run, combined_run, excluded_terms in args.job_combined_first or []:
+        jobs.append(
+            prepare_job(
+                EvaluationJob(
+                    name,
+                    Path(manifest),
+                    None,
+                    None if excluded_terms == "-" else Path(excluded_terms),
+                    first_pass_run=Path(first_run),
+                    combined_run=Path(combined_run),
                 ),
                 tokenizer,
                 full_glossary,
