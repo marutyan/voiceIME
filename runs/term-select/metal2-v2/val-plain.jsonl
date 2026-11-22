@@ -1,0 +1,37 @@
+{"id": "synth-val-000001", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、このphpのコード、gcdを使って共通化してる部分、あの、もっとシンプルにかけないかな。いや、もっと関数を分けて、モジュール化して整理した方が、後で見直す時に楽だと思うんだよね。", "latency_s": 0.1613116250373423}
+{"id": "synth-val-000003", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "ええと、アップライトの使い方、スタックオーバーフローで調べた。あ、いや、openaiapiを使う方法について、ライゼンセブンで検証する必要がある。", "latency_s": 0.10972091695293784}
+{"id": "synth-val-000004", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、asrの、asrの精度...違う。学会発表用のスライド作成。これ、早めに終わらせないと", "latency_s": 0.09013483405578882}
+{"id": "synth-val-000005", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あの、うん。オブジェクティブcの、え、書き方、ラマインデクスのあの使い方、難しいよね。", "latency_s": 0.08854808297473937}
+{"id": "synth-val-000007", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、ペーパーズウィズコードの...その...そのコードを使って、20個のデータをベストエフォートで処理してみる。", "latency_s": 0.08522204193286598}
+{"id": "synth-val-000008", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの...来週のフローマチギンに関する共同研究の打ち合わせですが、えっと、14時からでよろしいでしょうか?その、ご確認をお願いいたします。", "latency_s": 0.09978816704824567}
+{"id": "synth-val-000014", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、アジュールイベントハブスの、アジュールイベントハブスの負荷試験についてですが、えっと、udpのudpのパケット送信をあ、いや、アジュールイベントハブスの受信スループを、その計測したいんです。ん、でも負荷が、負荷が強すぎて、あの、うまくうまく測定できないんです。", "latency_s": 0.20213516696821898}
+{"id": "synth-val-000015", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "最近、apmの設定を見直して、インフィニバンドの利用を抑えたら、クラウドのコストがかなり下がったよ", "latency_s": 0.08611416595522314}
+{"id": "synth-val-000016", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、アポロクライアントを使った新しいapiの設計について、あの、相談させてください。", "latency_s": 0.08691016596276313}
+{"id": "synth-val-000017", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "トゥリトンインフォロンスサーバーとディフューザーズを使った共同研究者との打ち合わせ資料これ作っておいて。", "latency_s": 0.07243583304807544}
+{"id": "synth-val-000018", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、イメージネットのイメージネットのデータで、メモリ不足、メモリ不足が起きてます。解決して", "latency_s": 0.08732695900835097}
+{"id": "synth-val-000019", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "ええと、お世話になっております。評価スクリプトにフィーチャーピラミッドネットワークの、フィーチャーピラミッドネットワークのバグが見つかりました。原因は、原因は計算式のミスで、3箇所修正が必要な箇所があります", "latency_s": 0.20624954195227474}
+{"id": "synth-val-000020", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えーと、新しいrssのサービスを、rssのサービスをいくつか使い比べてみたんですけど、使い心地はそこそこでしたね。あの、また詳細を共有します。それでは、cu", "latency_s": 0.13405829202383757}
+{"id": "synth-val-000021", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "テストでそのアペンドする処理が、その失敗したみたいです。レッドミーチェックします", "latency_s": 0.0657297499710694}
+{"id": "synth-val-000026", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "asmlの装置に関しては、専用のツールを使って管理するようにいたします。", "latency_s": 0.06352216692175716}
+{"id": "synth-val-000028", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あー、えーと、シスコあの、シスコの設定じゃなくて、macbookの設定、どうすればいい?", "latency_s": 0.0842361249960959}
+{"id": "synth-val-000029", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "新しく入った田中さんを紹介します", "latency_s": 0.0473894999595359}
+{"id": "synth-val-000030", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、本番環境がやばい。wi-fiの切断、pciej 5の認識エラー。あとサーバーの負荷増大。これ、原因不明。マジで焦る。", "latency_s": 0.1315766250481829}
+{"id": "synth-val-000031", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "監視設定の件elkスタックいや、h.d.miの、その、使用状況の確認", "latency_s": 0.08144220791291445}
+{"id": "synth-val-000032", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "来週の打ち合わせの日程についてご相談させていただきます。候補日として、月曜日の午後、もしくは水曜日の午前中はいかがでしょうか?もしご都合が悪い場合は、お手数ですがご希望の日時をいくつか教えていただけますと幸いです。お忙しいところ恐縮ですが、ご確認のほどよろしくお願いいたします。", "latency_s": 0.2223841669037938}
+{"id": "synth-val-000034", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "会議の日程についてご連絡いたしました", "latency_s": 0.04514216701500118}
+{"id": "synth-val-000039", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "新しいナンドフラッシュの特性をノーションaiで整理。パスワード管理はワンパスワードに集約する方針。", "latency_s": 0.08715758298058063}
+{"id": "synth-val-000042", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、このパーミュートの使い方...えっと、ちょっとおかしくない?", "latency_s": 0.06309399998281151}
+{"id": "synth-val-000043", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "ttl設定の更新と、バックアップスクリプトの修正", "latency_s": 0.04951233300380409}
+{"id": "synth-val-000045", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えーと、あの、んー、fpsの、えー、fpsの結果を、そのグラフで可視化した", "latency_s": 0.0832464579725638}
+{"id": "synth-val-000047", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、空を動かそうとしたら、swavじゃなくて、メモリが足りなくなってエラーが出ました", "latency_s": 0.08564616704825312}
+{"id": "synth-val-000051", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、えーと、セマンティックバージョニングの、セマンティックバージョニングの、そのジェンキンスでのジェンキンスでの型エラーの件、えーと、アップチェックアップチェックの修正ソープのソープの確認、あのー、お願いします", "latency_s": 0.1590778330573812}
+{"id": "synth-val-000053", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、本番環境の障害2のエニックの設定ミスが原因だったみたい。ごめん、間違えた。テラフォームクラウドの変更が2時頃に反映されたのが原因でした。", "latency_s": 0.1400894169928506}
+{"id": "synth-val-000055", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "来週の締め切りちょっと早めにしてほしいんだけど、いいかな", "latency_s": 0.05280533293262124}
+{"id": "synth-val-000057", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "デプロイの自動化フロー、2つの工程を追加。ビルド時間を3分短縮", "latency_s": 0.07243512489367276}
+{"id": "synth-val-000058", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、kdd オラルの準備のために、アリルコグニティサービススの、その、その計算資源をもっと確保する必要がある。アリルコグニティサービススのリソースが足りないか。", "latency_s": 0.12983383296523243}
+{"id": "synth-val-000061", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのwebアセンブリとその...mseのライブラリが、依存関係で衝突しちゃってるみたいなんです", "latency_s": 0.08825554104987532}
+{"id": "synth-val-000062", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "遺品を用いた再現実験。gmaとの数値の乖離、原因不明", "latency_s": 0.07116424990817904}
+{"id": "synth-val-000063", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、フォートランの、その、そのライブラリーが、原因で、依存関係が、依存関係が衝突してるみたいなんだけど、直しておいてくれる?", "latency_s": 0.12574604200199246}
+{"id": "synth-val-000065", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えーと、トリノの負荷試験用のスクリプトを書いて。あの大量のクエリを並列で投げて、システムがどこまで耐えられるか確認したいんだ。んー、あとは実行時間の統計をログとして出力する機能もつけておいて...まあ、よろしく頼むよ。", "latency_s": 0.17821670800913125}
+{"id": "synth-val-000067", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、グラディオのバグ調査を進めてます。えっと、原因を、原因を調べてるんだけど、まずログを確認して、次にコードのコードのエヴァル部分を見て、最後に環境の設定をチェックするっていう感じでいきます。あの、ちょっと時間がかかるかも。", "latency_s": 0.18037445901427418}
+{"id": "synth-val-000068", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "本日、新しい事務用品を購入いたしました", "latency_s": 0.05100087495520711}

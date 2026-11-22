@@ -162,3 +162,7 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 公開データ（Codex `pubdata`、mainへ統合、`docs/experiments/2026-11-22-pubdata-yodas.md`）：`data/pubdata/`に評価用300区間（93動画、用語381回）と学習候補813区間（用語1,119回）。音声はfaculty。字幕は正解として不正確で、内部の評価だけに使う。書き起こしを同じ担当が実行中。
 - 区間ごとの採否の改良（英字と読みの併用、`feat/term-attrib` 6aa055c）は**採用しない**：ASR直後の用語とCERは良くなるが、整形まで通すとvalでCER 3.78%→3.94%、用語91.2%→91.0%とわずかに悪い（本人の読み上げは同じ3.61%、58/67）。今の整形LLMは用語集から用語を自分で書けるので、2回目の書き換えを多く採るほど破壊の害が勝つ。整形第3弾の入力が変わったら測り直す。結果は`runs/segment-merge/rules2/`。
 - 第3弾の学習用12,000文の合成音声（24声、45.0時間、facultyに保存）とHaasの1回目の書き起こし（`runs/asr-tts/r3-train-20261122/train-plain.jsonl`）：完了、mainへ統合。2回目は用語の選び方が決まってから行う。CUDA版のGPU decodeはassertionで止まるためCPU decodeを使った。
+- **用語の選び方（修正版）を採用**（2026-11-22 06:35、mainへ統合）：valで整形まで通すとCER 3.78%→3.72%、用語91.17%で同じ、話していない用語の挿入7→3。本人の読み上げはCER 3.61%→3.82%、用語58→60/67（`runs/term-select/metal2/`）。選ぶ時間は中央値3ms。用語集第1版＋第2版での値を手元で測定中（`runs/term-select/metal2-v2/`）。
+- **整形第3弾のA／B**（Codex、branch `feat/formatter-r3`、未統合。記録`docs/experiments/2026-11-22-formatter-sft3.md`。入力は旧いtwo-pass、Transformers BF16）：val CERはA 4.52%、**B 3.51%**（1回目＋2回目の入力）。本人の読み上げはA 7.05%・用語79.1%、B 6.02%・83.6%。判断：入力はBの形を採る。続けて、今の既定のASR入力でA／Bを評価し直し、B-2B（モデルだけ2B）と条件C（1回目＋採否後）を学習する。
+- 公開データの評価用300区間の書き起こし（mainへ統合、`runs/pubdata/`）：ASRの1回目と字幕の読み揃えCERが41.8%と高く、字幕と音声の対応が粗い。用語は第1版で84/381（22%）、第1版＋第2版（旧い選び方）で135/381（35%）。CER 50%超の95区間は除外の候補。判断：絶対値の判定には使えず、構成どうしの用語の順位の参考にとどめる。
+- 新しい構成でのtwo-passの作り直し（test-novel、val、学習用9,990件と12,000件）をCodex（`r3-audio`、faculty、CPU decode）に依頼。
