@@ -9,6 +9,10 @@ from types import ModuleType, SimpleNamespace
 from voiceime.formatter.glossary import (
     GlossaryIndex,
     GlossaryEntry,
+    PRIORITY_INTERLEAVE_RATIO,
+    _interleave_rankings,
+    _kana_to_romaji,
+    _romanized_runs,
     add_abbreviation_readings,
     entry_from_record,
     exclude_glossary,
@@ -154,6 +158,11 @@ def test_selection_index_matches_normalized_latin_and_katakana_romaji():
     ]:
         assert expected in {entry.surface for entry in select_glossary(text, index)}
 
+    assert _kana_to_romaji("アールバリュリファレンス") in _romanized_runs(
+        "rバリュリファレンス"
+    )
+    assert "dgxh100" in _romanized_runs("dgx h 100")
+
 
 def test_short_readings_require_katakana_or_latin_run_boundaries():
     """短い読みと英字表記は、文字種区間の内側だけでは一致させない。"""
@@ -178,18 +187,36 @@ def test_short_readings_require_katakana_or_latin_run_boundaries():
     assert "RAG" in {entry.surface for entry in select_glossary("RAGを使う", index)}
 
 
-def test_selection_index_prefers_priority_entries_before_filling_with_v2():
-    """第1版の一致が弱くても先に選び、残りの枠を第2版の語で埋める。"""
+def test_selection_index_interleaves_priority_and_score_order():
+    """既定の2:1順位で、本人用・第1版と得点順を交互にたどる。"""
     entries = [
         GlossaryEntry("PriorityTerm", ("パイオリティ",)),
+        GlossaryEntry("PriorityTerm2", ("パイオリティー",)),
+        GlossaryEntry("PriorityTerm3", ("パイオリティ",)),
         GlossaryEntry("ExpandedTerm", ("パイオリテ",), priority=False),
     ]
     index = GlossaryIndex(entries)
 
-    assert [entry.surface for entry in select_glossary("パイオリテ", index, max_entries=2)] == [
+    assert [entry.surface for entry in select_glossary("パイオリテ", index, max_entries=4)] == [
         "PriorityTerm",
+        "PriorityTerm2",
         "ExpandedTerm",
+        "PriorityTerm3",
     ]
+
+
+def test_interleave_rankings_honor_one_to_one_and_two_to_one_quotas():
+    """重複項目を飛ばして、各順位から指定数の未選択語を補う。"""
+    priority = [0, 1, 2, 3, 4, 5]
+    score = [6, 7, 0, 1, 2, 3, 4, 5]
+
+    assert _interleave_rankings(priority, score, 1, 1, 8) == [
+        0, 6, 1, 7, 2, 3, 4, 5
+    ]
+    assert _interleave_rankings(priority, score, 2, 1, 8) == [
+        0, 1, 6, 2, 3, 7, 4, 5
+    ]
+    assert PRIORITY_INTERLEAVE_RATIO == (2, 1)
 
 
 def test_load_glossary_marks_v2_entries_as_lower_priority(tmp_path):
