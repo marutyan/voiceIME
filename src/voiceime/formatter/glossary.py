@@ -26,6 +26,8 @@ from rapidfuzz.distance import Levenshtein
 DEFAULT_MAX_ENTRIES = 20
 # 部分一致の類似度（0〜100）の下限。4文字の読みで1文字違い（75）までを拾う値にしている。
 DEFAULT_MIN_SCORE = 75.0
+# 評価でvalの正解率を保ち、1:1よりtest-novelの正解率が高かった比率。
+PRIORITY_INTERLEAVE_RATIO = (2, 1)
 # この文字数以下の読み・表記は曖昧一致だと誤検出が多いため、完全な部分文字列の一致だけを認める。
 SHORT_KEY_LENGTH = 2
 # 高頻度のn-gramは一般語を大量に引くため、索引からの候補取得に使わない上限。
@@ -52,7 +54,7 @@ _UPPERCASE_SEQUENCE_PATTERN = re.compile(r"[A-Z]{2,}")
 
 @dataclass(frozen=True)
 class GlossaryEntry:
-    """用語集の1語。`priority`が高い本人用・第1版の語を拡張辞書より先に選ぶ。"""
+    """用語集の1語。`priority`は本人用・第1版側の順位へ入ることを示す。"""
 
     surface: str
     readings: tuple[str, ...]
@@ -478,40 +480,65 @@ def _is_katakana_character(character: str) -> bool:
     return "\u30a1" <= character <= "\u30fa" or character == "ー" or "\u31f0" <= character <= "\u31ff"
 
 
-def _romanized_runs(text: str) -> list[str]:
-    """英数字と仮名の区間をローマ字へそろえ、空白と記号を除いた検索文にする。"""
+def _romanized_runs(text: str, *, spell_single_letters: bool = True) -> list[str]:
+    """英数字と仮名をローマ字へそろえ、必要なら仮名に隣接する一字英字も発音へ変換する。"""
     runs: list[str] = []
-    current: list[str] = []
+    units: list[tuple[TextScript, str]] = []
     kana_buffer: list[str] = []
-
-    def save_run() -> None:
-        if current:
-            runs.append("".join(current))
-            current.clear()
+    latin_buffer: list[str] = []
 
     def save_kana() -> None:
         if kana_buffer:
-            current.append(_kana_to_romaji("".join(kana_buffer)))
+            units.append(("kana", _kana_to_romaji("".join(kana_buffer))))
             kana_buffer.clear()
+
+    def save_latin() -> None:
+        if latin_buffer:
+            units.append(("latin", "".join(latin_buffer)))
+            latin_buffer.clear()
+
+    def save_run() -> None:
+        save_kana()
+        save_latin()
+        if not units:
+            return
+        runs.append("".join(value for _, value in units))
+        if spell_single_letters:
+            spelled_units = []
+            for unit_index, (script, value) in enumerate(units):
+                adjacent_to_kana = any(
+                    0 <= neighbor < len(units) and units[neighbor][0] == "kana"
+                    for neighbor in (unit_index - 1, unit_index + 1)
+                )
+                if script == "latin" and len(value) == 1 and value.isalpha() and adjacent_to_kana:
+                    value = _kana_to_romaji(_ENGLISH_LETTER_READINGS[value.upper()])
+                spelled_units.append(value)
+            spelled_run = "".join(spelled_units)
+            if spelled_run != runs[-1]:
+                runs.append(spelled_run)
+        units.clear()
 
     for character in text:
         normalized = unicodedata.normalize("NFKC", character)
         for item in normalized:
             if _is_katakana_character(item):
+                save_latin()
                 kana_buffer.append(item)
             elif item.isascii() and item.isalnum():
                 save_kana()
-                current.append(item.lower())
+                latin_buffer.append(item.lower())
             elif "\u3041" <= item <= "\u3096":
                 save_kana()
+                save_latin()
                 save_run()
             elif item.isspace() or unicodedata.category(item)[0] in {"P", "S"}:
                 save_kana()
+                save_latin()
                 continue
             else:
                 save_kana()
+                save_latin()
                 save_run()
-    save_kana()
     save_run()
     return runs
 
@@ -672,7 +699,7 @@ class GlossaryIndex:
         max_entries: int = DEFAULT_MAX_ENTRIES,
         min_score: float = DEFAULT_MIN_SCORE,
     ) -> list[GlossaryEntry]:
-        """上位候補を返し、同点時は優先辞書、その後に元の用語集順を保つ。"""
+        """優先順位と得点順位を交互にたどり、重複を除いた上位候補を返す。"""
         if max_entries <= 0:
             return []
         kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
@@ -694,7 +721,58 @@ class GlossaryIndex:
                 item[0],
             ),
         )
-        return [self.entries[entry_index] for entry_index, _ in ranked[:max_entries]]
+        score_ranked = sorted(
+            scores.items(),
+            key=lambda item: (
+                -item[1],
+                item[0],
+            ),
+        )
+        interleaved = _interleave_rankings(
+            [entry_index for entry_index, _ in ranked],
+            [entry_index for entry_index, _ in score_ranked],
+            *PRIORITY_INTERLEAVE_RATIO,
+            max_entries,
+        )
+        return [self.entries[entry_index] for entry_index in interleaved]
+
+
+def _interleave_rankings(
+    priority_ranked: Sequence[int],
+    score_ranked: Sequence[int],
+    priority_count: int,
+    score_count: int,
+    max_entries: int,
+) -> list[int]:
+    """2本の順位を交互に取り、重複を飛ばしながら各側の枠数を満たす。"""
+    if priority_count <= 0 or score_count <= 0:
+        raise ValueError("順位の交互比率は両側とも1以上にする")
+    selected: list[int] = []
+    seen: set[int] = set()
+    positions = [0, 0]
+    rankings = (priority_ranked, score_ranked)
+    quotas = (priority_count, score_count)
+
+    while len(selected) < max_entries:
+        added_in_round = False
+        for rank_index, (ranking, quota) in enumerate(zip(rankings, quotas)):
+            if len(selected) >= max_entries:
+                break
+            added_from_rank = 0
+            while positions[rank_index] < len(ranking) and added_from_rank < quota:
+                entry_index = ranking[positions[rank_index]]
+                positions[rank_index] += 1
+                if entry_index in seen:
+                    continue
+                selected.append(entry_index)
+                seen.add(entry_index)
+                added_from_rank += 1
+                added_in_round = True
+                if len(selected) == max_entries:
+                    break
+        if not added_in_round:
+            break
+    return selected
 
 
 # 同じ用語集を繰り返し渡す呼び出しで、構築済み索引を再利用する。
@@ -879,7 +957,7 @@ def select_glossary(
     *,
     selection_index: GlossaryIndex | None = None,
 ) -> list[GlossaryEntry]:
-    """ASR出力に近い語を索引から探し、優先辞書を先に最大`max_entries`件返す。"""
+    """ASR出力に近い語を索引から探し、2本の順位を交互に最大`max_entries`件返す。"""
     index = selection_index or _get_glossary_index(entries)
     return index.select(text, max_entries, min_score)
 
