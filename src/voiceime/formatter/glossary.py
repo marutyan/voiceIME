@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Iterable, Literal, Sequence
 
 from rapidfuzz import fuzz
+from rapidfuzz.distance import Levenshtein
 
 # プロンプトへ渡す用語の最大件数。件数が増えるほど整形の入力が長くなり遅くなる。
 DEFAULT_MAX_ENTRIES = 20
@@ -433,6 +434,45 @@ def _is_kana_character(character: str) -> bool:
     )
 
 
+def _whole_run_scores(
+    key: str, runs: Sequence[_TextRun], min_score: float
+) -> list[TextMatch]:
+    """キー全体と文字種区間全体を比べ、区間の内側だけの一致を除く。"""
+    if not key:
+        return []
+    matches = []
+    for run in runs:
+        score = 100.0 * Levenshtein.normalized_similarity(key, run.text)
+        if score >= min_score:
+            matches.append(TextMatch(run.start, run.end, score))
+    return matches
+
+
+def _short_reading_matches_in_runs(
+    reading: str,
+    kana_runs: Sequence[_TextRun],
+    latin_runs: Sequence[_TextRun],
+    min_score: float,
+    script: TextScript | None = None,
+) -> list[TextMatch]:
+    """短い読みをカタカナ区間全体またはローマ字区間全体と照合する。"""
+    normalized_reading = normalize_kana(reading)
+    if not normalized_reading or len(normalized_reading) > SHORT_KEY_LENGTH:
+        return []
+
+    matches = []
+    if script in (None, "kana"):
+        matches.extend(
+            TextMatch(run.start, run.end, 100.0)
+            for run in kana_runs
+            if run.text == normalized_reading
+        )
+    if script in (None, "latin"):
+        romanized_key = normalize_latin(_kana_to_romaji(reading))
+        matches.extend(_whole_run_scores(romanized_key, latin_runs, min_score))
+    return matches
+
+
 def _is_katakana_character(character: str) -> bool:
     """ASR出力をローマ字へ変換する対象のカタカナを判定する。"""
     return "\u30a1" <= character <= "\u30fa" or character == "ー" or "\u31f0" <= character <= "\u31ff"
@@ -489,6 +529,8 @@ class _SearchKey:
     text: str
     entry_index: int
     script: TextScript
+    source: Literal["reading", "surface"]
+    short_reading: str | None = None
 
 
 class GlossaryIndex:
@@ -502,21 +544,46 @@ class GlossaryIndex:
         self._trigrams: dict[str, list[int]] = defaultdict(list)
 
         for entry_index, entry in enumerate(self.entries):
-            keys: set[tuple[str, TextScript]] = set()
+            keys: dict[
+                tuple[str, TextScript], tuple[Literal["reading", "surface"], str | None]
+            ] = {}
+            entry_short_reading = next(
+                (
+                    reading
+                    for reading in entry.readings
+                    if 0 < len(normalize_kana(reading)) <= SHORT_KEY_LENGTH
+                ),
+                None,
+            )
             for reading in entry.readings:
                 kana_key = normalize_kana(reading)
+                short_reading = (
+                    reading if 0 < len(kana_key) <= SHORT_KEY_LENGTH else None
+                )
                 if any(_is_kana_character(character) for character in kana_key):
-                    keys.add((kana_key, "kana"))
+                    key = (kana_key, "kana")
+                    existing = keys.get(key)
+                    if existing is None:
+                        keys[key] = ("reading", short_reading)
+                    elif existing[0] == "surface" or short_reading is not None:
+                        keys[key] = ("reading", short_reading or existing[1])
                 roman_key = _selection_surface_key(_kana_to_romaji(reading))
                 if roman_key:
-                    keys.add((roman_key, "latin"))
+                    key = (roman_key, "latin")
+                    existing = keys.get(key)
+                    if existing is None:
+                        keys[key] = ("reading", short_reading)
+                    elif existing[0] == "surface" or short_reading is not None:
+                        keys[key] = ("reading", short_reading or existing[1])
             surface_key = _selection_surface_key(entry.surface)
             if surface_key.isascii() and surface_key:
-                keys.add((surface_key, "latin"))
+                keys.setdefault((surface_key, "latin"), ("surface", entry_short_reading))
 
-            for key_text, script in keys:
+            for (key_text, script), (source, short_reading) in keys.items():
                 key_index = len(self.keys)
-                self.keys.append(_SearchKey(key_text, entry_index, script))
+                self.keys.append(
+                    _SearchKey(key_text, entry_index, script, source, short_reading)
+                )
                 if len(key_text) <= 2:
                     self._short_keys[key_text].append(key_index)
                 else:
@@ -563,10 +630,25 @@ class GlossaryIndex:
     def _score_key(
         key: _SearchKey,
         kana_runs: Sequence[_TextRun],
+        latin_runs: Sequence[_TextRun],
         romanized_runs: Sequence[str],
         min_score: float,
     ) -> float:
         """一致率に用語キー全体の被覆率を掛け、短い一致で長い語が上がらないようにする。"""
+        if key.source == "reading" and key.short_reading is not None:
+            matches = _short_reading_matches_in_runs(
+                key.short_reading,
+                kana_runs,
+                latin_runs,
+                min_score,
+                key.script,
+            )
+            return max((match.score for match in matches), default=0.0)
+        if key.source == "surface" and key.short_reading is not None:
+            return max(
+                (match.score for match in _whole_run_scores(key.text, latin_runs, min_score)),
+                default=0.0,
+            )
         if len(key.text) <= 2:
             return 100.0
         runs = [run.text for run in kana_runs] if key.script == "kana" else romanized_runs
@@ -600,7 +682,7 @@ class GlossaryIndex:
         candidate_indexes = self._candidate_key_indexes(kana_runs, latin_runs, romanized_runs)
         for key_index in candidate_indexes:
             key = self.keys[key_index]
-            score = self._score_key(key, kana_runs, romanized_runs, min_score)
+            score = self._score_key(key, kana_runs, latin_runs, romanized_runs, min_score)
             if score >= min_score:
                 scores[key.entry_index] = max(scores.get(key.entry_index, 0.0), score)
 
@@ -727,6 +809,18 @@ def find_term_matches(
         short_key_requires_whole_run,
         ignore_long_vowel,
         exact_only=exact_only,
+    )
+
+
+def find_short_reading_matches(
+    reading: str, text: str, min_score: float = 0.0
+) -> list[TextMatch]:
+    """短い読みを、境界がそろったカタカナまたは英数字の区間で探す。"""
+    return _short_reading_matches_in_runs(
+        reading,
+        _text_runs(text, "kana", ignore_long_vowel=True),
+        _text_runs(text, "latin"),
+        min_score,
     )
 
 

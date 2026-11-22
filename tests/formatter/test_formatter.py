@@ -155,6 +155,29 @@ def test_selection_index_matches_normalized_latin_and_katakana_romaji():
         assert expected in {entry.surface for entry in select_glossary(text, index)}
 
 
+def test_short_readings_require_katakana_or_latin_run_boundaries():
+    """短い読みと英字表記は、文字種区間の内側だけでは一致させない。"""
+    entries = [
+        GlossaryEntry("Ruff", ("ラフ",)),
+        GlossaryEntry("Dell", ("デル",)),
+        GlossaryEntry("RAG", ("ラグ",)),
+        GlossaryEntry("None", ("ナン",)),
+    ]
+    index = GlossaryIndex(entries)
+
+    for text, surface in [
+        ("グラフを描く", "Ruff"),
+        ("モデルを使う", "Dell"),
+        ("プラグインを使う", "RAG"),
+        ("なんだけど", "None"),
+    ]:
+        assert surface not in {entry.surface for entry in select_glossary(text, index)}
+
+    assert "Ruff" in {entry.surface for entry in select_glossary("ラフを描く", index)}
+    assert "RAG" in {entry.surface for entry in select_glossary("プRAGイン", index)}
+    assert "RAG" in {entry.surface for entry in select_glossary("RAGを使う", index)}
+
+
 def test_selection_index_prefers_priority_entries_before_filling_with_v2():
     """第1版の一致が弱くても先に選び、残りの枠を第2版の語で埋める。"""
     entries = [

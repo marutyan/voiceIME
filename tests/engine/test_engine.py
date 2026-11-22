@@ -328,6 +328,49 @@ def test_segment_merge_keeps_safe_hint_replacements_and_rejects_other_spans():
     assert result.edits[0].reading_similarity == 1.0
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "entry", "expected", "accepted"),
+    [
+        (
+            "グラフを描く",
+            "グRuffを描く",
+            GlossaryEntry("Ruff", ("ラフ",)),
+            "グラフを描く",
+            False,
+        ),
+        (
+            "なんだけど",
+            "Noneだけど",
+            GlossaryEntry("None", ("ナン",)),
+            "なんだけど",
+            False,
+        ),
+        (
+            "ラフです",
+            "Ruffです",
+            GlossaryEntry("Ruff", ("ラフ",)),
+            "Ruffです",
+            True,
+        ),
+        (
+            "ラグを使う",
+            "RAGを使う",
+            GlossaryEntry("RAG", ("ラグ",)),
+            "RAGを使う",
+            True,
+        ),
+    ],
+)
+def test_segment_merge_requires_short_reading_boundaries(
+    first, second, entry, expected, accepted
+):
+    """短い読みの境界条件を選択と区間結合で共通にする。"""
+    result = merge_two_pass_text(first, second, [entry])
+
+    assert result.text == expected
+    assert any(edit.accepted for edit in result.edits) is accepted
+
+
 def test_transcribe_two_pass_can_apply_segment_merge_policy():
     """engineの切替引数で、1回目と2回目の安全な区間を結合する。"""
     glossary = [
