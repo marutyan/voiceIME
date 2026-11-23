@@ -614,3 +614,24 @@ def test_apply_output_style_writes_percent_sign_after_numbers():
 
     assert apply_output_style("効率が15パーセントくらい良くなる") == "効率が15%くらい良くなる"
     assert apply_output_style("何パーセントか") == "何パーセントか"
+
+
+def test_restore_listed_readings_replaces_long_reading_only() -> None:
+    """一覧の語の長い読みだけを表記へ戻し、短い読みと表記が既にある語は変えない。"""
+    from voiceime.formatter.glossary import GlossaryEntry
+    from voiceime.formatter.restore import restore_listed_readings
+
+    entries = [
+        GlossaryEntry("Apache Beam", ("アパッチビーム",)),
+        GlossaryEntry("Batch", ("バッチ",)),
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    assert (
+        restore_listed_readings("アパッチビームのバッチ処理を直す。", entries)
+        == "Apache Beamのバッチ処理を直す。"
+    )
+    # 表記が既に文にある語は、読みが残っていても触らない。
+    assert (
+        restore_listed_readings("Apache Beam（アパッチビーム）を使う。", entries)
+        == "Apache Beam（アパッチビーム）を使う。"
+    )
