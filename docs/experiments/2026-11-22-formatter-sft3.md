@@ -338,9 +338,9 @@ mainの用語選択を学習に使った変種のうち、`drop=0, distractors=0
 
 集計元は`runs/formatter-sft3/mainselect-b-clean-sdpa-fallback-20261122/`、`runs/formatter-sft3/mainselect-b-distractors0-sdpa-fallback-20261122/`、`runs/formatter-sft3/mainselect-b-drop0-sdpa-fallback-20261122/`。一覧内外・未採用分類は`runs/formatter-sft3/frozen-list-variants-drop0-audit-summary.json`に保存した。本人録音の行別出力はfaculty内に残し、ローカルへは持ち帰っていない。
 
-## main最新用語選択による7条件再評価（2026-11-22）
+## faculty旧用語選択器（1:1）による7条件再評価（2026-11-22）
 
-mainの`select_glossary`を学習・評価で共通にし、A/B/C/B-2BとB系3変種を同じ現行ASR入力で再評価した。環境はTransformers BF16、greedy、batch32、用語一覧上限20。SFT2は保存済みMLX出力を参考値として載せた。Aのtest-novel用語一覧はSFT2と500/500一致し、B/C/B-2BおよびB系変種は218/500一致した。B/B-2B/B系3変種は入力と選択一覧が相互に500/500一致した。
+この再評価ではfaculty複製の`src/voiceime/formatter/glossary.py`（SHA-256 `e4972d5fd93d31e6ed2bb002481b8371424cc69b3ea48528c085e3ed3555e10d`）が使われた。後から確認すると、これはmainの現行版（SHA-256 `e9db1b5d7ba52703300b4cb29099f2cb8da791361f6f895e931eac5f75eeedfa`）と異なり、順位の交互比率が1:1だった。したがって、以下の表は旧選択器による参考値であり、現行mainの最終比較には使わない。A/B/C/B-2BとB系3変種はTransformers BF16、greedy、batch32、用語上限20、同じ現行ASR入力で評価した。SFT2は保存済みMLX出力の参考値。
 
 | 条件 | 本人50件 CER / 用語 | 見えない用語除外 CER / 用語 | val CER / 用語 | test-novel CER / 正答 |
 | --- | --- | --- | --- | --- |
@@ -358,3 +358,112 @@ test-novelの正解語343件が7条件すべての一覧に入り、候補一覧
 1回目＋2回目入力では入力ASR tokenが平均60.38（本人）、65.20（val）、71.33（test-novel）で、Aの2回目だけ入力の29.46、31.76、34.78より長い。promptは本人で466.78対414.58 token、test-novelで521.88対471.04 tokenだった。整形時間はbatch throughput換算でBが0.1479/0.0470/0.0607秒/件、Aが0.1451/0.0501/0.0606秒/件（本人/val/test-novel）。`causal_conv1d`未導入で参照実装へfallbackした警告が出ており、時間は最適化kernel使用時より長い可能性がある。
 
 全指標、選択語の内外別成績、失敗型、入力長・遅延は[`runs/formatter-sft3/main-selector-reeval-20261122.md`](../../runs/formatter-sft3/main-selector-reeval-20261122.md)に記録した。合成test-novelの実入力と選択一覧は`runs/formatter-sft3/inputs/test-novel-main-selector-actual-inputs.jsonl`、監査集計は`runs/formatter-sft3/main-selector-reeval-20261122/test-novel-audit-summary.json`。本人録音の行別出力はfaculty内に残した。
+
+## 本人用manifest修正後の再集計（2026-11-22）
+
+手元の`data/dev-user/manifest.jsonl`（SHA-256 `f6e6984bba39ea79241a451941e21c5461296026db0ba42520950bea58880f0b`）とfacultyにあった旧manifest（`15009248c7152e391a03f1f577a0b5429aa7b0a839595319ac0286128400dfa8`）は異なった。修正版は100行で、旧評価に使った50 IDはすべて含まれていた。残り50行は今回の比較対象外の自由発話だったため、旧評価と同じ50 IDを抽出し、facultyに無い`audio_path`だけを外して再集計した。50 ID内で変わったのは正解文5件（s013、s020、s033、s038、s046）と`s020`の`list`タグだけ。再集計manifestのSHA-256は`f3cfb4058713742c84a16fb6fb9878f2902d9959e55888b04d5f0da6b85f5309`。
+
+保存済み推論出力を旧manifestと修正版manifestで別々に集計した。第2弾は旧版で102/2,325文字（4.39%）、修正版で89/2,330文字（3.82%）となり、PM手元の値と一致した。推論をやり直さずに差が再現したため、用語一覧やモデル差ではなく、正解文の修正がCER差の直接要因と確認できた。行別の本人用JSONLはfacultyに残し、ローカルへ移していない。
+
+| 条件 | 本人50件 CER / 用語 | 見えない用語除外 CER / 用語 |
+| --- | --- | --- |
+| SFT2 | 3.82% / 60/67 | — |
+| A | 5.24% / 59/67 | 5.67% / 56/67 |
+| B | 5.41% / 58/67 | 5.06% / 58/67 |
+| C | 5.75% / 59/67 | 7.21% / 55/67 |
+| B-2B | 4.42% / 61/67 | 4.29% / 61/67 |
+| B-clean | 5.62% / 60/67 | 6.95% / 53/67 |
+| B-drop0 | 5.36% / 60/67 | 6.95% / 56/67 |
+| B-no-distractors | 5.15% / 57/67 | 6.35% / 56/67 |
+
+これは前節のmain選択再評価で保存した出力の再集計で、valとtest-novelの値は変更していない。集計JSONと表は`runs/formatter-sft3/corrected-devuser-reeval-20261122/`に保存した。
+
+## drop 0追試：旧選択器での試行（中止）
+
+2026-11-22に次の3条件をfacultyジョブキューへ登録したが、選択器が現行mainと異なることが判明したため、部分checkpointを最終結果に使わず停止した。3条件ともB入力、学習率`2e-5`、2 epoch、実効batch32、seedは条件名の通り、無関係語上限8、用語drop 0。0.8Bはmicrobatch32・累積1・worker16、2Bはmicrobatch4・累積8・worker4。全パラメータ更新、gradient checkpointingあり、最大長1,024 token。
+
+| 条件 | モデル | 学習データ | seed | 状態 |
+| --- | --- | --- | ---: | --- |
+| B-2B-drop0 | Qwen3.5-2B | Bと同じ95,934行 | 0 | 停止（GPU1、rc=143） |
+| B-drop0-focus | Qwen3.5-0.8B | 両方のASR文で崩れ、旧1:1選択器の一覧に正解語がある行を2回露出 | 0 | 停止（GPU2、rc=143） |
+| B-drop0-seed1 | Qwen3.5-0.8B | Bと同じ95,934行 | 1 | 停止（GPU3、rc=143） |
+
+queue記録の停止前平均使用率はfocus 91.2%（683秒）、2B 72.9%（668秒）、seed1 94.8%（1,224秒）。
+
+focus用データは旧選択器で条件に合った実ASR行1,539件を重複し、同数の対象外行を固定seed `20261122` で置き換えた。総行数は95,934で、1 epochあたり5,996 step、valは変更していない。旧focus入力SHA-256は`93f18571443c3b105dfdc2e1f5a0319240b826941724c1f64f47128ad57cf0e0`。停止済みジョブのログとpartial checkpointはfacultyに残し、再利用しない。
+
+
+## drop 0追試：現行main選択器（2:1）
+
+mainの現行選択器をfacultyへ反映してから、focus用データを作り直し、同じ3条件を新しい出力先へ再登録する。学習は全条件で同じselector SHAを使い、旧試行の部分checkpointは使わない。評価のlauncherも修正版manifestと現行selectorを使う。
+
+現行selectorのSHA-256は`e9db1b5d7ba52703300b4cb29099f2cb8da791361f6f895e931eac5f75eeedfa`。focus条件の再作成では、元データ95,934行中、両ASR passがある9,522行を調べ、正解語の出現11,393件を確認した。うち両方のASR文に表記・読みがなく、現行選択一覧に正解語がある1,585行を一度ずつ重複し、同数の非focus行を固定seed `20261122` で差し替えた。出力も95,934行、SHA-256 `dd0098d6199579ad0daecd59e1783821769e717ed3c093da2c8c2c5d4a34b515`。valデータは変更していない。
+
+2026-11-22 22:59 JSTに3条件をpriority 10でfaculty queueへ登録した。キュー登録時点ではGPU1〜3は空き、GPU0は他の利用者が使用中。各ジョブが開始したGPU、使用率、学習結果は完了後に追記する。
+
+2026-11-23 00:01 JST時点でfocus 3,207/5,996 step、seed1 3,205/5,996、2B 1,832/5,996。最新checkpointはそれぞれ3,000、3,000、1,750。queueの途中計測平均使用率はfocus 93.7%、seed1 94.2%、2B 77.8%（各120サンプル）。2Bはval評価中にGPU使用率が下がる区間があり、直近の利用率は98%。学習と評価は継続中で、途中checkpointは比較結果に使わない。
+
+2026-11-23 00:54 JSTまでにfocusとseed1の学習が終了し、両方とも終了コード0。focusはGPU1、6,736秒、平均使用率93.8%（223サンプル）、best checkpoint `checkpoint-5500`、val loss 0.129856。seed1はGPU2、6,755秒、平均使用率93.5%（224サンプル）、best checkpoint `checkpoint-5996`、val loss 0.129609。両者ともcuDNN SDPA無効、実効batch32、2 epoch、学習率`2e-5`、drop 0、無関係語上限8。
+
+focus/seed1の現行selector評価launcherはpriority 20でqueue待ち。B-2B-drop0は同時点で3,455/5,996 step、GPU3で継続中。各モデルの評価結果と全条件表は評価完了後に追記する。
+
+## 現行main選択器によるdrop 0再学習の結果（2026-11-23）
+
+### 仮説と条件
+
+用語のdropを0にすると、モデルへ一覧を渡した初見語を正しい表記で出す割合が上がると予想した。さらに、両方のASR文で用語が崩れ、かつ現行一覧に正解語が含まれる学習例を増やすと、一覧の語を採る率が上がると予想した。
+
+追加した3条件はB形式（1回目＋2回目）、v3を含む同じ95,934行、同じval、seed以外の設定を固定した。共通設定は全パラメータ更新、2 epoch・5,996 step、学習率`2e-5`、実質batch 32、最大長1,024 token、gradient checkpointing有効、用語drop 0、無関係語上限8、現行main用語選択器SHA-256 `e9db1b5d7ba52703300b4cb29099f2cb8da791361f6f895e931eac5f75eeedfa`。0.8Bはmicrobatch 32・累積1・worker 16、2Bはmicrobatch 4・累積8・worker 4とした。
+
+| 条件 | モデル／seed | 学習データ | 最良checkpoint／val loss | GPU／キュー時間／平均使用率 |
+| --- | --- | --- | --- | --- |
+| B-drop0-focus | Qwen3.5-0.8B／0 | 95,934行。focus例1,585行を各1回追加し、同数の非focus行と置換。出力SHA-256 `dd0098d6199579ad0daecd59e1783821769e717ed3c093da2c8c2c5d4a34b515` | 5,500／0.129856 | GPU1／6,736秒／93.8%（223 sample） |
+| B-drop0-seed1 | Qwen3.5-0.8B／1 | B-drop0と同じ95,934行 | 5,996／0.129609 | GPU2／6,755秒／93.5%（224 sample） |
+| B-2B-drop0 | Qwen3.5-2B／0 | Bと同じ95,934行 | 5,500／0.127688 | GPU3／11,561秒／79.9%（383 sample） |
+
+0.8Bはrevision `2fc06364715b967f1860aea9cf38778875588b17`、2Bは`15852e8c16360a2fea060d615a32b45270f8a8fc`。GPU処理はすべてキュー経由。新しい0.8Bの3条件はcuDNN SDPA無効、B-2B-drop0は有効だった。既存BとB-2Bの`train_summary.json`にはbackend設定が記録されていないため、新旧条件間のbackend一致は確認できず、dropの効果だけを切り分ける比較には限界がある。
+
+### 評価結果
+
+本人の読み上げは修正済みmanifestの同じ50 ID（SHA-256 `f3cfb4058713742c84a16fb6fb9878f2902d9959e55888b04d5f0da6b85f5309`）を使った。SFT2は保存済み出力を再集計し、推論はやり直していない。valは1,000件、test-novelは500件。SFT3はTransformers BF16 greedyで生成し、mainの`apply_output_style`と評価定義を使った。SFT2保存済み出力へも現行の`apply_output_style`を適用したとき、本人・val・test-novelのいずれも変更行は0件だった。
+
+| 条件 | 本人50件 CER／用語 | 見えない用語除外 CER／用語 | val CER／用語 | test-novel全体 | 一覧内正答 | 一覧外正答 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SFT2 | 3.82%／60/67 | — | 3.72%／1301/1427 | 225/500 | 218/343（63.6%） | 7/157（4.5%） |
+| A | 5.24%／59/67 | 5.67%／56/67 | 3.70%／1309/1427 | 197/500 | 191/349（54.7%） | 6/151（4.0%） |
+| B | 5.41%／58/67 | 5.06%／58/67 | 3.29%／1311/1427 | 247/500 | 228/354（64.4%） | 19/146（13.0%） |
+| C | 5.75%／59/67 | 7.21%／55/67 | 3.41%／1316/1427 | 240/500 | 223/354（63.0%） | 17/146（11.6%） |
+| B-2B | 4.42%／61/67 | 4.29%／61/67 | 3.13%／1329/1427 | 233/500 | 226/354（63.8%） | 7/146（4.8%） |
+| B-clean | 5.62%／60/67 | 6.95%／53/67 | 3.63%／1300/1427 | 286/500 | 272/354（76.8%） | 14/146（9.6%） |
+| B-drop0 | 5.36%／60/67 | 6.95%／56/67 | 3.48%／1308/1427 | 282/500 | 269/354（76.0%） | 13/146（8.9%） |
+| B-no-distractors | 5.15%／57/67 | 6.35%／56/67 | 3.73%／1308/1427 | 257/500 | 243/354（68.6%） | 14/146（9.6%） |
+| B-drop0-focus | 4.12%／59/67 | 5.67%／55/67 | 3.60%／1297/1427 | 271/500 | 261/354（73.7%） | 10/146（6.8%） |
+| B-drop0-seed1 | 5.02%／57/67 | 6.22%／54/67 | 3.51%／1292/1427 | 284/500 | 274/354（77.4%） | 10/146（6.8%） |
+| B-2B-drop0 | 4.85%／58/67 | 5.32%／58/67 | 3.53%／1305/1427 | 278/500 | 264/354（74.6%） | 14/146（9.6%） |
+
+test-novelの用語poolは第1版＋第2版から除外83語を引いた31,332語。全500 IDでASR入力の照合に通過した。B形式の全条件はBと同じ用語一覧を500/500件で使った。一方、AはBとの一覧一致が218/500件、SFT2の保存済み一覧とBの完全一致（順序を含む）は68/500件だった。SFT2では正解語が343件、現行B一覧では354件に含まれていたため、test-novelの全体正答数をSFT2とSFT3の同条件比較として扱わない。現行B入力条件同士の一覧内率は同じ354件を対象にしている。
+
+一覧内で正解できなかった主な出力型は、読みのまま、別表記・別語、脱落だった。Bは93件が別出力、32件が脱落、1件が読みのまま。B-drop0は66件が別出力、18件が脱落、1件が読みのまま。B-drop0-focusは68件が別出力、24件が脱落、1件が読みのまま。B-drop0-seed1は62件が別出力、18件が脱落し、B-2B-drop0は69件が別出力、21件が脱落した。
+
+### 分析と次の仮説
+
+drop 0の0.8B seed 0は、Bより一覧内正答が41件増えた（228→269/354）が、val CERは0.19ポイント悪化し、用語正答は3件減った。focus版はBより一覧内正答が33件増えたが、val CERは0.31ポイント悪化し、用語正答は14件減った。seed 1ではseed 0よりtest-novel全体が2件増えた一方、val CERは0.03ポイント悪化し、val用語正答は16件減った。seedは各1回のため、この差が乱数によるばらつきとして十分かは未確定である。
+
+2B-drop0はB-2Bより一覧内正答が38件増え（226→264/354）、test-novel全体は45件増えた一方、val CERは0.40ポイント悪化し、val用語正答は24件減った。既存B-2Bがval CER 3.13%・用語1329/1427で最良。今回の追加学習条件では、Bのval CERと用語正答を両方維持しながら一覧内正答を上げたものは無かった。SFT2とのtest-novel全体数は一覧数と選択内容が違うため、改善の結論には使わない。
+
+現行の候補では、seed 1のB-drop0が一覧内正答率77.4%で最高だったが、Bよりvalが悪い。B-drop0とseed1は同じ設定でseedだけを変えた比較で、val CERは3.48%から3.51%、用語正答は1308から1292、test-novel全体は282から284、一覧内正答率は76.0%から77.4%となった。各seedは1回のため、差をseed由来の分散とみなせるかは確定していない。
+
+次はSFT2と同じ正解語集合を明示的に揃えたtest-novelの対比較を行い、一覧差とモデル差を分ける。並行して、一覧内の失敗を減らしつつvalを維持する追加学習では、seed間の追加反復を含めて確認する。
+
+### batch 1の整形遅延
+
+val 1,000件をB入力・greedy・batch 1で測った。CUDA同期を含めて`model.generate()`だけを計測し、モデル読み込みとtokenizeは除外した。facultyのH100での値で、Mac上の実遅延ではない。
+
+| モデル | 件数 | 中央値 | 平均 | p90 |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen3.5-0.8B | 1,000 | 0.448秒 | 0.520秒 | 0.862秒 |
+| Qwen3.5-2B | 1,000 | 0.459秒 | 0.528秒 | 0.881秒 |
+
+計測ログには`causal_conv1d`が未導入のため参照PyTorch実装へfallbackした警告があり、最適化kernelを使った速度ではない。実行結果は[`runs/formatter-sft3/mainselector21-final-20261123/table.md`](../../runs/formatter-sft3/mainselector21-final-20261123/table.md)、一覧内正答率とval CERの比較図は[`figures/formatter-sft3/mainselector21-val-vs-testnovel-listed-accuracy.png`](../../figures/formatter-sft3/mainselector21-val-vs-testnovel-listed-accuracy.png)。図はB形式5条件で一覧内正答率とval CERを示す。val用語正答数は上の表で確認する。
+
+集計表は[`runs/formatter-sft3/corrected-all-results-mainselector21-20261123/table.md`](../../runs/formatter-sft3/corrected-all-results-mainselector21-20261123/table.md)、一覧・入力監査は[`runs/formatter-sft3/test-novel-audit-summary-mainselector21-all-corrected-20261123.json`](../../runs/formatter-sft3/test-novel-audit-summary-mainselector21-all-corrected-20261123.json)、モデルへ渡したtest-novelの入力・一覧は[`runs/formatter-sft3/inputs/test-novel-mainselector21-all-corrected-20261123.jsonl`](../../runs/formatter-sft3/inputs/test-novel-mainselector21-all-corrected-20261123.jsonl)。本人の行別入力と推論出力は、集計後にfacultyの作業場所から削除した。

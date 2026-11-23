@@ -216,6 +216,11 @@ def main() -> None:
                 + prompt_input_text(raw)
             )
             model_glossary_surfaces = set(selected)
+            for other_name in outputs:
+                other_selected = by_id[other_name][sample_id].get("glossary", [])
+                selection_match[f"{name}_matches_{other_name}"] += int(
+                    selected == other_selected
+                )
             stats = model_stats.setdefault(name, {
                 "examples": 0, "terms": 0, "included": 0, "included_correct": 0,
                 "excluded": 0, "excluded_correct": 0, "miss_categories_included": Counter(),
@@ -340,6 +345,7 @@ def main() -> None:
         "manifest": str(manifest_path), "manifest_count": len(manifest_rows),
         "ids_identical_in_order": {name: ids == reference_ids for name, ids in id_lists.items()},
         "input_match_counts": dict(input_shape_match),
+        "selection_match_counts": dict(selection_match),
         "glossary_pool": {"sft2_entries": sft2_pool_size, "sft3_entries": len(sft3_pool),
                           "excluded_surfaces": len(excluded)},
         "models": model_stats,

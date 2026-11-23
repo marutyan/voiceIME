@@ -190,6 +190,76 @@ def test_training_fixed_row_glossary_does_not_restore_an_omitted_term():
             assert "DecoyNet" in prompt
 
 
+def test_combined_first_uses_asr_noise_for_rows_without_real_asr(monkeypatch):
+    """C条件では実ASRが無い行に、1回目と2回目相当の既存ノイズ加工を使う。"""
+    tokenizer = _TrainingTokenizer()
+    args = SimpleNamespace(
+        input_passes="combined_first",
+        asr_noise_prob=1.0,
+        user_punct_prob=0.0,
+        max_glossary=20,
+        glossary_drop_prob=0.0,
+        max_distractors=0,
+        max_length=2048,
+    )
+    row = {
+        "glossary_fixed": True,
+        "glossary": [],
+        "spoken_marked": "読み上げた文",
+        "spoken_text": "読み上げた文",
+        "target_text": "正解文。",
+    }
+    profiles = []
+
+    def fake_noise(text, _rng, profile, _hinted, **_kwargs):
+        profiles.append(profile)
+        return f"noise-{len(profiles)}:{text}"
+
+    monkeypatch.setattr(formatter_train, "simulate_asr_noise", fake_noise)
+    dataset = formatter_train.FormatterDataset([row], [row["spoken_text"]], [], tokenizer, args, train=True)
+
+    dataset[0]
+
+    assert profiles == [formatter_train.HAAS_NOHINT, formatter_train.HAAS_TWOPASS]
+    assert "noise-1:読み上げた文" in tokenizer.inputs[0]
+    assert "noise-2:読み上げた文" in tokenizer.inputs[0]
+
+
+def test_combined_first_preserves_real_asr_inputs(monkeypatch):
+    """C条件の実ASR行では1回目と採否後文を加工せずに使う。"""
+    tokenizer = _TrainingTokenizer()
+    args = SimpleNamespace(
+        input_passes="combined_first",
+        asr_noise_prob=1.0,
+        user_punct_prob=0.0,
+        max_glossary=20,
+        glossary_drop_prob=0.0,
+        max_distractors=0,
+        max_length=2048,
+    )
+    row = {
+        "glossary_fixed": True,
+        "glossary": [],
+        "spoken_marked": "読み上げた文",
+        "spoken_text": "読み上げた文",
+        "target_text": "正解文。",
+    }
+    monkeypatch.setattr(
+        formatter_train,
+        "simulate_asr_noise",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("実ASRを加工した")),
+    )
+    dataset = formatter_train.FormatterDataset(
+        [row], [row["spoken_text"]], [], tokenizer, args, train=True,
+        nohint_hyps=["first-pass"], combined_hyps=["accepted-second-pass"],
+    )
+
+    dataset[0]
+
+    assert "first-pass" in tokenizer.inputs[0]
+    assert "accepted-second-pass" in tokenizer.inputs[0]
+
+
 class _SystemIgnoringTokenizer:
     """system役の内容を固定文に差し替えるtemplate（llm-jp-3と同じ挙動）を真似る。"""
 
