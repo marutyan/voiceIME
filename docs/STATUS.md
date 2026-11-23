@@ -214,3 +214,19 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - facultyからNASへは直接届かないため、手元のMacで中継する。`scripts/faculty/move_to_nas.sh <facultyのホーム以下の相対パス> [keep-final]`が、写す→一覧と大きさの一致を確認→faculty側を消す、を行う。直近3時間に書き換えのあるフォルダは触らない。
 - 対象：`voiceime-work-fr3/outputs/`の終わった学習（約380GB）と`voiceime-work-f2b/outputs/sft2-2b`（49GB）。評価で使う5条件（B、B-2B、B-drop0-seed1、B-2B-drop0、B-drop0）と第2弾の2Bは、最終の重み（`final/`）だけfacultyに残す。
 - 速さは約9MB/秒で、全部で半日ほどかかる見込み。記録は作業用の`nas/move.log`。
+
+## 2026-11-23 16:10 条件D（多言語ASRの仮説も整形へ渡す）の結果と次の手
+
+- 結果（branch feat/formatter-r3 39bf927、`runs/formatter-sft3/d-final-20261123/table.md`）：
+
+| 条件 | val CER | val 用語/1427 | test-novel/500（一覧内） | 本人50件（Qwen欄が空の参考値） |
+| --- | --- | --- | --- | --- |
+| 第2弾（今の既定） | 3.72% | 1301 | 225（218/343） | 3.82%・60/67 |
+| D-0.8B-drop0 | 2.84% | 1344 | 357（313/369） | 6.44%・56/67 |
+| D-0.8B-drop0.075 | 2.84% | 1346 | 345（305/369） | 4.72%・56/67 |
+| D-2B-drop0.075 | 2.92% | 1361（95.4%） | 330（291/369） | 6.01%・53/67 |
+
+- 判断：条件Dを本線にする。本人50件は、Qwenの仮説を付けた正しい条件で手元のMacで測ってから採否を決める。
+- 重み：条件Dの`final/`はfacultyの`~/voiceime-work-fr3/outputs/formatter-sft3-d-*-restart1/`。0.8Bの2本は手元の`models/formatter/sft3-d-qwen3.5-0.8b-{drop0,drop0075}/`へ持ち帰り、MLX 4bitへ変換中。
+- ディスク：本人の許可を得て、終わった学習の途中経過の保存を削除（`/home`の空き37GB→441GB、`/var/tmp`も79GB削除）。最終の重みはNAS（`user-udon:/share/share/marutani15/voiceIME/faculty/`）へ写している。`formatter-sft3-c-accepted-20261122`は除外の指定の誤りで未送（要再送）。今後の学習は、途中経過の保存を最良と最後だけにする。
+- 進行中：(1) fr3 r11：mainの取り込み、実行時の整形とエンジンの条件D対応（`--formatter-input d`）、一覧の上限32/48とWhisper併用の評価。(2) r3audio r8：音声の無い学習文44,971件へ合成音声とASR出力（Haas、Qwen 0.6B）を付ける。終わったら条件Dを全件で学習し直す。
