@@ -207,3 +207,10 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - エンジン経由の補助なしのCERが一括処理（3.82%）より高いのは、`dev-user-s020`の1件の差。整形LLMが同じ語を繰り返し、エンジンは検出して認識結果へ戻す（設計どおり）。一括処理は繰り返した出力をそのまま採点していた。エンジンの不具合ではなく、整形LLM側の課題。
 - 学習データ（音声のある12,000件とval 1,000件）へのQwen 0.6Bの付加は完了（`docs/experiments/2026-11-23-r3-multiasr-train.md`）。条件Dの学習3本（0.8B-drop0、0.8B-drop0.075、2B-drop0.075）は12:05に開始。
 - 既存の重みBを多言語ASR併用の入力で評価：val CER 3.10%、用語1328/1427、test-novel 252/500（一覧内235/369）。
+
+## 2026-11-23 14:10 facultyの大きいファイルを研究室のNASへ移す（本人の指示）
+
+- facultyの`/home`は空き37GB。重みなどは研究室のNAS（手元のMacから`ssh user-udon`、`/share/share/marutani15/voiceIME/faculty/`）へ移す。
+- facultyからNASへは直接届かないため、手元のMacで中継する。`scripts/faculty/move_to_nas.sh <facultyのホーム以下の相対パス> [keep-final]`が、写す→一覧と大きさの一致を確認→faculty側を消す、を行う。直近3時間に書き換えのあるフォルダは触らない。
+- 対象：`voiceime-work-fr3/outputs/`の終わった学習（約380GB）と`voiceime-work-f2b/outputs/sft2-2b`（49GB）。評価で使う5条件（B、B-2B、B-drop0-seed1、B-2B-drop0、B-drop0）と第2弾の2Bは、最終の重み（`final/`）だけfacultyに残す。
+- 速さは約9MB/秒で、全部で半日ほどかかる見込み。記録は作業用の`nas/move.log`。
