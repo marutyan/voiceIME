@@ -292,3 +292,13 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 見立て：条件Dの版は実際の声で削りすぎる。実音声での学習（Sol、`codex-real`）と、一覧に無くても表記で書くFIX2（Sol、`codex-wops/task-fix2.txt`、キュー `60-wops-fix2-08b-{cont,contfix}` 実行中）の結果を待って次を決める。
 - 合成音声へのASRは完了：全56,970件（`~/voiceime-work-asr/r3-multiasr-train-20261123/outputs/`、branch `feat/r3-audio` commit 8a6d1f9）。全量での学習し直しは、FIX2の結果で正解文の方針を決めてから始める。
 - 手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-fixsoup{025,050}/mlx-4bit`。
+
+## 2026-11-24 02:10 FIX2・FULL（実際のASR結果を全件に使う学習）の途中結果
+
+- FIX2（omitted行を常に表記）：val一覧外の学習済み語が72→70/119で効果なし、不採用。記録は branch `exp/weightops` commit 6e3bf0a。
+- FULL（初期値 fixsoup-a050、正解文はfix1の方針、合成音声56,970件すべてに実際のASR結果）。上限32：FULL-cont val 1350、CER 2.75%、一覧外72/119、言い直しの削除244、test-novel 403。FULL-cont-drop（学習済みの語を確率0.15で一覧から抜く）val 1354、CER 2.66%、一覧外76/119、削除208、test-novel 409。途中結果は faculty `~/voiceime-work-wops/runs/full1/PROGRESS.md`。FULL-scratchは学習中（3時前に終わる見込み）。
+- 本人の録音50件：FULL-cont-drop 上限20 4.21% 59/67、上限32 4.33% 59/67。基準（3.61%、61/67）に届かず、既定は切り替えない。基準より良い14件・悪い12件。
+- 分かったこと：整形前の文は版の間で同一。「quick win」は用語集に無く、「containerd」は読みが「コンテナディー」で実際の発音「コンテナード」と合わない。第2弾は記憶から英字に直せるが、条件Dの版は一覧に頼るので直せない。一覧から抜く確率0.15でnn.Moduleは直った。
+- 実行中：抜く確率0.30と0.50の追加学習（キュー `60-wops-full-cont-drop{30,50}`、スクリプト `~/voiceime-work-wops/full1/train-and-eval-pm.sh`、出力 `full1/outputs/FULL-cont-drop{30,50}`、評価 `runs/capacity/FULL-cont-drop{30,50}`）。終わったら手元で50件を測る。
+- 残る損：s041（「Secrets Managerの、Secrets Managerの訂正で、設定値」を言い直しと見て全部消す）。実音声の学習（Sol、`81-real-asr-0{2,3}` 実行中）で減るかを見る。
+- 手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-fullcontdrop/mlx-4bit`。
