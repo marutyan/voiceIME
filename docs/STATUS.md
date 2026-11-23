@@ -310,3 +310,11 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 変更：`src/voiceime/engine/__main__.py` の既定を、整形 `models/formatter/sft3-d-qwen3.5-0.8b-fullscratch/mlx-4bit`、`--aux-asr qwen3-asr-0.6b-8bit`、`--formatter-input d` に。一覧の上限は20のまま。`--aux-asr none` で補助ASRを切ると入力形式は `text` に戻る（そのときは `--formatter` に第2弾を指定する）。元へ戻すには `--aux-asr none --formatter models/formatter/sft2-qwen3.5-0.8b-full/mlx-4bit`。
 - 重みはgitに入らない。facultyの原本は `~/voiceime-work-wops/full1/outputs/FULL-scratch/best`（NASへは未送付）。
 - 残る弱点：一覧に無い学習済みの語（s042のcontainerd）、上限32でのs041の削りすぎ。抜く確率0.30／0.50の追加学習と実音声の学習（REAL）の結果待ち。次の候補は、FULL-scratchの設定に「学習済みの語を一覧から抜く」を足した学習。
+
+## 2026-11-24 03:45 抜く確率の比較、補助ASRの4bit版
+
+- FULL-contに「学習済みの語を一覧から抜く」を足した版（上限32、test-novel／val用語／val CER）：0.15 409／1354／2.66%、0.30 405／1353／2.64%、0.50 403／1355／2.70%。差はばらつきの範囲。抜けた行は0.15で828行（全体の0.62%）しかなく、この形では効かない。追加学習での比較は打ち切り。
+- 実行中：`60-wops-full-scratch-drop{15,30}`（FULL-scratchと同じ設定＋抜く。スクリプト `~/voiceime-work-wops/full1/train-and-eval-pm2.sh`）。FULL-scratchの結果の再現性を見る目的が主。
+- 補助ASRを `qwen3-asr-0.6b-4bit` にした50件：CER 3.73%、60/67、遅延の中央値0.70秒・p90 1.03秒（8bitは3.39%、61/67、0.79秒・1.17秒）。ASRの中央値は0.51→0.42秒。精度がわずかに下がるので既定は8bitのまま。p90を1秒以下にしたいときの選択肢として残す。
+- 遅延の内訳（50件の中央値）：第2弾のみ ASR 0.22＋整形0.19、新しい既定 ASR 0.51＋整形0.27。2つのASRは並行に動いていて、補助ASRの所要時間（約0.5秒）が律速。
+- 並行で依頼中：用語集に別の読みを足す実験（Sol、worktree `voiceIME-wt/alt-readings`、依頼文 `scratchpad/codex-altread/task.txt`）。実音声の学習（Sol、`83-real-train` 実行中）。
