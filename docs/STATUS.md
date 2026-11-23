@@ -230,3 +230,13 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 重み：条件Dの`final/`はfacultyの`~/voiceime-work-fr3/outputs/formatter-sft3-d-*-restart1/`。0.8Bの2本は手元の`models/formatter/sft3-d-qwen3.5-0.8b-{drop0,drop0075}/`へ持ち帰り、MLX 4bitへ変換中。
 - ディスク：本人の許可を得て、終わった学習の途中経過の保存を削除（`/home`の空き37GB→441GB、`/var/tmp`も79GB削除）。最終の重みはNAS（`user-udon:/share/share/marutani15/voiceIME/faculty/`）へ写している。`formatter-sft3-c-accepted-20261122`は除外の指定の誤りで未送（要再送）。今後の学習は、途中経過の保存を最良と最後だけにする。
 - 進行中：(1) fr3 r11：mainの取り込み、実行時の整形とエンジンの条件D対応（`--formatter-input d`）、一覧の上限32/48とWhisper併用の評価。(2) r3audio r8：音声の無い学習文44,971件へ合成音声とASR出力（Haas、Qwen 0.6B）を付ける。終わったら条件Dを全件で学習し直す。
+
+## 2026-11-23 16:25 重みの平均、誤りの分類、読みの復元、用語の差し替え学習
+
+- 役割分担（本人の指示）：蒸留・自己改善の繰り返し・重みの操作の設計と判断は主担当（Fable）。Metal以外の実作業はCodexのSol（`-m gpt-6.2-sol`）。
+- **重みの平均**（branch exp/weightops、`docs/experiments/2026-11-23-weightops.md`。feat/formatter-r3から分岐しているので、mainへはfr3の統合と一緒に入れる）：D-0.8Bのdrop0とdrop0.075をα=0.5で補間すると、val CER 2.73%、用語1345/1427、test-novel 364/500。以後の0.8Bの基準は soup-a050（faculty `~/voiceime-work-wops/outputs/soup-a050`）。
+- **誤りの分類**：test-novelの誤り143件のうち75件が、カタカナや崩れた表記のまま。一覧に正解があった56件のうち35件もこれ。0.8Bと2Bの出力から正解を見て選べても、test-novelは374/500が上限。
+- **読みの復元**（main、`docs/experiments/2026-11-23-restore-readings.md`）：出力に残った一覧の語の読み（6文字以上）を表記へ戻す後処理で、D-0.8B-drop0はval 1344→1345・CER 2.84→2.82%、test-novel 357→382・CER 5.71→4.39%。関数は`src/voiceime/formatter/restore.py`。実行経路への組み込みは、fr3の統合後に行う。
+- **用語の差し替え学習**（進行中、Sol、wops r2）：学習行の用語を、学習に出ていない用語集第2版の語へ差し替えた拡張データを作り（test-novelとheld-outの語は除く）、soup-a050とD-2Bから1 epoch追加学習する。記録は`docs/experiments/2026-11-23-term-swap-rsi.md`の予定。
+- 手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-{drop0,drop0075}/mlx-4bit`（各424MB）。
+- NAS：第3弾と第2弾2Bの最終の重みは写し済み（一覧と大きさの一致を確認）。条件Dの3本と`c-accepted`は転送中。
