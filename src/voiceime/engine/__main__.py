@@ -10,7 +10,7 @@ from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
-from voiceime.formatter.glossary import load_glossary, load_term_list
+from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, load_glossary, load_term_list
 
 
 # リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
@@ -50,6 +50,12 @@ def _arguments() -> argparse.Namespace:
         default="text",
         choices=FORMATTER_INPUTS,
         help="整形LLMへ渡す入力の形式。text: 採否後の1文 / d: 1回目・採否後・補助ASRの3つ（`--aux-asr`が必要）",
+    )
+    parser.add_argument(
+        "--formatter-max-glossary",
+        type=int,
+        default=DEFAULT_MAX_ENTRIES,
+        help="整形LLMへ渡す用語一覧の上限件数",
     )
     parser.add_argument(
         "--formatter", default=str(DEFAULT_FORMATTER), help="MLXの重みのパス、rules、またはnone"
@@ -138,6 +144,7 @@ def main() -> None:
             two_pass_policy=args.two_pass_policy,
             aux_transcriber=aux_transcriber,
             formatter_input=args.formatter_input,
+            formatter_max_glossary=args.formatter_max_glossary,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:

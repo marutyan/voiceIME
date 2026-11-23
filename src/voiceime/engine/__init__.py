@@ -23,6 +23,7 @@ from rapidfuzz.distance import Levenshtein
 
 from voiceime.asr.base import Term, Transcriber, Transcription, load_audio
 from voiceime.formatter.glossary import (
+    DEFAULT_MAX_ENTRIES,
     DEFAULT_MIN_SCORE,
     GlossaryIndex,
     GlossaryEntry,
@@ -539,6 +540,7 @@ class RecognitionEngine:
         two_pass_policy: str = "always",
         aux_transcriber: Transcriber | None = None,
         formatter_input: str = "text",
+        formatter_max_glossary: int = DEFAULT_MAX_ENTRIES,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -573,6 +575,10 @@ class RecognitionEngine:
         if formatter_input == "d" and aux_transcriber is None:
             raise ValueError("formatter_input='d'には補助ASR（aux_transcriber）が必要です")
         self.formatter_input = formatter_input
+        if formatter_max_glossary < 1:
+            raise ValueError(f"formatter_max_glossaryは1以上: {formatter_max_glossary}")
+        # 整形LLMへ渡す用語一覧の上限件数。
+        self.formatter_max_glossary = formatter_max_glossary
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
         self._output_lock = threading.Lock()
@@ -959,6 +965,7 @@ class RecognitionEngine:
                         raw_text if selection_text is None else selection_text,
                         glossary,
                         screen_glossary or [],
+                        self.formatter_max_glossary,
                         selection_index=self.glossary_index,
                     )
                     result = self.formatter.format(
