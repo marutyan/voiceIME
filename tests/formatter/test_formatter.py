@@ -264,7 +264,7 @@ def test_multiasr_training_uses_selected_glossary_and_all_asr_sources():
 
     eval_dataset[0]
 
-    eval_prompt = tokenizer.inputs[-1]
+    eval_prompt = tokenizer.inputs[-2]
     assert "Qwen仮説" in eval_prompt
     assert "SelectedTerm" in eval_prompt
 
