@@ -1,0 +1,347 @@
+{
+  "system": "whisper-large-v3-turbo-q4.greedy",
+  "model": "whisper-large-v3-turbo-q4",
+  "backend": "mlx-whisper",
+  "source": "/Users/marutyan/PrivateDev/voiceIME/models/asr/whisper-large-v3-turbo-q4",
+  "decode": "greedy",
+  "glossary": false,
+  "glossary_file": null,
+  "exclude_terms": null,
+  "manifest": "data/dev-user/manifest.jsonl",
+  "n_utterances": 50,
+  "warmup": 2,
+  "git_commit": "b63e22db003422178eb7ba9048b476fbb0366d0c",
+  "machine": "macOS-27.3-arm64-arm-64bit",
+  "started_at": "2026-11-22T12:43:23.671186+00:00",
+  "top_processes_before": [
+    "130  87.2  13344 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds",
+    "173  38.1  97408 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer",
+    "80852  23.8  90176 /Applications/Herdr.app/Contents/MacOS/Herdr",
+    "428  14.5  76480 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores",
+    "340  11.8  24432 /usr/sbin/coreaudiod",
+    "12220   2.2  56928 /System/Applications/App Store.app/Contents/MacOS/App Store",
+    "301   2.0  45120 /System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN",
+    "78284   2.0  25936 uv"
+  ],
+  "load_before_model": {
+    "gpu_util_pct": 98.0,
+    "load1": 2.06,
+    "swap_used_gb": 2.669189453125
+  },
+  "model_load_s": 0.7822116249008104,
+  "load_samples": [
+    {
+      "id": "dev-user-s000",
+      "gpu_util_pct": 96.0,
+      "load1": 2.38,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s001",
+      "gpu_util_pct": 99.0,
+      "load1": 2.38,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s002",
+      "gpu_util_pct": 99.0,
+      "load1": 2.38,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s003",
+      "gpu_util_pct": 99.0,
+      "load1": 2.38,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s004",
+      "gpu_util_pct": 99.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s005",
+      "gpu_util_pct": 98.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s006",
+      "gpu_util_pct": 99.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s007",
+      "gpu_util_pct": 99.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s008",
+      "gpu_util_pct": 99.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s009",
+      "gpu_util_pct": 99.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s010",
+      "gpu_util_pct": 99.0,
+      "load1": 2.35,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s011",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s012",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s013",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s014",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s015",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s016",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s017",
+      "gpu_util_pct": 99.0,
+      "load1": 2.32,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s018",
+      "gpu_util_pct": 99.0,
+      "load1": 2.21,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s019",
+      "gpu_util_pct": 99.0,
+      "load1": 2.21,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s020",
+      "gpu_util_pct": 98.0,
+      "load1": 2.21,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s021",
+      "gpu_util_pct": 99.0,
+      "load1": 2.21,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s022",
+      "gpu_util_pct": 99.0,
+      "load1": 2.21,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s023",
+      "gpu_util_pct": 98.0,
+      "load1": 2.21,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s024",
+      "gpu_util_pct": 99.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s025",
+      "gpu_util_pct": 98.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s026",
+      "gpu_util_pct": 99.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s027",
+      "gpu_util_pct": 99.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s028",
+      "gpu_util_pct": 99.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s029",
+      "gpu_util_pct": 99.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s030",
+      "gpu_util_pct": 99.0,
+      "load1": 2.36,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s031",
+      "gpu_util_pct": 99.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s032",
+      "gpu_util_pct": 99.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s033",
+      "gpu_util_pct": 98.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s034",
+      "gpu_util_pct": 99.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s035",
+      "gpu_util_pct": 98.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s036",
+      "gpu_util_pct": 99.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s037",
+      "gpu_util_pct": 99.0,
+      "load1": 2.17,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s038",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s039",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s040",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s041",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s042",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s043",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s044",
+      "gpu_util_pct": 99.0,
+      "load1": 2.64,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s045",
+      "gpu_util_pct": 99.0,
+      "load1": 2.5,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s046",
+      "gpu_util_pct": 99.0,
+      "load1": 2.5,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s047",
+      "gpu_util_pct": 99.0,
+      "load1": 2.5,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s048",
+      "gpu_util_pct": 99.0,
+      "load1": 2.5,
+      "swap_used_gb": 2.669189453125
+    },
+    {
+      "id": "dev-user-s049",
+      "gpu_util_pct": 99.0,
+      "load1": 2.5,
+      "swap_used_gb": 2.669189453125
+    }
+  ],
+  "mlx_peak_memory_gb": 1.312558246,
+  "max_rss_gb": 0.726843392,
+  "finished_at": "2026-11-22T12:44:03.215915+00:00",
+  "top_processes_after": [
+    "173  35.0  97680 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer",
+    "80852  23.5  98816 /Applications/Herdr.app/Contents/MacOS/Herdr",
+    "340  12.8  24432 /usr/sbin/coreaudiod",
+    "78285   3.6 709808 /Users/marutyan/PrivateDev/voiceIME/.venv/bin/python",
+    "19846   2.1 445248 claude",
+    "12220   1.8  56752 /System/Applications/App Store.app/Contents/MacOS/App Store",
+    "301   1.6  45200 /System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN",
+    "12120   1.6  13072 /System/Library/CoreServices/MediaRemoteUIService.app/Contents/MacOS/MediaRemoteUIService"
+  ]
+}

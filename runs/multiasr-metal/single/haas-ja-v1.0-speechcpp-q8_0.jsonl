@@ -1,0 +1,50 @@
+{"id": "dev-user-s000", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、先日お送りしたそのディープエルを使った翻訳ファイルの共有です。その内容をご確認いただけますでしょうか。センキューよろしくお願いします。", "latency_s": 0.13731462496798486}
+{"id": "dev-user-s001", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あの、fp 8形式でデータを分割して。うん。さっとさっとやってよ。", "latency_s": 0.08956587500870228}
+{"id": "dev-user-s002", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "まあ、gsm 8kの結果について、損失関数のグラフ、精度推移の表、学習ログのcsvを追加。", "latency_s": 0.09262637491337955}
+{"id": "dev-user-s003", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "先日は貴重なお時間をいただきまして誠にありがとうございました。改めて心より感謝を申し上げます。", "latency_s": 0.06799399992451072}
+{"id": "dev-user-s004", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのえっとリーキレルのなんかあの数値がどうしても合わなくて。", "latency_s": 0.07943441602401435}
+{"id": "dev-user-s005", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっとページアテンションページアテンションの数値が数値がさ3.5から合わないっていうか1.2くらいになるはずなんだけど。", "latency_s": 0.1015374589478597}
+{"id": "dev-user-s006", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの新しいライブラリーを入れたらフィッシュとの依存関係が衝突しちゃってるみたいだね。えっと、エニメ、これは今のプロジェクトの構成を見直す必要があると思う。", "latency_s": 0.11017312505282462}
+{"id": "dev-user-s007", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "ポイントクラウドライブラリを使ったコードをリファクタリングしてください。具体的には変数名を分かりやすくすること、重複した計算を関数にまとめること、最後にコメントを充実させることをお願いします。", "latency_s": 0.12053487496450543}
+{"id": "dev-user-s008", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "計算資源の確保について、えっと、rmse、vgg、ヘイスタックのこれらを使うためのgpuを確保する。", "latency_s": 0.10141166695393622}
+{"id": "dev-user-s009", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "本番環境で障害が発生した原因はデータベースの接続エラーだ。", "latency_s": 0.0646164589561522}
+{"id": "dev-user-s010", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "まあfcmのコンテナイメージこれちょっと重すぎじゃない?あのベースイメージを見直してマルチステージビルドを使ってもっと軽量化できると思うよえっと今のままだとデプロイに時間がかかるし", "latency_s": 0.15646758396178484}
+{"id": "dev-user-s011", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "現在のフラスクでの実装においてエラーが発生しました。ダートを使っている箇所じゃなくて、n...モジュールの処理部分で3つの例外がスローされています。html 5のフロントエンド側での表示も確認してください。", "latency_s": 0.29080079204868525}
+{"id": "dev-user-s012", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、プレイステーションのプレイステーション、あのファイルをその共有するオントラックだ。", "latency_s": 0.09115429106168449}
+{"id": "dev-user-s013", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、amazon rdsのamazon rdsねのログを調査してエラーが出てるから。", "latency_s": 0.08298654202371836}
+{"id": "dev-user-s014", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "iccv投稿用の可視化、nllの値、gpt 4oによる解析、フォントオーサムを用いたアイコン、これらを2枚の図にまとめること。", "latency_s": 0.10721899999771267}
+{"id": "dev-user-s015", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "推論の速度をもっと上げるためにこの処理を最適化してください", "latency_s": 0.05113299994263798}
+{"id": "dev-user-s016", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっとバリボットを使ったバリデーションの処理がなんか少し重い気がするあのスキーマの定義方法を最適化することで実行時のパフォーマンスを向上させたこれによって全体の処理速度が改善された。", "latency_s": 0.1489651669980958}
+{"id": "dev-user-s017", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あのcotのえっと実装をあの高速化するためのうん変更を行ったえっとキャッシュの追加あのループの最適化じゃなくて条件分岐の削減あのメモリー割り当ての改善これらを実施。", "latency_s": 0.22196174995042384}
+{"id": "dev-user-s018", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あー、このビームのビームのフロムクの書き方、もっとクイックイーンな方法、方法はないですか?2行くらいで書きますか?", "latency_s": 0.10080849996302277}
+{"id": "dev-user-s019", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、レズネットの監視設定をお願いしたいです。ドス攻撃の検知、cpuの使用率、それからメモリの消費量、この3つをアラウトするように設定してもらえますか?", "latency_s": 0.10731641703750938}
+{"id": "dev-user-s020", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと維持会に向けたベースラインとの比較実験の結果が出た比較対象は精度スピードそれからそれからメモリ使用量の3つ結果は結果はまあまずまずかな。", "latency_s": 0.13019100006204098}
+{"id": "dev-user-s021", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "来週の締め切りについて相談したいのですが、もし可能であれば少しだけ日程を後ろにずらしていただくことはできますでしょうか。現在の進捗状況としては全体の半分ほどまで進んでおります。急な相談で申し訳ありませんが、検討していただけると助かります。", "latency_s": 0.1724385409615934}
+{"id": "dev-user-s022", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あのxdrのそのファイルを、え、送るね。", "latency_s": 0.10153024992905557}
+{"id": "dev-user-s023", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、えっと、ウィスパー、ウィスパーの、えっと、やっぱり微調整は、うん、後回しでいいや。", "latency_s": 0.1046178339747712}
+{"id": "dev-user-s024", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あのsshのあ権限設定、ちょんうん、やっぱりケースバイケースで決める必要があるえ、設定は慎重に。", "latency_s": 0.14834412501659244}
+{"id": "dev-user-s025", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、infiniバンドの負荷試験、macosから実行できるかちょっと確認してみてくれる?", "latency_s": 0.06571150000672787}
+{"id": "dev-user-s026", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、クラウドの費用を削減するために、アローの使用、eksのインスタンス、あとストレージの整理、この3つを検討しています。あの、月額5万円くらいは減らせると思うんです。", "latency_s": 0.14556529198307544}
+{"id": "dev-user-s027", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "今日は外はすごい暑いね気温35度超えてるよ昨日まで涼しかったのに急に暑くなってびっくりした水たくさん飲まないと。", "latency_s": 0.10440787498373538}
+{"id": "dev-user-s028", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "アンスロピックの新モデルすごそうですよね。androidスタジアムのプラグインにも対応してほしいです。", "latency_s": 0.06446783291175961}
+{"id": "dev-user-s029", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "共同研究者との打ち合わせの件ですがjemin 1.5フラッシュの評価指標あ違う map @kの算手術方法について次回の会議で相談させてください", "latency_s": 0.13005545793566853}
+{"id": "dev-user-s030", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "seoの設定。ルックスグッドです問題ありません", "latency_s": 0.060549666988663375}
+{"id": "dev-user-s031", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのsliの開始とarp、arpのえarpの設定を自動化してディロス対策の対策のspaもspmも一緒に構築しろよえっとまあやっておいて。", "latency_s": 0.14789133297745138}
+{"id": "dev-user-s032", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あののバッシュ、えっと、スクリプトのスクリプトの修正が必要です。その環境構築の手順として、ライブラリのインストール、設定ファイルの作成、テストの実行、これら、これらを、これらを確認してください。", "latency_s": 0.19818950002081692}
+{"id": "dev-user-s033", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "この関数の処理をもっと簡潔に書き直した方が、効率が15%くらい良くなるよ。", "latency_s": 0.06433404108975083}
+{"id": "dev-user-s034", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あのcniのそのシェアidを使ったデータベースの移行完了した。", "latency_s": 0.09887333295773715}
+{"id": "dev-user-s035", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっとあのうサイキットランを使ってあのグラフをグラフをサイキットラーンで出してみて欲しいんだけどえやっぱりもっと分かりやすく色分けして可視化してもらえますか?", "latency_s": 0.14668979193083942}
+{"id": "dev-user-s036", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのcnnの、cnnのmiouの値についてあのレミチェックして後ほどお送りいたします。", "latency_s": 0.122247333987616}
+{"id": "dev-user-s037", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのフォロボットを使ってデータの前処理と拡張のコードを書いてもらえますか効率的に動かしたいです", "latency_s": 0.08711016702000052}
+{"id": "dev-user-s038", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのコンテナのイメージを小さくするジャスティンケースでイメージの軽量化ベースイメージの変更不要なファイルの削除ののこれらを、これらを、これらをやる。", "latency_s": 0.10613412491511554}
+{"id": "dev-user-s039", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "計算資源が足りないから新しいサーバーを確保しておいた方がいいよ", "latency_s": 0.059028708026744425}
+{"id": "dev-user-s040", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの締め切り締め切りを少し延ばしてもらうことはできますか", "latency_s": 0.06242195900995284}
+{"id": "dev-user-s041", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのサタのログについて調査を行いました。パーソナライズ機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。", "latency_s": 0.14893924992065877}
+{"id": "dev-user-s042", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あのコンテナードがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。", "latency_s": 0.1461151250405237}
+{"id": "dev-user-s043", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのー、このファイルをコンフルエンスにアップしておいて...", "latency_s": 0.06094125006347895}
+{"id": "dev-user-s044", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "pclの方エラーについてのご報告です。修正箇所は主に変数定義の不一、関数の引数の方それから戻り値の方の3点になります。", "latency_s": 0.1253639169735834}
+{"id": "dev-user-s045", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "デプロイ作業の自動化。ビルドスクリプトの作成とテスト工程の追加", "latency_s": 0.061489333980716765}
+{"id": "dev-user-s046", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、あの、うーん、bc、bceのその計算?ppo?ppoバグっぽい。", "latency_s": 0.10934962495230138}
+{"id": "dev-user-s047", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あの、クエリーデッドでgpt 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?", "latency_s": 0.10270933294668794}
+{"id": "dev-user-s048", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "えっと、pci 4のあのバックアップ機能を実装。アズイズの状態を保持する。", "latency_s": 0.08104920899495482}
+{"id": "dev-user-s049", "system": "haas-ja-v1.0-speechcpp-q8_0", "stage": "asr", "hyp": "あのえっとジェスタンドのズスタンドの使い方がエレクトロンのビルドデエラーになっちゃってえあのルームにルームにログを貼っておくので見ていていただけますか。", "latency_s": 0.14441424992401153}

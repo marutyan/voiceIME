@@ -7,7 +7,13 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 from voiceime.formatter.glossary import (
+    GlossaryIndex,
     GlossaryEntry,
+    PRIORITY_INTERLEAVE_RATIO,
+    _interleave_rankings,
+    _kana_to_romaji,
+    _romanized_runs,
+    add_abbreviation_readings,
     entry_from_record,
     exclude_glossary,
     glossary_from_rows,
@@ -66,6 +72,53 @@ def test_entry_accepts_reading_and_readings():
     assert entry_from_record({"surface": "A", "readings": ["エー", "エイ"]}).readings == ("エー", "エイ")
 
 
+def test_abbreviation_readings_are_optional_and_use_general_letter_names(tmp_path):
+    """読み追加は引数で切り替え、個別語の慣用読みを足さずに一字読みだけを補う。"""
+    path = tmp_path / "glossary.jsonl"
+    path.write_text(
+        json.dumps({"surface": "DDoS", "readings": ["ディーディオス"]}, ensure_ascii=False)
+        + "\n"
+        + json.dumps({"surface": "PCIe", "readings": []}, ensure_ascii=False)
+        + "\n"
+        + json.dumps(
+            {"surface": "PCIe Gen4", "readings": ["ピーシーアイイージェンフォー"]},
+            ensure_ascii=False,
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "surface": "Cloud Natural Language API",
+                "readings": ["クラウドナチュラルランゲージエーピーアイ"],
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    original = path.read_text(encoding="utf-8")
+
+    unchanged = load_glossary(path)
+    expanded = load_glossary(path, expand_abbreviation_readings=True)
+
+    assert unchanged[0].readings == ("ディーディオス",)
+    assert expanded[0].readings == ("ディーディオス", "ディーディーオーエス")
+    assert "ディードス" not in expanded[0].readings
+    assert expanded[1].readings == ("ピーシーアイイー",)
+    assert expanded[2].readings == (
+        "ピーシーアイイージェンフォー",
+        "ピーシーアイイージーイーエヌフォー",
+    )
+    assert expanded[3] == unchanged[3]
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_abbreviation_reading_helper_can_be_disabled():
+    """関数を直接呼ぶ場合もenabled=Falseなら読みと項目を変えない。"""
+    entry = GlossaryEntry("PCIe", ())
+
+    assert add_abbreviation_readings([entry], enabled=False) == [entry]
+
+
 def test_select_matches_katakana_and_latin():
     """読みはカタカナ区間、surfaceは英字区間で用語集へ一致する。"""
     selected = select_glossary("パイトーチのデータセトと、kubernetes", GLOSSARY)
@@ -79,6 +132,109 @@ def test_select_does_not_convert_hiragana_text_to_katakana():
 
 def test_select_respects_max_entries():
     assert len(select_glossary("パイトーチとデータセットとスラック", GLOSSARY, max_entries=2)) == 2
+
+
+def test_select_caps_score_when_a_long_reading_only_matches_partly():
+    """短い一般語の一致で、長い読みを持つ候補が正解語より先に来ない。"""
+    entries = [
+        GlossaryEntry("Memory Search Service", ("メモリ検索サービス",)),
+        GlossaryEntry("Memory", ("メモリ",)),
+    ]
+
+    assert [entry.surface for entry in select_glossary("メモリを使います", entries, max_entries=1)] == [
+        "Memory"
+    ]
+
+
+def test_selection_index_matches_normalized_latin_and_katakana_romaji():
+    """表記記号を除いた英字と、カタカナをローマ字へそろえた混在語を照合する。"""
+    entries = [
+        GlossaryEntry("Google Public DNS", ("グーグルパブリックDNS",)),
+        GlossaryEntry("pd.to_datetime", ()),
+        GlossaryEntry("DGX H100", ()),
+        GlossaryEntry("rvalue reference", ("アールバリューリファレンス",)),
+    ]
+    index = GlossaryIndex(entries)
+
+    for text, expected in [
+        ("googlepablicdns", "Google Public DNS"),
+        ("pd to datetime", "pd.to_datetime"),
+        ("dgx h 100", "DGX H100"),
+        ("rバリュリファレンス", "rvalue reference"),
+    ]:
+        assert expected in {entry.surface for entry in select_glossary(text, index)}
+
+    assert _kana_to_romaji("アールバリュリファレンス") in _romanized_runs(
+        "rバリュリファレンス"
+    )
+    assert "dgxh100" in _romanized_runs("dgx h 100")
+
+
+def test_short_readings_require_katakana_or_latin_run_boundaries():
+    """短い読みと英字表記は、文字種区間の内側だけでは一致させない。"""
+    entries = [
+        GlossaryEntry("Ruff", ("ラフ",)),
+        GlossaryEntry("Dell", ("デル",)),
+        GlossaryEntry("RAG", ("ラグ",)),
+        GlossaryEntry("None", ("ナン",)),
+    ]
+    index = GlossaryIndex(entries)
+
+    for text, surface in [
+        ("グラフを描く", "Ruff"),
+        ("モデルを使う", "Dell"),
+        ("プラグインを使う", "RAG"),
+        ("なんだけど", "None"),
+    ]:
+        assert surface not in {entry.surface for entry in select_glossary(text, index)}
+
+    assert "Ruff" in {entry.surface for entry in select_glossary("ラフを描く", index)}
+    assert "RAG" in {entry.surface for entry in select_glossary("プRAGイン", index)}
+    assert "RAG" in {entry.surface for entry in select_glossary("RAGを使う", index)}
+
+
+def test_selection_index_interleaves_priority_and_score_order():
+    """既定の2:1順位で、本人用・第1版と得点順を交互にたどる。"""
+    entries = [
+        GlossaryEntry("PriorityTerm", ("パイオリティ",)),
+        GlossaryEntry("PriorityTerm2", ("パイオリティー",)),
+        GlossaryEntry("PriorityTerm3", ("パイオリティ",)),
+        GlossaryEntry("ExpandedTerm", ("パイオリテ",), priority=False),
+    ]
+    index = GlossaryIndex(entries)
+
+    assert [entry.surface for entry in select_glossary("パイオリテ", index, max_entries=4)] == [
+        "PriorityTerm",
+        "PriorityTerm2",
+        "ExpandedTerm",
+        "PriorityTerm3",
+    ]
+
+
+def test_interleave_rankings_honor_one_to_one_and_two_to_one_quotas():
+    """重複項目を飛ばして、各順位から指定数の未選択語を補う。"""
+    priority = [0, 1, 2, 3, 4, 5]
+    score = [6, 7, 0, 1, 2, 3, 4, 5]
+
+    assert _interleave_rankings(priority, score, 1, 1, 8) == [
+        0, 6, 1, 7, 2, 3, 4, 5
+    ]
+    assert _interleave_rankings(priority, score, 2, 1, 8) == [
+        0, 1, 6, 2, 3, 7, 4, 5
+    ]
+    assert PRIORITY_INTERLEAVE_RATIO == (2, 1)
+
+
+def test_load_glossary_marks_v2_entries_as_lower_priority(tmp_path):
+    """用語集v1と本人用の語をv2の拡張候補より先に扱う。"""
+    v1 = tmp_path / "glossary.jsonl"
+    v2 = tmp_path / "glossary-v2.jsonl"
+    v1.write_text(json.dumps({"surface": "Base", "readings": ["ベース"]}) + "\n", encoding="utf-8")
+    v2.write_text(json.dumps({"surface": "Expanded", "readings": ["エクスパンデッド"]}) + "\n", encoding="utf-8")
+
+    entries = load_glossary(v1, v2)
+
+    assert [entry.priority for entry in entries] == [True, False]
 
 
 def test_select_screen_glossary_is_case_insensitive_and_respects_english_boundaries():
@@ -600,3 +756,31 @@ def test_formatter_run_exclude_terms_omits_excluded_terms_from_llm_calls(tmp_pat
 
     # warm-upと本番の2回ともPyTorchだけが渡り、Datasetは渡らない。
     assert seen_glossaries == [["PyTorch"], ["PyTorch"]]
+
+
+def test_apply_output_style_writes_percent_sign_after_numbers():
+    from voiceime.formatter.style import apply_output_style
+
+    assert apply_output_style("効率が15パーセントくらい良くなる") == "効率が15%くらい良くなる"
+    assert apply_output_style("何パーセントか") == "何パーセントか"
+
+
+def test_restore_listed_readings_replaces_long_reading_only() -> None:
+    """一覧の語の長い読みだけを表記へ戻し、短い読みと表記が既にある語は変えない。"""
+    from voiceime.formatter.glossary import GlossaryEntry
+    from voiceime.formatter.restore import restore_listed_readings
+
+    entries = [
+        GlossaryEntry("Apache Beam", ("アパッチビーム",)),
+        GlossaryEntry("Batch", ("バッチ",)),
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    assert (
+        restore_listed_readings("アパッチビームのバッチ処理を直す。", entries)
+        == "Apache Beamのバッチ処理を直す。"
+    )
+    # 表記が既に文にある語は、読みが残っていても触らない。
+    assert (
+        restore_listed_readings("Apache Beam（アパッチビーム）を使う。", entries)
+        == "Apache Beam（アパッチビーム）を使う。"
+    )

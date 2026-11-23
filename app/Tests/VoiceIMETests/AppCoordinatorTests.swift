@@ -1081,4 +1081,495 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertFalse(types.contains("start"))
         XCTAssertFalse(types.contains("finish"))
     }
+
+    // MARK: - Overlay State & Layout Tests
+
+    func testOverlayMetricsAndThemeColorsMatchMockSpec() {
+        // 試作 docs/ui-mock/overlay.html（案A .pill-a）の固定実寸値を具体的な数値で守る。
+        XCTAssertEqual(OverlayMetrics.cornerRadius, 16)
+        XCTAssertEqual(OverlayMetrics.borderWidth, 1)
+        XCTAssertEqual(OverlayMetrics.topHighlightHeight, 0.5)
+        XCTAssertEqual(OverlayMetrics.compactRecordingSize, CGSize(width: 124, height: 32))
+        XCTAssertEqual(OverlayMetrics.partialRecordingWidth, 300)
+        XCTAssertEqual(OverlayMetrics.partialRecordingMinHeight, 60)
+        XCTAssertEqual(OverlayMetrics.processingSize, CGSize(width: 112, height: 32))
+        XCTAssertEqual(OverlayMetrics.doneSize, CGSize(width: 32, height: 32))
+        XCTAssertEqual(OverlayMetrics.errorHeight, 32)
+        XCTAssertEqual(OverlayMetrics.errorMaxWidth, 248)
+        XCTAssertEqual(OverlayMetrics.recDotSize, 8)
+        XCTAssertEqual(OverlayMetrics.waveBarCount, 9)
+        XCTAssertEqual(OverlayMetrics.waveBarWidth, 2)
+        XCTAssertEqual(OverlayMetrics.waveBarGap, 3)
+        XCTAssertEqual(OverlayMetrics.waveBarMinHeight, 4)
+        XCTAssertEqual(OverlayMetrics.waveBarMaxHeight, 16)
+        XCTAssertEqual(OverlayMetrics.spinnerSize, 14)
+        XCTAssertEqual(OverlayMetrics.checkIconSize, 16)
+        XCTAssertEqual(OverlayMetrics.errorIconSize, 14)
+        XCTAssertEqual(OverlayMetrics.bottomMarginAboveDock, 14)
+        XCTAssertEqual(OverlayMetrics.doneAutoHideDelay, .milliseconds(880))
+        XCTAssertEqual(OverlayMetrics.processingText, "整形中…")
+        XCTAssertEqual(OverlayMetrics.menuTitle(isEnabled: true), "録音中の表示（オン）")
+        XCTAssertEqual(OverlayMetrics.menuTitle(isEnabled: false), "録音中の表示（オフ）")
+
+        // ライト／ダーク配色トークン（試作 CSS 値そのまま）。
+        XCTAssertEqual(OverlayThemePalette.light.hudBackground, OverlayRGBAColor(r255: 250, g255: 250, b255: 252, alpha: 0.86))
+        XCTAssertEqual(OverlayThemePalette.light.sysRed, OverlayRGBAColor(r255: 255, g255: 59, b255: 48, alpha: 1.0))
+        XCTAssertEqual(OverlayThemePalette.light.sysRedText, OverlayRGBAColor(r255: 200, g255: 30, b255: 23, alpha: 1.0))
+        XCTAssertEqual(OverlayThemePalette.light.sysGreen, OverlayRGBAColor(r255: 40, g255: 205, b255: 65, alpha: 1.0))
+        XCTAssertEqual(OverlayThemePalette.light.primaryShadow, OverlayShadowSpec(offsetY: 8, blurRadius: 24, alpha: 0.13))
+
+        XCTAssertEqual(OverlayThemePalette.dark.hudBackground, OverlayRGBAColor(r255: 38, g255: 38, b255: 43, alpha: 0.86))
+        XCTAssertEqual(OverlayThemePalette.dark.sysRed, OverlayRGBAColor(r255: 255, g255: 69, b255: 58, alpha: 1.0))
+        XCTAssertEqual(OverlayThemePalette.dark.sysRedText, OverlayRGBAColor(r255: 255, g255: 105, b255: 97, alpha: 1.0))
+        XCTAssertEqual(OverlayThemePalette.dark.sysGreen, OverlayRGBAColor(r255: 48, g255: 209, b255: 88, alpha: 1.0))
+        XCTAssertEqual(OverlayThemePalette.dark.primaryShadow, OverlayShadowSpec(offsetY: 12, blurRadius: 30, alpha: 0.50))
+    }
+
+    func testOverlayPanelLayoutAnchorsBottomCenterAboveDockAndExpandsUpward() {
+        let visibleFrame = CGRect(x: 0, y: 70, width: 1440, height: 805)
+        let canvasSize = CGSize(width: 396, height: 176)
+        let bottomInset: CGFloat = 56
+
+        let panelFrame = OverlayPanelLayout.panelFrame(
+            canvasSize: canvasSize,
+            bottomInset: bottomInset,
+            in: visibleFrame
+        )
+        XCTAssertEqual(panelFrame, CGRect(x: 522, y: 28, width: 396, height: 176))
+        // ピル下端（panelFrame.minY + bottomInset）が Dock 上端(70) + 14pt = 84pt に一致すること。
+        XCTAssertEqual(panelFrame.minY + bottomInset, 84)
+
+        let compactFrame = OverlayPanelLayout.pillFrameInCanvas(
+            pillSize: CGSize(width: 124, height: 32),
+            canvasSize: canvasSize,
+            bottomInset: bottomInset
+        )
+        let partialOneLine = OverlayPanelLayout.partialPillSize(measuredTextHeight: 17)
+        let partialTwoLines = OverlayPanelLayout.partialPillSize(measuredTextHeight: 34)
+        let partialOverflow = OverlayPanelLayout.partialPillSize(measuredTextHeight: 72)
+
+        XCTAssertEqual(partialOneLine, CGSize(width: 300, height: 60))
+        XCTAssertEqual(partialTwoLines, CGSize(width: 300, height: 77))
+        // 3行以上でも最大2行の高さへ抑えられること。
+        XCTAssertEqual(partialOverflow, CGSize(width: 300, height: 77))
+
+        let expandedFrame = OverlayPanelLayout.pillFrameInCanvas(
+            pillSize: partialTwoLines,
+            canvasSize: canvasSize,
+            bottomInset: bottomInset
+        )
+        // 展開時に下端（minY）は固定されたまま上方向（maxY）へ広がること。
+        XCTAssertEqual(compactFrame.minY, 56)
+        XCTAssertEqual(expandedFrame.minY, 56)
+        XCTAssertEqual(compactFrame.maxY, 88)
+        XCTAssertEqual(expandedFrame.maxY, 133)
+        XCTAssertEqual(compactFrame.midX, 198)
+        XCTAssertEqual(expandedFrame.midX, 198)
+
+        XCTAssertEqual(OverlayPanelLayout.errorPillSize(measuredTextWidth: 80), CGSize(width: 124, height: 32))
+        XCTAssertEqual(OverlayPanelLayout.errorPillSize(measuredTextWidth: 300), CGSize(width: 248, height: 32))
+    }
+
+    func testOverlayPanelLayoutSelectsFrontmostScreenAcrossDisplays() {
+        let screens = [
+            OverlayPanelLayout.ScreenGeometry(
+                frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+                visibleFrame: CGRect(x: 0, y: 70, width: 1440, height: 805)
+            ),
+            OverlayPanelLayout.ScreenGeometry(
+                frame: CGRect(x: 1440, y: 0, width: 1920, height: 1080),
+                visibleFrame: CGRect(x: 1440, y: 0, width: 1920, height: 1055)
+            ),
+        ]
+
+        // サブディスプレイ上にある前面ウィンドウ（CG座標）から index 1 が選ばれること。
+        let subWindowCG = CGRect(x: 1600, y: 100, width: 800, height: 600)
+        XCTAssertEqual(
+            OverlayPanelLayout.selectScreenIndex(
+                screens: screens,
+                frontmostWindowCGFrame: subWindowCG,
+                mainScreenIndex: 0,
+                mouseLocation: CGPoint(x: 100, y: 100)
+            ),
+            1
+        )
+        // 前面ウィンドウ不明時は mainScreenIndex → mouseLocation → 0 の順でフォールバックすること。
+        XCTAssertEqual(
+            OverlayPanelLayout.selectScreenIndex(
+                screens: screens,
+                frontmostWindowCGFrame: nil,
+                mainScreenIndex: 1,
+                mouseLocation: CGPoint(x: 100, y: 100)
+            ),
+            1
+        )
+        XCTAssertEqual(
+            OverlayPanelLayout.selectScreenIndex(
+                screens: screens,
+                frontmostWindowCGFrame: nil,
+                mainScreenIndex: nil,
+                mouseLocation: CGPoint(x: 1800, y: 300)
+            ),
+            1
+        )
+        XCTAssertEqual(
+            OverlayPanelLayout.selectScreenIndex(
+                screens: screens,
+                frontmostWindowCGFrame: nil,
+                mainScreenIndex: nil,
+                mouseLocation: nil
+            ),
+            0
+        )
+    }
+
+    func testOverlayAudioLevelAndWaveformBarHeights() {
+        let silentLevel = OverlayAudioLevel.normalizedLevel(from: [Int16](repeating: 0, count: 320))
+        XCTAssertEqual(silentLevel, 0, accuracy: 0.0001)
+        let silentBars = OverlayAudioLevel.barHeights(envelope: 0, timeSeconds: 1.0)
+        XCTAssertEqual(silentBars.count, 9)
+        XCTAssertEqual(silentBars, [4, 4, 4, 4, 4, 4, 4, 4, 4])
+
+        let speechLevel = OverlayAudioLevel.normalizedLevel(from: [Int16](repeating: 4000, count: 320))
+        XCTAssertGreaterThan(speechLevel, 0.7)
+        XCTAssertLessThan(speechLevel, 0.85)
+        let speechBars = OverlayAudioLevel.barHeights(envelope: Double(speechLevel), timeSeconds: 0.0)
+        XCTAssertEqual(speechBars.count, 9)
+        for height in speechBars {
+            XCTAssertGreaterThanOrEqual(height, 4.0)
+            XCTAssertLessThanOrEqual(height, 16.0)
+        }
+        XCTAssertGreaterThan(speechBars[4], speechBars[0])
+
+        XCTAssertEqual(OverlayAudioLevel.formatElapsed(seconds: -5), "0:00")
+        XCTAssertEqual(OverlayAudioLevel.formatElapsed(seconds: 0), "0:00")
+        XCTAssertEqual(OverlayAudioLevel.formatElapsed(seconds: 4), "0:04")
+        XCTAssertEqual(OverlayAudioLevel.formatElapsed(seconds: 65), "1:05")
+    }
+
+    func testOverlayPanelConfigurationPreservesFocusAndMousePassthrough() {
+        XCTAssertTrue(OverlayPanel.requiredStyleMask.contains(.nonactivatingPanel))
+        XCTAssertTrue(OverlayPanel.requiredStyleMask.contains(.borderless))
+        XCTAssertTrue(OverlayPanel.requiredCollectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertTrue(OverlayPanel.requiredCollectionBehavior.contains(.fullScreenAuxiliary))
+
+        let panel = OverlayPanel(contentRect: CGRect(x: 0, y: 0, width: 396, height: 176))
+        XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel))
+        XCTAssertFalse(panel.canBecomeKey)
+        XCTAssertFalse(panel.canBecomeMain)
+        XCTAssertTrue(panel.ignoresMouseEvents)
+        XCTAssertEqual(panel.level, .floating)
+        XCTAssertTrue(panel.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertTrue(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+        XCTAssertFalse(panel.hidesOnDeactivate)
+    }
+
+    func testOverlayStateMachineTransitionsPartialDoneErrorAndToggle() {
+        var sm = OverlayStateMachine(isEnabled: true)
+        XCTAssertEqual(sm.displayState, .hidden)
+
+        // 録音開始 → コンパクト録音状態。
+        let startTransition = sm.apply(.recordingStarted)
+        XCTAssertEqual(startTransition.displayState, .recording(OverlayRecordingState()))
+        XCTAssertTrue(startTransition.shouldCancelAutoHide)
+
+        // 空白だけの partial は展開しない。
+        sm.apply(.partialReceived(seq: 0, text: "  \n "))
+        XCTAssertEqual(sm.displayState, .recording(OverlayRecordingState()))
+
+        // seq 0 → seq 1 の順に partial を受けると prefix / latest へ分かれて展開する。
+        sm.apply(.partialReceived(seq: 0, text: "PyTorchのDataLoaderで"))
+        XCTAssertEqual(
+            sm.displayState,
+            .recording(OverlayRecordingState(partialPrefix: "", partialLatest: "PyTorchのDataLoaderで", partialRevision: 1))
+        )
+        sm.apply(.partialReceived(seq: 1, text: "pin_memoryを\n有効にして"))
+        XCTAssertEqual(
+            sm.displayState,
+            .recording(
+                OverlayRecordingState(
+                    partialPrefix: "PyTorchのDataLoaderで ",
+                    partialLatest: "pin_memoryを 有効にして",
+                    partialRevision: 2
+                )
+            )
+        )
+
+        // 処理中へ遷移後は遅れて到着した partial を無視する。
+        sm.apply(.processingStarted)
+        XCTAssertEqual(sm.displayState, .processing)
+        sm.apply(.partialReceived(seq: 2, text: "遅れた途中結果"))
+        XCTAssertEqual(sm.displayState, .processing)
+
+        // 貼り付け成功 → 完了チェック＋自動消去スケジュール。
+        let doneTransition = sm.apply(.pasteSucceeded)
+        XCTAssertEqual(doneTransition.displayState, .done)
+        guard case let .done(doneToken) = doneTransition.autoHideSchedule else {
+            XCTFail("完了の自動消去スケジュールが発行されていません")
+            return
+        }
+        // 古いトークンでは消えず、一致するトークンで非表示になる。
+        sm.apply(.autoHideTimerFired(token: doneToken &- 1))
+        XCTAssertEqual(sm.displayState, .done)
+        sm.apply(.autoHideTimerFired(token: doneToken))
+        XCTAssertEqual(sm.displayState, .hidden)
+
+        // 完了表示中に次の録音が即座に始まればタイマーはキャンセルされる。
+        let secondDone = sm.apply(.pasteSucceeded)
+        guard case let .done(secondToken) = secondDone.autoHideSchedule else {
+            XCTFail("2回目の完了スケジュールがありません")
+            return
+        }
+        let nextRec = sm.apply(.recordingStarted)
+        XCTAssertTrue(nextRec.shouldCancelAutoHide)
+        XCTAssertEqual(nextRec.displayState, .recording(OverlayRecordingState()))
+        sm.apply(.autoHideTimerFired(token: secondToken))
+        XCTAssertEqual(sm.displayState, .recording(OverlayRecordingState()))
+
+        // 表示オフ時は常に .hidden となり、オンへ戻すと進行中状態が復元される。
+        sm.apply(.setEnabled(false))
+        XCTAssertEqual(sm.displayState, .hidden)
+        sm.apply(.setEnabled(true))
+        XCTAssertEqual(sm.displayState, .recording(OverlayRecordingState()))
+
+        // 入力先変更フォールバックは短いエラー文言になり、engineReady では消えない。
+        sm.apply(.pasteFallback(.targetChanged))
+        XCTAssertEqual(sm.displayState, .error(message: "入力先変更：コピーしました"))
+        sm.apply(.engineReady)
+        XCTAssertEqual(sm.displayState, .error(message: "入力先変更：コピーしました"))
+
+        // エンジン接続エラーは engineReady で自動解除される。
+        sm.apply(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+        XCTAssertEqual(sm.displayState, .error(message: "認識エンジンに接続できません"))
+        sm.apply(.engineReady)
+        XCTAssertEqual(sm.displayState, .hidden)
+    }
+
+    func testCoordinatorOverlayLifecyclePartialAudioLevelAndDoneAutoHide() async throws {
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let target = PasteTarget(pid: 3100, bundleId: "com.apple.TextEdit", appName: "TextEdit")
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-overlay-flow", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero,
+            doneAutoHideDelay: .milliseconds(80),
+            errorAutoHideDelay: .milliseconds(80)
+        )
+
+        var audioLevels: [Float] = []
+        coordinator.onAudioLevelChange = { level in
+            audioLevels.append(level)
+        }
+
+        let readyExp = expectation(description: "ready")
+        let partialExp = expectation(description: "partial received")
+        let doneVisibleExp = expectation(description: "done overlay visible")
+        let doneHiddenExp = expectation(description: "done overlay auto-hidden")
+        var becameReady = false
+        var sawPartial = false
+        var sawProcessing = false
+        var sawDone = false
+        var hidAfterDone = false
+
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !sawPartial,
+                      case let .recording(rec) = state.overlayState,
+                      rec.partialLatest == "区間0" {
+                sawPartial = true
+                partialExp.fulfill()
+            } else if sawPartial && state.overlayState == .processing {
+                sawProcessing = true
+            } else if sawProcessing && !sawDone && state.overlayState == .done {
+                sawDone = true
+                doneVisibleExp.fulfill()
+            } else if sawDone && !hidAfterDone && state.overlayState == .hidden {
+                hidAfterDone = true
+                doneHiddenExp.fulfill()
+            }
+        }
+
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+
+        // 録音開始 → コンパクト録音表示。
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertEqual(coordinator.uiState.overlayState, .recording(OverlayRecordingState()))
+
+        // 発話＋無音600ms で区間0が確定し、音量レベル通知と partial 展開が起きること。
+        var pcm: [Int16] = []
+        pcm.append(contentsOf: repeatElement(0, count: 15 * 320))
+        pcm.append(contentsOf: repeatElement(4000, count: 25 * 320))
+        pcm.append(contentsOf: repeatElement(0, count: 30 * 320))
+        recorder.feed(pcm)
+        await fulfillment(of: [partialExp], timeout: 5.0)
+        XCTAssertTrue(audioLevels.contains(where: { $0 > 0.5 }))
+
+        // 録音終了 → 処理中 → 完了チェック → 約0.9秒相当（テストでは80ms）で自動消去。
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneVisibleExp, doneHiddenExp], timeout: 5.0)
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+
+        await coordinator.stop()
+    }
+
+    func testCoordinatorOverlayShowsErrorOnMissingMicAndTargetChangedFallback() async throws {
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let permissions = MutableMockPermissionChecker(
+            status: PermissionStatus(microphone: false, accessibility: true, inputMonitoring: true)
+        )
+        let targetProvider = MockTargetProvider(
+            target: PasteTarget(pid: 4001, focusedElement: FocusedElementHandle("doc-a" as CFString))
+        )
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: targetProvider,
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: permissions,
+            notifier: MockNotifier(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-overlay-err", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero,
+            doneAutoHideDelay: .milliseconds(60),
+            errorAutoHideDelay: .milliseconds(80)
+        )
+
+        let readyExp = expectation(description: "ready")
+        let targetErrExp = expectation(description: "target changed overlay error")
+        var becameReady = false
+        var sawTargetErr = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !sawTargetErr && state.overlayState == .error(message: "入力先変更：コピーしました") {
+                sawTargetErr = true
+                targetErrExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        // マイク権限なしで録音開始 → エラーピル表示後に自動消去。
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertEqual(coordinator.uiState.overlayState, .error(message: "マイク権限がありません"))
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+
+        // マイク権限ありで録音後、宛先変更でコピーフォールバック → エラーピル表示。
+        permissions.status = PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        targetProvider.target = PasteTarget(pid: 9999, focusedElement: FocusedElementHandle("doc-b" as CFString))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [targetErrExp], timeout: 5.0)
+
+        await coordinator.stop()
+    }
+
+    func testOverlayMenuTogglePersistsToUserDefaultsAndHidesWhileDisabled() async throws {
+        let suiteName = "com.voiceime.tests.overlay-toggle.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let permissions = MockPermissionChecker(
+            status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+        )
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 5000)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: permissions,
+            notifier: MockNotifier(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-overlay-pref", isDirectory: true),
+            userDefaults: defaults,
+            repastePreDelay: .zero
+        )
+
+        // 既定はオン。
+        XCTAssertTrue(coordinator.isOverlayEnabled)
+        XCTAssertTrue(coordinator.uiState.isOverlayEnabled)
+
+        let readyExp = expectation(description: "ready")
+        var becameReady = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            }
+        }
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        // オフに切り替えると録音中でもオーバーレイは非表示のまま。
+        coordinator.toggleOverlayEnabled()
+        XCTAssertFalse(coordinator.isOverlayEnabled)
+        XCTAssertFalse(coordinator.uiState.isOverlayEnabled)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertEqual(coordinator.uiState.iconState, .recording)
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+
+        // 録音中にオンへ戻すと即座に録音表示へ切り替わる。
+        coordinator.toggleOverlayEnabled()
+        XCTAssertEqual(coordinator.uiState.overlayState, .recording(OverlayRecordingState()))
+        coordinator.handleHotkeyAction(.cancelRecording)
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+
+        // 再びオフにして終了し、再起動相当で同じ UserDefaults から復元されること。
+        coordinator.setOverlayEnabled(false)
+        await coordinator.stop()
+
+        let restored = AppCoordinator(
+            engineClient: try makeEngineClient(behavior: "normal"),
+            audioRecorder: MockAudioRecorder(),
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: nil),
+                inputDriver: MockPasteInputDriver()
+            ),
+            permissionChecker: permissions,
+            notifier: MockNotifier(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-overlay-restored", isDirectory: true),
+            userDefaults: defaults
+        )
+        XCTAssertFalse(restored.isOverlayEnabled)
+        XCTAssertFalse(restored.uiState.isOverlayEnabled)
+        XCTAssertEqual(restored.uiState.overlayState, .hidden)
+    }
 }

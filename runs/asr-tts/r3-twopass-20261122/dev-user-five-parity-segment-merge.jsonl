@@ -1,0 +1,5 @@
+{"id": "dev-user-s000", "system": "haas-ja-v1.0-speechcpp-q8_0+twopass", "stage": "asr", "hyp": "えっと、先日お送りしたそのDeepLを使った翻訳ファイルの共有です。その内容をご確認いただけますでしょうか。センキューよろしくお願いします。", "latency_s": 0.3857894989196211}
+{"id": "dev-user-s001", "system": "haas-ja-v1.0-speechcpp-q8_0+twopass", "stage": "asr", "hyp": "えっと、あの、fp 8形式でデータを分割して。うん。さっとさっとやってよ。", "latency_s": 0.14698283607140183}
+{"id": "dev-user-s002", "system": "haas-ja-v1.0-speechcpp-q8_0+twopass", "stage": "asr", "hyp": "まあ、GSM 8kの結果について、損失関数のグラフ、精度推移の表、学習ログのCSVを追加。", "latency_s": 0.15995121700689197}
+{"id": "dev-user-s003", "system": "haas-ja-v1.0-speechcpp-q8_0+twopass", "stage": "asr", "hyp": "先日は貴重なお時間をいただきまして誠にありがとうございました。改めて心より感謝を申し上げます。", "latency_s": 0.056112616090103984}
+{"id": "dev-user-s004", "system": "haas-ja-v1.0-speechcpp-q8_0+twopass", "stage": "asr", "hyp": "あのえっとリーキレルのなんかあの数値がどうしても合わなくて。", "latency_s": 0.13561440608464181}

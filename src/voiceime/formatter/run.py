@@ -24,6 +24,7 @@ from pathlib import Path
 from voiceime.formatter.glossary import (
     DEFAULT_MAX_ENTRIES,
     DEFAULT_MIN_SCORE,
+    GlossaryIndex,
     GlossaryEntry,
     entry_from_record,
     exclude_glossary,
@@ -107,6 +108,7 @@ def choose_glossary(
     row: dict,
     full: list[GlossaryEntry],
     exclude_terms: Iterable[str] | None = None,
+    selection_index: GlossaryIndex | None = None,
 ) -> list[GlossaryEntry]:
     """`--glossary-mode`に従い、プロンプトへ渡す用語を決める。`exclude_terms`の語はどの方式でも除く。"""
     if args.glossary_mode == "none":
@@ -117,7 +119,13 @@ def choose_glossary(
             (entry_from_record(g) for g in row.get("glossary", [])), exclude_terms
         )
     candidates = exclude_glossary(full, exclude_terms) if exclude_terms else full
-    return select_glossary(formatter_input_text(text), candidates, args.max_glossary, args.min_score)
+    return select_glossary(
+        formatter_input_text(text),
+        candidates,
+        args.max_glossary,
+        args.min_score,
+        selection_index=selection_index,
+    )
 
 
 def percentile(values: list[float], q: float) -> float:
@@ -168,6 +176,7 @@ def main(argv: list[str] | None = None) -> None:
         if args.glossary
         else glossary_from_rows(read_jsonl(args.manifest), exclude_terms=excluded_terms)
     )
+    selection_index = GlossaryIndex(full_glossary)
 
     load_start = time.perf_counter()
     if args.model == RULES_MODEL:
@@ -179,7 +188,14 @@ def main(argv: list[str] | None = None) -> None:
         warm = inputs[0]
         formatter.format(
             warm["text"],
-            choose_glossary(args, warm["text"], warm["row"], full_glossary, excluded_terms),
+            choose_glossary(
+                args,
+                warm["text"],
+                warm["row"],
+                full_glossary,
+                excluded_terms,
+                selection_index,
+            ),
         )
     load_s = time.perf_counter() - load_start
 
@@ -188,7 +204,14 @@ def main(argv: list[str] | None = None) -> None:
     with open(out_path, "w", encoding="utf-8") as f:
         for item in inputs:
             start = time.perf_counter()
-            glossary = choose_glossary(args, item["text"], item["row"], full_glossary, excluded_terms)
+            glossary = choose_glossary(
+                args,
+                item["text"],
+                item["row"],
+                full_glossary,
+                excluded_terms,
+                selection_index,
+            )
             record = {"id": item["id"], "system": system, "stage": "e2e"}
             if formatter is None:
                 hyp = format_with_rules(formatter_input_text(item["text"]), glossary)

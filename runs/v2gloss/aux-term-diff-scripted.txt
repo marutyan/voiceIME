@@ -1,0 +1,145 @@
+## asr v2-t16-s75 vs v1-t16-s75: +0 -3
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+    v2: アンスロピックの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s047 QueryDet
+    v1: あの、QueryDetでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+    v2: あの、クエリーデッドでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+## asr v2-t8-s75 vs v1-t16-s75: +0 -6
+- 失った dev-user-s013 Amazon RDS
+    v1: えっと、Amazon RDSのAmazon RDSねのログを調査してエラーが出てるから。
+    v2: えっと、amazon rdsのamazon rdsねのログを調査してエラーが出てるから。
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+    v2: アンスロピックの新モデルすごそうですよね。androidスタジアムのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Personalize
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。パーソナライズ機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s041 Secrets Manager
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。パーソナライズ機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s042 containerd
+    v1: えっと、あのcontainerdドがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+    v2: えっと、あのコンテナードがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+- 失った dev-user-s047 QueryDet
+    v1: あの、QueryDetでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+    v2: あの、クエリーデッドでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+## asr v2-t16-s90 vs v1-t16-s75: +0 -4
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+    v2: アンスロピックの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s042 containerd
+    v1: えっと、あのcontainerdドがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+    v2: えっと、あのコンテナードがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+- 失った dev-user-s047 QueryDet
+    v1: あの、QueryDetでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+    v2: あの、クエリーデッドでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+## asr v2-t8-s90 vs v1-t16-s75: +0 -6
+- 失った dev-user-s013 Amazon RDS
+    v1: えっと、Amazon RDSのAmazon RDSねのログを調査してエラーが出てるから。
+    v2: えっと、amazon rdsのamazon rdsねのログを調査してエラーが出てるから。
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+    v2: アンスロピックの新モデルすごそうですよね。androidスタジアムのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Personalize
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。パーソナライズ機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s041 Secrets Manager
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。パーソナライズ機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s042 containerd
+    v1: えっと、あのcontainerdドがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+    v2: えっと、あのコンテナードがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+- 失った dev-user-s047 QueryDet
+    v1: あの、QueryDetでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+    v2: あの、クエリーデッドでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+## asr v2-t16-s100 vs v1-t16-s75: +0 -4
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+    v2: アンスロピックの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。
+    v2: あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。シークレッツマネージャーの、シークレッツマネージャーの訂正で、設定値の確認が必要です。
+- 失った dev-user-s042 containerd
+    v1: えっと、あのcontainerdドがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+    v2: えっと、あのコンテナードがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。
+- 失った dev-user-s047 QueryDet
+    v1: あの、QueryDetでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+    v2: あの、クエリーデッドでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?
+## e2e v2-t16-s75 vs v1-t16-s75: +0 -5
+- 失った dev-user-s005 PagedAttention
+    v1: PagedAttention U-Netの数値が、1.2くらいになるはずなんだけど。
+    v2: ページ、Attention U-Netのダイバージェンスの数値が、1.2くらいになるはずなんだけど。
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+    v2: Android Studioの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの設定値の確認が必要です。
+    v2: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。設定値の確認が必要です。
+- 失った dev-user-s047 PyTorch Lightning
+    v1: QueryDetでGPT-4を使う時に、PyTorch Lightningのメモリ使用量や設定を抑えてもらえますか？
+    v2: QueryDetでGPT-4を使う時に、first priorityのメモリ使用量や設定を抑えてもらえますか？
+- 失った dev-user-s049 Zustand
+    v1: JestのZustandの使い方が、Electronのビルドデエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+    v2: JavaScriptの使い方が、Electronのビルド、デエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+## e2e v2-t8-s75 vs v1-t16-s75: +0 -5
+- 失った dev-user-s005 PagedAttention
+    v1: PagedAttention U-Netの数値が、1.2くらいになるはずなんだけど。
+    v2: ページ、Attention U-Netのダイバージェンスの数値が、1.2くらいになるはずなんだけど。
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+    v2: Android Studioの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの設定値の確認が必要です。
+    v2: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。設定値の確認が必要です。
+- 失った dev-user-s047 PyTorch Lightning
+    v1: QueryDetでGPT-4を使う時に、PyTorch Lightningのメモリ使用量や設定を抑えてもらえますか？
+    v2: QueryDetでGPT-4を使う時に、first priorityのメモリ使用量や設定を抑えてもらえますか？
+- 失った dev-user-s049 Zustand
+    v1: JestのZustandの使い方が、Electronのビルドデエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+    v2: JavaScriptの使い方が、Electronのビルド、デエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+## e2e v2-t16-s90 vs v1-t16-s75: +0 -4
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+    v2: Android Studioの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの設定値の確認が必要です。
+    v2: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。設定値の確認が必要です。
+- 失った dev-user-s047 PyTorch Lightning
+    v1: QueryDetでGPT-4を使う時に、PyTorch Lightningのメモリ使用量や設定を抑えてもらえますか？
+    v2: QueryDetでGPT-4を使う時に、first priorityのメモリ使用量や設定を抑えてもらえますか？
+- 失った dev-user-s049 Zustand
+    v1: JestのZustandの使い方が、Electronのビルドデエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+    v2: JavaScriptの使い方が、Electronのビルド、デエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+## e2e v2-t8-s90 vs v1-t16-s75: +0 -4
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+    v2: Android Studioの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの設定値の確認が必要です。
+    v2: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。設定値の確認が必要です。
+- 失った dev-user-s047 PyTorch Lightning
+    v1: QueryDetでGPT-4を使う時に、PyTorch Lightningのメモリ使用量や設定を抑えてもらえますか？
+    v2: QueryDetでGPT-4を使う時に、first priorityのメモリ使用量や設定を抑えてもらえますか？
+- 失った dev-user-s049 Zustand
+    v1: JestのZustandの使い方が、Electronのビルドデエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+    v2: JavaScriptの使い方が、Electronのビルド、デエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+## e2e v2-t16-s100 vs v1-t16-s75: +0 -4
+- 失った dev-user-s028 Anthropic
+    v1: Anthropicの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+    v2: Android Studioの新モデル、すごそうですよね。Android Studioのプラグインにも対応してほしいです。
+- 失った dev-user-s041 Secrets Manager
+    v1: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの設定値の確認が必要です。
+    v2: SATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。設定値の確認が必要です。
+- 失った dev-user-s047 PyTorch Lightning
+    v1: QueryDetでGPT-4を使う時に、PyTorch Lightningのメモリ使用量や設定を抑えてもらえますか？
+    v2: QueryDetでGPT-4を使う時に、first priorityのメモリ使用量や設定を抑えてもらえますか？
+- 失った dev-user-s049 Zustand
+    v1: JestのZustandの使い方が、Electronのビルドデエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。
+    v2: JavaScriptの使い方が、Electronのビルド、デエラーになっちゃって。Roomにログを貼っておくので、見ていていただけますか。

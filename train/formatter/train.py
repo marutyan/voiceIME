@@ -24,7 +24,9 @@ import random
 from pathlib import Path
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
+from transformers import AutoTokenizer, Trainer, TrainingArguments
+
+from model_loader import load_formatter_model
 
 from model_loader import load_formatter_model
 

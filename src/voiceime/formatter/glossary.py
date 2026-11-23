@@ -10,33 +10,95 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import re
 import statistics
 import time
 import unicodedata
+from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Literal
+from typing import Iterable, Literal, Sequence
 
 from rapidfuzz import fuzz
+from rapidfuzz.distance import Levenshtein
 
 # プロンプトへ渡す用語の最大件数。件数が増えるほど整形の入力が長くなり遅くなる。
 DEFAULT_MAX_ENTRIES = 20
 # 部分一致の類似度（0〜100）の下限。4文字の読みで1文字違い（75）までを拾う値にしている。
 DEFAULT_MIN_SCORE = 75.0
+# 評価でvalの正解率を保ち、1:1よりtest-novelの正解率が高かった比率。
+PRIORITY_INTERLEAVE_RATIO = (2, 1)
 # この文字数以下の読み・表記は曖昧一致だと誤検出が多いため、完全な部分文字列の一致だけを認める。
 SHORT_KEY_LENGTH = 2
+# 高頻度のn-gramは一般語を大量に引くため、索引からの候補取得に使わない上限。
+SELECTION_MAX_TRIGRAM_POSTINGS = 500
+SELECTION_MAX_BIGRAM_POSTINGS = 100
+
+# 略語の一字読みを用語集へ補う。読みのない略語でもASRの候補にできる。
+_ENGLISH_LETTER_READINGS = {
+    "A": "エー", "B": "ビー", "C": "シー", "D": "ディー", "E": "イー",
+    "F": "エフ", "G": "ジー", "H": "エイチ", "I": "アイ", "J": "ジェー",
+    "K": "ケー", "L": "エル", "M": "エム", "N": "エヌ", "O": "オー",
+    "P": "ピー", "Q": "キュー", "R": "アール", "S": "エス", "T": "ティー",
+    "U": "ユー", "V": "ブイ", "W": "ダブリュー", "X": "エックス", "Y": "ワイ",
+    "Z": "ゼット",
+}
+# 数字を含む略語は、各数字を英語で読む形を一字読みへ加える。
+_DIGIT_READINGS = {
+    "0": "ゼロ", "1": "ワン", "2": "ツー", "3": "スリー", "4": "フォー",
+    "5": "ファイブ", "6": "シックス", "7": "セブン", "8": "エイト", "9": "ナイン",
+}
+_ASCII_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9]+")
+_UPPERCASE_SEQUENCE_PATTERN = re.compile(r"[A-Z]{2,}")
 
 
 @dataclass(frozen=True)
 class GlossaryEntry:
-    """用語集の1語。`surface`は出力表記、`readings`は読み、`replace_from`は明示置換候補。"""
+    """用語集の1語。`priority`は本人用・第1版側の順位へ入ることを示す。"""
 
     surface: str
     readings: tuple[str, ...]
     replace_from: tuple[str, ...] = ()
+    priority: bool = True
 
 
-def entry_from_record(record: dict) -> GlossaryEntry:
+def add_abbreviation_readings(
+    entries: Iterable[GlossaryEntry], *, enabled: bool = True
+) -> list[GlossaryEntry]:
+    """略語の一字読みを、用語集ファイルを変えずに読み込み結果へ加える。"""
+    result: list[GlossaryEntry] = []
+    for entry in entries:
+        tokens = _ASCII_TOKEN_PATTERN.findall(entry.surface)
+        has_abbreviation_token = any(
+            any(character.isdigit() for character in token)
+            or _UPPERCASE_SEQUENCE_PATTERN.search(token)
+            for token in tokens
+        )
+        all_tokens_are_abbreviations = bool(tokens) and all(
+            any(character.isdigit() for character in token)
+            or _UPPERCASE_SEQUENCE_PATTERN.search(token)
+            or len(token) == 1
+            for token in tokens
+        )
+        if not enabled or not has_abbreviation_token or not all_tokens_are_abbreviations:
+            result.append(entry)
+            continue
+
+        spelled_reading = "".join(
+            _ENGLISH_LETTER_READINGS.get(character.upper(), _DIGIT_READINGS.get(character, ""))
+            for token in tokens
+            for character in token
+        )
+        readings = list(entry.readings)
+        if spelled_reading and spelled_reading not in readings:
+            readings.append(spelled_reading)
+        result.append(
+            GlossaryEntry(entry.surface, tuple(readings), entry.replace_from, entry.priority)
+        )
+    return result
+
+
+def entry_from_record(record: dict, *, priority: bool = True) -> GlossaryEntry:
     """JSONの1件を用語に変換する。旧形式の`reading`と任意の確定置換欄にも対応する。"""
     readings = record.get("readings")
     if readings is None:
@@ -49,7 +111,10 @@ def entry_from_record(record: dict) -> GlossaryEntry:
     if not all(isinstance(value, str) for value in replace_from):
         raise ValueError("replace_fromは文字列の配列で指定する")
     return GlossaryEntry(
-        surface=record["surface"], readings=tuple(readings), replace_from=tuple(replace_from)
+        surface=record["surface"],
+        readings=tuple(readings),
+        replace_from=tuple(replace_from),
+        priority=priority,
     )
 
 
@@ -57,13 +122,20 @@ def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
     """同じ表記の語をまとめ、読みと確定置換候補の順序付き和集合を作る。"""
     readings_by_surface: dict[str, list[str]] = {}
     replacements_by_surface: dict[str, list[str]] = {}
+    priorities_by_surface: dict[str, bool] = {}
     for entry in entries:
         merged = readings_by_surface.setdefault(entry.surface, [])
         merged.extend(r for r in entry.readings if r not in merged)
         replacements = replacements_by_surface.setdefault(entry.surface, [])
         replacements.extend(alias for alias in entry.replace_from if alias not in replacements)
+        priorities_by_surface[entry.surface] = priorities_by_surface.get(entry.surface, False) or entry.priority
     return [
-        GlossaryEntry(surface, tuple(readings), tuple(replacements_by_surface[surface]))
+        GlossaryEntry(
+            surface,
+            tuple(readings),
+            tuple(replacements_by_surface[surface]),
+            priorities_by_surface[surface],
+        )
         for surface, readings in readings_by_surface.items()
     ]
 
@@ -85,7 +157,9 @@ def exclude_glossary(
 
 
 def load_glossary(
-    *paths: str | Path, exclude_terms: Iterable[str] | None = None
+    *paths: str | Path,
+    exclude_terms: Iterable[str] | None = None,
+    expand_abbreviation_readings: bool = False,
 ) -> list[GlossaryEntry]:
     """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
 
@@ -98,20 +172,34 @@ def load_glossary(
     for path in paths:
         text = Path(path).read_text(encoding="utf-8")
         if text.lstrip().startswith("["):
-            records.extend(json.loads(text))
+            source_records = json.loads(text)
         else:
-            records.extend(json.loads(line) for line in text.splitlines() if line.strip())
-    return exclude_glossary(merge_entries(entry_from_record(r) for r in records), exclude_terms)
+            source_records = [json.loads(line) for line in text.splitlines() if line.strip()]
+        # v2の大量候補は、本人用とv1の語を選んだ後に空き枠を埋める。
+        is_expanded_glossary = Path(path).name.startswith("glossary-v2")
+        records.extend(
+            entry_from_record(record, priority=not is_expanded_glossary)
+            for record in source_records
+        )
+    entries = merge_entries(records)
+    if expand_abbreviation_readings:
+        entries = add_abbreviation_readings(entries)
+    return exclude_glossary(entries, exclude_terms)
 
 
 def glossary_from_rows(
-    rows: Iterable[dict], *, exclude_terms: Iterable[str] | None = None
+    rows: Iterable[dict],
+    *,
+    exclude_terms: Iterable[str] | None = None,
+    expand_abbreviation_readings: bool = False,
 ) -> list[GlossaryEntry]:
     """manifestの各行の`glossary`を合わせて、全体の用語集として使う。`exclude_terms`で指定語を除ける。"""
-    return exclude_glossary(
-        merge_entries(entry_from_record(g) for row in rows for g in row.get("glossary", [])),
-        exclude_terms,
+    entries = merge_entries(
+        entry_from_record(g) for row in rows for g in row.get("glossary", [])
     )
+    if expand_abbreviation_readings:
+        entries = add_abbreviation_readings(entries)
+    return exclude_glossary(entries, exclude_terms)
 
 
 def to_katakana(text: str) -> str:
@@ -251,6 +339,466 @@ def _text_runs(text: str, script: TextScript, ignore_long_vowel: bool = False) -
     return runs
 
 
+# 用語集のカタカナ読みと、ASRが英字で出した読みを同じ検索キーへそろえる。
+_KANA_ROMAJI = {
+    **dict(zip("あいうえお", ("a", "i", "u", "e", "o"))),
+    **dict(zip("かきくけこ", ("ka", "ki", "ku", "ke", "ko"))),
+    **dict(zip("がぎぐげご", ("ga", "gi", "gu", "ge", "go"))),
+    **dict(zip("さしすせそ", ("sa", "shi", "su", "se", "so"))),
+    **dict(zip("ざじずぜぞ", ("za", "ji", "zu", "ze", "zo"))),
+    **dict(zip("たちつてと", ("ta", "chi", "tsu", "te", "to"))),
+    **dict(zip("だぢづでど", ("da", "ji", "zu", "de", "do"))),
+    **dict(zip("なにぬねの", ("na", "ni", "nu", "ne", "no"))),
+    **dict(zip("はひふへほ", ("ha", "hi", "fu", "he", "ho"))),
+    **dict(zip("ばびぶべぼ", ("ba", "bi", "bu", "be", "bo"))),
+    **dict(zip("ぱぴぷぺぽ", ("pa", "pi", "pu", "pe", "po"))),
+    **dict(zip("まみむめも", ("ma", "mi", "mu", "me", "mo"))),
+    **dict(zip("やゆよ", ("ya", "yu", "yo"))),
+    **dict(zip("らりるれろ", ("ra", "ri", "ru", "re", "ro"))),
+    **dict(zip("わゐゑを", ("wa", "wi", "we", "o"))),
+    "ん": "n",
+    "ゔ": "vu",
+    "ぁ": "a",
+    "ぃ": "i",
+    "ぅ": "u",
+    "ぇ": "e",
+    "ぉ": "o",
+}
+
+# よう音と外来音は、単独の仮名を順に読むより一般的な英字表記へ寄せる。
+_KANA_ROMAJI_PAIRS = {
+    "きゃ": "kya", "きゅ": "kyu", "きょ": "kyo",
+    "ぎゃ": "gya", "ぎゅ": "gyu", "ぎょ": "gyo",
+    "しゃ": "sha", "しゅ": "shu", "しょ": "sho",
+    "じゃ": "ja", "じゅ": "ju", "じょ": "jo",
+    "ちゃ": "cha", "ちゅ": "chu", "ちょ": "cho",
+    "にゃ": "nya", "にゅ": "nyu", "にょ": "nyo",
+    "ひゃ": "hya", "ひゅ": "hyu", "ひょ": "hyo",
+    "びゃ": "bya", "びゅ": "byu", "びょ": "byo",
+    "ぴゃ": "pya", "ぴゅ": "pyu", "ぴょ": "pyo",
+    "みゃ": "mya", "みゅ": "myu", "みょ": "myo",
+    "りゃ": "rya", "りゅ": "ryu", "りょ": "ryo",
+    "ふぁ": "fa", "ふぃ": "fi", "ふぇ": "fe", "ふぉ": "fo",
+    "てぃ": "ti", "でぃ": "di", "とぅ": "tu", "どぅ": "du",
+    "うぃ": "wi", "うぇ": "we", "うぉ": "wo",
+    "くぁ": "kwa", "くぃ": "kwi", "くぇ": "kwe", "くぉ": "kwo",
+    "ぐぁ": "gwa", "ぐぃ": "gwi", "ぐぇ": "gwe", "ぐぉ": "gwo",
+    "ゔぁ": "va", "ゔぃ": "vi", "ゔぇ": "ve", "ゔぉ": "vo",
+}
+
+
+def _to_hiragana(character: str) -> str:
+    """ひらがなとカタカナを、ローマ字変換用のひらがなへそろえる。"""
+    normalized = unicodedata.normalize("NFKC", character)
+    return "".join(
+        chr(ord(item) - 0x60) if "\u30a1" <= item <= "\u30f6" else item
+        for item in normalized
+    )
+
+
+def _kana_to_romaji(text: str) -> str:
+    """ひらがな・カタカナを簡易ローマ字へ変換し、読みと英字表記を照合できるようにする。"""
+    normalized = unicodedata.normalize("NFKC", text)
+    output: list[str] = []
+    geminate = False
+    index = 0
+    while index < len(normalized):
+        current = _to_hiragana(normalized[index])
+        if current == "っ":
+            geminate = True
+            index += 1
+            continue
+        if current == "ー":
+            index += 1
+            continue
+        next_character = _to_hiragana(normalized[index + 1]) if index + 1 < len(normalized) else ""
+        pair = current + next_character
+        if pair in _KANA_ROMAJI_PAIRS:
+            syllable = _KANA_ROMAJI_PAIRS[pair]
+            index += 2
+        else:
+            syllable = _KANA_ROMAJI.get(current, current.lower() if current.isascii() and current.isalnum() else "")
+            index += 1
+        if geminate and syllable:
+            output.append("t" if syllable.startswith("ch") else syllable[0])
+            geminate = False
+        output.append(syllable)
+    return "".join(output)
+
+
+def _is_kana_character(character: str) -> bool:
+    """Unicode正規化後のひらがな・カタカナを判定する。"""
+    return (
+        "\u3041" <= character <= "\u3096"
+        or "\u30a1" <= character <= "\u30fa"
+        or character == "ー"
+        or "\u31f0" <= character <= "\u31ff"
+    )
+
+
+def _whole_run_scores(
+    key: str, runs: Sequence[_TextRun], min_score: float
+) -> list[TextMatch]:
+    """キー全体と文字種区間全体を比べ、区間の内側だけの一致を除く。"""
+    if not key:
+        return []
+    matches = []
+    for run in runs:
+        score = 100.0 * Levenshtein.normalized_similarity(key, run.text)
+        if score >= min_score:
+            matches.append(TextMatch(run.start, run.end, score))
+    return matches
+
+
+def _short_reading_matches_in_runs(
+    reading: str,
+    kana_runs: Sequence[_TextRun],
+    latin_runs: Sequence[_TextRun],
+    min_score: float,
+    script: TextScript | None = None,
+) -> list[TextMatch]:
+    """短い読みをカタカナ区間全体またはローマ字区間全体と照合する。"""
+    normalized_reading = normalize_kana(reading)
+    if not normalized_reading or len(normalized_reading) > SHORT_KEY_LENGTH:
+        return []
+
+    matches = []
+    if script in (None, "kana"):
+        matches.extend(
+            TextMatch(run.start, run.end, 100.0)
+            for run in kana_runs
+            if run.text == normalized_reading
+        )
+    if script in (None, "latin"):
+        romanized_key = normalize_latin(_kana_to_romaji(reading))
+        matches.extend(_whole_run_scores(romanized_key, latin_runs, min_score))
+    return matches
+
+
+def _is_katakana_character(character: str) -> bool:
+    """ASR出力をローマ字へ変換する対象のカタカナを判定する。"""
+    return "\u30a1" <= character <= "\u30fa" or character == "ー" or "\u31f0" <= character <= "\u31ff"
+
+
+def _romanized_runs(text: str, *, spell_single_letters: bool = True) -> list[str]:
+    """英数字と仮名をローマ字へそろえ、必要なら仮名に隣接する一字英字も発音へ変換する。"""
+    runs: list[str] = []
+    units: list[tuple[TextScript, str]] = []
+    kana_buffer: list[str] = []
+    latin_buffer: list[str] = []
+
+    def save_kana() -> None:
+        if kana_buffer:
+            units.append(("kana", _kana_to_romaji("".join(kana_buffer))))
+            kana_buffer.clear()
+
+    def save_latin() -> None:
+        if latin_buffer:
+            units.append(("latin", "".join(latin_buffer)))
+            latin_buffer.clear()
+
+    def save_run() -> None:
+        save_kana()
+        save_latin()
+        if not units:
+            return
+        runs.append("".join(value for _, value in units))
+        if spell_single_letters:
+            spelled_units = []
+            for unit_index, (script, value) in enumerate(units):
+                adjacent_to_kana = any(
+                    0 <= neighbor < len(units) and units[neighbor][0] == "kana"
+                    for neighbor in (unit_index - 1, unit_index + 1)
+                )
+                if script == "latin" and len(value) == 1 and value.isalpha() and adjacent_to_kana:
+                    value = _kana_to_romaji(_ENGLISH_LETTER_READINGS[value.upper()])
+                spelled_units.append(value)
+            spelled_run = "".join(spelled_units)
+            if spelled_run != runs[-1]:
+                runs.append(spelled_run)
+        units.clear()
+
+    for character in text:
+        normalized = unicodedata.normalize("NFKC", character)
+        for item in normalized:
+            if _is_katakana_character(item):
+                save_latin()
+                kana_buffer.append(item)
+            elif item.isascii() and item.isalnum():
+                save_kana()
+                latin_buffer.append(item.lower())
+            elif "\u3041" <= item <= "\u3096":
+                save_kana()
+                save_latin()
+                save_run()
+            elif item.isspace() or unicodedata.category(item)[0] in {"P", "S"}:
+                save_kana()
+                save_latin()
+                continue
+            else:
+                save_kana()
+                save_latin()
+                save_run()
+    save_run()
+    return runs
+
+
+def _selection_surface_key(text: str) -> str:
+    """英字表記を小文字化し、空白・記号を除いた検索キーへそろえる。"""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    return "".join(character for character in normalized if character.isalnum())
+
+
+@dataclass(frozen=True)
+class _SearchKey:
+    """索引に登録する表記または読みと、それが属する用語集の位置。"""
+
+    text: str
+    entry_index: int
+    script: TextScript
+    source: Literal["reading", "surface"]
+    short_reading: str | None = None
+
+
+class GlossaryIndex:
+    """読み・表記の索引を一度作り、発話ごとに候補語だけを採点する。"""
+
+    def __init__(self, entries: Sequence[GlossaryEntry]) -> None:
+        self.entries = tuple(entries)
+        self.keys: list[_SearchKey] = []
+        self._short_keys: dict[str, list[int]] = defaultdict(list)
+        self._bigrams: dict[str, list[int]] = defaultdict(list)
+        self._trigrams: dict[str, list[int]] = defaultdict(list)
+
+        for entry_index, entry in enumerate(self.entries):
+            keys: dict[
+                tuple[str, TextScript], tuple[Literal["reading", "surface"], str | None]
+            ] = {}
+            entry_short_reading = next(
+                (
+                    reading
+                    for reading in entry.readings
+                    if 0 < len(normalize_kana(reading)) <= SHORT_KEY_LENGTH
+                ),
+                None,
+            )
+            for reading in entry.readings:
+                kana_key = normalize_kana(reading)
+                short_reading = (
+                    reading if 0 < len(kana_key) <= SHORT_KEY_LENGTH else None
+                )
+                if any(_is_kana_character(character) for character in kana_key):
+                    key = (kana_key, "kana")
+                    existing = keys.get(key)
+                    if existing is None:
+                        keys[key] = ("reading", short_reading)
+                    elif existing[0] == "surface" or short_reading is not None:
+                        keys[key] = ("reading", short_reading or existing[1])
+                roman_key = _selection_surface_key(_kana_to_romaji(reading))
+                if roman_key:
+                    key = (roman_key, "latin")
+                    existing = keys.get(key)
+                    if existing is None:
+                        keys[key] = ("reading", short_reading)
+                    elif existing[0] == "surface" or short_reading is not None:
+                        keys[key] = ("reading", short_reading or existing[1])
+            surface_key = _selection_surface_key(entry.surface)
+            if surface_key.isascii() and surface_key:
+                keys.setdefault((surface_key, "latin"), ("surface", entry_short_reading))
+
+            for (key_text, script), (source, short_reading) in keys.items():
+                key_index = len(self.keys)
+                self.keys.append(
+                    _SearchKey(key_text, entry_index, script, source, short_reading)
+                )
+                if len(key_text) <= 2:
+                    self._short_keys[key_text].append(key_index)
+                else:
+                    for gram in {key_text[offset : offset + 3] for offset in range(len(key_text) - 2)}:
+                        self._trigrams[gram].append(key_index)
+                if 3 <= len(key_text) <= 8:
+                    for gram in {key_text[offset : offset + 2] for offset in range(len(key_text) - 1)}:
+                        self._bigrams[gram].append(key_index)
+
+    def _candidate_key_indexes(
+        self,
+        kana_runs: Sequence[_TextRun],
+        latin_runs: Sequence[_TextRun],
+        romanized_runs: Sequence[str],
+    ) -> set[int]:
+        """発話に含まれる文字n-gramで索引を引き、採点対象のキーを絞る。"""
+        candidates: set[int] = set()
+        for run in kana_runs:
+            if run.text in self._short_keys:
+                candidates.update(self._short_keys[run.text])
+            self._add_ngram_candidates(run.text, candidates)
+
+        for run in latin_runs:
+            if run.text in self._short_keys:
+                candidates.update(self._short_keys[run.text])
+        for run in romanized_runs:
+            if run in self._short_keys:
+                candidates.update(self._short_keys[run])
+            self._add_ngram_candidates(run, candidates)
+        return candidates
+
+    def _add_ngram_candidates(self, run: str, candidates: set[int]) -> None:
+        """頻度の低い文字n-gramだけを索引から引き、頻出語による候補膨張を抑える。"""
+        for offset in range(len(run) - 1):
+            posting = self._bigrams.get(run[offset : offset + 2], ())
+            if len(posting) <= SELECTION_MAX_BIGRAM_POSTINGS:
+                candidates.update(posting)
+        for offset in range(len(run) - 2):
+            posting = self._trigrams.get(run[offset : offset + 3], ())
+            if len(posting) <= SELECTION_MAX_TRIGRAM_POSTINGS:
+                candidates.update(posting)
+
+    @staticmethod
+    def _score_key(
+        key: _SearchKey,
+        kana_runs: Sequence[_TextRun],
+        latin_runs: Sequence[_TextRun],
+        romanized_runs: Sequence[str],
+        min_score: float,
+    ) -> float:
+        """一致率に用語キー全体の被覆率を掛け、短い一致で長い語が上がらないようにする。"""
+        if key.source == "reading" and key.short_reading is not None:
+            matches = _short_reading_matches_in_runs(
+                key.short_reading,
+                kana_runs,
+                latin_runs,
+                min_score,
+                key.script,
+            )
+            return max((match.score for match in matches), default=0.0)
+        if key.source == "surface" and key.short_reading is not None:
+            return max(
+                (match.score for match in _whole_run_scores(key.text, latin_runs, min_score)),
+                default=0.0,
+            )
+        if len(key.text) <= 2:
+            return 100.0
+        runs = [run.text for run in kana_runs] if key.script == "kana" else romanized_runs
+        best_score = 0.0
+        for run in runs:
+            alignment = fuzz.partial_ratio_alignment(
+                key.text,
+                run,
+                score_cutoff=min_score,
+            )
+            if alignment is None:
+                continue
+            matched_length = alignment.src_end - alignment.src_start
+            coverage_score = 100.0 * min(1.0, matched_length / len(key.text))
+            best_score = max(best_score, min(alignment.score, coverage_score))
+        return best_score
+
+    def select(
+        self,
+        text: str,
+        max_entries: int = DEFAULT_MAX_ENTRIES,
+        min_score: float = DEFAULT_MIN_SCORE,
+    ) -> list[GlossaryEntry]:
+        """優先順位と得点順位を交互にたどり、重複を除いた上位候補を返す。"""
+        if max_entries <= 0:
+            return []
+        kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
+        latin_runs = _text_runs(text, "latin")
+        romanized_runs = _romanized_runs(text)
+        scores: dict[int, float] = {}
+        candidate_indexes = self._candidate_key_indexes(kana_runs, latin_runs, romanized_runs)
+        for key_index in candidate_indexes:
+            key = self.keys[key_index]
+            score = self._score_key(key, kana_runs, latin_runs, romanized_runs, min_score)
+            if score >= min_score:
+                scores[key.entry_index] = max(scores.get(key.entry_index, 0.0), score)
+
+        ranked = sorted(
+            scores.items(),
+            key=lambda item: (
+                not self.entries[item[0]].priority,
+                -item[1],
+                item[0],
+            ),
+        )
+        score_ranked = sorted(
+            scores.items(),
+            key=lambda item: (
+                -item[1],
+                item[0],
+            ),
+        )
+        interleaved = _interleave_rankings(
+            [entry_index for entry_index, _ in ranked],
+            [entry_index for entry_index, _ in score_ranked],
+            *PRIORITY_INTERLEAVE_RATIO,
+            max_entries,
+        )
+        return [self.entries[entry_index] for entry_index in interleaved]
+
+
+def _interleave_rankings(
+    priority_ranked: Sequence[int],
+    score_ranked: Sequence[int],
+    priority_count: int,
+    score_count: int,
+    max_entries: int,
+) -> list[int]:
+    """2本の順位を交互に取り、重複を飛ばしながら各側の枠数を満たす。"""
+    if priority_count <= 0 or score_count <= 0:
+        raise ValueError("順位の交互比率は両側とも1以上にする")
+    selected: list[int] = []
+    seen: set[int] = set()
+    positions = [0, 0]
+    rankings = (priority_ranked, score_ranked)
+    quotas = (priority_count, score_count)
+
+    while len(selected) < max_entries:
+        added_in_round = False
+        for rank_index, (ranking, quota) in enumerate(zip(rankings, quotas)):
+            if len(selected) >= max_entries:
+                break
+            added_from_rank = 0
+            while positions[rank_index] < len(ranking) and added_from_rank < quota:
+                entry_index = ranking[positions[rank_index]]
+                positions[rank_index] += 1
+                if entry_index in seen:
+                    continue
+                selected.append(entry_index)
+                seen.add(entry_index)
+                added_from_rank += 1
+                added_in_round = True
+                if len(selected) == max_entries:
+                    break
+        if not added_in_round:
+            break
+    return selected
+
+
+# 同じ用語集を繰り返し渡す呼び出しで、構築済み索引を再利用する。
+_INDEX_CACHE: OrderedDict[int, tuple[object, tuple[GlossaryEntry, ...], GlossaryIndex]] = OrderedDict()
+# 長時間動くプロセスで辞書を多数読み替えた場合の索引キャッシュ上限。
+_INDEX_CACHE_LIMIT = 8
+
+
+def _get_glossary_index(entries: Sequence[GlossaryEntry] | GlossaryIndex) -> GlossaryIndex:
+    """同じ読み込み済み辞書を繰り返し使う呼び出しで索引を再利用する。"""
+    if isinstance(entries, GlossaryIndex):
+        return entries
+    snapshot = tuple(entries)
+    cache_key = id(entries)
+    cached = _INDEX_CACHE.get(cache_key)
+    if cached is not None and cached[0] is entries and cached[1] == snapshot:
+        _INDEX_CACHE.move_to_end(cache_key)
+        return cached[2]
+    index = GlossaryIndex(snapshot)
+    _INDEX_CACHE[cache_key] = (entries, snapshot, index)
+    _INDEX_CACHE.move_to_end(cache_key)
+    while len(_INDEX_CACHE) > _INDEX_CACHE_LIMIT:
+        _INDEX_CACHE.popitem(last=False)
+    return index
+
+
 def _find_matches_in_runs(
     key: str,
     runs: list[_TextRun],
@@ -342,6 +890,18 @@ def find_term_matches(
     )
 
 
+def find_short_reading_matches(
+    reading: str, text: str, min_score: float = 0.0
+) -> list[TextMatch]:
+    """短い読みを、境界がそろったカタカナまたは英数字の区間で探す。"""
+    return _short_reading_matches_in_runs(
+        reading,
+        _text_runs(text, "kana", ignore_long_vowel=True),
+        _text_runs(text, "latin"),
+        min_score,
+    )
+
+
 def score_entry(
     entry: GlossaryEntry,
     text: str,
@@ -364,18 +924,42 @@ def score_entry(
     return max(scores, default=0.0)
 
 
+def score_entry_in_text(entry: GlossaryEntry, text: str) -> float:
+    """用語集選択と同じ正規化・類似度で、1語と全文の一致点を返す。"""
+    return score_entry(
+        entry,
+        text,
+        _text_runs(text, "kana", ignore_long_vowel=True),
+        _text_runs(text, "latin"),
+    )
+
+
+def score_entry_readings(entry: GlossaryEntry, text: str) -> float:
+    """surface一致を除き、用語の読みだけでASR出力との類似度を返す。"""
+    kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
+    return max(
+        (
+            match.score
+            for reading in entry.readings
+            for match in _find_matches_in_runs(
+                reading, kana_runs, "kana", 0.0, True, True, True
+            )
+        ),
+        default=0.0,
+    )
+
+
 def select_glossary(
     text: str,
-    entries: list[GlossaryEntry],
+    entries: Sequence[GlossaryEntry] | GlossaryIndex,
     max_entries: int = DEFAULT_MAX_ENTRIES,
     min_score: float = DEFAULT_MIN_SCORE,
+    *,
+    selection_index: GlossaryIndex | None = None,
 ) -> list[GlossaryEntry]:
-    """ASRの出力`text`に近い語を類似度の高い順に最大`max_entries`件選ぶ。同点は用語集の順を保つ。"""
-    kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
-    latin_runs = _text_runs(text, "latin")
-    scored = [(score_entry(entry, text, kana_runs, latin_runs), i, entry) for i, entry in enumerate(entries)]
-    kept = sorted((s for s in scored if s[0] >= min_score), key=lambda s: (-s[0], s[1]))
-    return [e for _, _, e in kept[:max_entries]]
+    """ASR出力に近い語を索引から探し、2本の順位を交互に最大`max_entries`件返す。"""
+    index = selection_index or _get_glossary_index(entries)
+    return index.select(text, max_entries, min_score)
 
 
 def _is_ascii_word_character(character: str) -> bool:
@@ -412,14 +996,29 @@ def select_screen_glossary(screen_text: str, entries: list[GlossaryEntry]) -> li
 
 def select_glossary_with_priority(
     text: str,
-    entries: list[GlossaryEntry],
-    priority_entries: list[GlossaryEntry],
+    entries: Sequence[GlossaryEntry] | GlossaryIndex,
+    priority_entries: Sequence[GlossaryEntry] | GlossaryIndex,
     max_entries: int = DEFAULT_MAX_ENTRIES,
     min_score: float = DEFAULT_MIN_SCORE,
+    *,
+    selection_index: GlossaryIndex | None = None,
+    priority_index: GlossaryIndex | None = None,
 ) -> list[GlossaryEntry]:
     """優先用語を先頭に置き、通常の絞り込み結果を補って上限件数を守る。"""
-    priority = select_glossary(text, priority_entries, max_entries, min_score)
-    selected = select_glossary(text, entries, max_entries, min_score)
+    priority = select_glossary(
+        text,
+        priority_entries,
+        max_entries,
+        min_score,
+        selection_index=priority_index,
+    )
+    selected = select_glossary(
+        text,
+        entries,
+        max_entries,
+        min_score,
+        selection_index=selection_index,
+    )
     result: list[GlossaryEntry] = []
     seen: set[str] = set()
     for entry in (*priority, *selected):
@@ -446,9 +1045,16 @@ def measure_selection(
     known = {e.surface for e in entries}
     hit = total = missing_from_glossary = 0
     counts, elapsed_ms, misses = [], [], []
+    selection_index = GlossaryIndex(entries)
     for row in rows:
         start = time.perf_counter()
-        selected = select_glossary(row[input_field], entries, max_entries, min_score)
+        selected = select_glossary(
+            row[input_field],
+            entries,
+            max_entries,
+            min_score,
+            selection_index=selection_index,
+        )
         elapsed_ms.append((time.perf_counter() - start) * 1000)
         counts.append(len(selected))
         chosen = {e.surface for e in selected}

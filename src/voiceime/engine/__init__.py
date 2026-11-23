@@ -4,25 +4,36 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import queue
 import re
 import sys
 import threading
 import time
+import unicodedata
 from contextlib import redirect_stdout
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Callable, Iterable, TextIO
 
 import numpy as np
+from rapidfuzz.distance import Levenshtein
 
-from voiceime.asr.base import Term, Transcriber, load_audio
+from voiceime.asr.base import Term, Transcriber, Transcription, load_audio
 from voiceime.formatter.glossary import (
+    DEFAULT_MIN_SCORE,
+    GlossaryIndex,
     GlossaryEntry,
+    find_short_reading_matches,
+    normalize_kana,
+    score_entry_in_text,
+    score_entry_readings,
     select_glossary,
     select_glossary_with_priority,
     select_screen_glossary,
+    to_katakana,
 )
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.rules import format_with_rules
@@ -34,6 +45,11 @@ ASR_GLOSSARY_MAX_TERMS = 16
 ASR_GLOSSARY_MAX_CHARS = 240
 # startで受け取る画面文字列を、プロトコルの最大4,000字に切り詰める。
 SCREEN_TEXT_MAX_CHARS = 4000
+# two-passの再認識結果の選び方。既定のalwaysは従来の出力を保つ。
+TWO_PASS_POLICIES = ("always", "reading-near", "no-farther", "segment-merge")
+# 区間の元文字列と候補語の読みを比べる正規化Levenshtein類似度の下限。
+# valで0.60〜0.80を整形まで通して比べ、CERが最も低い0.80を選んだ（docs/experiments/2026-11-22-segment-merge.md）。
+SEGMENT_MERGE_MIN_READING_SIMILARITY = 0.80
 
 
 @dataclass
@@ -47,6 +63,7 @@ class _Session:
     screen_glossary: list[GlossaryEntry] = field(default_factory=list)
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
+    selection_texts: dict[int, str] = field(default_factory=dict)
     pending: int = 0
     finish_at: float | None = None
     asr_done_at: float | None = None
@@ -71,6 +88,429 @@ class _FinalizeJob:
     session: _Session
 
 
+@dataclass(frozen=True)
+class MergedEdit:
+    """2回目の差分区間と、採否の根拠を記録する。"""
+
+    first_start: int
+    first_end: int
+    second_start: int
+    second_end: int
+    old_text: str
+    new_text: str
+    candidate_surface: str | None
+    reading_similarity: float | None
+    match_basis: str | None
+    accepted: bool
+    rejection_reason: str | None
+
+
+@dataclass(frozen=True)
+class MergedTranscription:
+    """採用した2回目の差分と、1回目を残した区間を含む結合結果。"""
+
+    text: str
+    edits: tuple[MergedEdit, ...]
+
+
+class TwoPassResult(tuple):
+    """two-passの1回目と最終結果を2要素タプルとして保ち、補助仮説と選択用文字列を添える。
+
+    既存の呼び出し側（2要素アンパックや添字参照）を壊さず、
+    補助ASRの仮説と整形の用語選択に再利用する合併文字列を返すために使う。
+    """
+
+    aux_text: str | None
+    selection_text: str
+
+    def __new__(
+        cls,
+        first_pass: Transcription,
+        final: Transcription,
+        aux_text: str | None = None,
+        selection_text: str | None = None,
+    ) -> TwoPassResult:
+        instance = super().__new__(cls, (first_pass, final))
+        instance.aux_text = aux_text
+        instance.selection_text = (
+            first_pass.text if selection_text is None else selection_text
+        )
+        return instance
+
+    @property
+    def first_pass(self) -> Transcription:
+        """ヒント無しの1回目の認識結果を返す。"""
+        return self[0]
+
+    @property
+    def final(self) -> Transcription:
+        """two-pass後の最終の認識結果を返す。"""
+        return self[1]
+
+    def __repr__(self) -> str:
+        return (
+            f"TwoPassResult(first_pass={self[0]!r}, final={self[1]!r}, "
+            f"aux_text={self.aux_text!r}, selection_text={self.selection_text!r})"
+        )
+
+
+def _merge_selection_text(primary_text: str, aux_text: str | None) -> str:
+    """用語選択の入力文字列を作る。補助仮説があれば改行でつなぎ、無ければ元の文を返す。"""
+    if aux_text and aux_text.strip():
+        return f"{primary_text}\n{aux_text}"
+    return primary_text
+
+
+def _normalize_merge_text_with_offsets(
+    text: str,
+) -> tuple[str, tuple[int, ...], tuple[int, ...]]:
+    """比較用文字列と各文字の元位置を作り、分割後の置換位置を復元する。"""
+    normalized_chars: list[str] = []
+    starts: list[int] = []
+    ends: list[int] = []
+    for index, character in enumerate(text):
+        normalized = to_katakana(unicodedata.normalize("NFKC", character)).casefold()
+        for normalized_char in normalized:
+            if normalized_char.isspace() or unicodedata.category(normalized_char)[0] in {"P", "S"}:
+                continue
+            normalized_chars.append(normalized_char)
+            starts.append(index)
+            ends.append(index + 1)
+    return "".join(normalized_chars), tuple(starts), tuple(ends)
+
+
+def _surface_occurrences(
+    text: str, hinted_entries: list[GlossaryEntry]
+) -> list[tuple[int, int, int, int, GlossaryEntry]]:
+    """2回目の差分内でヒント表記を探し、正規化位置と元位置を返す。"""
+    normalized, starts, ends = _normalize_merge_text_with_offsets(text)
+    matches: list[tuple[int, int, int, int, int, GlossaryEntry]] = []
+    for order, entry in enumerate(hinted_entries):
+        surface = _normalize_merge_text_with_offsets(entry.surface)[0]
+        if len(surface) < 2:
+            continue
+        offset = 0
+        while (start := normalized.find(surface, offset)) >= 0:
+            end = start + len(surface)
+            matches.append(
+                (starts[start], ends[end - 1], start, end, order, entry)
+            )
+            offset = end
+
+    selected: list[tuple[int, int, int, int, GlossaryEntry]] = []
+    last_normalized_end = -1
+    for raw_start, raw_end, start, end, _, entry in sorted(
+        matches, key=lambda match: (match[0], -(match[3] - match[2]), match[4])
+    ):
+        if start < last_normalized_end:
+            continue
+        selected.append((raw_start, raw_end, start, end, entry))
+        last_normalized_end = end
+    return selected
+
+
+def _merge_case_only_hint_surfaces(
+    old_text: str,
+    new_text: str,
+    first_offset: int,
+    second_offset: int,
+    hinted_entries: list[GlossaryEntry],
+) -> tuple[str, list[MergedEdit]]:
+    """英字の大小文字だけが変わった区間は、ヒント語の表記部分だけ更新する。"""
+    normalized_old, old_starts, old_ends = _normalize_merge_text_with_offsets(old_text)
+    normalized_new, new_starts, new_ends = _normalize_merge_text_with_offsets(new_text)
+    replacements: list[tuple[int, int, int, int, GlossaryEntry]] = []
+    last_normalized_end = 0
+    for _, _, normalized_start, normalized_end, entry in _surface_occurrences(
+        new_text, hinted_entries
+    ):
+        surface = _normalize_merge_text_with_offsets(entry.surface)[0]
+        if (
+            normalized_start < last_normalized_end
+            or normalized_old[normalized_start:normalized_end] != surface
+            or normalized_new[normalized_start:normalized_end] != surface
+        ):
+            continue
+        old_start = old_starts[normalized_start]
+        old_end = old_ends[normalized_end - 1]
+        new_start = new_starts[normalized_start]
+        new_end = new_ends[normalized_end - 1]
+        if old_text[old_start:old_end] == new_text[new_start:new_end]:
+            continue
+        replacements.append((old_start, old_end, new_start, new_end, entry))
+        last_normalized_end = normalized_end
+
+    if not replacements:
+        return old_text, []
+    parts: list[str] = []
+    edits: list[MergedEdit] = []
+    old_cursor = 0
+    for old_start, old_end, new_start, new_end, entry in replacements:
+        parts.append(old_text[old_cursor:old_start])
+        parts.append(new_text[new_start:new_end])
+        edits.append(
+            MergedEdit(
+                first_offset + old_start,
+                first_offset + old_end,
+                second_offset + new_start,
+                second_offset + new_end,
+                old_text[old_start:old_end],
+                new_text[new_start:new_end],
+                entry.surface,
+                None,
+                "surface",
+                True,
+                None,
+            )
+        )
+        old_cursor = old_end
+    parts.append(old_text[old_cursor:])
+    return "".join(parts), edits
+
+
+def _best_reading_span(
+    old_normalized: str,
+    starts_at: int,
+    entry: GlossaryEntry,
+    old_text: str,
+    old_starts: tuple[int, ...],
+    old_ends: tuple[int, ...],
+    source_text: str,
+    source_offset: int,
+) -> tuple[int, int, float] | None:
+    """元区間で候補語の読みと最も近い連続範囲を探す。"""
+    best: tuple[int, int, float] | None = None
+    for reading in entry.readings:
+        normalized_reading = _normalize_merge_text_with_offsets(reading)[0]
+        if not normalized_reading:
+            continue
+        if len(normalize_kana(reading)) <= 2:
+            for match in find_short_reading_matches(
+                reading, source_text, SEGMENT_MERGE_MIN_READING_SIMILARITY * 100
+            ):
+                local_start = match.start - source_offset
+                local_end = match.end - source_offset
+                if local_start < 0 or local_end > len(old_text):
+                    continue
+                normalized_positions = [
+                    index
+                    for index, (raw_start, raw_end) in enumerate(zip(old_starts, old_ends))
+                    if raw_start >= local_start and raw_end <= local_end
+                ]
+                if not normalized_positions or normalized_positions[0] < starts_at:
+                    continue
+                candidate = (
+                    normalized_positions[0],
+                    normalized_positions[-1] + 1,
+                    match.score / 100.0,
+                )
+                if best is None or candidate[2] > best[2]:
+                    best = candidate
+            continue
+        minimum_length = max(
+            1,
+            math.ceil(len(normalized_reading) * SEGMENT_MERGE_MIN_READING_SIMILARITY),
+        )
+        maximum_length = math.floor(
+            len(normalized_reading) / SEGMENT_MERGE_MIN_READING_SIMILARITY
+        )
+        for start in range(starts_at, len(old_normalized)):
+            for length in range(
+                minimum_length,
+                min(maximum_length, len(old_normalized) - start) + 1,
+            ):
+                end = start + length
+                similarity = Levenshtein.normalized_similarity(
+                    old_normalized[start:end], normalized_reading
+                )
+                if best is None or similarity > best[2] or (
+                    similarity == best[2] and (start, abs(length - len(normalized_reading)))
+                    < (best[0], abs((best[1] - best[0]) - len(normalized_reading)))
+                ):
+                    best = (start, end, similarity)
+    return best
+
+
+def merge_two_pass_text(
+    first_text: str, second_text: str, hinted_entries: list[GlossaryEntry]
+) -> MergedTranscription:
+    """差分区間内で読みと対応したヒント語だけ置き換え、残りは1回目を残す。"""
+    # ASCII英字の大小文字だけを等価にして、surfaceのcase修正を分割しない。
+    first_key = "".join(
+        chr(ord(character) + 32) if "A" <= character <= "Z" else character
+        for character in first_text
+    )
+    second_key = "".join(
+        chr(ord(character) + 32) if "A" <= character <= "Z" else character
+        for character in second_text
+    )
+    matcher = SequenceMatcher(None, first_key, second_key, autojunk=False)
+    merged_parts: list[str] = []
+    edits: list[MergedEdit] = []
+    for tag, first_start, first_end, second_start, second_end in matcher.get_opcodes():
+        if tag == "equal":
+            old_text = first_text[first_start:first_end]
+            new_text = second_text[second_start:second_end]
+            if old_text == new_text:
+                merged_parts.append(old_text)
+                continue
+            case_merged, case_edits = _merge_case_only_hint_surfaces(
+                old_text,
+                new_text,
+                first_start,
+                second_start,
+                hinted_entries,
+            )
+            merged_parts.append(case_merged)
+            edits.extend(case_edits)
+            continue
+
+        old_text = first_text[first_start:first_end]
+        new_text = second_text[second_start:second_end]
+        normalized_old, old_starts, old_ends = _normalize_merge_text_with_offsets(old_text)
+        surface_matches = _surface_occurrences(new_text, hinted_entries)
+        accepted_spans: list[
+            tuple[int, int, int, int, GlossaryEntry, float | None, str]
+        ] = []
+        old_cursor = 0
+        for new_start, new_end, _, _, entry in surface_matches:
+            normalized_surface = _normalize_merge_text_with_offsets(entry.surface)[0]
+            surface_start = normalized_old.find(normalized_surface, old_cursor)
+            if surface_start >= 0:
+                surface_end = surface_start + len(normalized_surface)
+                accepted_spans.append(
+                    (
+                        old_starts[surface_start],
+                        old_ends[surface_end - 1],
+                        new_start,
+                        new_end,
+                        entry,
+                        None,
+                        "surface",
+                    )
+                )
+                old_cursor = surface_end
+                continue
+            match = _best_reading_span(
+                normalized_old,
+                old_cursor,
+                entry,
+                old_text,
+                old_starts,
+                old_ends,
+                first_text,
+                first_start,
+            )
+            if match is None or match[2] < SEGMENT_MERGE_MIN_READING_SIMILARITY:
+                continue
+            normalized_start_old, normalized_end_old, similarity = match
+            old_raw_start = old_starts[normalized_start_old]
+            old_raw_end = old_ends[normalized_end_old - 1]
+            accepted_spans.append(
+                (
+                    old_raw_start,
+                    old_raw_end,
+                    new_start,
+                    new_end,
+                    entry,
+                    similarity,
+                    "reading",
+                )
+            )
+            old_cursor = normalized_end_old
+
+        if not accepted_spans:
+            merged_parts.append(old_text)
+            if _normalize_merge_text_with_offsets(old_text)[0] != _normalize_merge_text_with_offsets(new_text)[0]:
+                best_surface = surface_matches[0][4].surface if surface_matches else None
+                best_similarity = None
+                if surface_matches and normalized_old:
+                    candidate_span = _best_reading_span(
+                        normalized_old,
+                        0,
+                        surface_matches[0][4],
+                        old_text,
+                        old_starts,
+                        old_ends,
+                        first_text,
+                        first_start,
+                    )
+                    best_similarity = candidate_span[2] if candidate_span else None
+                reason = (
+                    "ヒント語に読みがない"
+                    if best_surface and not surface_matches[0][4].readings
+                    else "元区間が読みから遠い"
+                    if best_surface and best_similarity is not None
+                    else "ヒント表記と読みが対応しない"
+                )
+                edits.append(
+                    MergedEdit(
+                        first_start,
+                        first_end,
+                        second_start,
+                        second_end,
+                        old_text,
+                        new_text,
+                        best_surface,
+                        best_similarity,
+                        None,
+                        False,
+                        reason,
+                    )
+                )
+            continue
+
+        merged_text_parts: list[str] = []
+        old_raw_cursor = new_raw_cursor = 0
+        old_residual_parts: list[str] = []
+        new_residual_parts: list[str] = []
+        for old_start, old_end, new_start, new_end, entry, similarity, match_basis in accepted_spans:
+            old_residual_parts.append(old_text[old_raw_cursor:old_start])
+            new_residual_parts.append(new_text[new_raw_cursor:new_start])
+            merged_text_parts.append(old_text[old_raw_cursor:old_start])
+            merged_text_parts.append(new_text[new_start:new_end])
+            edits.append(
+                MergedEdit(
+                    first_start + old_start,
+                    first_start + old_end,
+                    second_start + new_start,
+                    second_start + new_end,
+                    old_text[old_start:old_end],
+                    new_text[new_start:new_end],
+                    entry.surface,
+                    similarity,
+                    match_basis,
+                    True,
+                    None,
+                )
+            )
+            old_raw_cursor = old_end
+            new_raw_cursor = new_end
+        old_residual_parts.append(old_text[old_raw_cursor:])
+        new_residual_parts.append(new_text[new_raw_cursor:])
+        merged_text_parts.append(old_text[old_raw_cursor:])
+        merged_parts.append("".join(merged_text_parts))
+        old_residual = "".join(old_residual_parts)
+        new_residual = "".join(new_residual_parts)
+        if _normalize_merge_text_with_offsets(old_residual)[0] != _normalize_merge_text_with_offsets(new_residual)[0]:
+            edits.append(
+                MergedEdit(
+                    first_start,
+                    first_end,
+                    second_start,
+                    second_end,
+                    old_residual,
+                    new_residual,
+                    None,
+                    None,
+                    None,
+                    False,
+                    "ヒント語の読みと対応する差分以外",
+                )
+            )
+    return MergedTranscription("".join(merged_parts), tuple(edits))
+
+
 class RecognitionEngine:
     """ASRと整形器を直列workerで動かし、セッションごとの結果をJSON Linesで返す。"""
 
@@ -87,6 +527,8 @@ class RecognitionEngine:
         asr_hint_mode: str = "two-pass",
         asr_hint_format: str = "surface",
         audio_loader: Callable[[Path], np.ndarray] = load_audio,
+        two_pass_policy: str = "always",
+        aux_transcriber: Transcriber | None = None,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -100,8 +542,11 @@ class RecognitionEngine:
             raise ValueError(f"asr_hint_modeが不正: {asr_hint_mode}")
         if asr_hint_format not in {"surface", "surface-reading"}:
             raise ValueError(f"asr_hint_formatが不正: {asr_hint_format}")
+        if two_pass_policy not in TWO_PASS_POLICIES:
+            raise ValueError(f"two_pass_policyが不正: {two_pass_policy}")
         self.transcriber = transcriber
         self.glossary = glossary
+        self.glossary_index = GlossaryIndex(glossary)
         self.formatter_kind = formatter_kind
         self.formatter = formatter
         self.history_path = Path(history_path)
@@ -110,7 +555,9 @@ class RecognitionEngine:
         self.asr_accepts_glossary = asr_accepts_glossary
         self.asr_hint_mode = asr_hint_mode
         self.asr_hint_format = asr_hint_format
+        self.two_pass_policy = two_pass_policy
         self.audio_loader = audio_loader
+        self.aux_transcriber = aux_transcriber
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
         self._output_lock = threading.Lock()
@@ -139,6 +586,14 @@ class RecognitionEngine:
         audio = np.zeros(16000, dtype=np.float32)
         with redirect_stdout(sys.stderr):
             self.transcriber.transcribe(audio, None)
+            if self.aux_transcriber is not None:
+                try:
+                    self.aux_transcriber.transcribe(audio, None)
+                except Exception:
+                    logger.warning(
+                        "補助ASRのwarm-upに失敗したため補助なしで続けます",
+                        exc_info=True,
+                    )
             if self.formatter_kind == "rules":
                 format_with_rules("音声入力", self.glossary)
             elif self.formatter_kind == "model":
@@ -198,13 +653,14 @@ class RecognitionEngine:
             self._worker = None
         if not self._transcriber_closed:
             self._transcriber_closed = True
-            close_transcriber = getattr(self.transcriber, "close", None)
-            if callable(close_transcriber):
-                try:
-                    with redirect_stdout(sys.stderr):
-                        close_transcriber()
-                except Exception:
-                    logger.exception("ASR workerを終了できませんでした")
+            for label, target in (("ASR", self.transcriber), ("補助ASR", self.aux_transcriber)):
+                close_transcriber = getattr(target, "close", None)
+                if callable(close_transcriber):
+                    try:
+                        with redirect_stdout(sys.stderr):
+                            close_transcriber()
+                    except Exception:
+                        logger.exception("%s workerを終了できませんでした", label)
 
     def _start_session(self, message: dict) -> None:
         """新しい録音セッションを登録し、同じIDの古い処理があれば無効化する。"""
@@ -338,7 +794,9 @@ class RecognitionEngine:
         try:
             audio = self.audio_loader(job.wav_path)
             with redirect_stdout(sys.stderr):
-                transcription = self._transcribe_with_hints(audio, session.glossary, session.screen_glossary)
+                transcription, selection_text = self._transcribe_with_hints(
+                    audio, session.glossary, session.screen_glossary
+                )
             if not isinstance(transcription.text, str):
                 raise TypeError("ASRの結果textは文字列ではない")
         except Exception as error:
@@ -359,6 +817,8 @@ class RecognitionEngine:
             if session.cancelled or self._sessions.get(session.session_id) is not session:
                 return
             session.texts[job.seq] = transcription.text
+            if selection_text is not None:
+                session.selection_texts[job.seq] = selection_text
             if session.pending == 0:
                 session.asr_done_at = time.perf_counter()
             self._write_event(
@@ -378,7 +838,16 @@ class RecognitionEngine:
             if session.finish_at is None or session.pending:
                 return
             finish_at = session.finish_at
-            raw_text = "".join(session.texts[seq] for seq in sorted(session.texts))
+            ordered_seqs = sorted(session.texts)
+            raw_text = "".join(session.texts[seq] for seq in ordered_seqs)
+            glossary_selection_text = (
+                "\n".join(
+                    session.selection_texts.get(seq, session.texts[seq])
+                    for seq in ordered_seqs
+                )
+                if session.selection_texts
+                else raw_text
+            )
             asr_done_at = session.asr_done_at or time.perf_counter()
 
         if session.mode == "raw" or self.formatter_kind == "none":
@@ -387,7 +856,11 @@ class RecognitionEngine:
         else:
             format_started = time.perf_counter()
             formatted_text, format_ok = self._format_text(
-                raw_text, session.glossary, session.mode or "formatted", session.screen_glossary
+                raw_text,
+                session.glossary,
+                session.mode or "formatted",
+                session.screen_glossary,
+                selection_text=glossary_selection_text,
             )
             format_latency = time.perf_counter() - format_started
         asr_latency = max(0.0, asr_done_at - finish_at)
@@ -434,6 +907,7 @@ class RecognitionEngine:
         glossary: list[GlossaryEntry],
         mode: str,
         screen_glossary: list[GlossaryEntry] | None = None,
+        selection_text: str | None = None,
     ) -> tuple[str, bool]:
         """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。"""
         if mode == "raw" or self.formatter_kind == "none":
@@ -444,9 +918,10 @@ class RecognitionEngine:
                     candidate = format_with_rules(raw_text, glossary)
                 else:
                     selected = select_glossary_with_priority(
-                        raw_text,
+                        raw_text if selection_text is None else selection_text,
                         glossary,
                         screen_glossary or [],
+                        selection_index=self.glossary_index,
                     )
                     result = self.formatter.format(raw_text, selected)
                     if getattr(result, "finish_reason", None) == "repetition":
@@ -464,22 +939,113 @@ class RecognitionEngine:
             logger.exception("整形に失敗し、認識結果を使います")
             return raw_text, False
 
+    def _run_with_aux(
+        self,
+        primary_fn: Callable[[], Transcription],
+        audio: np.ndarray,
+    ) -> tuple[Transcription, str | None]:
+        """主ASRと補助ASRをスレッドで同時実行し、補助ASRの失敗時は警告のみ出して続行する。"""
+        assert self.aux_transcriber is not None
+        primary_box: dict[str, object] = {}
+
+        def run_primary() -> None:
+            try:
+                primary_box["result"] = primary_fn()
+            except BaseException as error:
+                primary_box["error"] = error
+
+        thread = threading.Thread(target=run_primary, name="voiceime-primary-asr")
+        thread.start()
+        aux_text: str | None = None
+        try:
+            # speech.cppの主ASRは別プロセスI/O待ちのため子スレッドで動かし、
+            # MLXの補助ASRは整形器と同じworkerスレッド上で実行する。
+            aux_result = self.aux_transcriber.transcribe(audio, None)
+            if not isinstance(aux_result.text, str):
+                raise TypeError("補助ASRの結果textは文字列ではない")
+            aux_text = aux_result.text
+        except Exception:
+            logger.warning(
+                "補助ASRの認識に失敗したため補助なしで続けます",
+                exc_info=True,
+            )
+        finally:
+            thread.join()
+
+        if "error" in primary_box:
+            raise primary_box["error"]  # type: ignore[misc]
+        return primary_box["result"], aux_text  # type: ignore[return-value]
+
     def _transcribe_with_hints(
         self,
         audio: np.ndarray,
         glossary: list[GlossaryEntry],
         screen_glossary: list[GlossaryEntry] | None = None,
-    ):
+    ) -> tuple[Transcription, str | None]:
         """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。"""
         mode = self.asr_hint_mode if self.asr_accepts_glossary else "none"
-        return transcribe_with_hints(
+        if self.aux_transcriber is None:
+            return (
+                transcribe_with_hints(
+                    self.transcriber,
+                    audio,
+                    glossary,
+                    mode,
+                    self.asr_hint_format,
+                    screen_glossary,
+                    two_pass_policy=self.two_pass_policy,
+                    selection_index=self.glossary_index,
+                ),
+                None,
+            )
+        if mode == "none":
+            primary, aux_text = self._run_with_aux(
+                lambda: self.transcriber.transcribe(audio, None),
+                audio,
+            )
+            if not isinstance(primary.text, str):
+                raise TypeError("ASRの結果textは文字列ではない")
+            selection_text = (
+                _merge_selection_text(primary.text, aux_text)
+                if aux_text and aux_text.strip()
+                else None
+            )
+            return primary, selection_text
+        if mode == "static":
+            hints = asr_hints(glossary, self.asr_hint_format)
+            primary, aux_text = self._run_with_aux(
+                lambda: self.transcriber.transcribe(audio, hints),
+                audio,
+            )
+            if not isinstance(primary.text, str):
+                raise TypeError("ASRの結果textは文字列ではない")
+            selection_text = (
+                _merge_selection_text(primary.text, aux_text)
+                if aux_text and aux_text.strip()
+                else None
+            )
+            return primary, selection_text
+        first_pass, aux_text = self._run_with_aux(
+            lambda: self.transcriber.transcribe(audio, None),
+            audio,
+        )
+        result = transcribe_two_pass(
             self.transcriber,
             audio,
             glossary,
-            mode,
             self.asr_hint_format,
             screen_glossary,
+            two_pass_policy=self.two_pass_policy,
+            selection_index=self.glossary_index,
+            aux_text=aux_text,
+            first_pass=first_pass,
         )
+        selection_text = (
+            result.selection_text
+            if result.aux_text and result.aux_text.strip()
+            else None
+        )
+        return result.final, selection_text
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
         """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
@@ -531,6 +1097,8 @@ def transcribe_with_hints(
     mode: str,
     hint_format: str,
     screen_glossary: list[GlossaryEntry] | None = None,
+    two_pass_policy: str = "always",
+    selection_index: GlossaryIndex | None = None,
 ):
     """用語のヒントの渡し方（none、static、two-pass）に従って1区間を認識する。
 
@@ -541,7 +1109,15 @@ def transcribe_with_hints(
         return transcriber.transcribe(audio, None)
     if mode == "static":
         return transcriber.transcribe(audio, asr_hints(glossary, hint_format))
-    return transcribe_two_pass(transcriber, audio, glossary, hint_format, screen_glossary)[1]
+    return transcribe_two_pass(
+        transcriber,
+        audio,
+        glossary,
+        hint_format,
+        screen_glossary,
+        two_pass_policy=two_pass_policy,
+        selection_index=selection_index,
+    )[1]
 
 
 def transcribe_two_pass(
@@ -550,23 +1126,101 @@ def transcribe_two_pass(
     glossary: list[GlossaryEntry],
     hint_format: str,
     screen_glossary: list[GlossaryEntry] | None = None,
-):
+    two_pass_policy: str = "always",
+    selection_index: GlossaryIndex | None = None,
+    aux_text: str | None = None,
+    first_pass: Transcription | None = None,
+) -> TwoPassResult:
     """two-passの結果を返す。1回目で語を選べなければ、画面語だけでは再認識しない。
 
     画面OCRには発話と無関係な語も含まれる。
     画面語だけで全区間を再認識すると遅延が増えるため、1回目の選択語が必要。
     学習データ作りでは1回目の結果も使うため、最初の認識結果は捨てずに返す。
+    `aux_text`が与えられた場合は「1回目＋改行＋補助仮説」で用語を選び、
+    同じ選択用文字列と補助仮説を返り値へ添える。
     """
-    first_pass = transcriber.transcribe(audio, None)
+    if two_pass_policy not in TWO_PASS_POLICIES:
+        raise ValueError(f"two_pass_policyが不正: {two_pass_policy}")
+    if aux_text is not None and not isinstance(aux_text, str):
+        raise TypeError("補助ASRの結果aux_textは文字列ではない")
+    if first_pass is None:
+        first_pass = transcriber.transcribe(audio, None)
     if not isinstance(first_pass.text, str):
         raise TypeError("ASRの結果textは文字列ではない")
-    selected_from_speech = select_glossary(first_pass.text, glossary)
+    selection_text = _merge_selection_text(first_pass.text, aux_text)
+    selected_from_speech = select_glossary(
+        selection_text,
+        glossary,
+        selection_index=selection_index,
+    )
     if not selected_from_speech:
-        return first_pass, first_pass
-    hints = asr_hints([*(screen_glossary or []), *selected_from_speech], hint_format)
+        return TwoPassResult(
+            first_pass,
+            first_pass,
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
+    all_candidates = [*(screen_glossary or []), *selected_from_speech]
+    hints = asr_hints(all_candidates, hint_format)
     if not hints:
-        return first_pass, first_pass
-    return first_pass, transcriber.transcribe(audio, hints)
+        return TwoPassResult(
+            first_pass,
+            first_pass,
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
+    entries_by_surface: dict[str, GlossaryEntry] = {}
+    for entry in all_candidates:
+        entries_by_surface.setdefault(entry.surface, entry)
+    hinted_entries = [
+        entries_by_surface[term.surface]
+        for term in hints
+        if term.surface in entries_by_surface
+    ]
+    if two_pass_policy == "reading-near" and max(
+        (score_entry_readings(entry, first_pass.text) for entry in hinted_entries),
+        default=0.0,
+    ) < DEFAULT_MIN_SCORE:
+        return TwoPassResult(
+            first_pass,
+            first_pass,
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
+
+    second_pass = transcriber.transcribe(audio, hints)
+    if two_pass_policy == "segment-merge":
+        merged = merge_two_pass_text(
+            first_pass.text, second_pass.text, hinted_entries
+        )
+        return TwoPassResult(
+            first_pass,
+            replace(second_pass, text=merged.text),
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
+    if two_pass_policy == "no-farther":
+        first_score = max(
+            (score_entry_in_text(entry, first_pass.text) for entry in hinted_entries),
+            default=0.0,
+        )
+        second_score = max(
+            (score_entry_in_text(entry, second_pass.text) for entry in hinted_entries),
+            default=0.0,
+        )
+        if second_score < first_score:
+            return TwoPassResult(
+                first_pass,
+                first_pass,
+                aux_text=aux_text,
+                selection_text=selection_text,
+            )
+    return TwoPassResult(
+        first_pass,
+        second_pass,
+        aux_text=aux_text,
+        selection_text=selection_text,
+    )
 
 
 def asr_hints(glossary: list[GlossaryEntry], hint_format: str) -> list[Term] | None:
