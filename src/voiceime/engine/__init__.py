@@ -36,6 +36,7 @@ from voiceime.formatter.glossary import (
     to_katakana,
 )
 from voiceime.formatter.output_check import is_valid_output
+from voiceime.formatter.prompt import FormatterInput
 from voiceime.formatter.rules import format_with_rules
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,9 @@ class _Session:
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
     selection_texts: dict[int, str] = field(default_factory=dict)
+    # 整形へ複数のASR結果を渡す形式（formatter_input="d"）で使う、区間ごとの1回目と補助ASRの文。
+    first_texts: dict[int, str] = field(default_factory=dict)
+    aux_texts: dict[int, str] = field(default_factory=dict)
     pending: int = 0
     finish_at: float | None = None
     asr_done_at: float | None = None
@@ -111,6 +115,11 @@ class MergedTranscription:
 
     text: str
     edits: tuple[MergedEdit, ...]
+
+
+# 整形LLMへ渡す入力の形式。"text"は採否後の1文だけ（第2弾までのモデル）、
+# "d"は1回目・採否後・補助ASRの3つ（補助ASRの仮説も入力にして学習したモデル）。
+FORMATTER_INPUTS = ("text", "d")
 
 
 class TwoPassResult(tuple):
@@ -529,6 +538,7 @@ class RecognitionEngine:
         audio_loader: Callable[[Path], np.ndarray] = load_audio,
         two_pass_policy: str = "always",
         aux_transcriber: Transcriber | None = None,
+        formatter_input: str = "text",
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -558,6 +568,11 @@ class RecognitionEngine:
         self.two_pass_policy = two_pass_policy
         self.audio_loader = audio_loader
         self.aux_transcriber = aux_transcriber
+        if formatter_input not in FORMATTER_INPUTS:
+            raise ValueError(f"formatter_inputは{FORMATTER_INPUTS}のいずれか: {formatter_input}")
+        if formatter_input == "d" and aux_transcriber is None:
+            raise ValueError("formatter_input='d'には補助ASR（aux_transcriber）が必要です")
+        self.formatter_input = formatter_input
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
         self._output_lock = threading.Lock()
@@ -794,7 +809,7 @@ class RecognitionEngine:
         try:
             audio = self.audio_loader(job.wav_path)
             with redirect_stdout(sys.stderr):
-                transcription, selection_text = self._transcribe_with_hints(
+                transcription, selection_text, first_text, aux_text = self._transcribe_with_hints(
                     audio, session.glossary, session.screen_glossary
                 )
             if not isinstance(transcription.text, str):
@@ -819,6 +834,10 @@ class RecognitionEngine:
             session.texts[job.seq] = transcription.text
             if selection_text is not None:
                 session.selection_texts[job.seq] = selection_text
+            if first_text is not None:
+                session.first_texts[job.seq] = first_text
+            if aux_text is not None:
+                session.aux_texts[job.seq] = aux_text
             if session.pending == 0:
                 session.asr_done_at = time.perf_counter()
             self._write_event(
@@ -848,6 +867,7 @@ class RecognitionEngine:
                 if session.selection_texts
                 else raw_text
             )
+            formatter_input = self._formatter_input(session, ordered_seqs, raw_text)
             asr_done_at = session.asr_done_at or time.perf_counter()
 
         if session.mode == "raw" or self.formatter_kind == "none":
@@ -861,6 +881,7 @@ class RecognitionEngine:
                 session.mode or "formatted",
                 session.screen_glossary,
                 selection_text=glossary_selection_text,
+                formatter_input=formatter_input,
             )
             format_latency = time.perf_counter() - format_started
         asr_latency = max(0.0, asr_done_at - finish_at)
@@ -901,6 +922,22 @@ class RecognitionEngine:
             self._write_event(event)
             del self._sessions[session.session_id]
 
+    def _formatter_input(
+        self, session: _Session, ordered_seqs: list[int], raw_text: str
+    ) -> FormatterInput | None:
+        """整形へ複数のASR結果を渡す形式のときだけ、1回目・採否後・補助ASRの文をまとめて返す。
+
+        学習時と同じ3つの欄（1回目、区間ごとの採否後、補助ASR）を作る。補助ASRが失敗した区間は空として扱う。
+        """
+        if self.formatter_input != "d" or not session.first_texts:
+            return None
+        aux_text = "".join(session.aux_texts.get(seq, "") for seq in ordered_seqs)
+        return FormatterInput(
+            first_pass="".join(session.first_texts.get(seq, session.texts[seq]) for seq in ordered_seqs),
+            combined_text=raw_text,
+            qwen_hypothesis=aux_text or None,
+        )
+
     def _format_text(
         self,
         raw_text: str,
@@ -908,6 +945,7 @@ class RecognitionEngine:
         mode: str,
         screen_glossary: list[GlossaryEntry] | None = None,
         selection_text: str | None = None,
+        formatter_input: FormatterInput | None = None,
     ) -> tuple[str, bool]:
         """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。"""
         if mode == "raw" or self.formatter_kind == "none":
@@ -923,7 +961,9 @@ class RecognitionEngine:
                         screen_glossary or [],
                         selection_index=self.glossary_index,
                     )
-                    result = self.formatter.format(raw_text, selected)
+                    result = self.formatter.format(
+                        raw_text if formatter_input is None else formatter_input, selected
+                    )
                     if getattr(result, "finish_reason", None) == "repetition":
                         logger.warning(
                             "整形出力の生成を繰り返しで打ち切り、認識結果を使います"
@@ -981,8 +1021,12 @@ class RecognitionEngine:
         audio: np.ndarray,
         glossary: list[GlossaryEntry],
         screen_glossary: list[GlossaryEntry] | None = None,
-    ) -> tuple[Transcription, str | None]:
-        """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。"""
+    ) -> tuple[Transcription, str | None, str | None, str | None]:
+        """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。
+
+        返り値は、最終の認識結果、用語選択に使う合併文字列、ヒント無しの1回目の文、補助ASRの文。
+        後ろの3つは、該当する処理をしなかった場合はNone。
+        """
         mode = self.asr_hint_mode if self.asr_accepts_glossary else "none"
         if self.aux_transcriber is None:
             return (
@@ -997,6 +1041,8 @@ class RecognitionEngine:
                     selection_index=self.glossary_index,
                 ),
                 None,
+                None,
+                None,
             )
         if mode == "none":
             primary, aux_text = self._run_with_aux(
@@ -1010,7 +1056,7 @@ class RecognitionEngine:
                 if aux_text and aux_text.strip()
                 else None
             )
-            return primary, selection_text
+            return primary, selection_text, None, aux_text
         if mode == "static":
             hints = asr_hints(glossary, self.asr_hint_format)
             primary, aux_text = self._run_with_aux(
@@ -1024,7 +1070,7 @@ class RecognitionEngine:
                 if aux_text and aux_text.strip()
                 else None
             )
-            return primary, selection_text
+            return primary, selection_text, None, aux_text
         first_pass, aux_text = self._run_with_aux(
             lambda: self.transcriber.transcribe(audio, None),
             audio,
@@ -1045,7 +1091,7 @@ class RecognitionEngine:
             if result.aux_text and result.aux_text.strip()
             else None
         )
-        return result.final, selection_text
+        return result.final, selection_text, first_pass.text, aux_text
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
         """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""

@@ -1177,3 +1177,23 @@ def test_engine_cli_aux_asr_option_defaults_to_none_and_wires_transcriber(tmp_pa
     assert [[e.surface for e in call] for call in formatter.glossary_calls] == [[], ["Horovod"]]
     assert result["raw_text"] == "分散学習にこれを使う"
     assert result["text"] == "分散学習にHorovodを使う。"
+
+
+def test_formatter_input_d_requires_aux_transcriber(tmp_path) -> None:
+    """3つのASR結果を渡す形式は、補助ASRが無いと作れないので起動時に断る。"""
+    import pytest
+
+    from voiceime.engine import RecognitionEngine
+
+    with pytest.raises(ValueError):
+        RecognitionEngine(
+            transcriber=object(),
+            glossary=[],
+            formatter_kind="none",
+            formatter=None,
+            history_path=tmp_path / "history.jsonl",
+            asr_name="asr",
+            formatter_name="none",
+            asr_accepts_glossary=True,
+            formatter_input="d",
+        )

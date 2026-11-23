@@ -18,6 +18,7 @@ from mlx_lm.models.cache import make_prompt_cache
 
 from voiceime.formatter.glossary import GlossaryEntry
 from voiceime.formatter.output_check import RepetitionChecker
+from voiceime.formatter.restore import restore_listed_readings
 from voiceime.formatter.style import apply_output_style
 from voiceime.formatter.prompt import (
     GLOSSARY_HEADER,
@@ -114,6 +115,7 @@ class MlxFormatter:
                 break
             previous_partial_text = partial_text
         text = apply_output_style(THINK_PATTERN.sub("", "".join(pieces)).strip())
+        text = restore_listed_readings(text, glossary)
         elapsed = time.perf_counter() - start
         return FormatResult(
             text=text,

@@ -9,7 +9,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
-from voiceime.engine import RecognitionEngine, TWO_PASS_POLICIES
+from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
 from voiceime.formatter.glossary import load_glossary, load_term_list
 
 
@@ -44,6 +44,12 @@ def _arguments() -> argparse.Namespace:
         default=None,
         choices=sorted(MODELS),
         help="初回認識と並行に動かして用語選択の手掛かりを補う補助ASR（`voiceime.asr.systems.MODELS`の名前。省略時は無効）",
+    )
+    parser.add_argument(
+        "--formatter-input",
+        default="text",
+        choices=FORMATTER_INPUTS,
+        help="整形LLMへ渡す入力の形式。text: 採否後の1文 / d: 1回目・採否後・補助ASRの3つ（`--aux-asr`が必要）",
     )
     parser.add_argument(
         "--formatter", default=str(DEFAULT_FORMATTER), help="MLXの重みのパス、rules、またはnone"
@@ -131,6 +137,7 @@ def main() -> None:
             asr_hint_format=asr_hint_format(spec),
             two_pass_policy=args.two_pass_policy,
             aux_transcriber=aux_transcriber,
+            formatter_input=args.formatter_input,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:
