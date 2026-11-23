@@ -123,8 +123,7 @@ def main(argv: list[str] | None = None) -> None:
         "--history",
         str(history_path),
     ]
-    if args.aux_asr:
-        command += ["--aux-asr", args.aux_asr]
+    command += ["--aux-asr", args.aux_asr or "none"]
     command += ["--formatter-input", args.formatter_input]
     command += ["--formatter-max-glossary", str(args.formatter_max_glossary)]
 

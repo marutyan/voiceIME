@@ -804,6 +804,8 @@ def test_engine_cli_exclude_terms_hides_terms_from_asr_screen_and_formatter(tmp_
             "voiceime.engine",
             "--asr",
             "haas-ja-v1.0-speechcpp-q8_0",
+            "--aux-asr",
+            "none",
             "--formatter",
             "fake-formatter-model",
             "--glossary",
@@ -1077,7 +1079,7 @@ def test_engine_aux_asr_exception_logs_warning_and_falls_back(tmp_path, caplog):
     assert formatter_fallback.glossary_calls == formatter_base.glossary_calls
 
 
-def test_engine_cli_aux_asr_option_defaults_to_none_and_wires_transcriber(tmp_path, monkeypatch):
+def test_engine_cli_aux_asr_option_can_be_disabled_and_wires_transcriber(tmp_path, monkeypatch):
     """CLIの--aux-asrは既定で無効、指定時は補助ASRを読み込んで並列認識と整形選択へ接続する。"""
     import sys
     import wave
@@ -1097,13 +1099,15 @@ def test_engine_cli_aux_asr_option_defaults_to_none_and_wires_transcriber(tmp_pa
         wf.setframerate(16000)
         wf.writeframes(bytes(3200))
 
-    # 既定では --aux-asr は None（無効）。
+    # --aux-asr none で補助ASRを無効にでき、整形への入力は1文の形式へ戻る。
     monkeypatch.setattr(
         "sys.argv",
         [
             "voiceime.engine",
             "--asr",
             "haas-ja-v1.0-speechcpp-q8_0",
+            "--aux-asr",
+            "none",
             "--formatter",
             "rules",
             "--glossary",
@@ -1112,7 +1116,9 @@ def test_engine_cli_aux_asr_option_defaults_to_none_and_wires_transcriber(tmp_pa
             str(history_path),
         ],
     )
-    assert engine_main._arguments().aux_asr is None
+    disabled = engine_main._arguments()
+    assert disabled.aux_asr is None
+    assert disabled.formatter_input == "text"
 
     primary = FakeTranscriber({0: ["分散学習にこれを使う", "分散学習にHorovodを使う"]})
     aux = FakeTranscriber({0: "分散学習にHorovodを使う"})
@@ -1145,6 +1151,8 @@ def test_engine_cli_aux_asr_option_defaults_to_none_and_wires_transcriber(tmp_pa
             "haas-ja-v1.0-speechcpp-q8_0",
             "--aux-asr",
             "qwen3-asr-0.6b-8bit",
+            "--formatter-input",
+            "text",
             "--formatter",
             "fake-formatter-model",
             "--glossary",

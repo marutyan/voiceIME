@@ -302,3 +302,11 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 実行中：抜く確率0.30と0.50の追加学習（キュー `60-wops-full-cont-drop{30,50}`、スクリプト `~/voiceime-work-wops/full1/train-and-eval-pm.sh`、出力 `full1/outputs/FULL-cont-drop{30,50}`、評価 `runs/capacity/FULL-cont-drop{30,50}`）。終わったら手元で50件を測る。
 - 残る損：s041（「Secrets Managerの、Secrets Managerの訂正で、設定値」を言い直しと見て全部消す）。実音声の学習（Sol、`81-real-asr-0{2,3}` 実行中）で減るかを見る。
 - 手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-fullcontdrop/mlx-4bit`。
+
+## 2026-11-24 03:40 既定を切り替えた（FULL-scratch＋補助ASR＋3入力の形式）
+
+- FULL-scratch（元のQwen3.5-0.8Bから、fix1の正解文と、合成音声56,970件すべての実際のASR結果で学習。2 epoch、lr 2e-5）を本人の録音50件で測った：上限20で **CER 3.39%、用語61/67**、フィラー残り1/98、遅延の中央値0.79秒・p90 1.17秒（50件全体）。上限32は4.29%、59/67（s041の削りすぎが出る）。
+- 基準（第2弾＋補助ASR 3.61%、61/67）に劣らず、合成音声では大きく勝つ（上限20：val CER 2.61%、val用語1353/1427、test-novel 378/500。第2弾＋補助ASRは3.98%、1311、235）ので、決めていた条件どおり既定を切り替えた。差は5文字で、50件では誤差の範囲。実際の声で「勝った」とは言えず「劣らない」まで。
+- 変更：`src/voiceime/engine/__main__.py` の既定を、整形 `models/formatter/sft3-d-qwen3.5-0.8b-fullscratch/mlx-4bit`、`--aux-asr qwen3-asr-0.6b-8bit`、`--formatter-input d` に。一覧の上限は20のまま。`--aux-asr none` で補助ASRを切ると入力形式は `text` に戻る（そのときは `--formatter` に第2弾を指定する）。元へ戻すには `--aux-asr none --formatter models/formatter/sft2-qwen3.5-0.8b-full/mlx-4bit`。
+- 重みはgitに入らない。facultyの原本は `~/voiceime-work-wops/full1/outputs/FULL-scratch/best`（NASへは未送付）。
+- 残る弱点：一覧に無い学習済みの語（s042のcontainerd）、上限32でのs041の削りすぎ。抜く確率0.30／0.50の追加学習と実音声の学習（REAL）の結果待ち。次の候補は、FULL-scratchの設定に「学習済みの語を一覧から抜く」を足した学習。

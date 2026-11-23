@@ -19,7 +19,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 APP_SUPPORT_DIR = Path.home() / "Library" / "Application Support" / "voiceIME"
 # アプリが引数なしでエンジンを起動したときに使う既定値。採用中のASRと整形LLMをここだけで決める。
 DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"
-DEFAULT_FORMATTER = REPO_ROOT / "models" / "formatter" / "sft2-qwen3.5-0.8b-full" / "mlx-4bit"
+# 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
+DEFAULT_AUX_ASR = "qwen3-asr-0.6b-8bit"
+DEFAULT_FORMATTER = (
+    REPO_ROOT / "models" / "formatter" / "sft3-d-qwen3.5-0.8b-fullscratch" / "mlx-4bit"
+)
 DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
 
 
@@ -41,13 +45,13 @@ def _arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--aux-asr",
-        default=None,
-        choices=sorted(MODELS),
-        help="初回認識と並行に動かして用語選択の手掛かりを補う補助ASR（`voiceime.asr.systems.MODELS`の名前。省略時は無効）",
+        default=DEFAULT_AUX_ASR,
+        choices=[*sorted(MODELS), "none"],
+        help="初回認識と並行に動かして用語選択の手掛かりを補う補助ASR（`voiceime.asr.systems.MODELS`の名前。noneで無効）",
     )
     parser.add_argument(
         "--formatter-input",
-        default="text",
+        default="d",
         choices=FORMATTER_INPUTS,
         help="整形LLMへ渡す入力の形式。text: 採否後の1文 / d: 1回目・採否後・補助ASRの3つ（`--aux-asr`が必要）",
     )
@@ -92,6 +96,10 @@ def _arguments() -> argparse.Namespace:
         help="英字略語と数字を含む用語の一字読みを用語集へ補う",
     )
     args = parser.parse_args()
+    if args.aux_asr == "none":
+        # 補助ASRが無いと3入力の形式は作れないので、採否後の1文だけを渡す形式へ戻す。
+        args.aux_asr = None
+        args.formatter_input = "text"
     if args.glossary is None:
         args.glossary = _default_glossaries()
     if not args.glossary:
