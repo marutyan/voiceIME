@@ -272,3 +272,14 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - 分かったこと：差し替え学習はvalの用語とCERを上げたが、初見語は上げなかった。一覧とsegment-merge後の文に正しい表記があるのにカタカナへ戻す誤り（例`novel-000375`「Apache Beam」）は、追加学習後も残る（test-novelの誤り141件中24件）。読みの復元が拾う。原因は未特定（学習データの正解文で、用語集の語がカタカナのまま書かれている例の量を調べる）。
 - **本人50件（エンジン経由）**：RSI-0.8B＋条件D＋補助ASRで CER 3.86%（90/2330）、61/67、遅延5〜15秒の中央値0.67秒・p90 1.04秒。第2弾＋補助ASR（3.61%、61/67）と互角のまま。
 - 進行中：RSI-0.8Bを一覧の上限20/32/48（Whisperあり・なし）で評価するジョブ（キュー`75-wops-capacity-rsi08b`、出力`~/voiceime-work-wops/runs/capacity/RSI-0.8B/`）。RSI-2Bは学習中。
+
+## 2026-11-23 22:50 学習データ修正版（FIX）の結果と次の手
+
+- 合成音声：FIX-0.8B-cont（RSI-0.8B bestから修正データで1 epoch）は、test-novelが上限20で381/500、上限32で407/500（81.4%、目標80%に初めて到達）。valは用語1357/1427、CER 2.76〜2.82%（RSI-0.8Bは1370、2.49%）。最初から学習した版（scratch）は371／397で劣る。記録は branch `exp/weightops` の `docs/experiments/2026-11-23-omitted-terms-fix.md`（commit b29ba87、mainへは未統合）。
+- 本人の録音50件（手元、`--aux-asr qwen3-asr-0.6b-8bit --formatter-input d`）：FIX版はCER 5.15%（上限32は5.19%）、用語59/67で、RSI-0.8B（3.86%、61/67）と第2弾＋補助ASR（3.61%、61/67）より悪い。**既定は切り替えない。**
+- 悪化の中身：整形前がカタカナのとき、学習済みの語（containerd、quick win、nn.Module）を英字に戻さなくなった。修正データで「一覧か採否後の文に表記があれば英字、無ければ読みのまま」がそろい、一覧だけに頼るようになったと判断。
+- 次の手（実行中）：
+  - 補間：RSI-0.8B bestとFIX-0.8B-cont bestをα=0.25/0.5/0.75で補間し、上限20/32/48で評価（キュー `60-wops-fixsoup-a*`、出力 `~/voiceime-work-wops/runs/capacity/fixsoup-a*`）。良い点があれば手元へ取り寄せて50件で測る。
+  - FIX2：omitted行を、一覧に表記が無くても常に表記で書く版。Solへ依頼（依頼文 `scratchpad/codex-wops/task-fix2.txt`、結果 `result-fix2.md`）。
+- エンジンに `--formatter-max-glossary`（既定20）を追加（commit 776a556）。手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-fix1/mlx-4bit`。
+- 切り替えの条件は変えない：50件で第2弾＋補助ASR（3.61%、61/67）に劣らず、合成音声で大きく勝つこと。
