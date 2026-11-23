@@ -33,14 +33,17 @@ CHAT_TEMPLATE_KWARGS: dict[str, Any] = {"enable_thinking": False}
 
 @dataclass(frozen=True)
 class FormatterInput:
-    """異なる段階のASR結果を整形器へ渡す。既存の文字列入力もそのまま使える。"""
+    """異なるASR結果を整形器へ渡す。既存の文字列入力もそのまま使える。"""
 
     first_pass: str | None = None
     second_pass: str | None = None
     combined_text: str | None = None
+    qwen_hypothesis: str | None = None
 
     def __post_init__(self) -> None:
-        if self.first_pass is None and self.second_pass is None and self.combined_text is None:
+        if all(text is None for text in (
+            self.first_pass, self.second_pass, self.combined_text, self.qwen_hypothesis
+        )):
             raise ValueError("ASRの入力文が1つ以上必要です")
 
 
@@ -49,7 +52,12 @@ def formatter_input_text(asr_input: str | FormatterInput) -> str:
     if isinstance(asr_input, FormatterInput):
         return "\n".join(
             text
-            for text in (asr_input.first_pass, asr_input.second_pass, asr_input.combined_text)
+            for text in (
+                asr_input.first_pass,
+                asr_input.second_pass,
+                asr_input.combined_text,
+                asr_input.qwen_hypothesis,
+            )
             if text is not None
         )
     return asr_input
@@ -59,11 +67,17 @@ def formatter_output_reference_text(asr_input: str | FormatterInput) -> str:
     """生成文の長さ上限に使う代表文を返し、複数入力による上限の水増しを防ぐ。"""
     if not isinstance(asr_input, FormatterInput):
         return asr_input
-    return asr_input.second_pass or asr_input.combined_text or asr_input.first_pass or ""
+    return (
+        asr_input.second_pass
+        or asr_input.combined_text
+        or asr_input.first_pass
+        or asr_input.qwen_hypothesis
+        or ""
+    )
 
 
 def format_input_for_prompt(asr_input: str | FormatterInput) -> str:
-    """従来の1本文形式を保ち、複数のASR結果には段階を付けて示す。"""
+    """従来の1本文形式を保ち、複数のASR結果には情報源を付けて示す。"""
     if not isinstance(asr_input, FormatterInput):
         return asr_input
     sections = []
@@ -73,6 +87,8 @@ def format_input_for_prompt(asr_input: str | FormatterInput) -> str:
         sections.append(f"2回目（ヒントあり）:\n{asr_input.second_pass}")
     if asr_input.combined_text is not None:
         sections.append(f"結合文（2回目の採否を区間ごとに判断）:\n{asr_input.combined_text}")
+    if asr_input.qwen_hypothesis is not None:
+        sections.append(f"Qwen3-ASR 0.6Bの仮説:\n{asr_input.qwen_hypothesis}")
     return "\n\n".join(sections)
 
 

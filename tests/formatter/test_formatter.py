@@ -17,7 +17,13 @@ from voiceime.formatter.glossary import (
     select_glossary_with_priority,
     select_screen_glossary,
 )
-from voiceime.formatter.prompt import SYSTEM_PROMPT, render_prompt, render_training_pair
+from voiceime.formatter.prompt import (
+    SYSTEM_PROMPT,
+    FormatterInput,
+    format_input_for_prompt,
+    render_prompt,
+    render_training_pair,
+)
 from voiceime.formatter.rules import format_with_rules
 from voiceime.formatter import run as formatter_run
 
@@ -188,6 +194,79 @@ def test_training_fixed_row_glossary_does_not_restore_an_omitted_term():
         assert ("AlphaNet" in prompt) is expected_omitted_term
         if fixed:
             assert "DecoyNet" in prompt
+
+
+def test_multiasr_prompt_names_each_source_and_includes_qwen_hypothesis():
+    prompt = format_input_for_prompt(
+        FormatterInput(
+            first_pass="Haasの1回目",
+            combined_text="segment-merge後",
+            qwen_hypothesis="Qwen仮説",
+        )
+    )
+
+    assert "1回目（ヒントなし）:\nHaasの1回目" in prompt
+    assert "結合文（2回目の採否を区間ごとに判断）:\nsegment-merge後" in prompt
+    assert "Qwen3-ASR 0.6Bの仮説:\nQwen仮説" in prompt
+
+
+def test_multiasr_training_uses_selected_glossary_and_all_asr_sources():
+    tokenizer = _TrainingTokenizer()
+    args = SimpleNamespace(
+        input_passes="multiasr",
+        asr_noise_prob=0.0,
+        user_punct_prob=0.0,
+        max_glossary=20,
+        glossary_drop_prob=0.0,
+        max_distractors=0,
+        max_length=2048,
+    )
+    row = {
+        "glossary_fixed": True,
+        "glossary": [{"surface": "AlphaNet", "readings": ["アルファネット"]}],
+        "spoken_text": "アルファネットで確認します",
+        "spoken_text_kana": "アルファネットで確認します",
+        "target_text": "AlphaNetで確認します。",
+    }
+    dataset = formatter_train.FormatterDataset(
+        [row],
+        ["segment-merge後"],
+        [GlossaryEntry("AlphaNet", ("アルファネット",))],
+        tokenizer,
+        args,
+        train=True,
+        nohint_hyps=["Haasの1回目"],
+        combined_hyps=["segment-merge後"],
+        qwen_hyps=["Qwen仮説"],
+        selected_glossaries=[[GlossaryEntry("SelectedTerm", ("セレクテッドターム",))]],
+    )
+
+    dataset[0]
+
+    prompt = tokenizer.inputs[0]
+    assert "Haasの1回目" in prompt
+    assert "segment-merge後" in prompt
+    assert "Qwen仮説" in prompt
+    assert "SelectedTerm" in prompt
+
+    eval_dataset = formatter_train.FormatterDataset(
+        [row],
+        ["segment-merge後"],
+        [GlossaryEntry("AlphaNet", ("アルファネット",))],
+        tokenizer,
+        args,
+        train=False,
+        nohint_hyps=["Haasの1回目"],
+        combined_hyps=["segment-merge後"],
+        qwen_hyps=["Qwen仮説"],
+        selected_glossaries=[[GlossaryEntry("SelectedTerm", ("セレクテッドターム",))]],
+    )
+
+    eval_dataset[0]
+
+    eval_prompt = tokenizer.inputs[-1]
+    assert "Qwen仮説" in eval_prompt
+    assert "SelectedTerm" in eval_prompt
 
 
 def test_combined_first_uses_asr_noise_for_rows_without_real_asr(monkeypatch):

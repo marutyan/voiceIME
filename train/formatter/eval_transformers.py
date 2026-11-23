@@ -21,6 +21,7 @@ from voiceime.formatter.glossary import (
     DEFAULT_MAX_ENTRIES,
     DEFAULT_MIN_SCORE,
     GlossaryEntry,
+    entry_from_record,
     load_glossary,
     select_glossary,
 )
@@ -49,6 +50,7 @@ class EvaluationJob:
     excluded_terms: Path | None
     first_pass_run: Path | None = None
     combined_run: Path | None = None
+    qwen_run: Path | None = None
 
 
 @dataclass
@@ -101,9 +103,9 @@ def read_excluded_terms(path: Path | None) -> set[str]:
     return {line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
 
 
-def read_glossary_lists(sources: list[tuple[str, Path]]) -> dict[str, dict[str, list[str]]]:
-    """評価jobごとに、既存runでモデルへ渡した用語の順序を読み込む。"""
-    glossary_by_job: dict[str, dict[str, list[str]]] = {}
+def read_glossary_lists(sources: list[tuple[str, Path]]) -> dict[str, dict[str, list[str | dict[str, Any]]]]:
+    """評価jobごとに、既存runでモデルへ渡した用語の順序と読みを読み込む。"""
+    glossary_by_job: dict[str, dict[str, list[str | dict[str, Any]]]] = {}
     for job_name, path in sources:
         glossary_by_id = glossary_by_job.setdefault(job_name, {})
         for line_number, row in enumerate(read_jsonl(path), start=1):
@@ -112,9 +114,18 @@ def read_glossary_lists(sources: list[tuple[str, Path]]) -> dict[str, dict[str, 
             if (
                 not isinstance(sample_id, str)
                 or not isinstance(glossary, list)
-                or not all(isinstance(surface, str) for surface in glossary)
+                or not all(
+                    isinstance(entry, str)
+                    or (
+                        isinstance(entry, dict)
+                        and isinstance(entry.get("surface"), str)
+                        and isinstance(entry.get("readings", []), list)
+                        and all(isinstance(reading, str) for reading in entry.get("readings", []))
+                    )
+                    for entry in glossary
+                )
             ):
-                raise ValueError(f"{path}:{line_number}: idとglossaryの文字列配列が必要です")
+                raise ValueError(f"{path}:{line_number}: idと用語文字列または用語objectの配列が必要です")
             previous = glossary_by_id.get(sample_id)
             if previous is not None and previous != glossary:
                 raise ValueError(f"{job_name}/{sample_id}: 複数runのglossary一覧が一致しません")
@@ -128,7 +139,7 @@ def prepare_job(
     full_glossary: list[GlossaryEntry],
     max_glossary: int,
     min_score: float,
-    glossary_lists_by_id: dict[str, list[str]] | None = None,
+    glossary_lists_by_id: dict[str, list[str | dict[str, Any]]] | None = None,
 ) -> PreparedJob:
     """manifestとASR runをidで結び、既定または保存済みの用語一覧でpromptを作る。"""
     manifest_rows = read_jsonl(job.manifest)
@@ -148,6 +159,7 @@ def prepare_job(
         ("first", job.first_pass_run),
         ("second", job.asr_run),
         ("combined", job.combined_run),
+        ("qwen", job.qwen_run),
     ):
         if path is None:
             asr_runs[name] = None
@@ -174,38 +186,49 @@ def prepare_job(
         first = asr_runs["first"][sample_id] if asr_runs["first"] is not None else None
         second = asr_runs["second"][sample_id] if asr_runs["second"] is not None else None
         combined = asr_runs["combined"][sample_id] if asr_runs["combined"] is not None else None
-        for source, source_row in (("1回目", first), ("2回目", second), ("結合文", combined)):
+        qwen = asr_runs["qwen"][sample_id] if asr_runs["qwen"] is not None else None
+        for source, source_row in (("1回目", first), ("2回目", second), ("結合文", combined), ("Qwen", qwen)):
             if source_row is not None and not isinstance(source_row.get("hyp"), str):
                 raise ValueError(f"{sample_id} の{source}にhypがありません")
         if first is not None and second is not None:
             text: str | FormatterInput = FormatterInput(
-                first_pass=first["hyp"], second_pass=second["hyp"]
+                first_pass=first["hyp"], second_pass=second["hyp"],
+                qwen_hypothesis=(qwen["hyp"] or None) if qwen is not None else None,
             )
         elif first is not None and combined is not None:
-            text = FormatterInput(first_pass=first["hyp"], combined_text=combined["hyp"])
+            text = FormatterInput(
+                first_pass=first["hyp"], combined_text=combined["hyp"],
+                qwen_hypothesis=(qwen["hyp"] or None) if qwen is not None else None,
+            )
         elif first is not None:
             text = FormatterInput(first_pass=first["hyp"])
         elif combined is not None:
             text = FormatterInput(combined_text=combined["hyp"])
         else:
             text = second["hyp"]
-        latency_row = second or combined or first
+        latency_row = second or combined or qwen or first
         assert latency_row is not None
         raw_input_text = formatter_input_text(text)
         if glossary_lists_by_id is None:
             glossary = select_glossary(raw_input_text, candidates, max_glossary, min_score)
         else:
-            surfaces = glossary_lists_by_id.get(sample_id)
-            if surfaces is None:
+            listed_entries = glossary_lists_by_id.get(sample_id)
+            if listed_entries is None:
                 raise ValueError(f"保存済み用語一覧にidがありません: {sample_id}")
-            missing_surfaces = [
-                surface for surface in surfaces if surface not in entries_by_surface
-            ]
+            if len(listed_entries) > max_glossary:
+                raise ValueError(f"{sample_id}: 保存済み用語一覧が上限{max_glossary}件を超えています")
+            glossary = []
+            missing_surfaces = []
+            for listed in listed_entries:
+                entry = entries_by_surface.get(listed) if isinstance(listed, str) else entry_from_record(listed)
+                if entry is None or entry.surface not in entries_by_surface:
+                    missing_surfaces.append(listed if isinstance(listed, str) else listed["surface"])
+                else:
+                    glossary.append(entry)
             if missing_surfaces:
                 raise ValueError(
                     f"{sample_id}: 保存済み一覧に評価用語集で使えない表記が{len(missing_surfaces)}件あります"
                 )
-            glossary = [entries_by_surface[surface] for surface in surfaces]
         prompt = render_prompt(tokenizer, text, glossary)
         prompt_ids = tokenizer.encode(
             prompt, add_special_tokens=needs_special_tokens(tokenizer, prompt)
@@ -276,15 +299,25 @@ def parse_args() -> argparse.Namespace:
         metavar=("NAME", "MANIFEST", "FIRST_ASR_RUN", "COMBINED_RUN", "EXCLUDE_TERMS"),
         help="1回目と区間ごとの結合文を使う評価条件",
     )
+    parser.add_argument(
+        "--job-multiasr",
+        action="append",
+        nargs=6,
+        metavar=("NAME", "MANIFEST", "FIRST_ASR_RUN", "COMBINED_RUN", "QWEN_RUN", "EXCLUDE_TERMS"),
+        help="1回目、区間結合文、任意のQwen ASR仮説を使う評価条件。QWEN_RUNが無い場合は`-`",
+    )
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--max-glossary", type=int, default=DEFAULT_MAX_ENTRIES)
     parser.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE)
     args = parser.parse_args()
-    if not (args.job or args.job_both or args.job_combined_first):
+    if not (args.job or args.job_both or args.job_combined_first or args.job_multiasr):
         parser.error("jobを1件以上指定してください")
     if args.batch_size < 1 or args.max_glossary < 1:
         parser.error("batch-sizeとmax-glossaryは1以上にしてください")
-    all_specs = [*(args.job or []), *(args.job_both or []), *(args.job_combined_first or [])]
+    all_specs = [
+        *(args.job or []), *(args.job_both or []),
+        *(args.job_combined_first or []), *(args.job_multiasr or []),
+    ]
     if any(Path(spec[0]).name != spec[0] for spec in all_specs):
         parser.error("job名にpathを指定できません")
     available_jobs = {spec[0] for spec in all_specs}
@@ -527,6 +560,25 @@ def main() -> None:
                     None if excluded_terms == "-" else Path(excluded_terms),
                     first_pass_run=Path(first_run),
                     combined_run=Path(combined_run),
+                ),
+                tokenizer,
+                full_glossary,
+                args.max_glossary,
+                args.min_score,
+                glossary_lists_by_job.get(name),
+            )
+        )
+    for name, manifest, first_run, combined_run, qwen_run, excluded_terms in args.job_multiasr or []:
+        jobs.append(
+            prepare_job(
+                EvaluationJob(
+                    name,
+                    Path(manifest),
+                    None,
+                    None if excluded_terms == "-" else Path(excluded_terms),
+                    first_pass_run=Path(first_run),
+                    combined_run=Path(combined_run),
+                    qwen_run=None if qwen_run == "-" else Path(qwen_run),
                 ),
                 tokenizer,
                 full_glossary,
