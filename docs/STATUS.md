@@ -257,3 +257,18 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - **判断**：本人の録音では、条件Dは第2弾＋補助ASRと互角（発話ごとでは悪化7件、改善8件）。条件Dは削除が多い（44〜50文字、第2弾は21〜25）。例：`s041`で「Secrets Managerの、Secrets Managerの訂正で」を言い直しとみなして語ごと落とした。合成音声では大きく勝つが、本人の声での優位は未確認のため、**既定は変えない**。本人50件の用語は全て学習済みの語なので、条件Dの強み（初見語）はこの集合では測れない点に注意。用語の差し替え学習と全件の音声つき学習の結果を見て、再度測る。
 - **一覧の上限**（`runs/formatter-sft3/glossary-capacity-20261123/table.md`）：D-0.8B-drop0で、整形へ渡す一覧を20→32語にすると、val用語1344のまま、test-novel 357→378。48語で386（val 1341）。Whisper turboも選択に使うと32語で389、48語で395（val 1348/1346）。Whisperは手元の遅延が約1.0秒になるので今は採らない。条件Dを採用するときは、上限32語を合わせて採る。
 - 手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-soup050/mlx-4bit`を追加。
+
+## 2026-11-23 19:05 用語の差し替え学習（RSI-0.8B）の結果、Codexの利用上限
+
+- **Codexの利用上限**：18:35ごろ上限に達し、担当3件（r3audio r8、wops r2、real）の手元のセッションが終了した。解除は19:53。facultyのキューの処理は継続。再開時はすべて`gpt-6.2-sol`・effort high、待ち時間の確認は10〜15分おきにさせる。再開先のthread：r3audio `01a1ff14-b9a1-7cf2-954a-fe946e3eb51f`、wops `01a20733-f8fe-7133-a17d-20dc2dff70e3`、realは新規セッションの続き（`codex-real/run.jsonl`のthread_id）。
+- **RSI-0.8B**（soup-a050から、元データ＋用語の差し替えデータで1 epoch。faculty `~/voiceime-work-wops/outputs/RSI-0.8B/best`、手元 `models/formatter/sft3-d-qwen3.5-0.8b-rsi1/mlx-4bit`）。採点は`runs/restore-readings/score_models.py`：
+
+| 条件 | val 用語 | val CER | test-novel | test-novel（読みの復元あり） |
+| --- | --- | --- | --- | --- |
+| soup-a050 | 1345/1427 | 2.73% | 364/500 | 389/500（CER 4.04%） |
+| RSI-0.8B | 1370/1427（96.0%） | 2.49% | 359/500 | 388/500（CER 3.80%） |
+| D-2B-drop0.075 | 1361/1427 | 2.92% | 330/500 | 365/500 |
+
+- 分かったこと：差し替え学習はvalの用語とCERを上げたが、初見語は上げなかった。一覧とsegment-merge後の文に正しい表記があるのにカタカナへ戻す誤り（例`novel-000375`「Apache Beam」）は、追加学習後も残る（test-novelの誤り141件中24件）。読みの復元が拾う。原因は未特定（学習データの正解文で、用語集の語がカタカナのまま書かれている例の量を調べる）。
+- **本人50件（エンジン経由）**：RSI-0.8B＋条件D＋補助ASRで CER 3.86%（90/2330）、61/67、遅延5〜15秒の中央値0.67秒・p90 1.04秒。第2弾＋補助ASR（3.61%、61/67）と互角のまま。
+- 進行中：RSI-0.8Bを一覧の上限20/32/48（Whisperあり・なし）で評価するジョブ（キュー`75-wops-capacity-rsi08b`、出力`~/voiceime-work-wops/runs/capacity/RSI-0.8B/`）。RSI-2Bは学習中。

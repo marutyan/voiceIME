@@ -1,0 +1,50 @@
+{"id": "dev-user-s000", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、先日お送りしたそのDeepLを使った翻訳ファイルの共有です。その内容をご確認いただけますでしょうか。センキューよろしくお願いします。", "latency_s": 0.6084112920798361}
+{"id": "dev-user-s001", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あの、fp 8形式でデータを分割して。うん。さっとさっとやってよ。", "latency_s": 0.36848508298862725}
+{"id": "dev-user-s002", "system": "d-rsi1", "stage": "asr", "hyp": "まあ、GSM 8kの結果について、損失関数のグラフ、精度推移の表、学習ログのCSVを追加。", "latency_s": 0.4780479579931125}
+{"id": "dev-user-s003", "system": "d-rsi1", "stage": "asr", "hyp": "先日は貴重なお時間をいただきまして誠にありがとうございました。改めて心より感謝を申し上げます。", "latency_s": 0.27588595903944224}
+{"id": "dev-user-s004", "system": "d-rsi1", "stage": "asr", "hyp": "あのえっとリーキレルのなんかあの数値がどうしても合わなくて。", "latency_s": 0.3716159589821473}
+{"id": "dev-user-s005", "system": "d-rsi1", "stage": "asr", "hyp": "えっとページアテンションページアテンションの数値が数値がさ3.5から合わないっていうか1.2くらいになるはずなんだけど。", "latency_s": 0.5173855000175536}
+{"id": "dev-user-s006", "system": "d-rsi1", "stage": "asr", "hyp": "あの新しいライブラリーを入れたらfishとの依存関係が衝突しちゃってるみたいだね。えっと、エニメ、これは今のプロジェクトの構成を見直す必要があると思う。", "latency_s": 0.5933559589320794}
+{"id": "dev-user-s007", "system": "d-rsi1", "stage": "asr", "hyp": "Point Cloud Libraryを使ったコードをリファクタリングしてください。具体的には変数名を分かりやすくすること、重複した計算を関数にまとめること、最後にコメントを充実させることをお願いします。", "latency_s": 0.669301167014055}
+{"id": "dev-user-s008", "system": "d-rsi1", "stage": "asr", "hyp": "計算資源の確保について、えっと、RMSE、VGG、ヘイスタックのこれらを使うためのGPUを確保する。", "latency_s": 0.49717616697307676}
+{"id": "dev-user-s009", "system": "d-rsi1", "stage": "asr", "hyp": "本番環境で障害が発生した原因はデータベースの接続エラーだ。", "latency_s": 0.32649108301848173}
+{"id": "dev-user-s010", "system": "d-rsi1", "stage": "asr", "hyp": "まあFCMのコンテナイメージこれちょっと重すぎじゃない?あのベースイメージを見直してマルチステージビルドを使ってもっと軽量化できると思うよえっと今のままだとデプロイに時間がかかるし", "latency_s": 0.7377097079297528}
+{"id": "dev-user-s011", "system": "d-rsi1", "stage": "asr", "hyp": "現在のFlaskでの実装においてエラーが発生しました。Dartを使っている箇所じゃなくて、n...モジュールの処理部分で3つの例外がスローされています。HTML 5のフロントエンド側での表示も確認してください。", "latency_s": 0.8775044590001926}
+{"id": "dev-user-s012", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、PlayStationのPlayStation、あのファイルをその共有するオントラックだ。", "latency_s": 0.3544208749663085}
+{"id": "dev-user-s013", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、Amazon RDSのAmazon RDSねのログを調査してエラーが出てるから。", "latency_s": 0.4135188329964876}
+{"id": "dev-user-s014", "system": "d-rsi1", "stage": "asr", "hyp": "ICCV投稿用の可視化、NLLの値、GPT 4oによる解析、Font Awesomeを用いたアイコン、これらを2枚の図にまとめること。", "latency_s": 0.5901022499892861}
+{"id": "dev-user-s015", "system": "d-rsi1", "stage": "asr", "hyp": "推論の速度をもっと上げるためにこの処理を最適化してください", "latency_s": 0.21430774999316782}
+{"id": "dev-user-s016", "system": "d-rsi1", "stage": "asr", "hyp": "えっとValibotを使ったバリデーションの処理がなんか少し重い気がするあのスキーマの定義方法を最適化することで実行時のパフォーマンスを向上させたこれによって全体の処理速度が改善された。", "latency_s": 0.7922782079549506}
+{"id": "dev-user-s017", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あのCoTのえっと実装をあの高速化するためのうん変更を行ったえっとキャッシュの追加あのループの最適化じゃなくて条件分岐の削減あのメモリー割り当ての改善これらを実施。", "latency_s": 0.9439729159930721}
+{"id": "dev-user-s018", "system": "d-rsi1", "stage": "asr", "hyp": "あー、このBeamのBeamのフロムクの書き方、もっとクイックイーンな方法、方法はないですか?2行くらいで書きますか?", "latency_s": 0.4913253750419244}
+{"id": "dev-user-s019", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、レズネットの監視設定をお願いしたいです。DoS攻撃の検知、CPUの使用率、それからメモリの消費量、この3つをアラウトするように設定してもらえますか?", "latency_s": 0.667856500018388}
+{"id": "dev-user-s020", "system": "d-rsi1", "stage": "asr", "hyp": "えっと維持会に向けたベースLINEとの比較実験の結果が出た比較対象は精度スピードそれからそれからメモリ使用量の3つ結果は結果はまあまずまずかな。", "latency_s": 0.6700202079955488}
+{"id": "dev-user-s021", "system": "d-rsi1", "stage": "asr", "hyp": "来週の締め切りについて相談したいのですが、もし可能であれば少しだけ日程を後ろにずらしていただくことはできますでしょうか。現在の進捗状況としては全体の半分ほどまで進んでおります。急な相談で申し訳ありませんが、検討していただけると助かります。", "latency_s": 0.7109374579740688}
+{"id": "dev-user-s022", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あのXDRのそのファイルを、え、送るね。", "latency_s": 0.3768429169431329}
+{"id": "dev-user-s023", "system": "d-rsi1", "stage": "asr", "hyp": "あの、えっと、Whisper、Whisperの、えっと、やっぱり微調整は、うん、後回しでいいや。", "latency_s": 0.4781083749840036}
+{"id": "dev-user-s024", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あのSSHのあ権限設定、ちょんうん、やっぱりケースバイケースで決める必要があるえ、設定は慎重に。", "latency_s": 0.6081085000187159}
+{"id": "dev-user-s025", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、infiniバンドの負荷試験、macOSから実行できるかちょっと確認してみてくれる?", "latency_s": 0.38263695896603167}
+{"id": "dev-user-s026", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、クラウドの費用を削減するために、Arrowの使用、EKSのインスタンス、あとストレージの整理、この3つを検討しています。あの、月額5万円くらいは減らせると思うんです。", "latency_s": 0.745526917045936}
+{"id": "dev-user-s027", "system": "d-rsi1", "stage": "asr", "hyp": "今日は外はすごい暑いね気温35度超えてるよ昨日まで涼しかったのに急に暑くなってびっくりした水たくさん飲まないと。", "latency_s": 0.42024237499572337}
+{"id": "dev-user-s028", "system": "d-rsi1", "stage": "asr", "hyp": "Anthropicの新モデルすごそうですよね。Androidスタジアムのプラグインにも対応してほしいです。", "latency_s": 0.3740011660847813}
+{"id": "dev-user-s029", "system": "d-rsi1", "stage": "asr", "hyp": "共同研究者との打ち合わせの件ですがjemin 1.5フラッシュの評価指標あ違う mAP @kの算手術方法について次回の会議で相談させてください", "latency_s": 0.6741013750433922}
+{"id": "dev-user-s030", "system": "d-rsi1", "stage": "asr", "hyp": "SEOの設定。ルックスグッドです問題ありません", "latency_s": 0.2438532079104334}
+{"id": "dev-user-s031", "system": "d-rsi1", "stage": "asr", "hyp": "あのSLIの開始とARP、ARPのえARPの設定を自動化してディロス対策の対策のSPAもSPMも一緒に構築しろよえっとまあやっておいて。", "latency_s": 0.7159099580021575}
+{"id": "dev-user-s032", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あののBash、えっと、スクリプトのスクリプトの修正が必要です。その環境構築の手順として、ライブラリのインストール、設定ファイルの作成、テストの実行、これら、これらを、これらを確認してください。", "latency_s": 0.8767439580988139}
+{"id": "dev-user-s033", "system": "d-rsi1", "stage": "asr", "hyp": "この関数の処理をもっと簡潔に書き直した方が、効率が15%くらい良くなるよ。", "latency_s": 0.39425679203122854}
+{"id": "dev-user-s034", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あのCNIのそのシェアidを使ったデータベースの移行完了した。", "latency_s": 0.4295268750283867}
+{"id": "dev-user-s035", "system": "d-rsi1", "stage": "asr", "hyp": "えっとあのうscikit-learnを使ってあのグラフをグラフをscikit-learnで出してみて欲しいんだけどえやっぱりもっと分かりやすく色分けして可視化してもらえますか?", "latency_s": 0.7010274580679834}
+{"id": "dev-user-s036", "system": "d-rsi1", "stage": "asr", "hyp": "あのCNNの、CNNのmIoUの値についてあのレミチェックして後ほどお送りいたします。", "latency_s": 0.5634162080241367}
+{"id": "dev-user-s037", "system": "d-rsi1", "stage": "asr", "hyp": "あのフォロボットを使ってデータの前処理と拡張のコードを書いてもらえますか効率的に動かしたいです", "latency_s": 0.4534119579475373}
+{"id": "dev-user-s038", "system": "d-rsi1", "stage": "asr", "hyp": "あのコンテナのイメージを小さくするジャスティンケースでイメージの軽量化ベースイメージの変更不要なファイルの削除ののこれらを、これらを、これらをやる。", "latency_s": 0.5828148749424145}
+{"id": "dev-user-s039", "system": "d-rsi1", "stage": "asr", "hyp": "計算資源が足りないから新しいサーバーを確保しておいた方がいいよ", "latency_s": 0.30823366600088775}
+{"id": "dev-user-s040", "system": "d-rsi1", "stage": "asr", "hyp": "あの締め切り締め切りを少し延ばしてもらうことはできますか", "latency_s": 0.23346945806406438}
+{"id": "dev-user-s041", "system": "d-rsi1", "stage": "asr", "hyp": "あのSATAのログについて調査を行いました。Personalize機能に関するエラーが発生しているようです。Secrets Managerの、Secrets Managerの訂正で、設定値の確認が必要です。", "latency_s": 0.787300041061826}
+{"id": "dev-user-s042", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あのコンテナードがうーん、その原因っぽい。えっと、今のところ復旧はオントラック、ああ、あと2時間はかかるかな。", "latency_s": 0.6303035829914734}
+{"id": "dev-user-s043", "system": "d-rsi1", "stage": "asr", "hyp": "あのー、このファイルをConfluenceエンスにアップしておいて...", "latency_s": 0.272088166908361}
+{"id": "dev-user-s044", "system": "d-rsi1", "stage": "asr", "hyp": "PCLの方エラーについてのご報告です。修正箇所は主に変数定義の不一、関数の引数の方それから戻り値の方の3点になります。", "latency_s": 0.6734707910800353}
+{"id": "dev-user-s045", "system": "d-rsi1", "stage": "asr", "hyp": "デプロイ作業の自動化。ビルドスクリプトの作成とテスト工程の追加", "latency_s": 0.354810957913287}
+{"id": "dev-user-s046", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、あの、うーん、bc、BCEのその計算?PPO?PPOバグっぽい。", "latency_s": 0.44633629196323454}
+{"id": "dev-user-s047", "system": "d-rsi1", "stage": "asr", "hyp": "あの、QueryDetでGPT 4を使う時に、ファイトチライトニングのaと、メモリ使用量や設定を抑えてもらえますか?", "latency_s": 0.5055293330224231}
+{"id": "dev-user-s048", "system": "d-rsi1", "stage": "asr", "hyp": "えっと、pci 4のあのバックアップ機能を実装。アズイズの状態を保持する。", "latency_s": 0.3849573750048876}
+{"id": "dev-user-s049", "system": "d-rsi1", "stage": "asr", "hyp": "あのえっとジェスタンドのズスタンドの使い方がElectronのビルドデエラーになっちゃってえあのRoomにRoomにログを貼っておくので見ていていただけますか。", "latency_s": 0.6893789579626173}

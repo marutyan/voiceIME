@@ -1,0 +1,368 @@
+{
+  "label": "d-rsi1",
+  "command": [
+    "/Users/marutyan/PrivateDev/voiceIME/.venv/bin/python",
+    "-m",
+    "voiceime.engine",
+    "--asr",
+    "haas-ja-v1.0-speechcpp-q8_0",
+    "--formatter",
+    "models/formatter/sft3-d-qwen3.5-0.8b-rsi1/mlx-4bit",
+    "--glossary",
+    "/Users/marutyan/PrivateDev/voiceIME/data/text/glossary.jsonl",
+    "--history",
+    "runs/engine-multiasr/d-rsi1.history.jsonl",
+    "--aux-asr",
+    "qwen3-asr-0.6b-8bit",
+    "--formatter-input",
+    "d"
+  ],
+  "manifest": "/private/tmp/claude-501/-Users-marutyan-PrivateDev-voiceIME/3732b70c-6c15-4d0c-9def-cf3935cef9e5/scratchpad/devuser-scripted-after.jsonl",
+  "n_records": 50,
+  "asr": "haas-ja-v1.0-speechcpp-q8_0",
+  "aux_asr": "qwen3-asr-0.6b-8bit",
+  "formatter": "models/formatter/sft3-d-qwen3.5-0.8b-rsi1/mlx-4bit",
+  "glossary": [
+    "/Users/marutyan/PrivateDev/voiceIME/data/text/glossary.jsonl"
+  ],
+  "warmup": 2,
+  "git_commit": "eced52eb83b89e531dc9c7cb407a888fe93fe907",
+  "machine": "macOS-27.3-arm64-arm-64bit",
+  "started_at": "2026-11-23T10:00:51.015902+00:00",
+  "top_processes_before": [
+    "428  87.2 111712 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores",
+    "173  28.3 102352 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer",
+    "87869  15.1  57664 /Applications/Muse.app/Contents/MacOS/Muse",
+    "1968   9.4  24880 /Applications/RunCatNeo.app/Contents/MacOS/RunCatNeo",
+    "45927   7.1  34736 /Users/marutyan/PrivateDev/voiceIME/.venv/bin/python",
+    "730   7.1  12816 /System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/MacOS/WallpaperAerialsExtension",
+    "16175   6.7   9760 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted",
+    "19846   6.6 231776 claude"
+  ],
+  "load_before_start": {
+    "gpu_util_pct": 22.0,
+    "load1": 3.18,
+    "swap_used_gb": 3.072939453125
+  },
+  "ready_event": {
+    "type": "ready",
+    "asr": "haas-ja-v1.0-speechcpp-q8_0",
+    "formatter": "mlx-4bit"
+  },
+  "startup_s": 4.679804958985187,
+  "finished_at": "2026-11-23T10:01:39.561807+00:00",
+  "top_processes_after": [
+    "173  32.4  87840 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer",
+    "87869  16.1  65232 /Applications/Muse.app/Contents/MacOS/Muse",
+    "730   9.5  14816 /System/Library/ExtensionKit/Extensions/WallpaperAerialsExtension.appex/Contents/MacOS/WallpaperAerialsExtension",
+    "18037   3.8  24416 /System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+    "71859   3.0  25056 /System/Applications/Utilities/Activity Monitor.app/Contents/MacOS/Activity Monitor",
+    "12120   2.5  13648 /System/Library/CoreServices/MediaRemoteUIService.app/Contents/MacOS/MediaRemoteUIService",
+    "340   2.3  11184 /usr/sbin/coreaudiod",
+    "401   1.8   1744 /Library/Application Support/org.pqrs/Karabiner-DriverKit-VirtualHIDDevice/Applications/Karabiner-VirtualHIDDevice-Daemon.app/Contents/MacOS/Karabiner-VirtualHIDDevice-Daemon"
+  ],
+  "format_fallback_count": 0,
+  "aux_warning_count": 0,
+  "utterance_loads": [
+    {
+      "id": "dev-user-s000",
+      "gpu_util_pct": 89.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s001",
+      "gpu_util_pct": 97.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s002",
+      "gpu_util_pct": 95.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s003",
+      "gpu_util_pct": 97.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s004",
+      "gpu_util_pct": 96.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s005",
+      "gpu_util_pct": 94.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s006",
+      "gpu_util_pct": 96.0,
+      "load1": 3.0,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s007",
+      "gpu_util_pct": 96.0,
+      "load1": 3.16,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s008",
+      "gpu_util_pct": 97.0,
+      "load1": 3.16,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s009",
+      "gpu_util_pct": 96.0,
+      "load1": 3.16,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s010",
+      "gpu_util_pct": 95.0,
+      "load1": 3.16,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s011",
+      "gpu_util_pct": 97.0,
+      "load1": 3.16,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s012",
+      "gpu_util_pct": 97.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s013",
+      "gpu_util_pct": 95.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s014",
+      "gpu_util_pct": 95.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s015",
+      "gpu_util_pct": 97.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s016",
+      "gpu_util_pct": 96.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s017",
+      "gpu_util_pct": 97.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s018",
+      "gpu_util_pct": 97.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s019",
+      "gpu_util_pct": 96.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s020",
+      "gpu_util_pct": 95.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s021",
+      "gpu_util_pct": 97.0,
+      "load1": 2.99,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s022",
+      "gpu_util_pct": 98.0,
+      "load1": 3.39,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s023",
+      "gpu_util_pct": 94.0,
+      "load1": 3.39,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s024",
+      "gpu_util_pct": 96.0,
+      "load1": 3.39,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s025",
+      "gpu_util_pct": 97.0,
+      "load1": 3.39,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s026",
+      "gpu_util_pct": 96.0,
+      "load1": 3.39,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s027",
+      "gpu_util_pct": 97.0,
+      "load1": 3.39,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s028",
+      "gpu_util_pct": 97.0,
+      "load1": 3.68,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s029",
+      "gpu_util_pct": 95.0,
+      "load1": 3.68,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s030",
+      "gpu_util_pct": 97.0,
+      "load1": 3.68,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s031",
+      "gpu_util_pct": 94.0,
+      "load1": 3.68,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s032",
+      "gpu_util_pct": 97.0,
+      "load1": 3.68,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s033",
+      "gpu_util_pct": 98.0,
+      "load1": 3.68,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s034",
+      "gpu_util_pct": 95.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s035",
+      "gpu_util_pct": 96.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s036",
+      "gpu_util_pct": 97.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s037",
+      "gpu_util_pct": 97.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s038",
+      "gpu_util_pct": 96.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s039",
+      "gpu_util_pct": 96.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s040",
+      "gpu_util_pct": 94.0,
+      "load1": 4.02,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s041",
+      "gpu_util_pct": 96.0,
+      "load1": 3.86,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s042",
+      "gpu_util_pct": 97.0,
+      "load1": 3.86,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s043",
+      "gpu_util_pct": 96.0,
+      "load1": 3.86,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s044",
+      "gpu_util_pct": 95.0,
+      "load1": 3.86,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s045",
+      "gpu_util_pct": 97.0,
+      "load1": 3.86,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s046",
+      "gpu_util_pct": 95.0,
+      "load1": 3.86,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s047",
+      "gpu_util_pct": 95.0,
+      "load1": 3.55,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s048",
+      "gpu_util_pct": 96.0,
+      "load1": 3.55,
+      "swap_used_gb": 3.072939453125
+    },
+    {
+      "id": "dev-user-s049",
+      "gpu_util_pct": 95.0,
+      "load1": 3.55,
+      "swap_used_gb": 3.072939453125
+    }
+  ]
+}
