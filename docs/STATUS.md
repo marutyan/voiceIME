@@ -283,3 +283,12 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
   - FIX2：omitted行を、一覧に表記が無くても常に表記で書く版。Solへ依頼（依頼文 `scratchpad/codex-wops/task-fix2.txt`、結果 `result-fix2.md`）。
 - エンジンに `--formatter-max-glossary`（既定20）を追加（commit 776a556）。手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-fix1/mlx-4bit`。
 - 切り替えの条件は変えない：50件で第2弾＋補助ASR（3.61%、61/67）に劣らず、合成音声で大きく勝つこと。
+
+## 2026-11-23 23:25 補間（RSI-0.8B × FIX-0.8B-cont）の結果
+
+- 合成音声（上限20／32、test-novelは/500、valは/1427）：α=0.25（FIXが25%）376／402、val 1365／1357、val CER 2.45%／2.57%。α=0.5：384／412、val 1360／1355、CER 2.64%／2.78%。α=0.75：387／416（83.2%）、val 1359／1358、CER 2.75%／2.82%。補間は両端より初見語が高い。重みは faculty `~/voiceime-work-wops/outputs/fixsoup-a{025,050,075}`、評価は `~/voiceime-work-wops/runs/capacity/fixsoup-a*`。
+- 本人の録音50件（手元、D入力、補助ASRつき）：α=0.25 上限20 5.06% 60/67、上限32 4.64% 59/67。α=0.5 上限20 4.25% 60/67、上限32 3.91% 60/67。基準（第2弾＋補助ASR 3.61%、61/67）に届かず、**既定は切り替えない**。
+- α=0.5・上限32と基準を発話ごとに比べると、良い16件・悪い12件。損は4件に集中：言い直しと誤認した削除（s041の「Secrets Manager」、s035の「もっと分かりやすく色分けして」）、カタカナのままの学習済み語（s011のnn.Module）、s031。50件では1件で0.5ポイント動くので、差は誤差の範囲に近い。
+- 見立て：条件Dの版は実際の声で削りすぎる。実音声での学習（Sol、`codex-real`）と、一覧に無くても表記で書くFIX2（Sol、`codex-wops/task-fix2.txt`、キュー `60-wops-fix2-08b-{cont,contfix}` 実行中）の結果を待って次を決める。
+- 合成音声へのASRは完了：全56,970件（`~/voiceime-work-asr/r3-multiasr-train-20261123/outputs/`、branch `feat/r3-audio` commit 8a6d1f9）。全量での学習し直しは、FIX2の結果で正解文の方針を決めてから始める。
+- 手元の重み：`models/formatter/sft3-d-qwen3.5-0.8b-fixsoup{025,050}/mlx-4bit`。
