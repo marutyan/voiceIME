@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import stat
 import threading
 import time
@@ -72,11 +73,13 @@ class FakeFormatter:
     def __init__(self, text: str):
         self.text = text
         self.calls = 0
+        self.text_calls: list[str] = []
         self.glossary_calls: list[list[GlossaryEntry]] = []
 
     def format(self, raw_text: str, glossary: list[GlossaryEntry]):
         """設定した文を返す。"""
         self.calls += 1
+        self.text_calls.append(raw_text)
         self.glossary_calls.append(glossary)
         return self.text
 
@@ -90,6 +93,8 @@ def make_engine(
     asr_accepts_glossary: bool = False,
     asr_hint_mode: str = "two-pass",
     asr_hint_format: str = "surface",
+    two_pass_policy: str = "always",
+    aux_transcriber: object | None = None,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -104,6 +109,8 @@ def make_engine(
         asr_hint_mode=asr_hint_mode,
         asr_hint_format=asr_hint_format,
         audio_loader=lambda path: np.array([int(path.stem)], dtype=np.float32),
+        two_pass_policy=two_pass_policy,
+        aux_transcriber=aux_transcriber,
     )
 
 
@@ -849,3 +856,324 @@ def test_stdout_contains_only_protocol_json_when_models_print(tmp_path, capsys):
 
     assert all(isinstance(json.loads(line), dict) for line in output.splitlines())
     assert capsys.readouterr().out == ""
+
+
+def test_transcribe_two_pass_merges_aux_text_and_preserves_default(monkeypatch):
+    """補助仮説を与えると選択入力を改行連結し、与えない場合は従来どおりの動作を保つ。"""
+    import voiceime.engine as engine_module
+
+    glossary = [
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    recorded_inputs: list[str] = []
+    original_select = engine_module.select_glossary
+
+    def spy_select(text, entries, *args, **kwargs):
+        recorded_inputs.append(text)
+        return original_select(text, entries, *args, **kwargs)
+
+    monkeypatch.setattr(engine_module, "select_glossary", spy_select)
+
+    # (a) 補助仮説を与えると「1回目＋改行＋補助仮説」で用語を選び、結果に補助仮説と選択文字列を添える。
+    asr_with_aux = _ScriptedTranscriber(["分散学習にこれを使います", "分散学習にHorovodを使います"])
+    result_with_aux = transcribe_two_pass(
+        asr_with_aux,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="segment-merge",
+        aux_text="分散学習にHorovodを使います",
+    )
+    first_aux, final_aux = result_with_aux
+    assert recorded_inputs[-1] == "分散学習にこれを使います\n分散学習にHorovodを使います"
+    assert asr_with_aux.hints == [None, [Term("Horovod", "ホロヴォド")]]
+    assert result_with_aux.aux_text == "分散学習にHorovodを使います"
+    assert result_with_aux.selection_text == "分散学習にこれを使います\n分散学習にHorovodを使います"
+    assert first_aux is result_with_aux[0] and final_aux is result_with_aux[1]
+    # segment-mergeの採否基準は変わらず、元区間と読みが対応しない「これ」は1回目を保つ。
+    assert first_aux.text == "分散学習にこれを使います"
+    assert final_aux.text == "分散学習にこれを使います"
+
+    # (b) 補助仮説を与えない場合は1回目だけで用語を選び、従来と全く同じ結果を返す。
+    asr_without_aux = _ScriptedTranscriber(["分散学習にこれを使います"])
+    result_without_aux = transcribe_two_pass(
+        asr_without_aux,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="segment-merge",
+    )
+    first_base, final_base = result_without_aux
+    assert recorded_inputs[-1] == "分散学習にこれを使います"
+    assert asr_without_aux.hints == [None]
+    assert first_base is final_base
+    assert result_without_aux.aux_text is None
+    assert result_without_aux.selection_text == "分散学習にこれを使います"
+
+    # 空文字の補助仮説は連結せず、与えない場合と同じ選択文字列になる。
+    asr_empty_aux = _ScriptedTranscriber(["分散学習にこれを使います"])
+    result_empty_aux = transcribe_two_pass(
+        asr_empty_aux,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="segment-merge",
+        aux_text="",
+    )
+    assert recorded_inputs[-1] == "分散学習にこれを使います"
+    assert result_empty_aux.selection_text == "分散学習にこれを使います"
+    assert result_empty_aux[0] is result_empty_aux[1]
+
+    # 1回目だけで一致する語がある場合も、補助なしなら従来どおり再認識する。
+    asr_plain = _ScriptedTranscriber(["パイトーチで学習", "PyTorchで学習"])
+    first_plain, final_plain = transcribe_two_pass(
+        asr_plain,
+        np.zeros(16000, dtype=np.float32),
+        glossary,
+        "surface-reading",
+        two_pass_policy="segment-merge",
+    )
+    assert recorded_inputs[-1] == "パイトーチで学習"
+    assert (first_plain.text, final_plain.text) == ("パイトーチで学習", "PyTorchで学習")
+    assert asr_plain.hints == [None, [Term("PyTorch", "パイトーチ")]]
+
+
+def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_formatter(tmp_path):
+    """補助ASRをwarm-up後に主ASRの1回目と並列実行し、合併文字列を整形の用語選択にも使う。"""
+    glossary = [
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    barrier = threading.Barrier(2, timeout=2.0)
+
+    class _ParallelPrimaryTranscriber:
+        """1回目だけbarrierで待ち、補助ASRと同時に動いていることを確かめる偽ASR。"""
+
+        def __init__(self) -> None:
+            self.calls: list[list[Term] | None] = []
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.calls.append(glossary_terms)
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            if glossary_terms is None:
+                barrier.wait()
+                return Transcription("パイトーチでこれを使う")
+            return Transcription("PyTorchでHorovodを使う")
+
+    class _ParallelAuxTranscriber:
+        """主ASRの1回目と同時にbarrierへ到達し、英字表記を含む仮説を返す偽補助ASR。"""
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[int, list[Term] | None]] = []
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.calls.append((len(audio), glossary_terms))
+            if len(audio) == 16000:
+                return Transcription("aux-warm-up")
+            barrier.wait()
+            return Transcription("PyTorchでHorovodを使う")
+
+    primary = _ParallelPrimaryTranscriber()
+    aux = _ParallelAuxTranscriber()
+    formatter = FakeFormatter("PyTorchでHorovodを使う。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        aux_transcriber=aux,
+    )
+
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    result = next(event for event in events if event["type"] == "result")
+    # 補助ASRもwarm-up（16000サンプル）と本番区間（ヒント無し）の両方で呼ばれる。
+    assert aux.calls == [(16000, None), (1, None)]
+    # 2回目のヒントに、補助仮説由来のHorovodと主ASR由来のPyTorchが入る。
+    assert primary.calls[0] is None
+    assert primary.calls[1] is None
+    assert {term.surface for term in primary.calls[2] or []} == {"PyTorch", "Horovod"}
+    # segment-merge後（「これ」は読みが合わず維持）が整形の入力文になる。
+    assert result["raw_text"] == "PyTorchでこれを使う"
+    assert formatter.text_calls == ["音声入力", "PyTorchでこれを使う"]
+    # 整形へ渡す用語一覧は合併文字列から選ぶため、segment-merge後の文に無いHorovodも含まれる。
+    assert formatter.glossary_calls[0] == []
+    assert {entry.surface for entry in formatter.glossary_calls[1]} == {"PyTorch", "Horovod"}
+    assert result["text"] == "PyTorchでHorovodを使う。"
+    assert result["format_ok"] is True
+
+
+def test_engine_aux_asr_exception_logs_warning_and_falls_back(tmp_path, caplog):
+    """補助ASRが例外を出しても警告をログに出し、補助なしと同じ結果で続ける。"""
+    glossary = [
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+    ]
+
+    class _FailingAuxTranscriber:
+        """warm-upと本番のどちらでも例外を出す偽補助ASR。"""
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            raise RuntimeError("aux crashed")
+
+    primary_fallback = FakeTranscriber({0: ["パイトーチで学習", "PyTorchで学習"]})
+    formatter_fallback = FakeFormatter("PyTorchで学習。")
+    engine_fallback = make_engine(
+        tmp_path / "fallback",
+        transcriber=primary_fallback,
+        formatter_kind="model",
+        formatter=formatter_fallback,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        aux_transcriber=_FailingAuxTranscriber(),
+    )
+
+    primary_base = FakeTranscriber({0: ["パイトーチで学習", "PyTorchで学習"]})
+    formatter_base = FakeFormatter("PyTorchで学習。")
+    engine_base = make_engine(
+        tmp_path / "base",
+        transcriber=primary_base,
+        formatter_kind="model",
+        formatter=formatter_base,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+    )
+
+    messages = [
+        {"type": "start", "session_id": "s1"},
+        {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+        {"type": "finish", "session_id": "s1", "mode": "formatted"},
+        {"type": "shutdown"},
+    ]
+    with caplog.at_level(logging.WARNING, logger="voiceime.engine"):
+        events_fallback, _ = run_messages(engine_fallback, messages)
+    events_base, _ = run_messages(engine_base, messages)
+
+    result_fallback = next(event for event in events_fallback if event["type"] == "result")
+    result_base = next(event for event in events_base if event["type"] == "result")
+    assert not any(event["type"] == "error" for event in events_fallback)
+    assert any(record.levelno == logging.WARNING and "補助ASR" in record.message for record in caplog.records)
+    assert result_fallback["raw_text"] == result_base["raw_text"] == "PyTorchで学習"
+    assert result_fallback["text"] == result_base["text"] == "PyTorchで学習。"
+    assert primary_fallback.calls == primary_base.calls == [None, None, [Term("PyTorch", "パイトーチ")]]
+    assert formatter_fallback.glossary_calls == formatter_base.glossary_calls
+
+
+def test_engine_cli_aux_asr_option_defaults_to_none_and_wires_transcriber(tmp_path, monkeypatch):
+    """CLIの--aux-asrは既定で無効、指定時は補助ASRを読み込んで並列認識と整形選択へ接続する。"""
+    import sys
+    import wave
+    from types import ModuleType
+    from voiceime.engine import __main__ as engine_main
+
+    glossary_path = tmp_path / "glossary.jsonl"
+    glossary_path.write_text(
+        json.dumps({"surface": "Horovod", "readings": ["ホロヴォド"]}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    history_path = tmp_path / "history.jsonl"
+    wav_path = tmp_path / "0.wav"
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(bytes(3200))
+
+    # 既定では --aux-asr は None（無効）。
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "voiceime.engine",
+            "--asr",
+            "haas-ja-v1.0-speechcpp-q8_0",
+            "--formatter",
+            "rules",
+            "--glossary",
+            str(glossary_path),
+            "--history",
+            str(history_path),
+        ],
+    )
+    assert engine_main._arguments().aux_asr is None
+
+    primary = FakeTranscriber({0: ["分散学習にこれを使う", "分散学習にHorovodを使う"]})
+    aux = FakeTranscriber({0: "分散学習にHorovodを使う"})
+    formatter = FakeFormatter("分散学習にHorovodを使う。")
+    built_sources: list[tuple[str, str]] = []
+
+    def fake_build_transcriber(spec, decode_mode):
+        built_sources.append((spec.source, decode_mode))
+        if spec.option == "qwen3-asr":
+            return aux
+        return primary
+
+    class _FakeMlxFormatter:
+        def __init__(self, _path: str, use_prefix_cache: bool = True):
+            self.use_prefix_cache = use_prefix_cache
+
+        def format(self, text: str, glossary: list[GlossaryEntry]):
+            return formatter.format(text, glossary)
+
+    fake_engine_module = ModuleType("voiceime.formatter.engine")
+    fake_engine_module.MlxFormatter = _FakeMlxFormatter
+    monkeypatch.setitem(sys.modules, "voiceime.formatter.engine", fake_engine_module)
+    monkeypatch.setattr(engine_main, "build_transcriber", fake_build_transcriber)
+    monkeypatch.setattr("voiceime.engine.load_audio", lambda _path: np.array([0], dtype=np.float32))
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "voiceime.engine",
+            "--asr",
+            "haas-ja-v1.0-speechcpp-q8_0",
+            "--aux-asr",
+            "qwen3-asr-0.6b-8bit",
+            "--formatter",
+            "fake-formatter-model",
+            "--glossary",
+            str(glossary_path),
+            "--history",
+            str(history_path),
+        ],
+    )
+    assert engine_main._arguments().aux_asr == "qwen3-asr-0.6b-8bit"
+
+    requests = [
+        {"type": "start", "session_id": "s1"},
+        {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(wav_path)},
+        {"type": "finish", "session_id": "s1", "mode": "formatted"},
+        {"type": "shutdown"},
+    ]
+    stdout_buffer = io.StringIO()
+    monkeypatch.setattr("sys.stdin", io.StringIO("".join(json.dumps(m) + "\n" for m in requests)))
+    monkeypatch.setattr("sys.stdout", stdout_buffer)
+
+    engine_main.main()
+
+    events = [json.loads(line) for line in stdout_buffer.getvalue().splitlines()]
+    result = next(event for event in events if event["type"] == "result")
+    assert len(built_sources) == 2
+    assert built_sources[1] == ("mlx-community/Qwen3-ASR-0.6B-8bit", "greedy")
+    assert aux.calls == [None, None]  # warm-up + 本番
+    assert primary.calls == [None, None, [Term("Horovod", "ホロヴォド")]]
+    assert formatter.text_calls == ["音声入力", "分散学習にこれを使う"]
+    assert [[e.surface for e in call] for call in formatter.glossary_calls] == [[], ["Horovod"]]
+    assert result["raw_text"] == "分散学習にこれを使う"
+    assert result["text"] == "分散学習にHorovodを使う。"

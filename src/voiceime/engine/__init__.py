@@ -21,7 +21,7 @@ from typing import Callable, Iterable, TextIO
 import numpy as np
 from rapidfuzz.distance import Levenshtein
 
-from voiceime.asr.base import Term, Transcriber, load_audio
+from voiceime.asr.base import Term, Transcriber, Transcription, load_audio
 from voiceime.formatter.glossary import (
     DEFAULT_MIN_SCORE,
     GlossaryIndex,
@@ -63,6 +63,7 @@ class _Session:
     screen_glossary: list[GlossaryEntry] = field(default_factory=list)
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
+    selection_texts: dict[int, str] = field(default_factory=dict)
     pending: int = 0
     finish_at: float | None = None
     asr_done_at: float | None = None
@@ -110,6 +111,54 @@ class MergedTranscription:
 
     text: str
     edits: tuple[MergedEdit, ...]
+
+
+class TwoPassResult(tuple):
+    """two-passの1回目と最終結果を2要素タプルとして保ち、補助仮説と選択用文字列を添える。
+
+    既存の呼び出し側（2要素アンパックや添字参照）を壊さず、
+    補助ASRの仮説と整形の用語選択に再利用する合併文字列を返すために使う。
+    """
+
+    aux_text: str | None
+    selection_text: str
+
+    def __new__(
+        cls,
+        first_pass: Transcription,
+        final: Transcription,
+        aux_text: str | None = None,
+        selection_text: str | None = None,
+    ) -> TwoPassResult:
+        instance = super().__new__(cls, (first_pass, final))
+        instance.aux_text = aux_text
+        instance.selection_text = (
+            first_pass.text if selection_text is None else selection_text
+        )
+        return instance
+
+    @property
+    def first_pass(self) -> Transcription:
+        """ヒント無しの1回目の認識結果を返す。"""
+        return self[0]
+
+    @property
+    def final(self) -> Transcription:
+        """two-pass後の最終の認識結果を返す。"""
+        return self[1]
+
+    def __repr__(self) -> str:
+        return (
+            f"TwoPassResult(first_pass={self[0]!r}, final={self[1]!r}, "
+            f"aux_text={self.aux_text!r}, selection_text={self.selection_text!r})"
+        )
+
+
+def _merge_selection_text(primary_text: str, aux_text: str | None) -> str:
+    """用語選択の入力文字列を作る。補助仮説があれば改行でつなぎ、無ければ元の文を返す。"""
+    if aux_text and aux_text.strip():
+        return f"{primary_text}\n{aux_text}"
+    return primary_text
 
 
 def _normalize_merge_text_with_offsets(
@@ -479,6 +528,7 @@ class RecognitionEngine:
         asr_hint_format: str = "surface",
         audio_loader: Callable[[Path], np.ndarray] = load_audio,
         two_pass_policy: str = "always",
+        aux_transcriber: Transcriber | None = None,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -507,6 +557,7 @@ class RecognitionEngine:
         self.asr_hint_format = asr_hint_format
         self.two_pass_policy = two_pass_policy
         self.audio_loader = audio_loader
+        self.aux_transcriber = aux_transcriber
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
         self._output_lock = threading.Lock()
@@ -535,6 +586,14 @@ class RecognitionEngine:
         audio = np.zeros(16000, dtype=np.float32)
         with redirect_stdout(sys.stderr):
             self.transcriber.transcribe(audio, None)
+            if self.aux_transcriber is not None:
+                try:
+                    self.aux_transcriber.transcribe(audio, None)
+                except Exception:
+                    logger.warning(
+                        "補助ASRのwarm-upに失敗したため補助なしで続けます",
+                        exc_info=True,
+                    )
             if self.formatter_kind == "rules":
                 format_with_rules("音声入力", self.glossary)
             elif self.formatter_kind == "model":
@@ -594,13 +653,14 @@ class RecognitionEngine:
             self._worker = None
         if not self._transcriber_closed:
             self._transcriber_closed = True
-            close_transcriber = getattr(self.transcriber, "close", None)
-            if callable(close_transcriber):
-                try:
-                    with redirect_stdout(sys.stderr):
-                        close_transcriber()
-                except Exception:
-                    logger.exception("ASR workerを終了できませんでした")
+            for label, target in (("ASR", self.transcriber), ("補助ASR", self.aux_transcriber)):
+                close_transcriber = getattr(target, "close", None)
+                if callable(close_transcriber):
+                    try:
+                        with redirect_stdout(sys.stderr):
+                            close_transcriber()
+                    except Exception:
+                        logger.exception("%s workerを終了できませんでした", label)
 
     def _start_session(self, message: dict) -> None:
         """新しい録音セッションを登録し、同じIDの古い処理があれば無効化する。"""
@@ -734,7 +794,9 @@ class RecognitionEngine:
         try:
             audio = self.audio_loader(job.wav_path)
             with redirect_stdout(sys.stderr):
-                transcription = self._transcribe_with_hints(audio, session.glossary, session.screen_glossary)
+                transcription, selection_text = self._transcribe_with_hints(
+                    audio, session.glossary, session.screen_glossary
+                )
             if not isinstance(transcription.text, str):
                 raise TypeError("ASRの結果textは文字列ではない")
         except Exception as error:
@@ -755,6 +817,8 @@ class RecognitionEngine:
             if session.cancelled or self._sessions.get(session.session_id) is not session:
                 return
             session.texts[job.seq] = transcription.text
+            if selection_text is not None:
+                session.selection_texts[job.seq] = selection_text
             if session.pending == 0:
                 session.asr_done_at = time.perf_counter()
             self._write_event(
@@ -774,7 +838,16 @@ class RecognitionEngine:
             if session.finish_at is None or session.pending:
                 return
             finish_at = session.finish_at
-            raw_text = "".join(session.texts[seq] for seq in sorted(session.texts))
+            ordered_seqs = sorted(session.texts)
+            raw_text = "".join(session.texts[seq] for seq in ordered_seqs)
+            glossary_selection_text = (
+                "\n".join(
+                    session.selection_texts.get(seq, session.texts[seq])
+                    for seq in ordered_seqs
+                )
+                if session.selection_texts
+                else raw_text
+            )
             asr_done_at = session.asr_done_at or time.perf_counter()
 
         if session.mode == "raw" or self.formatter_kind == "none":
@@ -783,7 +856,11 @@ class RecognitionEngine:
         else:
             format_started = time.perf_counter()
             formatted_text, format_ok = self._format_text(
-                raw_text, session.glossary, session.mode or "formatted", session.screen_glossary
+                raw_text,
+                session.glossary,
+                session.mode or "formatted",
+                session.screen_glossary,
+                selection_text=glossary_selection_text,
             )
             format_latency = time.perf_counter() - format_started
         asr_latency = max(0.0, asr_done_at - finish_at)
@@ -830,6 +907,7 @@ class RecognitionEngine:
         glossary: list[GlossaryEntry],
         mode: str,
         screen_glossary: list[GlossaryEntry] | None = None,
+        selection_text: str | None = None,
     ) -> tuple[str, bool]:
         """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。"""
         if mode == "raw" or self.formatter_kind == "none":
@@ -840,7 +918,7 @@ class RecognitionEngine:
                     candidate = format_with_rules(raw_text, glossary)
                 else:
                     selected = select_glossary_with_priority(
-                        raw_text,
+                        raw_text if selection_text is None else selection_text,
                         glossary,
                         screen_glossary or [],
                         selection_index=self.glossary_index,
@@ -861,24 +939,113 @@ class RecognitionEngine:
             logger.exception("整形に失敗し、認識結果を使います")
             return raw_text, False
 
+    def _run_with_aux(
+        self,
+        primary_fn: Callable[[], Transcription],
+        audio: np.ndarray,
+    ) -> tuple[Transcription, str | None]:
+        """主ASRと補助ASRをスレッドで同時実行し、補助ASRの失敗時は警告のみ出して続行する。"""
+        assert self.aux_transcriber is not None
+        primary_box: dict[str, object] = {}
+
+        def run_primary() -> None:
+            try:
+                primary_box["result"] = primary_fn()
+            except BaseException as error:
+                primary_box["error"] = error
+
+        thread = threading.Thread(target=run_primary, name="voiceime-primary-asr")
+        thread.start()
+        aux_text: str | None = None
+        try:
+            # speech.cppの主ASRは別プロセスI/O待ちのため子スレッドで動かし、
+            # MLXの補助ASRは整形器と同じworkerスレッド上で実行する。
+            aux_result = self.aux_transcriber.transcribe(audio, None)
+            if not isinstance(aux_result.text, str):
+                raise TypeError("補助ASRの結果textは文字列ではない")
+            aux_text = aux_result.text
+        except Exception:
+            logger.warning(
+                "補助ASRの認識に失敗したため補助なしで続けます",
+                exc_info=True,
+            )
+        finally:
+            thread.join()
+
+        if "error" in primary_box:
+            raise primary_box["error"]  # type: ignore[misc]
+        return primary_box["result"], aux_text  # type: ignore[return-value]
+
     def _transcribe_with_hints(
         self,
         audio: np.ndarray,
         glossary: list[GlossaryEntry],
         screen_glossary: list[GlossaryEntry] | None = None,
-    ):
+    ) -> tuple[Transcription, str | None]:
         """none、static、two-passの選択に従い、区間を0回または1回だけ追加認識する。"""
         mode = self.asr_hint_mode if self.asr_accepts_glossary else "none"
-        return transcribe_with_hints(
+        if self.aux_transcriber is None:
+            return (
+                transcribe_with_hints(
+                    self.transcriber,
+                    audio,
+                    glossary,
+                    mode,
+                    self.asr_hint_format,
+                    screen_glossary,
+                    two_pass_policy=self.two_pass_policy,
+                    selection_index=self.glossary_index,
+                ),
+                None,
+            )
+        if mode == "none":
+            primary, aux_text = self._run_with_aux(
+                lambda: self.transcriber.transcribe(audio, None),
+                audio,
+            )
+            if not isinstance(primary.text, str):
+                raise TypeError("ASRの結果textは文字列ではない")
+            selection_text = (
+                _merge_selection_text(primary.text, aux_text)
+                if aux_text and aux_text.strip()
+                else None
+            )
+            return primary, selection_text
+        if mode == "static":
+            hints = asr_hints(glossary, self.asr_hint_format)
+            primary, aux_text = self._run_with_aux(
+                lambda: self.transcriber.transcribe(audio, hints),
+                audio,
+            )
+            if not isinstance(primary.text, str):
+                raise TypeError("ASRの結果textは文字列ではない")
+            selection_text = (
+                _merge_selection_text(primary.text, aux_text)
+                if aux_text and aux_text.strip()
+                else None
+            )
+            return primary, selection_text
+        first_pass, aux_text = self._run_with_aux(
+            lambda: self.transcriber.transcribe(audio, None),
+            audio,
+        )
+        result = transcribe_two_pass(
             self.transcriber,
             audio,
             glossary,
-            mode,
             self.asr_hint_format,
             screen_glossary,
             two_pass_policy=self.two_pass_policy,
             selection_index=self.glossary_index,
+            aux_text=aux_text,
+            first_pass=first_pass,
         )
+        selection_text = (
+            result.selection_text
+            if result.aux_text and result.aux_text.strip()
+            else None
+        )
+        return result.final, selection_text
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
         """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
@@ -961,29 +1128,47 @@ def transcribe_two_pass(
     screen_glossary: list[GlossaryEntry] | None = None,
     two_pass_policy: str = "always",
     selection_index: GlossaryIndex | None = None,
-):
+    aux_text: str | None = None,
+    first_pass: Transcription | None = None,
+) -> TwoPassResult:
     """two-passの結果を返す。1回目で語を選べなければ、画面語だけでは再認識しない。
 
     画面OCRには発話と無関係な語も含まれる。
     画面語だけで全区間を再認識すると遅延が増えるため、1回目の選択語が必要。
     学習データ作りでは1回目の結果も使うため、最初の認識結果は捨てずに返す。
+    `aux_text`が与えられた場合は「1回目＋改行＋補助仮説」で用語を選び、
+    同じ選択用文字列と補助仮説を返り値へ添える。
     """
     if two_pass_policy not in TWO_PASS_POLICIES:
         raise ValueError(f"two_pass_policyが不正: {two_pass_policy}")
-    first_pass = transcriber.transcribe(audio, None)
+    if aux_text is not None and not isinstance(aux_text, str):
+        raise TypeError("補助ASRの結果aux_textは文字列ではない")
+    if first_pass is None:
+        first_pass = transcriber.transcribe(audio, None)
     if not isinstance(first_pass.text, str):
         raise TypeError("ASRの結果textは文字列ではない")
+    selection_text = _merge_selection_text(first_pass.text, aux_text)
     selected_from_speech = select_glossary(
-        first_pass.text,
+        selection_text,
         glossary,
         selection_index=selection_index,
     )
     if not selected_from_speech:
-        return first_pass, first_pass
+        return TwoPassResult(
+            first_pass,
+            first_pass,
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
     all_candidates = [*(screen_glossary or []), *selected_from_speech]
     hints = asr_hints(all_candidates, hint_format)
     if not hints:
-        return first_pass, first_pass
+        return TwoPassResult(
+            first_pass,
+            first_pass,
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
     entries_by_surface: dict[str, GlossaryEntry] = {}
     for entry in all_candidates:
         entries_by_surface.setdefault(entry.surface, entry)
@@ -996,14 +1181,24 @@ def transcribe_two_pass(
         (score_entry_readings(entry, first_pass.text) for entry in hinted_entries),
         default=0.0,
     ) < DEFAULT_MIN_SCORE:
-        return first_pass, first_pass
+        return TwoPassResult(
+            first_pass,
+            first_pass,
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
 
     second_pass = transcriber.transcribe(audio, hints)
     if two_pass_policy == "segment-merge":
         merged = merge_two_pass_text(
             first_pass.text, second_pass.text, hinted_entries
         )
-        return first_pass, replace(second_pass, text=merged.text)
+        return TwoPassResult(
+            first_pass,
+            replace(second_pass, text=merged.text),
+            aux_text=aux_text,
+            selection_text=selection_text,
+        )
     if two_pass_policy == "no-farther":
         first_score = max(
             (score_entry_in_text(entry, first_pass.text) for entry in hinted_entries),
@@ -1014,8 +1209,18 @@ def transcribe_two_pass(
             default=0.0,
         )
         if second_score < first_score:
-            return first_pass, first_pass
-    return first_pass, second_pass
+            return TwoPassResult(
+                first_pass,
+                first_pass,
+                aux_text=aux_text,
+                selection_text=selection_text,
+            )
+    return TwoPassResult(
+        first_pass,
+        second_pass,
+        aux_text=aux_text,
+        selection_text=selection_text,
+    )
 
 
 def asr_hints(glossary: list[GlossaryEntry], hint_format: str) -> list[Term] | None:

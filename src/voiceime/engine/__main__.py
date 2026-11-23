@@ -40,6 +40,12 @@ def _arguments() -> argparse.Namespace:
         "--asr", default=DEFAULT_ASR, choices=sorted(MODELS), help="`voiceime.asr.systems.MODELS`の名前"
     )
     parser.add_argument(
+        "--aux-asr",
+        default=None,
+        choices=sorted(MODELS),
+        help="初回認識と並行に動かして用語選択の手掛かりを補う補助ASR（`voiceime.asr.systems.MODELS`の名前。省略時は無効）",
+    )
+    parser.add_argument(
         "--formatter", default=str(DEFAULT_FORMATTER), help="MLXの重みのパス、rules、またはnone"
     )
     parser.add_argument(
@@ -87,6 +93,9 @@ def main() -> None:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(levelname)s: %(message)s")
     args = _arguments()
     spec = MODELS[args.asr]
+    transcriber = None
+    aux_transcriber = None
+    engine = None
     try:
         excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
         glossary = load_glossary(
@@ -96,6 +105,11 @@ def main() -> None:
         )
         with redirect_stdout(sys.stderr):
             transcriber = build_transcriber(spec, "greedy")
+            aux_transcriber = (
+                build_transcriber(MODELS[args.aux_asr], "greedy")
+                if args.aux_asr
+                else None
+            )
             formatter_kind = "rules" if args.formatter == "rules" else "none" if args.formatter == "none" else "model"
             formatter = None
             formatter_name = args.formatter
@@ -116,9 +130,18 @@ def main() -> None:
             asr_hint_mode=args.asr_hint_mode,
             asr_hint_format=asr_hint_format(spec),
             two_pass_policy=args.two_pass_policy,
+            aux_transcriber=aux_transcriber,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:
+        if engine is None:
+            for target in (transcriber, aux_transcriber):
+                close_transcriber = getattr(target, "close", None)
+                if callable(close_transcriber):
+                    try:
+                        close_transcriber()
+                    except Exception:
+                        pass
         logging.exception("認識エンジンを起動できませんでした")
         raise SystemExit(str(error)) from error
 
