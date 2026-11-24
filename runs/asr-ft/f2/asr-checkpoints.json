@@ -1,0 +1,30 @@
+{
+  "fold-A": {
+    "best": {
+      "elements": 782426112,
+      "sha256": "7bc0226188a0a0366ece178912d7ac51dda822e46ec6cf0f6948c069920725c4",
+      "bytes": 3129778392,
+      "nonfinite": 0
+    },
+    "final": {
+      "elements": 782426112,
+      "sha256": "7bc0226188a0a0366ece178912d7ac51dda822e46ec6cf0f6948c069920725c4",
+      "bytes": 3129778392,
+      "nonfinite": 0
+    }
+  },
+  "fold-B": {
+    "best": {
+      "elements": 782426112,
+      "sha256": "373148a70cd524f6b791db7bfe5e79df07946601b0d96fe48d3cf1133302c948",
+      "bytes": 3129778392,
+      "nonfinite": 0
+    },
+    "final": {
+      "elements": 782426112,
+      "sha256": "373148a70cd524f6b791db7bfe5e79df07946601b0d96fe48d3cf1133302c948",
+      "bytes": 3129778392,
+      "nonfinite": 0
+    }
+  }
+}

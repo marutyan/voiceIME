@@ -1,0 +1,1135 @@
+{
+  "by_tag_max48": {
+    "val": {
+      "baseline": {
+        "全体": {
+          "rows": 1000,
+          "terms": 1427,
+          "correct": 1367,
+          "cer": 0.026817903902511014
+        },
+        "self_correction": {
+          "rows": 203,
+          "terms": 250,
+          "correct": 227,
+          "cer": 0.0651922335090652
+        },
+        "タグなし": {
+          "rows": 475,
+          "terms": 793,
+          "correct": 770,
+          "cer": 0.01831107281344248
+        },
+        "english_phrase": {
+          "rows": 95,
+          "terms": 145,
+          "correct": 138,
+          "cer": 0.02466141095613503
+        },
+        "instruction_like": {
+          "rows": 123,
+          "terms": 209,
+          "correct": 201,
+          "cer": 0.031751071598666455
+        },
+        "no_change": {
+          "rows": 99,
+          "terms": 0,
+          "correct": 0,
+          "cer": 0.0034762456546929316
+        },
+        "list": {
+          "rows": 84,
+          "terms": 148,
+          "correct": 142,
+          "cer": 0.049856967715570084
+        }
+      },
+      "F2-self": {
+        "全体": {
+          "rows": 1000,
+          "terms": 1427,
+          "correct": 1362,
+          "cer": 0.03130863781071451
+        },
+        "self_correction": {
+          "rows": 203,
+          "terms": 250,
+          "correct": 226,
+          "cer": 0.08203677510608204
+        },
+        "タグなし": {
+          "rows": 475,
+          "terms": 793,
+          "correct": 764,
+          "cer": 0.01973287376130978
+        },
+        "english_phrase": {
+          "rows": 95,
+          "terms": 145,
+          "correct": 136,
+          "cer": 0.021831412977562158
+        },
+        "instruction_like": {
+          "rows": 123,
+          "terms": 209,
+          "correct": 203,
+          "cer": 0.037783775202413085
+        },
+        "no_change": {
+          "rows": 99,
+          "terms": 0,
+          "correct": 0,
+          "cer": 0.0032444959443800694
+        },
+        "list": {
+          "rows": 84,
+          "terms": 148,
+          "correct": 142,
+          "cer": 0.06681651001225991
+        }
+      },
+      "F2-xfit": {
+        "全体": {
+          "rows": 1000,
+          "terms": 1427,
+          "correct": 1371,
+          "cer": 0.02633298897345618
+        },
+        "self_correction": {
+          "rows": 203,
+          "terms": 250,
+          "correct": 228,
+          "cer": 0.07187861643307188
+        },
+        "タグなし": {
+          "rows": 475,
+          "terms": 793,
+          "correct": 768,
+          "cer": 0.01680310211115898
+        },
+        "english_phrase": {
+          "rows": 95,
+          "terms": 145,
+          "correct": 138,
+          "cer": 0.019809985850010106
+        },
+        "instruction_like": {
+          "rows": 123,
+          "terms": 209,
+          "correct": 203,
+          "cer": 0.03159231624067312
+        },
+        "no_change": {
+          "rows": 99,
+          "terms": 0,
+          "correct": 0,
+          "cer": 0.0025492468134414832
+        },
+        "list": {
+          "rows": 84,
+          "terms": 148,
+          "correct": 143,
+          "cer": 0.05435226808336739
+        }
+      },
+      "F2-xfit-cap": {
+        "全体": {
+          "rows": 1000,
+          "terms": 1427,
+          "correct": 1369,
+          "cer": 0.028525647783095444
+        },
+        "self_correction": {
+          "rows": 203,
+          "terms": 250,
+          "correct": 227,
+          "cer": 0.0738073807380738
+        },
+        "タグなし": {
+          "rows": 475,
+          "terms": 793,
+          "correct": 771,
+          "cer": 0.017190866006031882
+        },
+        "english_phrase": {
+          "rows": 95,
+          "terms": 145,
+          "correct": 137,
+          "cer": 0.021831412977562158
+        },
+        "instruction_like": {
+          "rows": 123,
+          "terms": 209,
+          "correct": 201,
+          "cer": 0.0344499126845531
+        },
+        "no_change": {
+          "rows": 99,
+          "terms": 0,
+          "correct": 0,
+          "cer": 0.0030127462340672076
+        },
+        "list": {
+          "rows": 84,
+          "terms": 148,
+          "correct": 142,
+          "cer": 0.06436452799346139
+        }
+      }
+    },
+    "test-novel": {
+      "baseline": {
+        "全体": {
+          "rows": 500,
+          "terms": 500,
+          "correct": 410,
+          "cer": 0.03340920489178658
+        },
+        "タグなし": {
+          "rows": 280,
+          "terms": 280,
+          "correct": 233,
+          "cer": 0.020440364340529298
+        },
+        "instruction_like": {
+          "rows": 58,
+          "terms": 58,
+          "correct": 48,
+          "cer": 0.028205969170219745
+        },
+        "list": {
+          "rows": 50,
+          "terms": 50,
+          "correct": 43,
+          "cer": 0.06299452221545952
+        },
+        "self_correction": {
+          "rows": 111,
+          "terms": 111,
+          "correct": 83,
+          "cer": 0.0632776395307501
+        },
+        "english_phrase": {
+          "rows": 62,
+          "terms": 62,
+          "correct": 48,
+          "cer": 0.042332492290440144
+        }
+      },
+      "F2-self": {
+        "全体": {
+          "rows": 500,
+          "terms": 500,
+          "correct": 364,
+          "cer": 0.03927317618919023
+        },
+        "タグなし": {
+          "rows": 280,
+          "terms": 280,
+          "correct": 208,
+          "cer": 0.024600157785268594
+        },
+        "instruction_like": {
+          "rows": 58,
+          "terms": 58,
+          "correct": 44,
+          "cer": 0.03574942604132503
+        },
+        "list": {
+          "rows": 50,
+          "terms": 50,
+          "correct": 38,
+          "cer": 0.06908094948265368
+        },
+        "self_correction": {
+          "rows": 111,
+          "terms": 111,
+          "correct": 72,
+          "cer": 0.07340917170280839
+        },
+        "english_phrase": {
+          "rows": 62,
+          "terms": 62,
+          "correct": 43,
+          "cer": 0.04345388281469022
+        }
+      },
+      "F2-xfit": {
+        "全体": {
+          "rows": 500,
+          "terms": 500,
+          "correct": 426,
+          "cer": 0.030284325450407004
+        },
+        "タグなし": {
+          "rows": 280,
+          "terms": 280,
+          "correct": 241,
+          "cer": 0.018288747041526214
+        },
+        "instruction_like": {
+          "rows": 58,
+          "terms": 58,
+          "correct": 50,
+          "cer": 0.022630370613315843
+        },
+        "list": {
+          "rows": 50,
+          "terms": 50,
+          "correct": 44,
+          "cer": 0.06421180766889836
+        },
+        "self_correction": {
+          "rows": 111,
+          "terms": 111,
+          "correct": 88,
+          "cer": 0.05812300035549236
+        },
+        "english_phrase": {
+          "rows": 62,
+          "terms": 62,
+          "correct": 47,
+          "cer": 0.04149144939725259
+        }
+      },
+      "F2-xfit-cap": {
+        "全体": {
+          "rows": 500,
+          "terms": 500,
+          "correct": 415,
+          "cer": 0.03298483854789553
+        },
+        "タグなし": {
+          "rows": 280,
+          "terms": 280,
+          "correct": 231,
+          "cer": 0.02058380549379617
+        },
+        "instruction_like": {
+          "rows": 58,
+          "terms": 58,
+          "correct": 50,
+          "cer": 0.02394227615611676
+        },
+        "list": {
+          "rows": 50,
+          "terms": 50,
+          "correct": 45,
+          "cer": 0.0620815581253804
+        },
+        "self_correction": {
+          "rows": 111,
+          "terms": 111,
+          "correct": 87,
+          "cer": 0.06096693921080697
+        },
+        "english_phrase": {
+          "rows": 62,
+          "terms": 62,
+          "correct": 49,
+          "cer": 0.03476310625175217
+        }
+      }
+    }
+  },
+  "misses_max48": {
+    "val": {
+      "baseline": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記あり）": 10,
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 5,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 8,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 11,
+        "一覧なし（補助ASRに表記なし）": 22,
+        "合計": 60,
+        "表記の揺れ（大小文字・幅・空白）": 4
+      },
+      "F2-self": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記あり）": 10,
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 8,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 5,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 17,
+        "一覧なし（補助ASRに表記なし）": 20,
+        "合計": 65,
+        "表記の揺れ（大小文字・幅・空白）": 5
+      },
+      "F2-xfit": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記あり）": 7,
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 5,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 11,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 9,
+        "一覧なし（補助ASRに表記なし）": 21,
+        "合計": 56,
+        "表記の揺れ（大小文字・幅・空白）": 3
+      },
+      "F2-xfit-cap": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記あり）": 8,
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 6,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 10,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 11,
+        "一覧なし（補助ASRに表記なし）": 21,
+        "合計": 58,
+        "表記の揺れ（大小文字・幅・空白）": 2
+      }
+    },
+    "test-novel": {
+      "baseline": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記あり）": 1,
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 9,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 3,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 39,
+        "一覧なし（補助ASRに表記あり）": 0,
+        "一覧なし（補助ASRに表記なし）": 33,
+        "合計": 90,
+        "表記の揺れ（大小文字・幅・空白）": 5
+      },
+      "F2-self": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 25,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 2,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 60,
+        "一覧なし（補助ASRに表記あり）": 0,
+        "一覧なし（補助ASRに表記なし）": 35,
+        "合計": 136,
+        "表記の揺れ（大小文字・幅・空白）": 14
+      },
+      "F2-xfit": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 6,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 3,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 30,
+        "一覧なし（補助ASRに表記あり）": 0,
+        "一覧なし（補助ASRに表記なし）": 33,
+        "合計": 74,
+        "表記の揺れ（大小文字・幅・空白）": 2
+      },
+      "F2-xfit-cap": {
+        "一覧あり・採否後の文に表記あり（補助ASRに表記なし）": 9,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記あり）": 3,
+        "一覧あり・採否後の文に表記なし（補助ASRに表記なし）": 34,
+        "一覧なし（補助ASRに表記あり）": 0,
+        "一覧なし（補助ASRに表記なし）": 33,
+        "合計": 85,
+        "表記の揺れ（大小文字・幅・空白）": 6
+      }
+    }
+  },
+  "swaps_F2-xfit_vs_baseline": {
+    "val": {
+      "max20": {
+        "lost_occurrences": 15,
+        "gained_occurrences": 14
+      },
+      "max32": {
+        "lost_occurrences": 13,
+        "gained_occurrences": 14
+      },
+      "max48": {
+        "lost": [
+          {
+            "id": "synth-val-000201",
+            "term": "GroupNorm",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "Group Normalization"
+          },
+          {
+            "id": "synth-val-000266",
+            "term": "NATS",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": false,
+            "merged": false,
+            "written_instead": "NET"
+          },
+          {
+            "id": "synth-val-000508",
+            "term": "DVC",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "DVG"
+          },
+          {
+            "id": "synth-val-000792",
+            "term": "PaLM",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "Perm"
+          },
+          {
+            "id": "synth-val-000836",
+            "term": "NAS",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "NestJS"
+          },
+          {
+            "id": "synth-val-000859",
+            "term": "C#",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "C"
+          },
+          {
+            "id": "synth-val-001190",
+            "term": "systemd",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": ""
+          },
+          {
+            "id": "synth-val-001333",
+            "term": "Direct Connect",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": "やっぱり"
+          },
+          {
+            "id": "synth-val-001333",
+            "term": "TLS",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "TRS"
+          },
+          {
+            "id": "synth-val-001648",
+            "term": "C#",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "C.void_p"
+          },
+          {
+            "id": "synth-val-001662",
+            "term": "Dice",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "台数"
+          },
+          {
+            "id": "synth-val-001908",
+            "term": "Pub/Sub",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": ""
+          },
+          {
+            "id": "synth-val-001918",
+            "term": "TFLite",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "。TensorFlow Lite"
+          },
+          {
+            "id": "synth-val-001997",
+            "term": "Fragment",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          }
+        ],
+        "gained": [
+          {
+            "id": "synth-val-000082",
+            "term": "BiFPN",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          },
+          {
+            "id": "synth-val-000108",
+            "term": "GitHub",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "GitLab"
+          },
+          {
+            "id": "synth-val-000293",
+            "term": "Yarn",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          },
+          {
+            "id": "synth-val-000311",
+            "term": "BookCorpus",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          },
+          {
+            "id": "synth-val-000400",
+            "term": "Cloud Storage",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "クラウドストレージ"
+          },
+          {
+            "id": "synth-val-000534",
+            "term": "WebAssembly",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Wasm"
+          },
+          {
+            "id": "synth-val-000996",
+            "term": "Sequelize",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": false,
+            "merged": false,
+            "written_instead": "- secrets"
+          },
+          {
+            "id": "synth-val-000996",
+            "term": "styled-components",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": false,
+            "merged": false,
+            "written_instead": "\n- style.css"
+          },
+          {
+            "id": "synth-val-001085",
+            "term": "K8s",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "、直接検閲"
+          },
+          {
+            "id": "synth-val-001241",
+            "term": "ML",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "エムエル"
+          },
+          {
+            "id": "synth-val-001307",
+            "term": "PSNR",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Unsupervised"
+          },
+          {
+            "id": "synth-val-001353",
+            "term": "MAC",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Mac"
+          },
+          {
+            "id": "synth-val-001646",
+            "term": "cuBLAS",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "QGIS"
+          },
+          {
+            "id": "synth-val-001666",
+            "term": "HDD",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": "エイチディーエム"
+          },
+          {
+            "id": "synth-val-001807",
+            "term": "REST API",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Rust API"
+          },
+          {
+            "id": "synth-val-001810",
+            "term": "Faster R-CNN",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Fast R-CNN"
+          },
+          {
+            "id": "synth-val-001966",
+            "term": "Rust",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          },
+          {
+            "id": "synth-val-001979",
+            "term": "Azure Virtual Machines",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          }
+        ],
+        "lost_occurrences": 14,
+        "gained_occurrences": 18
+      }
+    },
+    "test-novel": {
+      "max20": {
+        "lost_occurrences": 9,
+        "gained_occurrences": 17
+      },
+      "max32": {
+        "lost_occurrences": 8,
+        "gained_occurrences": 19
+      },
+      "max48": {
+        "lost": [
+          {
+            "id": "novel-000013",
+            "term": "Alexa Skills Kit",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "のと、Alibaba Skills Kit"
+          },
+          {
+            "id": "novel-000106",
+            "term": "KD",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "CAD"
+          },
+          {
+            "id": "novel-000219",
+            "term": "Apple T2",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": ""
+          },
+          {
+            "id": "novel-000249",
+            "term": "Cortex-M4",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Cortex-M"
+          },
+          {
+            "id": "novel-000280",
+            "term": "Oura Ring",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "Aurora Ring"
+          },
+          {
+            "id": "novel-000329",
+            "term": "Sass Migrator",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "。sass-migrate"
+          },
+          {
+            "id": "novel-000416",
+            "term": "Apache NiFi",
+            "occurrences": 1,
+            "baseline_correct": 1,
+            "condition_correct": 0,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "App Throttling"
+          }
+        ],
+        "gained": [
+          {
+            "id": "novel-000040",
+            "term": "ROC-AUC",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "ROC"
+          },
+          {
+            "id": "novel-000067",
+            "term": "Codable",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "、C.double"
+          },
+          {
+            "id": "novel-000071",
+            "term": "UITapGestureRecognizer",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": false,
+            "written_instead": "UIGestureRecognizer"
+          },
+          {
+            "id": "novel-000104",
+            "term": "includeSubDomains",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "includeSubdomains"
+          },
+          {
+            "id": "novel-000123",
+            "term": "Google Kubernetes Engine",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "、google-kubernetes-engine"
+          },
+          {
+            "id": "novel-000159",
+            "term": "H100 NVL",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "H.265"
+          },
+          {
+            "id": "novel-000173",
+            "term": "Vault PKI",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Vault API"
+          },
+          {
+            "id": "novel-000187",
+            "term": "derive_more",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "derived_more"
+          },
+          {
+            "id": "novel-000229",
+            "term": "HTTP/1.1",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "HTTPie"
+          },
+          {
+            "id": "novel-000294",
+            "term": "YUV 4:4:4",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "YUV 4:2:0"
+          },
+          {
+            "id": "novel-000303",
+            "term": "ROUGE-1",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": false,
+            "merged": false,
+            "written_instead": "RoUGE-1"
+          },
+          {
+            "id": "novel-000306",
+            "term": "Omron",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "OmniParse"
+          },
+          {
+            "id": "novel-000334",
+            "term": "TextVQA",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Text-to-VQA"
+          },
+          {
+            "id": "novel-000360",
+            "term": "bevy_render",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "bevy-render"
+          },
+          {
+            "id": "novel-000390",
+            "term": "FSR 4",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": "FSR-4"
+          },
+          {
+            "id": "novel-000398",
+            "term": "Google Cloud Tasks",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "google-cloud-tasks"
+          },
+          {
+            "id": "novel-000407",
+            "term": "Linear Non-Gaussian Acyclic Model",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          },
+          {
+            "id": "novel-000409",
+            "term": "CrowdStrike Falcon",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Cloudflare Falcon"
+          },
+          {
+            "id": "novel-000413",
+            "term": "void*",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Point-to-Point"
+          },
+          {
+            "id": "novel-000431",
+            "term": "Google APIs",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": true,
+            "listed": true,
+            "merged": true,
+            "written_instead": ""
+          },
+          {
+            "id": "novel-000465",
+            "term": "ApexCharts",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "Apex Charts"
+          },
+          {
+            "id": "novel-000474",
+            "term": "tmux window",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "ntermux window"
+          },
+          {
+            "id": "novel-000483",
+            "term": "X-Ray Segments",
+            "occurrences": 1,
+            "baseline_correct": 0,
+            "condition_correct": 1,
+            "qwen": false,
+            "listed": true,
+            "merged": false,
+            "written_instead": "X-Ray Subsegment"
+          }
+        ],
+        "lost_occurrences": 7,
+        "gained_occurrences": 23
+      }
+    }
+  }
+}

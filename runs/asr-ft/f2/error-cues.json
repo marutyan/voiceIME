@@ -1,0 +1,440 @@
+{
+  "F2-self": {
+    "val": {
+      "Qwenに表記あり": {
+        "total": 1257,
+        "baseline": 1239,
+        "condition": 1242,
+        "lost": 4,
+        "gained": 7
+      },
+      "一覧に表記あり": {
+        "total": 1398,
+        "baseline": 1360,
+        "condition": 1353,
+        "lost": 19,
+        "gained": 12
+      },
+      "採否後に表記あり": {
+        "total": 913,
+        "baseline": 897,
+        "condition": 894,
+        "lost": 9,
+        "gained": 6
+      },
+      "Qwenに表記あり・一覧に表記あり": {
+        "total": 1252,
+        "baseline": 1234,
+        "condition": 1237,
+        "lost": 4,
+        "gained": 7
+      },
+      "採否後に表記なし": {
+        "total": 514,
+        "baseline": 470,
+        "condition": 468,
+        "lost": 11,
+        "gained": 9
+      },
+      "Qwenに表記なし": {
+        "total": 170,
+        "baseline": 128,
+        "condition": 120,
+        "lost": 16,
+        "gained": 8
+      },
+      "Qwenに表記なし・一覧に表記あり": {
+        "total": 146,
+        "baseline": 126,
+        "condition": 116,
+        "lost": 15,
+        "gained": 5
+      },
+      "一覧に表記なし": {
+        "total": 29,
+        "baseline": 7,
+        "condition": 9,
+        "lost": 1,
+        "gained": 3
+      },
+      "Qwenに表記あり・一覧に表記なし": {
+        "total": 5,
+        "baseline": 5,
+        "condition": 5,
+        "lost": 0,
+        "gained": 0
+      },
+      "Qwenに表記なし・一覧に表記なし": {
+        "total": 24,
+        "baseline": 2,
+        "condition": 4,
+        "lost": 1,
+        "gained": 3
+      }
+    },
+    "test-novel": {
+      "Qwenに表記なし": {
+        "total": 294,
+        "baseline": 209,
+        "condition": 162,
+        "lost": 50,
+        "gained": 3
+      },
+      "一覧に表記あり": {
+        "total": 464,
+        "baseline": 409,
+        "condition": 364,
+        "lost": 50,
+        "gained": 5
+      },
+      "採否後に表記あり": {
+        "total": 203,
+        "baseline": 192,
+        "condition": 174,
+        "lost": 19,
+        "gained": 1
+      },
+      "Qwenに表記なし・一覧に表記あり": {
+        "total": 259,
+        "baseline": 208,
+        "condition": 162,
+        "lost": 49,
+        "gained": 3
+      },
+      "採否後に表記なし": {
+        "total": 297,
+        "baseline": 218,
+        "condition": 190,
+        "lost": 32,
+        "gained": 4
+      },
+      "Qwenに表記あり": {
+        "total": 206,
+        "baseline": 201,
+        "condition": 202,
+        "lost": 1,
+        "gained": 2
+      },
+      "Qwenに表記あり・一覧に表記あり": {
+        "total": 205,
+        "baseline": 201,
+        "condition": 202,
+        "lost": 1,
+        "gained": 2
+      },
+      "一覧に表記なし": {
+        "total": 36,
+        "baseline": 1,
+        "condition": 0,
+        "lost": 1,
+        "gained": 0
+      },
+      "Qwenに表記なし・一覧に表記なし": {
+        "total": 35,
+        "baseline": 1,
+        "condition": 0,
+        "lost": 1,
+        "gained": 0
+      },
+      "Qwenに表記あり・一覧に表記なし": {
+        "total": 1,
+        "baseline": 0,
+        "condition": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    }
+  },
+  "F2-xfit-cap": {
+    "val": {
+      "Qwenに表記あり": {
+        "total": 1257,
+        "baseline": 1239,
+        "condition": 1239,
+        "lost": 4,
+        "gained": 4
+      },
+      "一覧に表記あり": {
+        "total": 1398,
+        "baseline": 1360,
+        "condition": 1361,
+        "lost": 11,
+        "gained": 12
+      },
+      "採否後に表記あり": {
+        "total": 913,
+        "baseline": 897,
+        "condition": 898,
+        "lost": 4,
+        "gained": 5
+      },
+      "Qwenに表記あり・一覧に表記あり": {
+        "total": 1252,
+        "baseline": 1234,
+        "condition": 1234,
+        "lost": 4,
+        "gained": 4
+      },
+      "採否後に表記なし": {
+        "total": 514,
+        "baseline": 470,
+        "condition": 471,
+        "lost": 8,
+        "gained": 9
+      },
+      "Qwenに表記なし": {
+        "total": 170,
+        "baseline": 128,
+        "condition": 130,
+        "lost": 8,
+        "gained": 10
+      },
+      "Qwenに表記なし・一覧に表記あり": {
+        "total": 146,
+        "baseline": 126,
+        "condition": 127,
+        "lost": 7,
+        "gained": 8
+      },
+      "一覧に表記なし": {
+        "total": 29,
+        "baseline": 7,
+        "condition": 8,
+        "lost": 1,
+        "gained": 2
+      },
+      "Qwenに表記あり・一覧に表記なし": {
+        "total": 5,
+        "baseline": 5,
+        "condition": 5,
+        "lost": 0,
+        "gained": 0
+      },
+      "Qwenに表記なし・一覧に表記なし": {
+        "total": 24,
+        "baseline": 2,
+        "condition": 3,
+        "lost": 1,
+        "gained": 2
+      }
+    },
+    "test-novel": {
+      "Qwenに表記なし": {
+        "total": 294,
+        "baseline": 209,
+        "condition": 214,
+        "lost": 12,
+        "gained": 17
+      },
+      "一覧に表記あり": {
+        "total": 464,
+        "baseline": 409,
+        "condition": 414,
+        "lost": 13,
+        "gained": 18
+      },
+      "採否後に表記あり": {
+        "total": 203,
+        "baseline": 192,
+        "condition": 193,
+        "lost": 3,
+        "gained": 4
+      },
+      "Qwenに表記なし・一覧に表記あり": {
+        "total": 259,
+        "baseline": 208,
+        "condition": 213,
+        "lost": 12,
+        "gained": 17
+      },
+      "採否後に表記なし": {
+        "total": 297,
+        "baseline": 218,
+        "condition": 222,
+        "lost": 10,
+        "gained": 14
+      },
+      "Qwenに表記あり": {
+        "total": 206,
+        "baseline": 201,
+        "condition": 201,
+        "lost": 1,
+        "gained": 1
+      },
+      "Qwenに表記あり・一覧に表記あり": {
+        "total": 205,
+        "baseline": 201,
+        "condition": 201,
+        "lost": 1,
+        "gained": 1
+      },
+      "一覧に表記なし": {
+        "total": 36,
+        "baseline": 1,
+        "condition": 1,
+        "lost": 0,
+        "gained": 0
+      },
+      "Qwenに表記なし・一覧に表記なし": {
+        "total": 35,
+        "baseline": 1,
+        "condition": 1,
+        "lost": 0,
+        "gained": 0
+      },
+      "Qwenに表記あり・一覧に表記なし": {
+        "total": 1,
+        "baseline": 0,
+        "condition": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    }
+  },
+  "F2-xfit": {
+    "val": {
+      "Qwenに表記あり": {
+        "total": 1257,
+        "baseline": 1239,
+        "condition": 1239,
+        "lost": 9,
+        "gained": 9
+      },
+      "一覧に表記あり": {
+        "total": 1398,
+        "baseline": 1360,
+        "condition": 1363,
+        "lost": 13,
+        "gained": 16
+      },
+      "採否後に表記あり": {
+        "total": 913,
+        "baseline": 897,
+        "condition": 900,
+        "lost": 5,
+        "gained": 8
+      },
+      "Qwenに表記あり・一覧に表記あり": {
+        "total": 1252,
+        "baseline": 1234,
+        "condition": 1234,
+        "lost": 9,
+        "gained": 9
+      },
+      "採否後に表記なし": {
+        "total": 514,
+        "baseline": 470,
+        "condition": 471,
+        "lost": 9,
+        "gained": 10
+      },
+      "Qwenに表記なし": {
+        "total": 170,
+        "baseline": 128,
+        "condition": 132,
+        "lost": 5,
+        "gained": 9
+      },
+      "Qwenに表記なし・一覧に表記あり": {
+        "total": 146,
+        "baseline": 126,
+        "condition": 129,
+        "lost": 4,
+        "gained": 7
+      },
+      "一覧に表記なし": {
+        "total": 29,
+        "baseline": 7,
+        "condition": 8,
+        "lost": 1,
+        "gained": 2
+      },
+      "Qwenに表記あり・一覧に表記なし": {
+        "total": 5,
+        "baseline": 5,
+        "condition": 5,
+        "lost": 0,
+        "gained": 0
+      },
+      "Qwenに表記なし・一覧に表記なし": {
+        "total": 24,
+        "baseline": 2,
+        "condition": 3,
+        "lost": 1,
+        "gained": 2
+      }
+    },
+    "test-novel": {
+      "Qwenに表記なし": {
+        "total": 294,
+        "baseline": 209,
+        "condition": 224,
+        "lost": 6,
+        "gained": 21
+      },
+      "一覧に表記あり": {
+        "total": 464,
+        "baseline": 409,
+        "condition": 424,
+        "lost": 7,
+        "gained": 22
+      },
+      "採否後に表記あり": {
+        "total": 203,
+        "baseline": 192,
+        "condition": 197,
+        "lost": 3,
+        "gained": 8
+      },
+      "Qwenに表記なし・一覧に表記あり": {
+        "total": 259,
+        "baseline": 208,
+        "condition": 222,
+        "lost": 6,
+        "gained": 20
+      },
+      "採否後に表記なし": {
+        "total": 297,
+        "baseline": 218,
+        "condition": 229,
+        "lost": 4,
+        "gained": 15
+      },
+      "Qwenに表記あり": {
+        "total": 206,
+        "baseline": 201,
+        "condition": 202,
+        "lost": 1,
+        "gained": 2
+      },
+      "Qwenに表記あり・一覧に表記あり": {
+        "total": 205,
+        "baseline": 201,
+        "condition": 202,
+        "lost": 1,
+        "gained": 2
+      },
+      "一覧に表記なし": {
+        "total": 36,
+        "baseline": 1,
+        "condition": 2,
+        "lost": 0,
+        "gained": 1
+      },
+      "Qwenに表記なし・一覧に表記なし": {
+        "total": 35,
+        "baseline": 1,
+        "condition": 2,
+        "lost": 0,
+        "gained": 1
+      },
+      "Qwenに表記あり・一覧に表記なし": {
+        "total": 1,
+        "baseline": 0,
+        "condition": 0,
+        "lost": 0,
+        "gained": 0
+      }
+    }
+  }
+}

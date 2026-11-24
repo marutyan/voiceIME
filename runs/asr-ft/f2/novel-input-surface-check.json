@@ -1,0 +1,202 @@
+{
+  "baseline": {
+    "qwen06-hypothesis": {
+      "rows": 16,
+      "types": 6,
+      "common": [
+        [
+          "rgb",
+          6
+        ],
+        [
+          "zx",
+          3
+        ],
+        [
+          "eof",
+          3
+        ],
+        [
+          "quickdraw",
+          2
+        ],
+        [
+          "kd",
+          1
+        ]
+      ]
+    },
+    "segment-merge": {
+      "rows": 14,
+      "types": 5,
+      "common": [
+        [
+          "eof",
+          5
+        ],
+        [
+          "kd",
+          4
+        ],
+        [
+          "ini",
+          3
+        ],
+        [
+          "k-means",
+          1
+        ],
+        [
+          "est",
+          1
+        ]
+      ]
+    }
+  },
+  "F2-self": {
+    "qwen06-hypothesis": {
+      "rows": 1,
+      "types": 1,
+      "common": [
+        [
+          "gopher",
+          1
+        ]
+      ]
+    },
+    "segment-merge": {
+      "rows": 14,
+      "types": 5,
+      "common": [
+        [
+          "eof",
+          5
+        ],
+        [
+          "kd",
+          4
+        ],
+        [
+          "ini",
+          3
+        ],
+        [
+          "k-means",
+          1
+        ],
+        [
+          "est",
+          1
+        ]
+      ]
+    }
+  },
+  "F2-xfit": {
+    "qwen06-hypothesis": {
+      "rows": 16,
+      "types": 10,
+      "common": [
+        [
+          "quickdraw",
+          3
+        ],
+        [
+          "kms",
+          2
+        ],
+        [
+          "exec",
+          2
+        ],
+        [
+          "k-means",
+          2
+        ],
+        [
+          "torch.max",
+          2
+        ]
+      ]
+    },
+    "segment-merge": {
+      "rows": 14,
+      "types": 5,
+      "common": [
+        [
+          "eof",
+          5
+        ],
+        [
+          "kd",
+          4
+        ],
+        [
+          "ini",
+          3
+        ],
+        [
+          "k-means",
+          1
+        ],
+        [
+          "est",
+          1
+        ]
+      ]
+    }
+  },
+  "F2-xfit-cap": {
+    "qwen06-hypothesis": {
+      "rows": 16,
+      "types": 10,
+      "common": [
+        [
+          "quickdraw",
+          3
+        ],
+        [
+          "kms",
+          2
+        ],
+        [
+          "exec",
+          2
+        ],
+        [
+          "k-means",
+          2
+        ],
+        [
+          "torch.max",
+          2
+        ]
+      ]
+    },
+    "segment-merge": {
+      "rows": 14,
+      "types": 5,
+      "common": [
+        [
+          "eof",
+          5
+        ],
+        [
+          "kd",
+          4
+        ],
+        [
+          "ini",
+          3
+        ],
+        [
+          "k-means",
+          1
+        ],
+        [
+          "est",
+          1
+        ]
+      ]
+    }
+  }
+}

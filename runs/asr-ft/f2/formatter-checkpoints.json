@@ -1,0 +1,77 @@
+{
+  "F2-xfit": {
+    "tag": "F2-xfit",
+    "best_step": 7750,
+    "last_step": 8296,
+    "best": {
+      "elements": 752393024,
+      "nonfinite": 0,
+      "files": {
+        "model.safetensors": {
+          "bytes": 3009613648,
+          "sha256": "c6b5758e61a69a86d5ecbcf82b71c3d6d30b5de30a8c801950d55f150ed1043e"
+        }
+      }
+    },
+    "final": {
+      "elements": 752393024,
+      "nonfinite": 0,
+      "files": {
+        "model.safetensors": {
+          "bytes": 3009613648,
+          "sha256": "ec18c85db306e496384469099d51455af842b64abf5b8f6817755583fd7a9b8f"
+        }
+      }
+    }
+  },
+  "F2-xfit-cap": {
+    "tag": "F2-xfit-cap",
+    "best_step": 8296,
+    "last_step": 8296,
+    "best": {
+      "elements": 752393024,
+      "nonfinite": 0,
+      "files": {
+        "model.safetensors": {
+          "bytes": 3009613648,
+          "sha256": "dbf444040198549bc52fb5686778cc373d092aa66d5a862feac37fbf774d6b9c"
+        }
+      }
+    },
+    "final": {
+      "elements": 752393024,
+      "nonfinite": 0,
+      "files": {
+        "model.safetensors": {
+          "bytes": 3009613648,
+          "sha256": "dbf444040198549bc52fb5686778cc373d092aa66d5a862feac37fbf774d6b9c"
+        }
+      }
+    }
+  },
+  "F2-self": {
+    "tag": "F2-self",
+    "best_step": 7750,
+    "last_step": 8296,
+    "best": {
+      "elements": 752393024,
+      "nonfinite": 0,
+      "files": {
+        "model.safetensors": {
+          "bytes": 3009613648,
+          "sha256": "babd34feea237b113d2e5a360b0390e505d4ad1e3aefa3e8775914c1bbb1226b"
+        }
+      }
+    },
+    "final": {
+      "elements": 752393024,
+      "nonfinite": 0,
+      "files": {
+        "model.safetensors": {
+          "bytes": 3009613648,
+          "sha256": "8be1a91fe5fac9c8d90846c60399948c954e0a5aec2516980c45ca519a759015"
+        }
+      }
+    }
+  }
+}
