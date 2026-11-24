@@ -71,6 +71,10 @@ MODELS: dict[str, ModelSpec] = {
         for size in ("0.6b", "1.7b")
         for precision in ("bf16", "8bit", "4bit")
     },
+    # Qwen3-ASR 0.6Bを、用語を含む合成音声と実音声の書き起こしで追加学習し、8bitへ変換した重み（2 epoch、lr 3e-5）。
+    "qwen3-asr-0.6b-asrft-b-8bit": ModelSpec(
+        "mlx-audio-llm", f"{LOCAL_MODEL_DIR}/qwen3-asr-0.6b-asrft-b/mlx-8bit", option="qwen3-asr"
+    ),
     # IBM Granite Speech 5.0 2B（IBMの重みをmlx-audioがそのまま読む。bf16）。
     "granite-speech-5.0-2b": ModelSpec("mlx-audio-llm", "ibm-granite/granite-speech-5.0-2b", option="granite-speech"),
     # 速度の参考。Nemotronは日本語の指定に`ja-JP`を渡す（`ja`だけでは`ja-JA`と`ja-JP`の両方に当たり、mlx-audioが止める）。
