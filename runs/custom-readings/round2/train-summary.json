@@ -1,0 +1,26 @@
+{
+  "train-custom": {
+    "input": 6493,
+    "tts_recognized": 6493,
+    "kept": 6484,
+    "excluded": 9,
+    "terms": 1315,
+    "forms": {
+      "custom": 6484
+    },
+    "path": "/home/maru/voiceime-work-custom/round2/train-material/train-custom"
+  },
+  "add-train": {
+    "input": 30096,
+    "tts_recognized": 30083,
+    "kept": 30012,
+    "excluded": 71,
+    "terms": 4621,
+    "forms": {
+      "shared": 24394,
+      "custom": 2808,
+      "regular": 2810
+    },
+    "path": "/home/maru/voiceime-work-custom/round2/train-material/add-train"
+  }
+}

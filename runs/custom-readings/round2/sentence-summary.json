@@ -1,0 +1,10 @@
+{
+  "added_terms": 4630,
+  "valid_sentences": 24171,
+  "terms_with_six_sentences": 3149,
+  "eval_rows": 500,
+  "train_audio_rows": 26162,
+  "train_sentences": 23671,
+  "train_with_two_readings": 2491,
+  "train_shared_reading_rows": 21180
+}

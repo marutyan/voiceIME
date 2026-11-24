@@ -1,0 +1,20 @@
+{"surface": "char", "expected": ["チャー", "キャラ"], "found": []}
+{"surface": "K8s", "expected": ["クーバネティス", "ケーハチエス"], "found": []}
+{"surface": "MySQL", "expected": ["マイシークェル"], "found": []}
+{"surface": "nginx", "expected": ["エンジンエックス"], "found": ["エンジンエックス"]}
+{"surface": "SAML", "expected": ["サムル"], "found": ["サムル"]}
+{"surface": "GNU", "expected": ["グヌー"], "found": ["グヌー"]}
+{"surface": "ICLR", "expected": ["アイクリア"], "found": []}
+{"surface": "grep", "expected": ["グレップ"], "found": ["グレップ"]}
+{"surface": "apt", "expected": ["アプト"], "found": ["アプト"]}
+{"surface": "NAT", "expected": ["ナット"], "found": []}
+{"surface": "YAML", "expected": ["ヤムル"], "found": ["ヤムル"]}
+{"surface": "PoC", "expected": ["ポック"], "found": ["ポック"]}
+{"surface": "WASM", "expected": ["ワズム"], "found": ["ワズム"]}
+{"surface": "GELU", "expected": ["ゲル"], "found": ["ゲル"]}
+{"surface": "Azure", "expected": ["アジュール"], "found": ["アジュール"]}
+{"surface": "NeurIPS", "expected": ["ニューリプス"], "found": []}
+{"surface": "OAuth", "expected": ["オーオース"], "found": ["オーオース"]}
+{"surface": "tmux", "expected": ["ティーマックス"], "found": ["ティーマックス"]}
+{"surface": "Kaggle", "expected": ["カグル"], "found": ["カグル"]}
+{"surface": "mAP", "expected": ["マップ"], "found": ["マップ"]}

@@ -1,0 +1,9 @@
+{
+  "terms": 4630,
+  "eval_sentences": 500,
+  "train_audio_rows": 28768,
+  "train_sentences": 26057,
+  "added_train_audio_rows": 2606,
+  "remaining_sentence_slots": 1223,
+  "terms_with_six_sentences": 4093
+}

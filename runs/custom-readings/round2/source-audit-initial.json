@@ -1,0 +1,64 @@
+{
+  "sample": 100,
+  "out_of_scope": 10,
+  "by_source": {
+    "Wikipedia-ja": {
+      "sample": 89,
+      "out_of_scope": 9
+    },
+    "neologd": {
+      "sample": 4,
+      "out_of_scope": 0
+    },
+    "jmdict": {
+      "sample": 1,
+      "out_of_scope": 0
+    },
+    "Wikidata": {
+      "sample": 6,
+      "out_of_scope": 1
+    }
+  },
+  "cases": [
+    {
+      "surface": "ASIAGRAPH",
+      "reason": "芸術の賞"
+    },
+    {
+      "surface": "MyAnimeList",
+      "reason": "アニメ作品の一覧サイト"
+    },
+    {
+      "surface": "Carbon nanofoam",
+      "reason": "炭素材料"
+    },
+    {
+      "surface": "GANMA!",
+      "reason": "漫画配信"
+    },
+    {
+      "surface": "Windows Digital Lifestyle Consortium",
+      "reason": "組織名"
+    },
+    {
+      "surface": "Weverse",
+      "reason": "ファン交流サービス"
+    },
+    {
+      "surface": "LiMo Foundation",
+      "reason": "組織名"
+    },
+    {
+      "surface": "Midomi",
+      "reason": "音楽ウェブサイト"
+    },
+    {
+      "surface": "IESHIL",
+      "reason": "不動産サービス"
+    },
+    {
+      "surface": "OW2 Consortium",
+      "reason": "組織名"
+    }
+  ]
+}

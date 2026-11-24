@@ -1,0 +1,65 @@
+{
+  "terms": 4630,
+  "eval_sentences": 500,
+  "train_audio_rows": 30096,
+  "train_sentences": 27280,
+  "added_train_audio_rows": 3934,
+  "context_cleanup": [
+    {
+      "surface": "Apache Maven",
+      "slot": 5,
+      "before": "【語】のpomファイルに記述を追加しておいたよ",
+      "after": "【語】のポムファイルに記述を追加しておいたよ"
+    },
+    {
+      "surface": "Mirrativ",
+      "slot": 2,
+      "before": "【語】のようなライブ配信形式のUIを設計してください。",
+      "after": "【語】のようなライブ配信形式の操作画面を設計してください。"
+    },
+    {
+      "surface": "Pixiv",
+      "slot": 1,
+      "before": "【語】のAPIを利用した画像収集の効率を検証する",
+      "after": "【語】の外部連携を利用した画像収集の効率を検証する"
+    },
+    {
+      "surface": "Pococha",
+      "slot": 4,
+      "before": "【語】のAPI制限について調査した内容を記す。",
+      "after": "【語】の外部連携の制限について調査した内容を記す。"
+    },
+    {
+      "surface": "REGZA Phone",
+      "slot": 1,
+      "before": "【語】の古いOSで動作するアプリを設計して",
+      "after": "【語】の古い基本ソフトで動作するアプリを設計して"
+    },
+    {
+      "surface": "RippleAPI",
+      "slot": 2,
+      "before": "【語】のAPIキーの発行手順についてご連絡いたします",
+      "after": "【語】の接続用のキーの発行手順についてご連絡いたします"
+    },
+    {
+      "surface": "Barvillage",
+      "slot": 6,
+      "before": "【語】のAPI連携フローを提案してください。",
+      "after": "【語】の外部連携フローを提案してください。"
+    },
+    {
+      "surface": "IPad Air 2",
+      "slot": 5,
+      "before": "【語】の最新OSでの挙動をチェックします。",
+      "after": "【語】の最新の基本ソフトでの挙動をチェックします。"
+    },
+    {
+      "surface": "Kakuyomu",
+      "slot": 2,
+      "before": "【語】のAPIエンドポイントを修正した。",
+      "after": "【語】の接続先を修正した。"
+    }
+  ],
+  "remaining_sentence_slots": 0,
+  "terms_with_six_sentences": 4630
+}

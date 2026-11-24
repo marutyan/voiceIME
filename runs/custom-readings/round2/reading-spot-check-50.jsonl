@@ -1,0 +1,50 @@
+{"no": 1, "stratum": "既存語の慣習読み", "surface": "volatile-register", "reading": "ボラタイルレジスタ", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 2, "stratum": "既存語の慣習読み", "surface": "KiCad", "reading": "キキャド", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 3, "stratum": "既存語の慣習読み", "surface": "torch.nn.functional", "reading": "エヌエヌファンクショナル", "sources": ["gemma4-round1"], "verdict": "妥当", "note": ""}
+{"no": 4, "stratum": "既存語の慣習読み", "surface": "YOLOv9", "reading": "ヨロブイナイン", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 5, "stratum": "既存語の慣習読み", "surface": "logrotate", "reading": "ログローテ", "sources": ["gemma4-round2", "gemma4-round1"], "verdict": "妥当", "note": ""}
+{"no": 6, "stratum": "既存語の慣習読み", "surface": "Android SDK Platform-Tools", "reading": "プラットフォームツール", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 7, "stratum": "既存語の慣習読み", "surface": "Evil Twin", "reading": "イビルツイン", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 8, "stratum": "既存語の慣習読み", "surface": "OAuth 2.0 Client Credentials Grant", "reading": "オーオースツークライアントクレデンシャルズグラント", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 9, "stratum": "既存語の慣習読み", "surface": "nn.ParameterList", "reading": "パラメーターリスト", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 10, "stratum": "既存語の慣習読み", "surface": "LangChain Qdrant", "reading": "ラングチェーンクアドラント", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 11, "stratum": "既存語の慣習読み", "surface": "UniRx", "reading": "ユニアールエックス", "sources": ["gemma4-round2", "gemma4-round1"], "verdict": "妥当", "note": ""}
+{"no": 12, "stratum": "既存語の慣習読み", "surface": "vite-plugin-dts", "reading": "ヴィートプラグインディーティーエス", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 13, "stratum": "既存語の慣習読み", "surface": "GO111MODULE", "reading": "ゴーワンワンワンモジュール", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 14, "stratum": "既存語の慣習読み", "surface": "ncurses", "reading": "エヌカーズ", "sources": ["gemma4-round1"], "verdict": "疑い", "note": "「エヌカーシズ」が普通。「エヌカーズ」は少数"}
+{"no": 15, "stratum": "既存語の慣習読み", "surface": "isize", "reading": "イサイズ", "sources": ["neologd", "sudachidict"], "verdict": "疑い", "note": "Rustの型。会話では「アイサイズ」が普通"}
+{"no": 16, "stratum": "既存語の慣習読み", "surface": "pytest-kubernetes", "reading": "パイテストクバネテス", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 17, "stratum": "既存語の慣習読み", "surface": "YUV422p", "reading": "ワイユーブイヨンニニピー", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 18, "stratum": "既存語の慣習読み", "surface": "EAGAIN", "reading": "ェァガィン", "sources": ["acronym-rule"], "verdict": "明らかな誤り", "note": "頭字語の規則が小書き仮名を出した（「イーアゲイン」が普通）"}
+{"no": 19, "stratum": "既存語の慣習読み", "surface": "num_workers", "reading": "ナムワーカー", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 20, "stratum": "既存語の慣習読み", "surface": "bufio.Flush", "reading": "バフアイオーフラッシュ", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 21, "stratum": "既存語の慣習読み", "surface": "Flask-MongoEngine", "reading": "フラスクモンゴエンジン", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 22, "stratum": "既存語の慣習読み", "surface": "bufio.NewReaderSize", "reading": "バフアイオーニューリーダーサイズ", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 23, "stratum": "既存語の慣習読み", "surface": "tokenizer.train_new_from_iterator()", "reading": "トレインニューフロムイテレーター", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 24, "stratum": "既存語の慣習読み", "surface": "AWS Config Custom Rule", "reading": "コンフィグカスタムルール", "sources": ["gemma4-round2"], "verdict": "妥当", "note": ""}
+{"no": 25, "stratum": "既存語の慣習読み", "surface": "sacctmgr", "reading": "サクトマネージャー", "sources": ["gemma4-round1"], "verdict": "妥当", "note": ""}
+{"no": 26, "stratum": "新規語の読み", "surface": "kibibit", "reading": "キビビット", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 27, "stratum": "新規語の読み", "surface": "Files by Google", "reading": "ファイルズバイグーグル", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 28, "stratum": "新規語の読み", "surface": "Mozilla Suite", "reading": "モジラスイート", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 29, "stratum": "新規語の読み", "surface": "DivX", "reading": "ディビックス", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 30, "stratum": "新規語の読み", "surface": "CinePaint", "reading": "シネペイント", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 31, "stratum": "新規語の読み", "surface": "NoxPlayer", "reading": "ノックスプレイヤー", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 32, "stratum": "新規語の読み", "surface": "Warez", "reading": "ウェアーズ", "sources": ["Wikipedia-ja", "neologd", "sudachidict"], "verdict": "妥当", "note": ""}
+{"no": 33, "stratum": "新規語の読み", "surface": "docomo NEXT series AQUOS PHONE SH-12C", "reading": "ドコモネクストシリーズアクオスフォンエスエイチイチニシー", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 34, "stratum": "新規語の読み", "surface": "PhilPapers", "reading": "フィルペーパーズ", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 35, "stratum": "新規語の読み", "surface": "Symbian OS", "reading": "シンビアンオーエス", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 36, "stratum": "新規語の読み", "surface": "MyPaint", "reading": "マイペイント", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 37, "stratum": "新規語の読み", "surface": "HOST-PAAN", "reading": "ホストパーン", "sources": ["Wikidata"], "verdict": "不明", "note": "語の実在と読みを確かめられない。綴りどおりの読み"}
+{"no": 38, "stratum": "新規語の読み", "surface": "Wi-Fi STATION HW-01F", "reading": "ワイファイステーションエイチダブリューゼロイチエフ", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 39, "stratum": "新規語の読み", "surface": "Ti''k''Z", "reading": "ティックス", "sources": ["Wikipedia-ja"], "verdict": "明らかな誤り", "note": "表記にWikipediaの書式記号 '' が残っている（正しくはTikZ）。読みは妥当"}
+{"no": 40, "stratum": "新規語の読み", "surface": "Linux Kernel Conference", "reading": "リナックスカーネルカンファレンス", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 41, "stratum": "新規語の読み", "surface": "Bsnes", "reading": "ビーエスネス", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": "表記の先頭が大文字に変わっている（本来はbsnes）。読みは妥当"}
+{"no": 42, "stratum": "新規語の読み", "surface": "ALIS", "reading": "アリス", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 43, "stratum": "新規語の読み", "surface": "DELL Streak Pro 101DL", "reading": "デルストリークプロイチマルイチディーエル", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 44, "stratum": "新規語の読み", "surface": "Schottky barrier diode", "reading": "ショットキーバリアダイオード", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 45, "stratum": "新規語の読み", "surface": "1Screen", "reading": "ワンスクリーン", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 46, "stratum": "新規語の読み", "surface": "Xperia 10 II", "reading": "エクスペリアテンマークツー", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 47, "stratum": "新規語の読み", "surface": "Oedit", "reading": "オーエディット", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 48, "stratum": "新規語の読み", "surface": "JUNET", "reading": "ジェイユーネット", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 49, "stratum": "新規語の読み", "surface": "Nexus 6", "reading": "ネクサスシックス", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}
+{"no": 50, "stratum": "新規語の読み", "surface": "BugChain", "reading": "バグチェーン", "sources": ["Wikipedia-ja"], "verdict": "妥当", "note": ""}

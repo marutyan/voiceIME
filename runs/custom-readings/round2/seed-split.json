@@ -1,0 +1,573 @@
+{
+  "seed": 0,
+  "held": [
+    [
+      "char",
+      "チャー,キャラ"
+    ],
+    [
+      "K8s",
+      "クーバネティス,ケーハチエス"
+    ],
+    [
+      "MySQL",
+      "マイシークェル"
+    ],
+    [
+      "nginx",
+      "エンジンエックス"
+    ],
+    [
+      "SAML",
+      "サムル"
+    ],
+    [
+      "GNU",
+      "グヌー"
+    ],
+    [
+      "ICLR",
+      "アイクリア"
+    ],
+    [
+      "grep",
+      "グレップ"
+    ],
+    [
+      "apt",
+      "アプト"
+    ],
+    [
+      "NAT",
+      "ナット"
+    ],
+    [
+      "YAML",
+      "ヤムル"
+    ],
+    [
+      "PoC",
+      "ポック"
+    ],
+    [
+      "WASM",
+      "ワズム"
+    ],
+    [
+      "GELU",
+      "ゲル"
+    ],
+    [
+      "Azure",
+      "アジュール"
+    ],
+    [
+      "NeurIPS",
+      "ニューリプス"
+    ],
+    [
+      "OAuth",
+      "オーオース"
+    ],
+    [
+      "tmux",
+      "ティーマックス"
+    ],
+    [
+      "Kaggle",
+      "カグル"
+    ],
+    [
+      "mAP",
+      "マップ"
+    ]
+  ],
+  "seed_examples": [
+    [
+      "sudo",
+      "スードゥー,スド"
+    ],
+    [
+      "COLING",
+      "コーリング"
+    ],
+    [
+      "enum",
+      "イーナム,エナム"
+    ],
+    [
+      "SQL",
+      "シークェル"
+    ],
+    [
+      "LIFO",
+      "ライフォ"
+    ],
+    [
+      "LaTeX",
+      "ラテフ,ラテック"
+    ],
+    [
+      "regex",
+      "レジェックス,リジェックス"
+    ],
+    [
+      "JPEG",
+      "ジェイペグ"
+    ],
+    [
+      "Vite",
+      "ヴィート"
+    ],
+    [
+      "PyPI",
+      "パイピーアイ"
+    ],
+    [
+      "sed",
+      "セド"
+    ],
+    [
+      "Redis",
+      "レディス"
+    ],
+    [
+      "GAN",
+      "ガン"
+    ],
+    [
+      "Wayland",
+      "ウェイランド"
+    ],
+    [
+      "Svelte",
+      "スベルト"
+    ],
+    [
+      "PNG",
+      "ピング"
+    ],
+    [
+      "vim",
+      "ヴィム,ビム"
+    ],
+    [
+      "BLEU",
+      "ブルー"
+    ],
+    [
+      "SaaS",
+      "サース"
+    ],
+    [
+      "GUI",
+      "グイ"
+    ],
+    [
+      "Deno",
+      "ディーノ"
+    ],
+    [
+      "DETR",
+      "デター"
+    ],
+    [
+      "SIGGRAPH",
+      "シーグラフ"
+    ],
+    [
+      "chmod",
+      "チェンジモード"
+    ],
+    [
+      "JSON",
+      "ジェイソン"
+    ],
+    [
+      "chown",
+      "チョウン,チェンジオウン"
+    ],
+    [
+      "TeX",
+      "テフ"
+    ],
+    [
+      "arXiv",
+      "アーカイブ"
+    ],
+    [
+      "BIOS",
+      "バイオス"
+    ],
+    [
+      "COCO",
+      "ココ"
+    ],
+    [
+      "RAG",
+      "ラグ"
+    ],
+    [
+      "CORS",
+      "コルス"
+    ],
+    [
+      "ViT",
+      "ビット"
+    ],
+    [
+      "tuple",
+      "タプル,チュープル"
+    ],
+    [
+      "daemon",
+      "デーモン"
+    ],
+    [
+      "PaaS",
+      "パース"
+    ],
+    [
+      "cron",
+      "クーロン,クロン"
+    ],
+    [
+      "IJCAI",
+      "イジカイ"
+    ],
+    [
+      "LoRA",
+      "ローラ"
+    ],
+    [
+      "NumPy",
+      "ナムパイ,ナンパイ"
+    ],
+    [
+      "FIFO",
+      "ファイフォ"
+    ],
+    [
+      "awk",
+      "オーク"
+    ],
+    [
+      "AAAI",
+      "トリプルエーアイ"
+    ],
+    [
+      "systemd",
+      "システムディー"
+    ],
+    [
+      "RAID",
+      "レイド"
+    ],
+    [
+      "curl",
+      "カール"
+    ],
+    [
+      "null",
+      "ヌル,ナル"
+    ],
+    [
+      "ReLU",
+      "レル,レルー"
+    ],
+    [
+      "VLAN",
+      "ブイラン"
+    ],
+    [
+      "rsync",
+      "アールシンク"
+    ],
+    [
+      "zsh",
+      "ジーシェル,ズィーシェル"
+    ],
+    [
+      "SIMD",
+      "シムディー"
+    ],
+    [
+      "BERT",
+      "バート"
+    ],
+    [
+      "kubectl",
+      "キューブコントロール,キューブシーティーエル,クーベクトル"
+    ],
+    [
+      "IAM",
+      "アイアム"
+    ],
+    [
+      "cuDNN",
+      "クーディーエヌエヌ"
+    ],
+    [
+      "SCSI",
+      "スカジー"
+    ],
+    [
+      "etcd",
+      "エトセディー"
+    ],
+    [
+      "YOLO",
+      "ヨロ"
+    ],
+    [
+      "Qt",
+      "キュート"
+    ],
+    [
+      "Jupyter",
+      "ジュピター,ジュパイター"
+    ],
+    [
+      "PostgreSQL",
+      "ポスグレ"
+    ],
+    [
+      "Nuxt",
+      "ナクスト"
+    ],
+    [
+      "SciPy",
+      "サイパイ"
+    ],
+    [
+      "TOML",
+      "トムル"
+    ],
+    [
+      "DDoS",
+      "ディードス"
+    ],
+    [
+      "GIF",
+      "ジフ,ギフ"
+    ],
+    [
+      "ROUGE",
+      "ルージュ"
+    ],
+    [
+      "IaaS",
+      "イアース,アイアース"
+    ],
+    [
+      "RISC-V",
+      "リスクファイブ"
+    ],
+    [
+      "CUDA",
+      "クーダ"
+    ],
+    [
+      "CRUD",
+      "クラッド"
+    ],
+    [
+      "ASIC",
+      "エーシック"
+    ],
+    [
+      "CSRF",
+      "シーサーフ"
+    ],
+    [
+      "Ubuntu",
+      "ウブントゥ"
+    ],
+    [
+      "NAACL",
+      "ナックル"
+    ],
+    [
+      "ASCII",
+      "アスキー"
+    ],
+    [
+      "GNOME",
+      "グノーム"
+    ],
+    [
+      "JWT",
+      "ジョット"
+    ]
+  ],
+  "source_examples": [
+    {
+      "surface": "BIM",
+      "reading": "ビム",
+      "source": "Wikipedia-ja",
+      "evidence": "「BIM」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=107705759",
+      "in_glossary": true
+    },
+    {
+      "surface": "SQL Server",
+      "reading": "エスキューエルサーバ",
+      "source": "Wikipedia-ja",
+      "evidence": "「SQL Server」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=68757206",
+      "in_glossary": true
+    },
+    {
+      "surface": "Vite",
+      "reading": "ヴィト",
+      "source": "Wikipedia-ja",
+      "evidence": "「Vite」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=110443128",
+      "in_glossary": true
+    },
+    {
+      "surface": "DIN",
+      "reading": "ダイン",
+      "source": "Wikipedia-ja",
+      "evidence": "「ドイツ工業規格」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=105903954",
+      "in_glossary": true
+    },
+    {
+      "surface": "Doxygen",
+      "reading": "ドキシジェンマタハドクシジェン",
+      "source": "Wikipedia-ja",
+      "evidence": "「Doxygen」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=109536357",
+      "in_glossary": true
+    },
+    {
+      "surface": "Alder Lake",
+      "reading": "オーダレイク",
+      "source": "Wikipedia-ja",
+      "evidence": "「Alder Lakeマイクロプロセッサ」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=109448378",
+      "in_glossary": true
+    },
+    {
+      "surface": "AWS IAM Identity Center",
+      "reading": "エーダブリューエスアイエーエムアイデンティティセンター",
+      "source": "Wikipedia-ja",
+      "evidence": "「AWS IAM Identity Center」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=110933430",
+      "in_glossary": true
+    },
+    {
+      "surface": "Swift",
+      "reading": "スウィフト",
+      "source": "Wikipedia-ja",
+      "evidence": "「Swift (ウェブブラウザ)」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=107853780",
+      "in_glossary": true
+    },
+    {
+      "surface": "OpenVZ",
+      "reading": "オープンブイジー",
+      "source": "Wikipedia-ja",
+      "evidence": "「OpenVZ」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=109537034",
+      "in_glossary": true
+    },
+    {
+      "surface": "SR",
+      "reading": "スーパーレスポンス",
+      "source": "Wikipedia-ja",
+      "evidence": "「TDK SR」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=110485959",
+      "in_glossary": true
+    },
+    {
+      "surface": "Kubernetes",
+      "reading": "クバネテス",
+      "source": "Wikipedia-ja",
+      "evidence": "「Kubernetes」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=111318798",
+      "in_glossary": true
+    },
+    {
+      "surface": "System V",
+      "reading": "システムファイブ",
+      "source": "Wikipedia-ja",
+      "evidence": "「UNIX System V」（英字の直後） https://ja.wikipedia.org/w/index.php?oldid=110320979",
+      "in_glossary": true
+    },
+    {
+      "surface": "Reflex",
+      "reading": "レフレックス",
+      "source": "sudachidict",
+      "evidence": "core_lex.csv / reflex",
+      "in_glossary": true
+    },
+    {
+      "surface": "WHATWG",
+      "reading": "ワットダブリュジー",
+      "source": "neologd",
+      "evidence": "mecab-user-dict-seed.20200910.csv.xz / WHATWG",
+      "in_glossary": true
+    },
+    {
+      "surface": "Redox",
+      "reading": "レドックス",
+      "source": "sudachidict",
+      "evidence": "core_lex.csv / redox",
+      "in_glossary": true
+    },
+    {
+      "surface": "RAS",
+      "reading": "ラス",
+      "source": "neologd",
+      "evidence": "mecab-user-dict-seed.20200910.csv.xz / RAS",
+      "in_glossary": true
+    },
+    {
+      "surface": "POP3",
+      "reading": "ポップスリー",
+      "source": "neologd",
+      "evidence": "mecab-user-dict-seed.20200910.csv.xz / POP3",
+      "in_glossary": true
+    },
+    {
+      "surface": "addHandler",
+      "reading": "アッドハンドラー",
+      "source": "sudachidict",
+      "evidence": "notcore_lex.csv / AddHandler",
+      "in_glossary": true
+    },
+    {
+      "surface": "Emacs Lisp",
+      "reading": "イーマックスリスプ",
+      "source": "sudachidict",
+      "evidence": "notcore_lex.csv / Emacs Lisp",
+      "in_glossary": true
+    },
+    {
+      "surface": "Web Workers",
+      "reading": "ウェブワーカー",
+      "source": "sudachidict",
+      "evidence": "notcore_lex.csv / Web Workers",
+      "in_glossary": true
+    },
+    {
+      "surface": "WBS",
+      "reading": "ダブリュウビイエス",
+      "source": "neologd",
+      "evidence": "mecab-user-dict-seed.20200910.csv.xz / WBS",
+      "in_glossary": true
+    },
+    {
+      "surface": "Inquirer",
+      "reading": "インクワイラー",
+      "source": "sudachidict",
+      "evidence": "core_lex.csv / inquirer",
+      "in_glossary": true
+    },
+    {
+      "surface": "OCaml",
+      "reading": "オーキャムル",
+      "source": "sudachidict",
+      "evidence": "notcore_lex.csv / OCaml",
+      "in_glossary": true
+    },
+    {
+      "surface": "Ogg",
+      "reading": "オッグ",
+      "source": "sudachi-synonyms",
+      "evidence": "グループ024935 / ogg → オッグ",
+      "in_glossary": true
+    }
+  ]
+}

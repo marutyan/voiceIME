@@ -1,0 +1,234 @@
+{
+  "val-custom": {
+    "rows": 999,
+    "categories": {
+      "first_pass": {
+        "慣習読みの仮名": 443,
+        "漢字や別の語": 470,
+        "判定不能": 47,
+        "正しい表記": 38,
+        "脱落": 1
+      },
+      "qwen_hypothesis": {
+        "慣習読みの仮名": 381,
+        "漢字や別の語": 501,
+        "判定不能": 87,
+        "正しい表記": 29,
+        "脱落": 1
+      }
+    },
+    "selected": {
+      "base": 445,
+      "custom": 562
+    },
+    "planned": 1000,
+    "base": {
+      "terms": 1210,
+      "correct": 678,
+      "rows": 999,
+      "cer": {
+        "edit_errors": 4190,
+        "substitutions": 837,
+        "insertions": 512,
+        "deletions": 2841,
+        "reference_characters": 31384,
+        "rate": 0.13350751975528932
+      },
+      "changed_term_correct": 473
+    },
+    "custom": {
+      "terms": 1210,
+      "correct": 775,
+      "rows": 999,
+      "cer": {
+        "edit_errors": 3520,
+        "substitutions": 626,
+        "insertions": 402,
+        "deletions": 2492,
+        "reference_characters": 31384,
+        "rate": 0.11215906194239103
+      },
+      "changed_term_correct": 571
+    },
+    "partitions": {
+      "existing": {
+        "rows": 180,
+        "base": {
+          "selected": 95,
+          "correct": 110
+        },
+        "custom": {
+          "selected": 113,
+          "correct": 124
+        }
+      },
+      "supplement": {
+        "rows": 819,
+        "base": {
+          "selected": 350,
+          "correct": 363
+        },
+        "custom": {
+          "selected": 449,
+          "correct": 447
+        }
+      }
+    }
+  },
+  "novel-custom": {
+    "rows": 63,
+    "categories": {
+      "first_pass": {
+        "判定不能": 15,
+        "漢字や別の語": 20,
+        "慣習読みの仮名": 28
+      },
+      "qwen_hypothesis": {
+        "判定不能": 14,
+        "漢字や別の語": 27,
+        "慣習読みの仮名": 22
+      }
+    },
+    "selected": {
+      "base": 17,
+      "custom": 22
+    },
+    "planned": 63,
+    "base": {
+      "terms": 63,
+      "correct": 14,
+      "rows": 63,
+      "cer": {
+        "edit_errors": 410,
+        "substitutions": 88,
+        "insertions": 40,
+        "deletions": 282,
+        "reference_characters": 3173,
+        "rate": 0.12921525370312006
+      },
+      "changed_term_correct": 14
+    },
+    "custom": {
+      "terms": 63,
+      "correct": 19,
+      "rows": 63,
+      "cer": {
+        "edit_errors": 380,
+        "substitutions": 78,
+        "insertions": 33,
+        "deletions": 269,
+        "reference_characters": 3173,
+        "rate": 0.11976047904191617
+      },
+      "changed_term_correct": 19
+    }
+  },
+  "add-custom": {
+    "rows": 500,
+    "categories": {
+      "first_pass": {
+        "漢字や別の語": 237,
+        "慣習読みの仮名": 243,
+        "正しい表記": 13,
+        "判定不能": 4,
+        "脱落": 3
+      },
+      "qwen_hypothesis": {
+        "慣習読みの仮名": 228,
+        "漢字や別の語": 231,
+        "正しい表記": 13,
+        "判定不能": 26,
+        "脱落": 2
+      }
+    },
+    "selected": {
+      "base": 0,
+      "custom": 404
+    },
+    "planned": 500,
+    "base": {
+      "terms": 500,
+      "correct": 48,
+      "rows": 500,
+      "cer": {
+        "edit_errors": 3455,
+        "substitutions": 1760,
+        "insertions": 443,
+        "deletions": 1252,
+        "reference_characters": 13134,
+        "rate": 0.2630577128064565
+      },
+      "changed_term_correct": 48
+    },
+    "custom": {
+      "terms": 500,
+      "correct": 362,
+      "rows": 500,
+      "cer": {
+        "edit_errors": 1156,
+        "substitutions": 440,
+        "insertions": 78,
+        "deletions": 638,
+        "reference_characters": 13134,
+        "rate": 0.08801583675955535
+      },
+      "changed_term_correct": 362
+    }
+  },
+  "val": {
+    "base": {
+      "terms": 1427,
+      "correct": 1349,
+      "rows": 1000,
+      "cer": {
+        "edit_errors": 1299,
+        "substitutions": 277,
+        "insertions": 573,
+        "deletions": 449,
+        "reference_characters": 47431,
+        "rate": 0.027387151862705825
+      }
+    },
+    "custom": {
+      "terms": 1427,
+      "correct": 1349,
+      "rows": 1000,
+      "cer": {
+        "edit_errors": 1272,
+        "substitutions": 271,
+        "insertions": 569,
+        "deletions": 432,
+        "reference_characters": 47431,
+        "rate": 0.026817903902511014
+      }
+    }
+  },
+  "test-novel": {
+    "base": {
+      "terms": 500,
+      "correct": 412,
+      "rows": 500,
+      "cer": {
+        "edit_errors": 882,
+        "substitutions": 253,
+        "insertions": 242,
+        "deletions": 387,
+        "reference_characters": 25921,
+        "rate": 0.034026465028355386
+      }
+    },
+    "custom": {
+      "terms": 500,
+      "correct": 412,
+      "rows": 500,
+      "cer": {
+        "edit_errors": 872,
+        "substitutions": 246,
+        "insertions": 238,
+        "deletions": 388,
+        "reference_characters": 25921,
+        "rate": 0.03364067744299989
+      }
+    }
+  }
+}

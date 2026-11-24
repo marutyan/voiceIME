@@ -1,0 +1,17 @@
+{
+  "new_candidates": 5624,
+  "new_added": 4630,
+  "domain_method": "public-categories",
+  "new_no_selection_reading": 576,
+  "new_with_two_pronunciations": 476,
+  "new_decisions": {
+    "採用": 4630,
+    "除外": 994
+  },
+  "existing_surfaces": 1764,
+  "existing_readings": 1849,
+  "collisions": 3224,
+  "common_collisions": 1908,
+  "cross_surface_collisions": 1795,
+  "pronunciation_surfaces": 7430
+}

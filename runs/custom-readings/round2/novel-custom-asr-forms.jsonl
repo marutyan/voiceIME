@@ -1,0 +1,126 @@
+{"asr": "first_pass", "surface": "ANSI SQL", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "AWS CloudFront", "forms": [{"category": "慣習読みの仮名", "text": "クラウドフロント", "count": 1}]}
+{"asr": "first_pass", "surface": "AWS SES", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "AWS Site-to-Site VPN", "forms": [{"category": "漢字や別の語", "text": "サイト2 サイトvpn", "count": 1}]}
+{"asr": "first_pass", "surface": "Amazon DocumentDB", "forms": [{"category": "漢字や別の語", "text": "ドキュメントdb", "count": 1}]}
+{"asr": "first_pass", "surface": "Amazon Transcribe", "forms": [{"category": "慣習読みの仮名", "text": "トランスクライブ", "count": 1}]}
+{"asr": "first_pass", "surface": "Android SDK Command-line Tools", "forms": [{"category": "慣習読みの仮名", "text": "コマンドラインツール", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache Cassandra", "forms": [{"category": "慣習読みの仮名", "text": "アパッチカサンドラ", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache Flink", "forms": [{"category": "慣習読みの仮名", "text": "フリンク", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache Hive", "forms": [{"category": "慣習読みの仮名", "text": "ハイブ", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache Iceberg", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache Kafka", "forms": [{"category": "慣習読みの仮名", "text": "カフカ", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache License 2.0", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache NiFi", "forms": [{"category": "慣習読みの仮名", "text": "ナイファイ", "count": 1}]}
+{"asr": "first_pass", "surface": "Apache Presto", "forms": [{"category": "慣習読みの仮名", "text": "プレスト", "count": 1}]}
+{"asr": "first_pass", "surface": "Bengo4.com", "forms": [{"category": "漢字や別の語", "text": "弁護法", "count": 1}]}
+{"asr": "first_pass", "surface": "CrowdStrike Falcon", "forms": [{"category": "慣習読みの仮名", "text": "ファルコン", "count": 1}]}
+{"asr": "first_pass", "surface": "DAU", "forms": [{"category": "漢字や別の語", "text": "竜", "count": 1}]}
+{"asr": "first_pass", "surface": "DEI", "forms": [{"category": "漢字や別の語", "text": "d", "count": 1}]}
+{"asr": "first_pass", "surface": "Dear ImGui", "forms": [{"category": "慣習読みの仮名", "text": "いむぐい", "count": 1}]}
+{"asr": "first_pass", "surface": "EST", "forms": [{"category": "慣習読みの仮名", "text": "イースト", "count": 1}]}
+{"asr": "first_pass", "surface": "Fusion 360", "forms": [{"category": "慣習読みの仮名", "text": "フュージョン", "count": 1}]}
+{"asr": "first_pass", "surface": "GKE On-Prem", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "Google Chrome", "forms": [{"category": "慣習読みの仮名", "text": "クローム", "count": 1}]}
+{"asr": "first_pass", "surface": "Google Cloud Redis", "forms": [{"category": "慣習読みの仮名", "text": "レディス", "count": 1}]}
+{"asr": "first_pass", "surface": "Google Kubernetes Engine", "forms": [{"category": "漢字や別の語", "text": "gke", "count": 1}]}
+{"asr": "first_pass", "surface": "HTTP Request Smuggling", "forms": [{"category": "慣習読みの仮名", "text": "リクエストスマグリング", "count": 1}]}
+{"asr": "first_pass", "surface": "HTTP/1.0", "forms": [{"category": "慣習読みの仮名", "text": "ワンポイントゼロ", "count": 1}]}
+{"asr": "first_pass", "surface": "HTTP/1.1", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "Hierarchical VAE", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "INI", "forms": [{"category": "漢字や別の語", "text": "イニ", "count": 1}]}
+{"asr": "first_pass", "surface": "IntPtr", "forms": [{"category": "漢字や別の語", "text": "intr", "count": 1}]}
+{"asr": "first_pass", "surface": "Intel NUC", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "LOC", "forms": [{"category": "慣習読みの仮名", "text": "ロック", "count": 1}]}
+{"asr": "first_pass", "surface": "LangChain Elasticsearch", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "MinGW-w64", "forms": [{"category": "漢字や別の語", "text": "mingw64", "count": 1}]}
+{"asr": "first_pass", "surface": "Netflix Prize", "forms": [{"category": "漢字や別の語", "text": "netflixプライズ", "count": 1}]}
+{"asr": "first_pass", "surface": "Neural Radiance Field", "forms": [{"category": "慣習読みの仮名", "text": "ナーフ", "count": 1}]}
+{"asr": "first_pass", "surface": "POS", "forms": [{"category": "漢字や別の語", "text": "ps", "count": 1}]}
+{"asr": "first_pass", "surface": "Profile Guided Optimization", "forms": [{"category": "漢字や別の語", "text": "pgo", "count": 1}]}
+{"asr": "first_pass", "surface": "Proof of Work", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "Qwen 2.5 VL", "forms": [{"category": "漢字や別の語", "text": "クエン", "count": 1}]}
+{"asr": "first_pass", "surface": "Qwen ASR", "forms": [{"category": "漢字や別の語", "text": "クエン", "count": 1}]}
+{"asr": "first_pass", "surface": "Rockstar Games", "forms": [{"category": "慣習読みの仮名", "text": "ロックスターゲームス", "count": 1}]}
+{"asr": "first_pass", "surface": "SQLAlchemy ORM", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "Stacked Hourglass Network", "forms": [{"category": "漢字や別の語", "text": "スタックドアグラスネットワーク", "count": 1}]}
+{"asr": "first_pass", "surface": "TCP Three-way Handshake", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "TL;DR", "forms": [{"category": "慣習読みの仮名", "text": "トゥーロング", "count": 1}]}
+{"asr": "first_pass", "surface": "TypeScript Compiler", "forms": [{"category": "漢字や別の語", "text": "tsc", "count": 1}]}
+{"asr": "first_pass", "surface": "USB PD 3.0", "forms": [{"category": "漢字や別の語", "text": "pd", "count": 1}]}
+{"asr": "first_pass", "surface": "VM Agent", "forms": [{"category": "漢字や別の語", "text": "vmエージェント", "count": 1}]}
+{"asr": "first_pass", "surface": "VMware Engine", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "asyncio.get_event_loop", "forms": [{"category": "慣習読みの仮名", "text": "アシンキオゲットイベントループ", "count": 1}]}
+{"asr": "first_pass", "surface": "eslint-plugin-react", "forms": [{"category": "慣習読みの仮名", "text": "リアクト", "count": 1}]}
+{"asr": "first_pass", "surface": "exec", "forms": [{"category": "慣習読みの仮名", "text": "エグゼック", "count": 1}]}
+{"asr": "first_pass", "surface": "kubectl debug", "forms": [{"category": "慣習読みの仮名", "text": "キューブコントロールデバッグ", "count": 1}]}
+{"asr": "first_pass", "surface": "meminfo", "forms": [{"category": "漢字や別の語", "text": "meminf", "count": 1}]}
+{"asr": "first_pass", "surface": "mkfs.ext4", "forms": [{"category": "漢字や別の語", "text": "make fs ext 4", "count": 1}]}
+{"asr": "first_pass", "surface": "sys.stdout.flush", "forms": [{"category": "慣習読みの仮名", "text": "シススタダウトフラッシュ", "count": 1}]}
+{"asr": "first_pass", "surface": "torch.nn.Linear", "forms": [{"category": "慣習読みの仮名", "text": "リニア", "count": 1}]}
+{"asr": "first_pass", "surface": "visudo", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "first_pass", "surface": "void*", "forms": [{"category": "慣習読みの仮名", "text": "ボイド", "count": 1}]}
+{"asr": "first_pass", "surface": "zx", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "ANSI SQL", "forms": [{"category": "漢字や別の語", "text": "シーケル", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "AWS CloudFront", "forms": [{"category": "慣習読みの仮名", "text": "クラウドフロント", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "AWS SES", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "AWS Site-to-Site VPN", "forms": [{"category": "漢字や別の語", "text": "サイト通サイト VPN", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Amazon DocumentDB", "forms": [{"category": "慣習読みの仮名", "text": "ドキュメントディビ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Amazon Transcribe", "forms": [{"category": "漢字や別の語", "text": "Transcribe", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Android SDK Command-line Tools", "forms": [{"category": "慣習読みの仮名", "text": "コマンドラインツール", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache Cassandra", "forms": [{"category": "慣習読みの仮名", "text": "アパッチカサンドラ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache Flink", "forms": [{"category": "漢字や別の語", "text": "えフリンク", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache Hive", "forms": [{"category": "慣習読みの仮名", "text": "ハイブ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache Iceberg", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache Kafka", "forms": [{"category": "慣習読みの仮名", "text": "カフカ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache License 2.0", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache NiFi", "forms": [{"category": "慣習読みの仮名", "text": "ナイファイ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Apache Presto", "forms": [{"category": "慣習読みの仮名", "text": "プレスト", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Bengo4.com", "forms": [{"category": "漢字や別の語", "text": "弁護法", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "CrowdStrike Falcon", "forms": [{"category": "慣習読みの仮名", "text": "ファルコン", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "DAU", "forms": [{"category": "漢字や別の語", "text": "do", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "DEI", "forms": [{"category": "漢字や別の語", "text": "D", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Dear ImGui", "forms": [{"category": "漢字や別の語", "text": "イングイ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "EST", "forms": [{"category": "慣習読みの仮名", "text": "イースト", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Fusion 360", "forms": [{"category": "漢字や別の語", "text": "fusion", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "GKE On-Prem", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Google Chrome", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Google Cloud Redis", "forms": [{"category": "慣習読みの仮名", "text": "レディス", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Google Kubernetes Engine", "forms": [{"category": "漢字や別の語", "text": "G K E", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "HTTP Request Smuggling", "forms": [{"category": "慣習読みの仮名", "text": "リクエストスマグリング", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "HTTP/1.0", "forms": [{"category": "慣習読みの仮名", "text": "ワンポイントゼロ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "HTTP/1.1", "forms": [{"category": "漢字や別の語", "text": "ワン店", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Hierarchical VAE", "forms": [{"category": "漢字や別の語", "text": "ハイアラブエイ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "INI", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "IntPtr", "forms": [{"category": "漢字や別の語", "text": "イント P T R", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Intel NUC", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "LOC", "forms": [{"category": "慣習読みの仮名", "text": "ロック", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "LangChain Elasticsearch", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "MinGW-w64", "forms": [{"category": "漢字や別の語", "text": "mingw六シックスフォ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Netflix Prize", "forms": [{"category": "慣習読みの仮名", "text": "ネットフリックスプライズ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Neural Radiance Field", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "POS", "forms": [{"category": "漢字や別の語", "text": "えポス", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Profile Guided Optimization", "forms": [{"category": "漢字や別の語", "text": "P G O", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Proof of Work", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Qwen 2.5 VL", "forms": [{"category": "漢字や別の語", "text": "クエン", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Qwen ASR", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Rockstar Games", "forms": [{"category": "慣習読みの仮名", "text": "ロックスターゲームス", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "SQLAlchemy ORM", "forms": [{"category": "慣習読みの仮名", "text": "アルケミ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "Stacked Hourglass Network", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "TCP Three-way Handshake", "forms": [{"category": "漢字や別の語", "text": "え、スリーワイハンドシェイク", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "TL;DR", "forms": [{"category": "漢字や別の語", "text": "too long", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "TypeScript Compiler", "forms": [{"category": "漢字や別の語", "text": "え T S C", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "USB PD 3.0", "forms": [{"category": "漢字や別の語", "text": "P D", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "VM Agent", "forms": [{"category": "漢字や別の語", "text": "VM エージェント", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "VMware Engine", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "asyncio.get_event_loop", "forms": [{"category": "慣習読みの仮名", "text": "アシンキオゲットイベントループ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "eslint-plugin-react", "forms": [{"category": "慣習読みの仮名", "text": "リアクト", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "exec", "forms": [{"category": "漢字や別の語", "text": "エグゼク", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "kubectl debug", "forms": [{"category": "慣習読みの仮名", "text": "キューブコントロールデバッグ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "meminfo", "forms": [{"category": "漢字や別の語", "text": "メモインフォ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "mkfs.ext4", "forms": [{"category": "漢字や別の語", "text": "Make FS X Four", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "sys.stdout.flush", "forms": [{"category": "漢字や別の語", "text": "システムスタダウトフラッシュ", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "torch.nn.Linear", "forms": [{"category": "慣習読みの仮名", "text": "リニア", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "visudo", "forms": [{"category": "漢字や別の語", "text": "ビスudo", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "void*", "forms": [{"category": "慣習読みの仮名", "text": "ボイド", "count": 1}]}
+{"asr": "qwen_hypothesis", "surface": "zx", "forms": [{"category": "判定不能", "text": "", "count": 1}]}
