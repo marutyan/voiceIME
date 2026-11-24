@@ -340,3 +340,11 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 - ASRの段の約45語（9%）は選択でも整形でも戻らない。初見語の天井は今のASRのままだと約91%。
 - 上限32と20で本人の録音の結果が変わるのは3件だけ（s041の削りすぎ、s049でZustandをJestに取り違える、s011の助詞）。上限を増やす害は「話していない語との取り違え」。一覧の精度を保つ方が安全。
 - 判断：次の実装は、別の読み（altreadの結果）を選択の照合へ入れること。整形LLMの学習はaltreadの一覧で作り直したデータでの1本に絞る（一覧の分布が変わるため）。
+
+## 2026-11-24 05:00 別の読み・実音声の学習の結果、次の本命（発音のゆれ）
+
+- 別の読み（Sol、mainへ統合済み。`--glossary-alt-readings data/text/glossary-alt-readings.jsonl`、ファイルはGit管理外で手元とworktree `voiceIME-wt/alt-readings` にある）：20,117語に33,719件。合成音声では一覧に入る率は変わらず（val +1語、test-novel ±0）。本人の録音50件でも結果は1文字も変わらなかった（3.39%、61/67）。既定では無効のまま。
+- 理由：本人の録音で外した6語を選択だけで確かめると、containerd（1位）、SPA（1位）、Shield（17位）は**別の読みが無くても一覧に入っていた**。整形LLMが一覧の語を使っていない。IJCAI、chown、DDoSは一覧に入らず、別の読みを足しても入らない（ASRの崩れが大きい）。
+- 実音声の学習REAL-0.8B（Sol、branch `exp/realspeech` commit d1e1ad2）：RSI-0.8Bを初期値にfix2＋実音声15,015行。val 1370→1363、test-novel（復元あり）388→384、公開の実音声でCER 51.3%→44.9%だが削除は254文字増。初期値が古く、既定のFULL-scratchと比べられないので手元では測っていない。実音声15,015行のデータは `~/voiceime-work-real/` に残してあり、次の全量学習へ混ぜる候補。
+- 次の本命（Solへ依頼、`scratchpad/codex-wops/followup-var.txt`）：学習データに発音のゆれを足す（VAR）。正解の語の読みを別の読みや規則のゆれに置き換えた正例2〜3万行と、読みが近い語を一覧に紛れ込ませた負例。VAR-cont（FULL-scratchから1 epoch）とVAR-scratch。評価に「val-ゆれ」を追加。途中結果は faculty `~/voiceime-work-wops/runs/var1/PROGRESS.md`。終わったら手元で50件を測る。
+- 根拠：合成音声は用語集の読みどおりに発音するので、整形LLMは読みがほぼ一致するときだけ表記にする。実際の声では読みがゆれる。外した6語のうち3語がこの型。
