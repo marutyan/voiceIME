@@ -75,6 +75,45 @@ def test_entry_accepts_reading_and_readings():
     assert entry_from_record({"surface": "A", "readings": ["エー", "エイ"]}).readings == ("エー", "エイ")
 
 
+def test_load_glossary_merges_aliases_from_several_files(tmp_path):
+    """同じ表記の読みと別名をファイル順にまとめ、重複を省く。"""
+    train = tmp_path / "train.jsonl"
+    user = tmp_path / "user.jsonl"
+    app = tmp_path / "app.jsonl"
+    train.write_text('{"surface":"IJCAI","readings":["アイジェーシーエーアイ"]}\n', encoding="utf-8")
+    user.write_text('{"surface":"IJCAI","readings":["イジカイ"],"aliases":["維持会"]}\n', encoding="utf-8")
+    app.write_text('{"surface":"IJCAI","aliases":["維持会","いじかい","いじかい"]}\n', encoding="utf-8")
+
+    assert load_glossary(train, user, app) == [
+        GlossaryEntry("IJCAI", ("アイジェーシーエーアイ", "イジカイ"), aliases=("維持会", "いじかい")),
+    ]
+
+
+def test_aliases_match_exact_text_and_respect_word_boundaries():
+    """ひらがなの前後は問わず、カタカナや英数字の語中と大文字小文字の違いは除く。"""
+    entries = [
+        GlossaryEntry("IJCAI", (), aliases=("維持会", "いじかい")),
+        GlossaryEntry("ICLR", (), aliases=("アイクリア", "iClear")),
+    ]
+    index = GlossaryIndex(entries)
+    assert index.replace_aliases("維持会に向けた。あのいじかいに出す") == (
+        "IJCAIに向けた。あのIJCAIに出す", entries[:1]
+    )
+    assert index.replace_aliases("アイクリア・iClearを使う") == ("ICLR・ICLRを使う", entries[1:])
+    text = "新アイクリアランスとニューアイクリア、miniClear、iClear2、IClear"
+    assert index.replace_aliases(text) == (text, [])
+
+
+def test_aliases_prefer_longer_overlaps_without_replacing_inserted_surfaces():
+    """開始位置が後でも長い別名を採り、置換先の用語表記は同じ処理中に再置換しない。"""
+    short = GlossaryEntry("IJCAI", (), aliases=("維持会", "合同"))
+    long = GlossaryEntry("合同", (), aliases=("会議室予約",))
+    other = GlossaryEntry("学会", (), aliases=("合同",))
+    index = GlossaryIndex([short, long, other])
+    assert index.replace_aliases("維持会議室予約。合同") == ("維持合同。合同", [long])
+    assert GlossaryIndex([short, long]).replace_aliases("会議室予約") == ("合同", [long])
+
+
 def test_abbreviation_readings_are_optional_and_use_general_letter_names(tmp_path):
     """読み追加は引数で切り替え、個別語の慣用読みを足さずに一字読みだけを補う。"""
     path = tmp_path / "glossary.jsonl"
@@ -847,7 +886,7 @@ def test_restore_listed_readings_replaces_long_reading_only() -> None:
     from voiceime.formatter.restore import restore_listed_readings
 
     entries = [
-        GlossaryEntry("Apache Beam", ("アパッチビーム",)),
+        GlossaryEntry("Apache Beam", ("アパッチビーム",), aliases=("アパッチ賞",)),
         GlossaryEntry("Batch", ("バッチ",)),
         GlossaryEntry("PyTorch", ("パイトーチ",)),
     ]
@@ -860,3 +899,4 @@ def test_restore_listed_readings_replaces_long_reading_only() -> None:
         restore_listed_readings("Apache Beam（アパッチビーム）を使う。", entries)
         == "Apache Beam（アパッチビーム）を使う。"
     )
+    assert restore_listed_readings("アパッチ賞の話。", entries) == "アパッチ賞の話。"

@@ -48,6 +48,10 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 ## 設定と保存先
 
 - 置き場所：`~/Library/Application Support/voiceIME/`
-- 用語集：`glossary.jsonl`（形式は`docs/PLAN.md`の`glossary`と同じ）
+- 本人用の用語集：この置き場所か、リポジトリの`data/user/`に`glossary.jsonl`を置く。書き方は[記入例](../data/user/glossary.example.jsonl)を参照。
 - 履歴：`history.jsonl`（整形前の文、整形後の文、遅延、宛先のアプリ名）。ファイルの権限は本人だけが読み書きできる`0600`とする。
 - エンジンの起動：アプリが`uv run --project <リポジトリ> python -m voiceime.engine`を子プロセスとして起動する。
+
+本人用の用語集は1行に1語を書く。`surface`に出したい表記、`readings`に追加したい読みを書く。同じ`surface`が学習用の用語集にあれば、既存の読みとまとめて使う。変更はエンジンの再起動時に読み込む。
+
+実際の認識文に出る誤表記は、任意の`aliases`に文字列の配列で登録する。完全一致した箇所を整形の前に`surface`へ直す。ひらがなは助詞が続いても一致し、カタカナや英数字の語中では一致しない。同じ別名が複数の表記に登録されている場合は置換を見送る。
