@@ -434,3 +434,9 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
   2. WikipediaとWikidata（worktree `voiceIME-wt/readings-wiki`、GPUなし）
   3. 公開の辞書：NEologd、SudachiDict、UniDicなど（worktree `voiceIME-wt/readings-dict`、GPUなし）
 - 集めた後の統合（PMが決める）：根拠のある資料の読みを優先し、教師LLMだけの読みは検証を通ったものに限る。新しい語は用語集へ足し、読みで話した合成音声を補助ASRと整形LLMの学習へ入れる。
+
+## 2026-11-24 19:00 種の読み99語と別名を入れた計測
+
+PMの種の読み99語と `IJCAI` の別名（維持会、いじかい）を本人用の用語集 `data/user/glossary.jsonl`（gitの対象外）として置いた。エンジンは既定でこのファイルを読む。外すときはファイルを消す。
+
+本人の録音50件（上限48）：用語60/67→63/67、文字誤り率3.78%→3.48%、速度の中央値0.80→0.88秒（並列作業で手元が混んでいた時の値。**要再計測**）。戻った語は `IJCAI`（別名）、`DDoS`（読み「ディードス」）、`containerd`。悪化は s047 で言っていない語句の挿入1件。残る未正答は `chown`、`SPA`、`Shield`、`Secrets Manager`。
