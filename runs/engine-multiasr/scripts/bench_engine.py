@@ -87,6 +87,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--formatter", type=str, default=str(DEFAULT_FORMATTER))
     parser.add_argument("--formatter-input", default="text", choices=("text", "d"))
     parser.add_argument("--formatter-max-glossary", type=int, default=20)
+    parser.add_argument("--glossary-alt-readings", type=Path, default=None)
     parser.add_argument("--glossary", type=Path, nargs="+", default=[DEFAULT_GLOSSARY])
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
@@ -126,6 +127,8 @@ def main(argv: list[str] | None = None) -> None:
     command += ["--aux-asr", args.aux_asr or "none"]
     command += ["--formatter-input", args.formatter_input]
     command += ["--formatter-max-glossary", str(args.formatter_max_glossary)]
+    if args.glossary_alt_readings:
+        command += ["--glossary-alt-readings", str(args.glossary_alt_readings)]
 
     # 重みの新規ダウンロードを防ぐため、子プロセスでも常にオフライン指定を強制する。
     env = {**os.environ, "HF_HUB_OFFLINE": "1"}
