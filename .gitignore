@@ -3,7 +3,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 # 音声、学習データ、モデルの重みは大きいためGitで管理しない
-data/
+data/*
+!data/user/
+data/user/*
+!data/user/glossary.example.jsonl
 models/
 runs/**/*.wav
 tools/**/.build/

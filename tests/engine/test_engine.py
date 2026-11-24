@@ -21,8 +21,9 @@ from voiceime.engine import (
     merge_two_pass_text,
     transcribe_two_pass,
 )
-from voiceime.formatter.glossary import GlossaryEntry, load_glossary
+from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, GlossaryEntry, load_glossary
 from voiceime.formatter.output_check import is_valid_output
+from voiceime.formatter.prompt import FormatterInput
 
 
 class FakeTranscriber:
@@ -73,10 +74,10 @@ class FakeFormatter:
     def __init__(self, text: str):
         self.text = text
         self.calls = 0
-        self.text_calls: list[str] = []
+        self.text_calls: list[str | FormatterInput] = []
         self.glossary_calls: list[list[GlossaryEntry]] = []
 
-    def format(self, raw_text: str, glossary: list[GlossaryEntry]):
+    def format(self, raw_text: str | FormatterInput, glossary: list[GlossaryEntry]):
         """設定した文を返す。"""
         self.calls += 1
         self.text_calls.append(raw_text)
@@ -95,6 +96,8 @@ def make_engine(
     asr_hint_format: str = "surface",
     two_pass_policy: str = "always",
     aux_transcriber: object | None = None,
+    formatter_input: str = "text",
+    formatter_max_glossary: int = DEFAULT_MAX_ENTRIES,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -111,6 +114,8 @@ def make_engine(
         audio_loader=lambda path: np.array([int(path.stem)], dtype=np.float32),
         two_pass_policy=two_pass_policy,
         aux_transcriber=aux_transcriber,
+        formatter_input=formatter_input,
+        formatter_max_glossary=formatter_max_glossary,
     )
 
 
@@ -1021,6 +1026,89 @@ def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_format
     assert {entry.surface for entry in formatter.glossary_calls[1]} == {"PyTorch", "Horovod"}
     assert result["text"] == "PyTorchでHorovodを使う。"
     assert result["format_ok"] is True
+
+
+@pytest.mark.parametrize("use_aliases", [True, False])
+def test_engine_applies_aliases_to_all_formatter_inputs_and_prioritizes_matches(tmp_path, use_aliases):
+    """3つの整形入力を直し、別名が一致した語を画面の語よりも先に上限まで渡す。"""
+    pytorch = GlossaryEntry("PyTorch", ("パイトーチ",))
+    ijcai = GlossaryEntry("IJCAI", ("イジカイ",), aliases=("維持会", "いじかい") if use_aliases else ())
+    iclr = GlossaryEntry("ICLR", ("アイシーエルアール",), aliases=("アイクリア",) if use_aliases else ())
+    neurips = GlossaryEntry("NeurIPS", ("ニューリップス",), aliases=("ニューリプス",) if use_aliases else ())
+    first = "パイトーチで維持会に向けた"
+    second = "PyTorchでニューリプスに出す"
+    aux = "いじかいに出す。アイクリアを使う"
+    primary = FakeTranscriber({0: [first, second]})
+    formatter = FakeFormatter("PyTorchで研究を発表する。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=[pytorch, ijcai, iclr, neurips],
+        asr_accepts_glossary=True,
+        aux_transcriber=FakeTranscriber({0: aux}),
+        formatter_input="d",
+        formatter_max_glossary=3,
+    )
+
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s1", "screen_text": "PyTorch"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == second
+    assert result["format_ok"] is True
+    if use_aliases:
+        assert formatter.text_calls[-1] == FormatterInput(
+            first_pass="パイトーチでIJCAIに向けた",
+            combined_text="PyTorchでNeurIPSに出す",
+            qwen_hypothesis="IJCAIに出す。ICLRを使う",
+        )
+        assert formatter.glossary_calls[-1] == [neurips, ijcai, iclr]
+        assert primary.calls[-1] == [Term("IJCAI", "イジカイ"), Term("ICLR", "アイシーエルアール"), Term("PyTorch", "パイトーチ")]
+    else:
+        assert formatter.text_calls[-1] == FormatterInput(
+            first_pass=first, combined_text=second, qwen_hypothesis=aux,
+        )
+        assert formatter.glossary_calls[-1] == [pytorch]
+        assert primary.calls[-1] == [Term("PyTorch", "パイトーチ")]
+
+
+def test_engine_prioritizes_alias_from_first_pass_without_auxiliary_asr(tmp_path):
+    """1回目にだけ現れた別名でも、補助ASRなしで再認識と整形の用語一覧に残す。"""
+    entry = GlossaryEntry("画像処理", (), aliases=("画像書類",))
+    primary = FakeTranscriber({0: ["画像書類に向けた", "これに向けた"]})
+    formatter = FakeFormatter("画像処理に向けた。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=[entry],
+        asr_accepts_glossary=True,
+        formatter_max_glossary=1,
+    )
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    assert primary.calls[-1] == [Term("画像処理", "")]
+    assert formatter.text_calls[-1] == "これに向けた"
+    assert formatter.glossary_calls[-1] == [entry]
+    assert next(event for event in events if event["type"] == "result")["format_ok"] is True
 
 
 def test_engine_aux_asr_exception_logs_warning_and_falls_back(tmp_path, caplog):

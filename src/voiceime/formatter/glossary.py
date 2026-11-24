@@ -58,13 +58,14 @@ _UPPERCASE_SEQUENCE_PATTERN = re.compile(r"[A-Z]{2,}")
 
 @dataclass(frozen=True)
 class GlossaryEntry:
-    """用語集の1語。`priority`は本人用・第1版側の順位、`alt_readings`は選択専用の読み。"""
+    """用語集の1語。`alt_readings`は選択専用の読み、`aliases`は整形前に直す誤認識表記。"""
 
     surface: str
     readings: tuple[str, ...]
     replace_from: tuple[str, ...] = ()
     priority: bool = True
     alt_readings: tuple[str, ...] = ()
+    aliases: tuple[str, ...] = ()
 
 
 def add_abbreviation_readings(
@@ -102,7 +103,7 @@ def add_abbreviation_readings(
 
 
 def entry_from_record(record: dict, *, priority: bool = True) -> GlossaryEntry:
-    """JSONの1件を用語に変換する。旧形式の`reading`と任意の確定置換欄にも対応する。"""
+    """JSONの1件を用語に変換する。旧形式の`reading`と任意の置換欄にも対応する。"""
     readings = record.get("readings")
     if readings is None:
         readings = [record["reading"]] if record.get("reading") else []
@@ -113,20 +114,25 @@ def entry_from_record(record: dict, *, priority: bool = True) -> GlossaryEntry:
         raise ValueError("replace_fromは文字列の配列で指定する")
     if not all(isinstance(value, str) for value in replace_from):
         raise ValueError("replace_fromは文字列の配列で指定する")
+    aliases = record.get("aliases", [])
+    if not isinstance(aliases, list) or not all(isinstance(value, str) for value in aliases):
+        raise ValueError("aliasesは文字列の配列で指定する")
     return GlossaryEntry(
         surface=record["surface"],
         readings=tuple(readings),
         replace_from=tuple(replace_from),
         priority=priority,
+        aliases=tuple(aliases),
     )
 
 
 def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
-    """同じ表記の語をまとめ、読みと確定置換候補の順序付き和集合を作る。"""
+    """同じ表記の語をまとめ、読み・確定置換候補・別名の登録順を保つ。"""
     readings_by_surface: dict[str, list[str]] = {}
     replacements_by_surface: dict[str, list[str]] = {}
     priorities_by_surface: dict[str, bool] = {}
     alt_readings_by_surface: dict[str, list[str]] = {}
+    aliases_by_surface: dict[str, dict[str, None]] = {}
     for entry in entries:
         merged = readings_by_surface.setdefault(entry.surface, [])
         merged.extend(r for r in entry.readings if r not in merged)
@@ -135,6 +141,7 @@ def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
         priorities_by_surface[entry.surface] = priorities_by_surface.get(entry.surface, False) or entry.priority
         alt_readings = alt_readings_by_surface.setdefault(entry.surface, [])
         alt_readings.extend(reading for reading in entry.alt_readings if reading not in alt_readings)
+        aliases_by_surface.setdefault(entry.surface, {}).update(dict.fromkeys(entry.aliases))
     return [
         GlossaryEntry(
             surface,
@@ -142,6 +149,7 @@ def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
             tuple(replacements_by_surface[surface]),
             priorities_by_surface[surface],
             tuple(alt_readings_by_surface[surface]),
+            tuple(aliases_by_surface[surface]),
         )
         for surface, readings in readings_by_surface.items()
     ]
@@ -171,7 +179,7 @@ def load_glossary(
 ) -> list[GlossaryEntry]:
     """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
 
-    複数のファイル（学習用の用語集と本人用の用語集など）を渡すと、指定の順に並べ、同じ表記の語は読みをまとめる。
+    複数のファイル（学習用の用語集と本人用の用語集など）を渡すと、指定の順に並べ、同じ表記の語は読みと別名をまとめる。
     `exclude_terms`を指定すると、該当する`surface`の語を読み込み結果から除く。
     `alt_readings_path`は選択専用の読みを既存の語にだけ足す。元の読みと置換候補はそのまま使う。
     """
@@ -586,11 +594,38 @@ class _SearchKey:
     short_reading: str | None = None
 
 
+# 別名の端と隣の文字が同じ文字種なら、カタカナ語や英数字の識別子の途中とみなす。
+_ALIAS_WORD_CHARACTERS = (r"[ァ-ヺーヽヾㇰ-ㇿｦ-ﾟ\u3099\u309a]", r"[A-Za-z0-9Ａ-Ｚａ-ｚ０-９_]")
+
+
+def _compile_aliases(entries: Sequence[GlossaryEntry]) -> list[tuple[re.Pattern[str], GlossaryEntry]]:
+    """完全一致用のパターンを最長順に作り、行き先が複数ある別名は除く。"""
+    targets: dict[str, dict[str, GlossaryEntry]] = {}
+    for entry in entries:
+        for alias in entry.aliases:
+            if alias:
+                targets.setdefault(alias, {}).setdefault(entry.surface, entry)
+    patterns = []
+    for alias in sorted(targets, key=len, reverse=True):
+        if len(targets[alias]) != 1:
+            continue
+        pattern = re.escape(alias)
+        for characters in _ALIAS_WORD_CHARACTERS:
+            if re.fullmatch(characters, alias[0]):
+                pattern = rf"(?<!{characters}){pattern}"
+            if re.fullmatch(characters, alias[-1]):
+                pattern = rf"{pattern}(?!{characters})"
+        # 重なった出現箇所も調べ、先に採った長い別名と重ならない箇所を残す。
+        patterns.append((re.compile(rf"(?=({pattern}))"), next(iter(targets[alias].values()))))
+    return patterns
+
+
 class GlossaryIndex:
     """読み・表記の索引を一度作り、発話ごとに候補語だけを採点する。"""
 
     def __init__(self, entries: Sequence[GlossaryEntry]) -> None:
         self.entries = tuple(entries)
+        self._alias_patterns = _compile_aliases(self.entries)
         self.keys: list[_SearchKey] = []
         self._short_keys: dict[str, list[int]] = defaultdict(list)
         self._bigrams: dict[str, list[int]] = defaultdict(list)
@@ -656,6 +691,31 @@ class GlossaryIndex:
                     for gram in {key_text[offset : offset + 2] for offset in range(len(key_text) - 1)}:
                         self._bigrams[gram].append(key_index)
         self._alt_substring_lengths = sorted(alt_substring_lengths)
+
+    def replace_aliases(self, text: str) -> tuple[str, list[GlossaryEntry]]:
+        """元のASR文で一致した別名を一度だけ置換し、用語選択で優先する語も返す。"""
+        if not self._alias_patterns:
+            return text, []
+        occupied: set[int] = set()
+        matches: dict[int, tuple[int, GlossaryEntry]] = {}
+        for pattern, entry in self._alias_patterns:
+            for match in pattern.finditer(text):
+                start, end = match.span(1)
+                positions = range(start, end)
+                if occupied.isdisjoint(positions):
+                    occupied.update(positions)
+                    matches[start] = (end, entry)
+        if not matches:
+            return text, []
+        parts = []
+        entries: dict[str, GlossaryEntry] = {}
+        offset = 0
+        for start, (end, entry) in sorted(matches.items()):
+            parts.extend((text[offset:start], entry.surface))
+            entries.setdefault(entry.surface, entry)
+            offset = end
+        parts.append(text[offset:])
+        return "".join(parts), list(entries.values())
 
     def _alt_reading_matches(self, kana_runs: Sequence[_TextRun]) -> set[int]:
         """長い追加読みは区間内でも探し、短い追加読みは区間全体で照合する。"""
@@ -1055,8 +1115,11 @@ def select_glossary_with_priority(
     *,
     selection_index: GlossaryIndex | None = None,
     priority_index: GlossaryIndex | None = None,
+    alias_entries: Sequence[GlossaryEntry] = (),
 ) -> list[GlossaryEntry]:
-    """優先用語を先頭に置き、通常の絞り込み結果を補って上限件数を守る。"""
+    """別名が一致した語、画面の優先語、通常の候補の順に上限まで返す。"""
+    if max_entries <= 0:
+        return []
     priority = select_glossary(
         text,
         priority_entries,
@@ -1073,7 +1136,7 @@ def select_glossary_with_priority(
     )
     result: list[GlossaryEntry] = []
     seen: set[str] = set()
-    for entry in (*priority, *selected):
+    for entry in (*alias_entries, *priority, *selected):
         if entry.surface in seen:
             continue
         seen.add(entry.surface)
