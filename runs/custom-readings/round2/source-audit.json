@@ -1,0 +1,58 @@
+{
+  "seed": 1,
+  "sample": 100,
+  "out_of_scope": 7,
+  "by_source": {
+    "Wikipedia-ja": {
+      "sample": 96,
+      "out_of_scope": 7
+    },
+    "neologd": {
+      "sample": 1,
+      "out_of_scope": 0
+    },
+    "Wikidata": {
+      "sample": 2,
+      "out_of_scope": 0
+    },
+    "jmdict": {
+      "sample": 1,
+      "out_of_scope": 0
+    }
+  },
+  "cases": [
+    {
+      "surface": "42 Tokyo",
+      "reason": "養成学校"
+    },
+    {
+      "surface": "Gorin.jp",
+      "reason": "スポーツ動画サイト"
+    },
+    {
+      "surface": "S.RIDE",
+      "reason": "タクシー手配サービス"
+    },
+    {
+      "surface": "XenonStack",
+      "reason": "企業名"
+    },
+    {
+      "surface": "Technical_writer",
+      "reason": "職業名"
+    },
+    {
+      "surface": "perylene",
+      "reason": "化学物質"
+    },
+    {
+      "surface": "Flickr",
+      "reason": "写真投稿コミュニティ"
+    }
+  ],
+  "sha256": {
+    "glossary-custom-readings.jsonl": "21ac07efde6799ec3f0b392445f1b63e226aac55f3263da8f65fe37a996664de",
+    "glossary-v3-additions.jsonl": "40e96e0e586f8336ffb67afa0d2b1cefc27491074cff411ba19f31b95d2b2eae",
+    "reading-collisions.jsonl": "16a48585fc33034da0ca4ab8c36879ceb86ebd33d2d5e35ce1440402dd795757"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "val-custom": {
+    "eligible_sentences": 190,
+    "selected": 1000,
+    "term_types": 871,
+    "planned_limit": 1000,
+    "max_per_term": 3,
+    "source_rows": 1000,
+    "existing_selected": 180,
+    "supplemental_selected": 820
+  },
+  "novel-custom": {
+    "eligible_sentences": 63,
+    "selected": 63,
+    "term_types": 63,
+    "planned_limit": 500,
+    "max_per_term": 1,
+    "source_rows": 500
+  },
+  "train-custom": {
+    "eligible_sentences": 6493,
+    "selected": 6493,
+    "term_types": 1315,
+    "planned_limit": 40000,
+    "max_per_term": 7,
+    "source_rows": 56953,
+    "removed_unmarked_test_term": 17
+  }
+}

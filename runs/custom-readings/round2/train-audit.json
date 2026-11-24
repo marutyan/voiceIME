@@ -1,0 +1,40 @@
+{
+  "evaluation_pairs_checked": 1563,
+  "test_novel_terms_checked": 500,
+  "splits": {
+    "train-custom": {
+      "planned": 6493,
+      "tts_and_three_asr": 6493,
+      "tts_missing": 0,
+      "kept": 6484,
+      "excluded": 9,
+      "term_types": 1315,
+      "forms": {
+        "custom": 6484
+      },
+      "duration_hours": 24.222796371527785,
+      "sha256": {
+        "train.jsonl": "36bfd903e048c05726f2f1499b2703bbfcfb6a2ab3951dc9d65a89c3d30d79a9",
+        "asr-train.jsonl": "3db0529c67fc521c527544c76ee0d4aa6e968d20bcc433262bdb07875026111e"
+      }
+    },
+    "add-train": {
+      "planned": 30096,
+      "tts_and_three_asr": 30083,
+      "tts_missing": 13,
+      "kept": 30012,
+      "excluded": 71,
+      "term_types": 4621,
+      "forms": {
+        "shared": 24394,
+        "custom": 2808,
+        "regular": 2810
+      },
+      "duration_hours": 35.97468888888903,
+      "sha256": {
+        "train.jsonl": "d62d43774d6fb9f60c982e21398ab52c066148d87b20117814e0d76c1250fcbf",
+        "asr-train.jsonl": "93af66975e22536c0d8020ef65c441302e4bae73acce837a17d3ae7229e4c01d"
+      }
+    }
+  }
+}

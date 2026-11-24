@@ -93,3 +93,7 @@ PYTHONPATH="$PWD/code/src:$PWD/code/datagen/text" python3 audit_material.py
 ```
 
 回復後の段階2・3のGPU1ジョブは2,635秒で完走した。教師に使ったGPU3、段階2・3に使ったGPU1の解放と、終了時に実験のプロセスが0件であることを確認した。facultyの `PROGRESS.md` に3段階の結果を各1行記録した。手元への転送は、辞書と集計を合わせて99,177バイト。既存の依存で `uv run pytest -q` は123件成功した。
+
+## 第2回
+
+読みの統合、評価セットの拡大、学習材料の作成は [2026-11-25-customary-readings-round2.md](2026-11-25-customary-readings-round2.md) に記録した。
