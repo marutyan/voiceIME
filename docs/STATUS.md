@@ -423,3 +423,14 @@ AとBの評価：評価用データ（`data/tts/test-synth`、`data/dev-user`）
 2. **慣習的な読みの一覧と評価**（Sol、worktree `voiceIME-wt/alt-readings`、faculty `~/voiceime-work-custom/`、進捗は同 `PROGRESS.md`）：教師Gemma 4 31Bで用語集約2万語の慣習的な読みを作り（PMの種99語で再現率を測る）、慣習的な読みで話した合成音声の評価セット（`val-custom`、`novel-custom`）で今の構成を測る。学習用の材料も用意する。GPUは補助ASRの学習が空いた1枚を使う（優先度70）。
 
 2の結果を見て、慣習的な読みの音声を補助ASRと整形LLMの学習へ入れるかを決める。
+
+## 2026-11-24 18:50 特殊な読みを大量に集める（ユーザーの指示）
+
+ユーザーの指示：「こういう特殊読みも大量に対応するようにしてください。並列数に制限は設けないので効率的に進めてください」。
+
+- **聞き間違いの表記の登録**は取り込み済み（`aliases`、テスト129件通過、別名なしでは本人の録音50件の出力が全件一致）。書き方は `docs/engine-protocol.md` と `data/user/glossary.example.jsonl`。
+- 読みを集める担当を3本に増やした（いずれもSol）。出力は `data/text/custom-sources/<資料名>.jsonl`（表記、読み、資料、根拠）。用語集に無いIT系の語も集める。
+  1. 教師LLMによる生成と、慣習的な読みで話した音声の評価（worktree `voiceIME-wt/alt-readings`、GPU 1枚、優先度70）
+  2. WikipediaとWikidata（worktree `voiceIME-wt/readings-wiki`、GPUなし）
+  3. 公開の辞書：NEologd、SudachiDict、UniDicなど（worktree `voiceIME-wt/readings-dict`、GPUなし）
+- 集めた後の統合（PMが決める）：根拠のある資料の読みを優先し、教師LLMだけの読みは検証を通ったものに限る。新しい語は用語集へ足し、読みで話した合成音声を補助ASRと整形LLMの学習へ入れる。
