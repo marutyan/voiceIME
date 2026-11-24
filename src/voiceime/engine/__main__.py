@@ -10,7 +10,7 @@ from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
-from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, load_glossary, load_term_list
+from voiceime.formatter.glossary import load_glossary, load_term_list
 
 
 # リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
@@ -19,6 +19,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 APP_SUPPORT_DIR = Path.home() / "Library" / "Application Support" / "voiceIME"
 # アプリが引数なしでエンジンを起動したときに使う既定値。採用中のASRと整形LLMをここだけで決める。
 DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"
+# 整形LLMへ渡す用語一覧の既定の上限。合成音声の初見語が20語の378/500から412/500へ増え、本人の録音50件では差が誤差の内側だった。
+DEFAULT_FORMATTER_MAX_GLOSSARY = 48
+
 # 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
 DEFAULT_AUX_ASR = "qwen3-asr-0.6b-8bit"
 DEFAULT_FORMATTER = (
@@ -58,7 +61,7 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument(
         "--formatter-max-glossary",
         type=int,
-        default=DEFAULT_MAX_ENTRIES,
+        default=DEFAULT_FORMATTER_MAX_GLOSSARY,
         help="整形LLMへ渡す用語一覧の上限件数",
     )
     parser.add_argument(
