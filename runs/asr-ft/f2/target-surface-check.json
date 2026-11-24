@@ -1,0 +1,337 @@
+{
+  "baseline": {
+    "test_novel_500": {
+      "rows": 2,
+      "types": 2,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "ini",
+          1
+        ],
+        [
+          "k-means",
+          1
+        ]
+      ]
+    },
+    "excluded_83": {
+      "rows": 217,
+      "types": 22,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "load balancer",
+          29
+        ],
+        [
+          "affinity",
+          26
+        ],
+        [
+          "softmax",
+          25
+        ],
+        [
+          "rebase",
+          24
+        ],
+        [
+          "l2",
+          16
+        ],
+        [
+          "parse",
+          13
+        ],
+        [
+          "chain-of-thought",
+          13
+        ],
+        [
+          "kv cache",
+          9
+        ]
+      ]
+    }
+  },
+  "F2-self": {
+    "test_novel_500": {
+      "rows": 2,
+      "types": 2,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "ini",
+          1
+        ],
+        [
+          "k-means",
+          1
+        ]
+      ],
+      "added_surface_rows": 0,
+      "added_surfaces": []
+    },
+    "excluded_83": {
+      "rows": 253,
+      "types": 23,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "softmax",
+          28
+        ],
+        [
+          "rebase",
+          27
+        ],
+        [
+          "load balancer",
+          27
+        ],
+        [
+          "affinity",
+          26
+        ],
+        [
+          "l2",
+          26
+        ],
+        [
+          "kv cache",
+          18
+        ],
+        [
+          "parse",
+          14
+        ],
+        [
+          "chain-of-thought",
+          13
+        ]
+      ],
+      "added_surface_rows": 42,
+      "added_surfaces": [
+        [
+          "l2",
+          11
+        ],
+        [
+          "kv cache",
+          9
+        ],
+        [
+          "ingress",
+          4
+        ],
+        [
+          "l1",
+          4
+        ],
+        [
+          "rebase",
+          4
+        ],
+        [
+          "softmax",
+          3
+        ],
+        [
+          "markdown",
+          3
+        ],
+        [
+          "devops",
+          2
+        ]
+      ]
+    }
+  },
+  "F2-xfit": {
+    "test_novel_500": {
+      "rows": 2,
+      "types": 2,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "ini",
+          1
+        ],
+        [
+          "k-means",
+          1
+        ]
+      ],
+      "added_surface_rows": 0,
+      "added_surfaces": []
+    },
+    "excluded_83": {
+      "rows": 247,
+      "types": 23,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "softmax",
+          28
+        ],
+        [
+          "rebase",
+          27
+        ],
+        [
+          "affinity",
+          26
+        ],
+        [
+          "l2",
+          26
+        ],
+        [
+          "load balancer",
+          24
+        ],
+        [
+          "kv cache",
+          18
+        ],
+        [
+          "parse",
+          14
+        ],
+        [
+          "chain-of-thought",
+          12
+        ]
+      ],
+      "added_surface_rows": 40,
+      "added_surfaces": [
+        [
+          "l2",
+          11
+        ],
+        [
+          "kv cache",
+          9
+        ],
+        [
+          "l1",
+          4
+        ],
+        [
+          "softmax",
+          3
+        ],
+        [
+          "ingress",
+          3
+        ],
+        [
+          "markdown",
+          3
+        ],
+        [
+          "rebase",
+          3
+        ],
+        [
+          "devops",
+          2
+        ]
+      ]
+    }
+  },
+  "F2-xfit-cap": {
+    "test_novel_500": {
+      "rows": 2,
+      "types": 2,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "ini",
+          1
+        ],
+        [
+          "k-means",
+          1
+        ]
+      ],
+      "added_surface_rows": 0,
+      "added_surfaces": []
+    },
+    "excluded_83": {
+      "rows": 264,
+      "types": 23,
+      "label_rows": 0,
+      "common_matched_surfaces": [
+        [
+          "load balancer",
+          34
+        ],
+        [
+          "rebase",
+          28
+        ],
+        [
+          "softmax",
+          28
+        ],
+        [
+          "l2",
+          27
+        ],
+        [
+          "affinity",
+          26
+        ],
+        [
+          "kv cache",
+          18
+        ],
+        [
+          "parse",
+          15
+        ],
+        [
+          "chain-of-thought",
+          12
+        ]
+      ],
+      "added_surface_rows": 49,
+      "added_surfaces": [
+        [
+          "l2",
+          11
+        ],
+        [
+          "kv cache",
+          9
+        ],
+        [
+          "load balancer",
+          6
+        ],
+        [
+          "l1",
+          5
+        ],
+        [
+          "rebase",
+          4
+        ],
+        [
+          "softmax",
+          3
+        ],
+        [
+          "ingress",
+          3
+        ],
+        [
+          "markdown",
+          3
+        ]
+      ]
+    }
+  }
+}

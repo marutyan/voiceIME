@@ -1,0 +1,100 @@
+{
+  "source_commit": "506d8bc270e14f8d63c761c24bace4f4c0172928",
+  "faculty_root": "/home/maru/voiceime-work-asrft/f2",
+  "seed": 0,
+  "asr_fold": {
+    "base": "Qwen/Qwen3-ASR-0.6B@5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
+    "learning_rate": 3e-05,
+    "epochs": 2,
+    "batch": 8,
+    "accumulation": 16,
+    "save": "best and final",
+    "full_layers": true
+  },
+  "asr_inference": {
+    "language": "Japanese",
+    "context": "",
+    "max_new_tokens": 512,
+    "batch": 32,
+    "greedy": true,
+    "dtype": "bfloat16",
+    "sort": "frames, id"
+  },
+  "formatter": {
+    "base": "Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17",
+    "training": "full",
+    "learning_rate": 2e-05,
+    "epochs": 2,
+    "batch": 16,
+    "accumulation": 2,
+    "max_length": 1024,
+    "eval_steps": 250,
+    "warmup_fraction": 0.05,
+    "gradient_checkpointing": true,
+    "scheduler": "cosine",
+    "max_distractors": 8,
+    "synthetic_no_asr_prob": 1.0,
+    "user_punct_prob": 0.5
+  },
+  "formatter_evaluation": {
+    "regular": [
+      20,
+      32,
+      48
+    ],
+    "custom": [
+      20,
+      32,
+      48
+    ],
+    "custom_dictionary": [
+      "base",
+      "custom"
+    ],
+    "qwen_checkpoint": "../models/ASRFT-b/best",
+    "regular_inputs": "../evaluation/b",
+    "threshold_terms": 6,
+    "threshold_cer_pp": 0.3
+  },
+  "script_sha256": {
+    "asr-env.sh": "85f44aebe6a54dbaa78dff41f1b37c74ae48cbbd5a16718d9b98542ed705bf1a",
+    "audit_formatter_weights.py": "f50b6d7f89b895ba34fa0f702fcc08e973f68a01b090e32e8288c4ca19cf64a7",
+    "breakdown_xfit.py": "1ba680cbad2338c80b081ef88f47357262dbe965a070e354f2452a19280d4f3f",
+    "collect.py": "fa3c4e1e653321342ddb1f229fec4c813ac49335748a196ec660bfdb2d99bf0d",
+    "custom-job.sh": "cdec6d4f54a65ea40b3e911e76ed937b5f458e6f5c4fcc7b23f24b48cfcb1d31",
+    "custom_material.py": "a526a19e8c9c791b73e69fddade72e70fcf4cbf9fb3a689eb51fa91bd478bd9c",
+    "decode-job.sh": "1cde1b543b3312b4bf0ad376b26096390fa0eba2ddb3c7c9090b58cb07ae4bfc",
+    "decode.py": "a459f4a615fb9ef8dd1d4976475042164e6320017a16e3e62834a0f858389b5a",
+    "eval-formatter.sh": "f53c1bb25a17818c448a2d635484330f1ce47bd678886f9b2fd72894c77927db",
+    "fold-job.sh": "e73d3469c6843ebfe8da72a174e0e84dce10bbe224330dd28a54085f69cd5efd",
+    "formatter-env.sh": "6268bec73e9cc6f79bdf5f5b61591e3d67a5671654f0068eaa195f4aec3388d4",
+    "formatter-job.sh": "cc291ed70a546c5b648fa1050a65da6db405e305591a6de671cb72e3f668bb36",
+    "gpu.sh": "91acc5f21ae7a69f2cc7dd7d5e092b4ca505a4b0035811a7cd1476fff5f5b92b",
+    "material.py": "f69fef24fb1fb480b70a51ac301ef521828470f1ed576b71c749ccaa403cf280",
+    "monitor_f2.py": "bcfce4d42e705adcb7dba46c6757411f6fedb6895d7bb579f217bed7ec12094f",
+    "replay-job.sh": "d55c52c7673a3da89cccfc050b66a79cf0fe5b01bbbe63dd1f965aae867d5e1b",
+    "score.py": "3c68ae18300d6a82f5558101bcfbaeca7bfe25c133d308331457be2e4e78f055",
+    "score_asr.py": "dc748b576b5ad86cd808bfb9d3ce1c2cc757febf2e092f2fd5969cdca583e9ba",
+    "score_cues.py": "ab0bd5f1c40b46764053db0b40f54e8703ef4537236d8b56f0a46abbd9e9c7ba",
+    "source/audit_f2.py": "94030e8c288bc5d70d5ce9fa4e2c03056695f17e0a6f6ca3575ffdc1d3b3f2ba",
+    "source/faculty-original.sh": "629afdca230177601e274c4e3eae22e3df50d65671bafafd380563c9f3296bdb",
+    "source/fix_omitted_terms.py": "12d3c34f62362173ed7bb3ba3574f571aa04cae79d149bc8b9ae28bb76c4abff",
+    "source/score_fix.py": "49348033ba666ad8f90fa09a6ba39a5cb3e3c3ce4b7d8d6dd36f18b1fdc55168",
+    "source/score_fix2.py": "88191d9dc05884edfa88a308d85e45e4265310785905b9bb33a6551985c8775a",
+    "source/train-and-eval-original.sh": "3cfef06234690e72c408255a84aa38d7f2098ed9a13be6446cbab6bd31c20e65",
+    "source/train_fix.py": "1d7ea1eefc03b4e5d92296a1b0486c1790704000ec243d8c9df46fc5450b1009",
+    "source/train_support.py": "5f49e60097e3123b1f0537a1f8d5e5ec446aadc2ea71e1b5b4f85d90d7eaaf4a",
+    "source/verify_full_original.py": "5ed62492176922cf7284ffe42602a420b7156f141dff2498594b26a92344671b",
+    "split.py": "b30f74bab0892253a6a0cab19cbba05bd51e1d175cd6c13454133ea5e878b423",
+    "train_asr.py": "e28793d148afce99d6a55af7a1ee8060cdd7f404d2c9dd959d7e00efc9886d54"
+  },
+  "reference_sha256": {
+    "voiceime-work-wops/full1/train-and-eval-pm2.sh": "3cfef06234690e72c408255a84aa38d7f2098ed9a13be6446cbab6bd31c20e65",
+    "voiceime-work-wops/fix1/train_fix.py": "b9a896d85574029b47061d0e31e039f160bed780b865830f4bde410811d3caef",
+    "voiceime-work-custom/tts/val-custom/manifest.jsonl": "30aa8509696413d734d7440c90af5241be9b0a7713298d86a31766c5a003dc83",
+    "voiceime-work-custom/tts/novel-custom/manifest.jsonl": "830809ed55aa104005c565b17af94dc1952cf8ff3d8aa5135c0155930eb3f299",
+    "voiceime-work-custom/glossary-custom-readings.jsonl": "3c1faa0f1ff2c2d2c4b6a50b1471bb54f22d95c8d3c567372beed5a60e899483",
+    "voiceime-work-asrft/evaluation/b/pipeline-score.json": "4975f890da605fb136d0298f6ca2ab56d05a29e05b5cd85da08af76cb0811b7c",
+    "voiceime-work-asr/r3-multiasr-train-20261123/main-code/src/voiceime/formatter/glossary.py": "e9db1b5d7ba52703300b4cb29099f2cb8da791361f6f895e931eac5f75eeedfa"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "seed": 0,
+  "folds": {
+    "A": {
+      "synthetic": 28477,
+      "real": 7258,
+      "videos": 449
+    },
+    "B": {
+      "synthetic": 28476,
+      "real": 7257,
+      "videos": 449
+    }
+  },
+  "synthetic_groups": 56953,
+  "largest_synthetic_group": 1,
+  "synthetic_group_overlap": 0,
+  "real_video_overlap": 0,
+  "formatter_real_rows": 0,
+  "formatter_synthetic_rows_with_replacements": 56950,
+  "source_sha256": {
+    "voiceime-work-tts/outputs/r3-train-20261122/manifest.jsonl": "6ce5ea823cb70ca26cbf692c42815bb64ceedd4c979c9af6aa8eec6e4cf8c96e",
+    "voiceime-work-tts/outputs/r3-audio-topup-20261123/manifest.jsonl": "a2861110639f5feb6cf09b4f4930b099984a8f17a87732db45456e59d88218c4",
+    "voiceime-work-real/asr-inputs/shard-00.jsonl": "d52e19e1e02e5ddd36c071a0c47c26e8d93262b20de149dffc527174e672d13e",
+    "voiceime-work-real/asr-inputs/shard-01.jsonl": "817f94aa41d31da232ed4170d4966a4bc6c79b0803492e93c31611fa44e7876e",
+    "voiceime-work-real/asr-inputs/shard-02.jsonl": "efb0c9a9bf293bce337cf72f6dccaa965b6e92c164ad11b1701584b3382b51bd",
+    "voiceime-work-real/asr-inputs/shard-03.jsonl": "4f2a23b0606b09045f35dd4b093042fcf96fd484b5c3f8bcc14275765dd99d96",
+    "voiceime-work-wops/full1/data/train-fixed.jsonl": "d84c87c0341174dfa3a007ad6b7885bcac338a9d301e7d64279dad910db4d981",
+    "voiceime-work-wops/fix1/data/augmentation-fixed.jsonl": "7c83f2e7f41d420233e7a975eace486eebbed9973b4b7e866e6343e26e177496",
+    "voiceime-work-asrft/data/train-mixed.jsonl": "f67a6165d6deeca6dce9de17bd17fdecebf806bf5ac32f438cb1a8c7ea1ef628",
+    "voiceime-work-asrft/data/train-synthetic.jsonl": "1d0b3cc516604d7c03e5286636b999b6bd84cf42f9aeef27102b50422febb089"
+  },
+  "manifest_sha256": {
+    "synth-A.jsonl": "73865033b00e413709ac91a7f781c8c6696caa8dbcaa893306364c1d5f5bd4ff",
+    "synth-B.jsonl": "cc6a4ff0721438c565539d47d1ee3e7692d5e2c3fef22219f8fdbec164995cc6",
+    "train-A.jsonl": "59ccf51951f7a5dcc1ff0f6b3a197781dcffe93f7e18ae6cafa1a68c4e976af1",
+    "train-B.jsonl": "142a728d2670b81670e62c2e14edd3bb5988f54c4db14d03f3f4f364c1aa1759"
+  }
+}
