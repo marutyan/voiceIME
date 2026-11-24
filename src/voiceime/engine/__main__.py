@@ -77,6 +77,11 @@ def _arguments() -> argparse.Namespace:
         default=None,
         help="用語集から除く用語の一覧ファイル（1行1語）。ASRのヒントにも整形の参考にも渡さない",
     )
+    parser.add_argument(
+        "--glossary-alt-readings",
+        type=Path,
+        help="用語選択の照合専用の追加読みJSONL。省略時は元の用語集の読みを使う",
+    )
     parser.add_argument("--history", default=DEFAULT_HISTORY, type=Path, help="履歴を書き足すJSONL")
     parser.add_argument(
         "--asr-hint-mode",
@@ -122,6 +127,7 @@ def main() -> None:
             *args.glossary,
             exclude_terms=excluded_terms,
             expand_abbreviation_readings=args.expand_abbreviation_readings,
+            alt_readings_path=args.glossary_alt_readings,
         )
         with redirect_stdout(sys.stderr):
             transcriber = build_transcriber(spec, "greedy")

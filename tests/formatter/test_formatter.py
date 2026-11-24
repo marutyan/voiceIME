@@ -2,9 +2,12 @@
 
 import importlib.util
 import json
+import runpy
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
+
+import pytest
 
 from voiceime.formatter.glossary import (
     GlossaryIndex,
@@ -235,6 +238,79 @@ def test_load_glossary_marks_v2_entries_as_lower_priority(tmp_path):
     entries = load_glossary(v1, v2)
 
     assert [entry.priority for entry in entries] == [True, False]
+
+
+def test_alt_readings_only_change_selection(tmp_path):
+    """追加読みで選べるようになっても、元の読みと置換・優先度は保持する。"""
+    main = tmp_path / "glossary-v2.jsonl"
+    main.write_text(
+        '{"surface":"containerd","readings":["コンテナディー"],"replace_from":["コンテナディー"]}\n'
+    )
+    alt = tmp_path / "glossary-alt-readings.jsonl"
+    alt.write_text(
+        '{"surface":"containerd","readings":["コンテナード"]}\n'
+        '{"surface":"containerd","readings":["コンテナード"]}\n'
+        '{"surface":"unlisted","readings":["アンリステッド"]}\n'
+    )
+    base = load_glossary(main)
+    augmented = load_glossary(main, alt_readings_path=alt)
+
+    assert augmented == [
+        GlossaryEntry("containerd", ("コンテナディー",), ("コンテナディー",), False, ("コンテナード",)),
+    ]
+    assert not select_glossary("コンテナードを起動", base, min_score=99)
+    assert select_glossary("コンテナードを起動", augmented, min_score=99) == augmented
+    assert load_glossary(main, exclude_terms={"containerd"}, alt_readings_path=alt) == []
+
+
+def test_short_alt_readings_require_a_whole_run():
+    """短い別読みは区間の内側や曖昧一致で候補に入れない。"""
+    entry = GlossaryEntry("example", ("エグザンプル",), alt_readings=("カースト",))
+    index = GlossaryIndex([entry])
+    assert select_glossary("カーストを使う", index) == [entry]
+    assert select_glossary("ミニカーストを使う", index) == []
+    assert select_glossary("カーズトを使う", index) == []
+
+
+def test_alt_readings_file_rejects_an_invalid_readings_field(tmp_path):
+    """誤った配列の形式を1文字ずつの読みと解釈しない。"""
+    main = tmp_path / "glossary.jsonl"
+    main.write_text('{"surface":"Example","readings":["エグザンプル"]}\n')
+    alt = tmp_path / "alt.jsonl"
+    alt.write_text('{"surface":"Example","readings":"イグザンプル"}\n')
+    with pytest.raises(ValueError, match="追加読み"):
+        load_glossary(main, alt_readings_path=alt)
+
+
+def test_build_readings_has_written_rule_and_teacher_correspondence(tmp_path):
+    """規則で語尾・数字・略語を補い、教師候補は表記との対応を検査する。"""
+    scripts = Path(__file__).parents[2] / "runs/alt-readings"
+    build = runpy.run_path(str(scripts / "build_readings.py"))
+    allow = build["check_teacher_reading"]
+    assert "コンテナード" in build["rule_variants"]("containerd", ("コンテナディー",))
+    assert "フォーディー" in build["rule_variants"]("4D", ("ヨンディー",))
+    assert "アールエージー" in build["rule_variants"]("RAG", ("ラグ",))
+    assert allow("Kubernetes", ("クバネティス",), "クベルネティス")
+    assert not allow("Kubernetes", ("クバネティス",), "データベース")
+    assert not allow("Python 3", ("パイソンスリー",), "パイソンフォー")
+
+    main = tmp_path / "glossary.jsonl"
+    main.write_text(
+        '{"surface":"Kubernetes","readings":["クバネティス"]}\n'
+        '{"surface":"Python 3","readings":["パイソンスリー"]}\n'
+    )
+    requests = tmp_path / "requests.jsonl"
+    requests.write_text('{"id":"0","surfaces":["Kubernetes","Python 3"]}\n')
+    responses = tmp_path / "responses.jsonl"
+    responses.write_text(json.dumps({
+        "id": "0", "finish_reason": "stop", "text": "1:クベルネティス\n2:パイソンフォー",
+    }) + "\n")
+    output, report = tmp_path / "alt.jsonl", tmp_path / "report.json"
+    build["build"]([main], requests, responses, output, report)
+    by_surface = {entry.surface: entry.alt_readings for entry in load_glossary(main, alt_readings_path=output)}
+    assert "クベルネティス" in by_surface["Kubernetes"]
+    assert "パイソンフォー" not in by_surface["Python 3"]
+    assert json.loads(report.read_text())["teacher_accepted_readings"] == 1
 
 
 def test_select_screen_glossary_is_case_insensitive_and_respects_english_boundaries():

@@ -620,7 +620,9 @@ def test_asr_hints_obey_term_and_character_limits(tmp_path):
 
 def test_keyword_backend_hints_include_the_first_reading(tmp_path):
     """表記=読み形式のASRへ、surfaceと用語集の先頭readingを渡す。"""
-    entry = GlossaryEntry("GitHub", ("ギットハブ", "ギット・ハブ"))
+    entry = GlossaryEntry(
+        "GitHub", ("ギットハブ", "ギット・ハブ"), alt_readings=("ギトハブ",)
+    )
     engine = make_engine(
         tmp_path,
         glossary=[entry],
@@ -628,7 +630,9 @@ def test_keyword_backend_hints_include_the_first_reading(tmp_path):
         asr_hint_format="surface-reading",
     )
 
-    hints = engine._asr_hints([entry])
+    selected = engine.glossary_index.select("ギトハブを使う", min_score=99)
+    assert selected == [entry]
+    hints = engine._asr_hints(selected + [GlossaryEntry("Q", (), alt_readings=("キュー",))])
 
     assert hints == [Term("GitHub", "ギットハブ")]
     assert len("\n".join(f"{term.surface}={term.reading}" for term in hints)) <= 240

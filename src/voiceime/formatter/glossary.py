@@ -15,7 +15,7 @@ import statistics
 import time
 import unicodedata
 from collections import OrderedDict, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable, Literal, Sequence
 
@@ -33,6 +33,10 @@ SHORT_KEY_LENGTH = 2
 # 高頻度のn-gramは一般語を大量に引くため、索引からの候補取得に使わない上限。
 SELECTION_MAX_TRIGRAM_POSTINGS = 500
 SELECTION_MAX_BIGRAM_POSTINGS = 100
+# 追加読みの完全一致は、元の読みや表記の100点の一致を優先する。
+ALT_READING_SCORE = 99.0
+# 短い追加読みは一般語の一部に現れやすいため、カタカナ区間全体の一致だけを認める。
+ALT_READING_SUBSTRING_MIN_LENGTH = 5
 
 # 略語の一字読みを用語集へ補う。読みのない略語でもASRの候補にできる。
 _ENGLISH_LETTER_READINGS = {
@@ -54,12 +58,13 @@ _UPPERCASE_SEQUENCE_PATTERN = re.compile(r"[A-Z]{2,}")
 
 @dataclass(frozen=True)
 class GlossaryEntry:
-    """用語集の1語。`priority`は本人用・第1版側の順位へ入ることを示す。"""
+    """用語集の1語。`priority`は本人用・第1版側の順位、`alt_readings`は選択専用の読み。"""
 
     surface: str
     readings: tuple[str, ...]
     replace_from: tuple[str, ...] = ()
     priority: bool = True
+    alt_readings: tuple[str, ...] = ()
 
 
 def add_abbreviation_readings(
@@ -92,9 +97,7 @@ def add_abbreviation_readings(
         readings = list(entry.readings)
         if spelled_reading and spelled_reading not in readings:
             readings.append(spelled_reading)
-        result.append(
-            GlossaryEntry(entry.surface, tuple(readings), entry.replace_from, entry.priority)
-        )
+        result.append(replace(entry, readings=tuple(readings)))
     return result
 
 
@@ -123,18 +126,22 @@ def merge_entries(entries: Iterable[GlossaryEntry]) -> list[GlossaryEntry]:
     readings_by_surface: dict[str, list[str]] = {}
     replacements_by_surface: dict[str, list[str]] = {}
     priorities_by_surface: dict[str, bool] = {}
+    alt_readings_by_surface: dict[str, list[str]] = {}
     for entry in entries:
         merged = readings_by_surface.setdefault(entry.surface, [])
         merged.extend(r for r in entry.readings if r not in merged)
         replacements = replacements_by_surface.setdefault(entry.surface, [])
         replacements.extend(alias for alias in entry.replace_from if alias not in replacements)
         priorities_by_surface[entry.surface] = priorities_by_surface.get(entry.surface, False) or entry.priority
+        alt_readings = alt_readings_by_surface.setdefault(entry.surface, [])
+        alt_readings.extend(reading for reading in entry.alt_readings if reading not in alt_readings)
     return [
         GlossaryEntry(
             surface,
             tuple(readings),
             tuple(replacements_by_surface[surface]),
             priorities_by_surface[surface],
+            tuple(alt_readings_by_surface[surface]),
         )
         for surface, readings in readings_by_surface.items()
     ]
@@ -160,11 +167,13 @@ def load_glossary(
     *paths: str | Path,
     exclude_terms: Iterable[str] | None = None,
     expand_abbreviation_readings: bool = False,
+    alt_readings_path: str | Path | None = None,
 ) -> list[GlossaryEntry]:
     """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
 
     複数のファイル（学習用の用語集と本人用の用語集など）を渡すと、指定の順に並べ、同じ表記の語は読みをまとめる。
     `exclude_terms`を指定すると、該当する`surface`の語を読み込み結果から除く。
+    `alt_readings_path`は選択専用の読みを既存の語にだけ足す。元の読みと置換候補はそのまま使う。
     """
     if not paths:
         raise ValueError("用語集のファイルを1つ以上指定する")
@@ -184,7 +193,24 @@ def load_glossary(
     entries = merge_entries(records)
     if expand_abbreviation_readings:
         entries = add_abbreviation_readings(entries)
-    return exclude_glossary(entries, exclude_terms)
+    entries = exclude_glossary(entries, exclude_terms)
+    if alt_readings_path is None:
+        return entries
+
+    extra: dict[str, dict[str, None]] = {}
+    for record in _read_jsonl(alt_readings_path):
+        surface, readings = record["surface"], record["readings"]
+        if not isinstance(surface, str) or not isinstance(readings, list) or not all(
+            isinstance(reading, str) and re.fullmatch(r"[ァ-ヺー]+", normalize_kana(reading))
+            for reading in readings
+        ):
+            raise ValueError(f"追加読みはsurfaceとカタカナのreadings配列で指定する: {alt_readings_path}")
+        extra.setdefault(surface, {}).update(dict.fromkeys(readings))
+    return [
+        replace(entry, alt_readings=tuple(extra[entry.surface]))
+        if entry.surface in extra else entry
+        for entry in entries
+    ]
 
 
 def glossary_from_rows(
@@ -569,8 +595,18 @@ class GlossaryIndex:
         self._short_keys: dict[str, list[int]] = defaultdict(list)
         self._bigrams: dict[str, list[int]] = defaultdict(list)
         self._trigrams: dict[str, list[int]] = defaultdict(list)
+        # 追加読みを別の索引に置き、既存の曖昧照合で使うn-gramの頻度を変えない。
+        self._alt_readings: dict[str, list[int]] = defaultdict(list)
+        alt_substring_lengths: set[int] = set()
 
         for entry_index, entry in enumerate(self.entries):
+            if entry.alt_readings:
+                canonical_readings = {normalize_kana(reading) for reading in entry.readings}
+                for reading in {normalize_kana(reading) for reading in entry.alt_readings} - canonical_readings:
+                    if len(reading) >= 3:
+                        self._alt_readings[reading].append(entry_index)
+                    if len(reading) >= ALT_READING_SUBSTRING_MIN_LENGTH:
+                        alt_substring_lengths.add(len(reading))
             keys: dict[
                 tuple[str, TextScript], tuple[Literal["reading", "surface"], str | None]
             ] = {}
@@ -619,6 +655,19 @@ class GlossaryIndex:
                 if 3 <= len(key_text) <= 8:
                     for gram in {key_text[offset : offset + 2] for offset in range(len(key_text) - 1)}:
                         self._bigrams[gram].append(key_index)
+        self._alt_substring_lengths = sorted(alt_substring_lengths)
+
+    def _alt_reading_matches(self, kana_runs: Sequence[_TextRun]) -> set[int]:
+        """長い追加読みは区間内でも探し、短い追加読みは区間全体で照合する。"""
+        matches: set[int] = set()
+        for run in kana_runs:
+            matches.update(self._alt_readings.get(run.text, ()))
+            for length in self._alt_substring_lengths:
+                if length >= len(run.text):
+                    break
+                for offset in range(len(run.text) - length + 1):
+                    matches.update(self._alt_readings.get(run.text[offset : offset + length], ()))
+        return matches
 
     def _candidate_key_indexes(
         self,
@@ -712,6 +761,9 @@ class GlossaryIndex:
             score = self._score_key(key, kana_runs, latin_runs, romanized_runs, min_score)
             if score >= min_score:
                 scores[key.entry_index] = max(scores.get(key.entry_index, 0.0), score)
+        if self._alt_readings and min_score <= ALT_READING_SCORE:
+            for entry_index in self._alt_reading_matches(kana_runs):
+                scores[entry_index] = max(scores.get(entry_index, 0.0), ALT_READING_SCORE)
 
         ranked = sorted(
             scores.items(),
