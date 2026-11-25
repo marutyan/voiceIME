@@ -1,0 +1,38 @@
+{
+  "train": {
+    "rows": 145847,
+    "omitted_rows": 10081,
+    "listed_but_target_reading": 0,
+    "merged_but_target_reading": 0,
+    "target_surface_without_list_or_merge": 0,
+    "cap_violations": 0,
+    "literal_surface_only": 4,
+    "cap_20": 145847,
+    "above_20": 0,
+    "above_32": 0
+  },
+  "augmentation": {
+    "rows": 36778,
+    "omitted_rows": 1822,
+    "listed_but_target_reading": 0,
+    "merged_but_target_reading": 0,
+    "target_surface_without_list_or_merge": 0,
+    "cap_violations": 0,
+    "literal_surface_only": 1,
+    "cap_20": 36778,
+    "above_20": 0,
+    "above_32": 0
+  },
+  "total": {
+    "rows": 182625,
+    "omitted_rows": 11903,
+    "listed_but_target_reading": 0,
+    "merged_but_target_reading": 0,
+    "target_surface_without_list_or_merge": 0,
+    "cap_violations": 0,
+    "literal_surface_only": 5,
+    "cap_20": 182625,
+    "above_20": 0,
+    "above_32": 0
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "python": "3.12.0",
+  "seed": 0,
+  "F3b-sub": {
+    "condition": "F3b-sub",
+    "rows": 111528,
+    "self_correction": {
+      "rows": 24402,
+      "percent": 21.88
+    },
+    "list": {
+      "rows": 10200,
+      "percent": 9.146
+    },
+    "by_set": {
+      "full-scratch": 95931,
+      "train-custom": 6357,
+      "add-train": 9240
+    },
+    "mean_target_chars": 55.83,
+    "real_asr_rows": 82086,
+    "reference": {
+      "FULL-scratch": {
+        "rows": 95931,
+        "self_correction": {
+          "rows": 22974,
+          "percent": 23.948
+        },
+        "list": {
+          "rows": 9325,
+          "percent": 9.721
+        },
+        "by_set": {
+          "full-scratch": 95931
+        },
+        "mean_target_chars": 57.58
+      },
+      "F3-custom": {
+        "rows": 132281,
+        "self_correction": {
+          "rows": 24402,
+          "percent": 18.447
+        },
+        "list": {
+          "rows": 10200,
+          "percent": 7.711
+        },
+        "by_set": {
+          "full-scratch": 95931,
+          "train-custom": 6357,
+          "add-train": 29993
+        },
+        "mean_target_chars": 51.19
+      }
+    },
+    "rule": "add-trainを語（custom.surface）ごとに最大2行。custom・regularの両形がある語は各1行、それ以外は2行を無作為（random.Random(0)、語は表記の昇順に処理）。全行が音声つきのため音声で優先しない",
+    "add_train_rows_before": 29993,
+    "add_train_rows_after": 9240,
+    "add_train_words": 4620,
+    "rows_per_word": {
+      "2": 4620
+    },
+    "kept_forms": {
+      "shared": 8290,
+      "regular": 475,
+      "custom": 475
+    },
+    "add_train_rows_with_audio_before": 29993,
+    "augmentation": "/home/maru/voiceime-work-wops/fix1/data/augmentation-fixed.jsonl",
+    "sha256": {
+      "first-pass.jsonl": "f4cb20dff7fec70676b2b8ece478df1867f0382e2f348a79c379dc74e9f20408",
+      "formatter-glossary.jsonl": "81803f3190aca00ade3a877f8cba763e86f32611260f309cbea9302563ccb260",
+      "qwen06-hypothesis.jsonl": "2839b1cf0353f27fec8f8b405731e74cdc2a07db6d67dc782c201609a19fa1c9",
+      "segment-merge.jsonl": "91c3e489d8863321bef6f4b9943536ce1ca874a55770c4f2cf4a5c7e2142740e",
+      "train.jsonl": "dbfbd47f19e346f00a66afeb2f0052950a71d1f4a5836b0dfb5fc853441f87ab"
+    }
+  },
+  "F3b-bal": {
+    "condition": "F3b-bal",
+    "rows": 145847,
+    "self_correction": {
+      "rows": 34928,
+      "percent": 23.948
+    },
+    "list": {
+      "rows": 14177,
+      "percent": 9.72
+    },
+    "by_set": {
+      "full-scratch": 109497,
+      "train-custom": 6357,
+      "add-train": 29993
+    },
+    "mean_target_chars": 51.63,
+    "real_asr_rows": 112657,
+    "reference": {
+      "FULL-scratch": {
+        "rows": 95931,
+        "self_correction": {
+          "rows": 22974,
+          "percent": 23.948
+        },
+        "list": {
+          "rows": 9325,
+          "percent": 9.721
+        },
+        "by_set": {
+          "full-scratch": 95931
+        },
+        "mean_target_chars": 57.58
+      },
+      "F3-custom": {
+        "rows": 132281,
+        "self_correction": {
+          "rows": 24402,
+          "percent": 18.447
+        },
+        "list": {
+          "rows": 10200,
+          "percent": 7.711
+        },
+        "by_set": {
+          "full-scratch": 95931,
+          "train-custom": 6357,
+          "add-train": 29993
+        },
+        "mean_target_chars": 51.19
+      }
+    },
+    "rule": "FULL-scratchの行から、言い直しのみ・両方・箇条書きのみの行を区分ごとに重複なしで無作為に選び（random.Random(0)）、IDに '~dup1' を付けた複製を末尾に足す。言い直し行は元の比率で両方を含め、残りの箇条書きを箇条書きのみの行で補う。複製の音声の有無は元の行のまま",
+    "duplicated": {
+      "self_correction_only": 9589,
+      "both": 937,
+      "list_only": 3040
+    },
+    "duplicated_rows": 13566,
+    "duplicated_with_audio": 9818,
+    "augmentation": "/home/maru/voiceime-work-wops/fix1/data/augmentation-fixed.jsonl",
+    "sha256": {
+      "first-pass.jsonl": "46d8547734e3858259903bed77a9dca49bc3575131605b34693118cc73ada1c3",
+      "formatter-glossary.jsonl": "edf78a4614cda60ee3e79f65b094c00d7783b5c6e793a0d63eef9189ea32ab25",
+      "qwen06-hypothesis.jsonl": "43c7909c5bb6869582594b6b862c254f03e113f2840f838fab9585d48aee21cb",
+      "segment-merge.jsonl": "1dcfac14779b4e440742690d5e2381d7f6e1b82241c847f3fa6ce7f09ee04e86",
+      "train.jsonl": "3cc13468bc6871e4010a2dca16f6d12173d0f78f01973bbeaede75c655990146"
+    }
+  }
+}

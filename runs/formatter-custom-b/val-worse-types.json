@@ -1,0 +1,33 @@
+{
+  "note": "F3-customでFULL-scratch（同じ辞書）より行の編集数が増えたvalの行から、箇条書きの行10行・言い直しの行10行を random.Random(0) で抽出し、手で読んで主な悪化の型を1つ付けた。抽出元は箇条書き19行・言い直し25行。区分は評価用データのtagsで、両方を持つ行もある。",
+  "counts": {
+    "用語の誤り（表記の取り違え・崩れ）": 7,
+    "言い直し前の語句や言い直しの合図の残り": 6,
+    "箇条書きの構成（項目の後ろの語の置き場所）": 3,
+    "脱落": 2,
+    "その他（つなぎ語の残り、読点）": 2,
+    "箇条書き記号の崩れ": 0
+  },
+  "rows": [
+    {"id": "synth-val-001459", "group": "list", "delta": 2, "type": "用語の誤り", "detail": "DPM-Solver → DPM と SOV2 に分割（FULLは DPM Server）"},
+    {"id": "synth-val-001563", "group": "list", "delta": 1, "type": "用語の誤り", "detail": "Tensor Core → Tensor Cores"},
+    {"id": "synth-val-000103", "group": "list", "delta": 4, "type": "用語の誤り", "detail": "grep → unwrapping。言い直し（重複を消す）はF3の方が正しく除いた"},
+    {"id": "synth-val-000783", "group": "list", "delta": 4, "type": "箇条書きの構成", "detail": "項目末の「について」を箇条書きの外へ出し、「とか」を落とした"},
+    {"id": "synth-val-001743", "group": "list", "delta": 4, "type": "箇条書きの構成", "detail": "項目の後ろに「とする。」を残し、「、」を「を」に変えた"},
+    {"id": "synth-val-000599", "group": "list", "delta": 1, "type": "脱落", "detail": "箇条書きの後ろの「を修正して。」を落とした"},
+    {"id": "synth-val-000447", "group": "list", "delta": 8, "type": "用語の誤り", "detail": "RAM → Datadog RUM。箇条書きはF3だけが作れた"},
+    {"id": "synth-val-000307", "group": "list", "delta": 4, "type": "言い直し前の残り", "detail": "「選ぶなら、これを使うなら」と言い直し前を残した"},
+    {"id": "synth-val-001952", "group": "list", "delta": 8, "type": "箇条書きの構成", "detail": "末尾の「を実施。」を別の行にした。ETL Pipeline の表記も変えた"},
+    {"id": "synth-val-000330", "group": "list", "delta": 3, "type": "その他", "detail": "両方とも箇条書きにせず、F3はつなぎ語「さらに」を残した"},
+    {"id": "synth-val-000938", "group": "self_correction", "delta": 15, "type": "言い直し前の残り", "detail": "言い直し前の Azure App Service を残した"},
+    {"id": "synth-val-001019", "group": "self_correction", "delta": 2, "type": "用語の誤り", "detail": "Faster R-CNN → Fast R-CNN"},
+    {"id": "synth-val-000014", "group": "self_correction", "delta": 15, "type": "言い直し前の残り", "detail": "言い直し前の UDP を採り、言い直し後の Azure Event Hubs を落とした。スループットも欠けた"},
+    {"id": "synth-val-000388", "group": "self_correction", "delta": 8, "type": "言い直し前の残り", "detail": "「EMDじゃなくて」を残した。ミーン → MIW"},
+    {"id": "synth-val-001308", "group": "self_correction", "delta": 4, "type": "用語の誤り", "detail": "SIGGRAPH → SiggleEF（2か所）"},
+    {"id": "synth-val-001274", "group": "self_correction", "delta": 18, "type": "言い直し前の残り", "detail": "言い直し前の「グラフを再キットランで出してみてほしいんだけど」を残した"},
+    {"id": "synth-val-001997", "group": "self_correction", "delta": 13, "type": "脱落", "detail": "「Fragmentの設計変更。」を落とした"},
+    {"id": "synth-val-000622", "group": "self_correction", "delta": 1, "type": "その他", "detail": "両方とも言い直し前の「リモートワーク」を残し、F3は読点を「の」に変えた"},
+    {"id": "synth-val-001697", "group": "self_correction", "delta": 2, "type": "用語の誤り", "detail": "Retrofit → Route 53（FULLも Twofish で誤り）"},
+    {"id": "synth-val-000872", "group": "self_correction", "delta": 4, "type": "言い直し前の残り", "detail": "言い直しの合図「やっぱり」を残した"}
+  ]
+}
