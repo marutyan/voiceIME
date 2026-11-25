@@ -10,6 +10,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from voiceime.formatter.glossary import (
+    DEFAULT_MIN_SCORE,
     GlossaryIndex,
     GlossaryEntry,
     PRIORITY_INTERLEAVE_RATIO,
@@ -300,6 +301,59 @@ def test_alt_readings_only_change_selection(tmp_path):
     assert not select_glossary("コンテナードを起動", base, min_score=99)
     assert select_glossary("コンテナードを起動", augmented, min_score=99) == augmented
     assert load_glossary(main, exclude_terms={"containerd"}, alt_readings_path=alt) == []
+
+
+def test_alt_readings_from_several_files_are_added_in_order(tmp_path):
+    """追加読みのファイルを複数渡すと、指定の順に読みを足し、重複は1つにする。"""
+    main = tmp_path / "glossary.jsonl"
+    main.write_text('{"surface":"MySQL","readings":["マイエスキューエル"]}\n')
+    custom = tmp_path / "custom.jsonl"
+    custom.write_text('{"surface":"MySQL","readings":["マイシークェル"]}\n')
+    homophone = tmp_path / "homophone.jsonl"
+    homophone.write_text('{"surface":"MySQL","readings":["マイシーケル","マイシークェル"]}\n')
+
+    assert load_glossary(main, alt_readings_path=custom) == load_glossary(main, alt_readings_path=[custom])
+    [entry] = load_glossary(main, alt_readings_path=[custom, homophone])
+    assert entry.alt_readings == ("マイシークェル", "マイシーケル")
+
+
+def test_selection_rule_options_default_to_the_current_rule():
+    """選び方の規則を指定しない索引は、既定値を明示した索引と同じ一覧を返す。"""
+    entries = [
+        GlossaryEntry("cuDNN", ("クーディーエヌエヌ",)),
+        GlossaryEntry("MySQL", ("マイエスキューエル",), alt_readings=("マイシークェル",)),
+        *GLOSSARY,
+    ]
+    texts = ["クーディーエヌを使う", "マイシーケルに接続", "マイシークェルとパイトーチ", "kubernetesのデータセト"]
+    default = GlossaryIndex(entries)
+    explicit = GlossaryIndex(entries, fuzzy_alt_readings=False, min_score=DEFAULT_MIN_SCORE)
+    for text in texts:
+        assert default.select(text, 48) == explicit.select(text, 48) == default.select(text, 48, DEFAULT_MIN_SCORE)
+        assert select_glossary(text, entries, 48) == default.select(text, 48)
+
+
+def test_fuzzy_alt_readings_match_like_regular_readings():
+    """選択専用の読みをあいまい照合にすると1文字違いでも選び、語の中身は変えない。"""
+    entry = GlossaryEntry("MySQL", ("マイエスキューエル",), alt_readings=("マイシークェル",))
+    assert GlossaryIndex([entry]).select("マイシーケルに接続") == []
+    assert GlossaryIndex([entry], fuzzy_alt_readings=True).select("マイシーケルに接続") == [entry]
+
+
+def test_index_min_score_is_used_unless_a_threshold_is_given():
+    """索引のしきい値は、整形の一覧と画面の優先語の選択に共通で使い、明示したしきい値が優先する。"""
+    entry = GlossaryEntry("cuDNN", ("クーディーエヌエヌ",))
+    text = "クーディーエヌを使う"
+    loose = GlossaryIndex([entry], min_score=70.0)
+    assert GlossaryIndex([entry]).select(text) == []
+    assert loose.select(text) == [entry]
+    assert loose.select(text, min_score=DEFAULT_MIN_SCORE) == []
+    assert select_glossary(text, [entry], selection_index=loose) == [entry]
+    assert select_glossary_with_priority(text, [], [entry], selection_index=GlossaryIndex([], min_score=70.0)) == [
+        entry
+    ]
+    assert select_glossary_with_priority(text, [], [entry], selection_index=GlossaryIndex([])) == []
+    with pytest.raises(ValueError, match="min_score"):
+        GlossaryIndex([entry], min_score=101.0)
 
 
 def test_short_alt_readings_require_a_whole_run():

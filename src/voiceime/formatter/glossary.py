@@ -175,13 +175,14 @@ def load_glossary(
     *paths: str | Path,
     exclude_terms: Iterable[str] | None = None,
     expand_abbreviation_readings: bool = False,
-    alt_readings_path: str | Path | None = None,
+    alt_readings_path: str | Path | Sequence[str | Path] | None = None,
 ) -> list[GlossaryEntry]:
     """用語集のファイル（1行1語のJSONL、または配列のJSON）を読み込む。
 
     複数のファイル（学習用の用語集と本人用の用語集など）を渡すと、指定の順に並べ、同じ表記の語は読みと別名をまとめる。
     `exclude_terms`を指定すると、該当する`surface`の語を読み込み結果から除く。
     `alt_readings_path`は選択専用の読みを既存の語にだけ足す。元の読みと置換候補はそのまま使う。
+    複数のファイルを渡すと指定の順に読みを足すため、読みの出典ごとにファイルを分けて有効・無効を切り替えられる。
     """
     if not paths:
         raise ValueError("用語集のファイルを1つ以上指定する")
@@ -205,15 +206,17 @@ def load_glossary(
     if alt_readings_path is None:
         return entries
 
+    alt_paths = [alt_readings_path] if isinstance(alt_readings_path, (str, Path)) else list(alt_readings_path)
     extra: dict[str, dict[str, None]] = {}
-    for record in _read_jsonl(alt_readings_path):
-        surface, readings = record["surface"], record["readings"]
-        if not isinstance(surface, str) or not isinstance(readings, list) or not all(
-            isinstance(reading, str) and re.fullmatch(r"[ァ-ヺー]+", normalize_kana(reading))
-            for reading in readings
-        ):
-            raise ValueError(f"追加読みはsurfaceとカタカナのreadings配列で指定する: {alt_readings_path}")
-        extra.setdefault(surface, {}).update(dict.fromkeys(readings))
+    for alt_path in alt_paths:
+        for record in _read_jsonl(alt_path):
+            surface, readings = record["surface"], record["readings"]
+            if not isinstance(surface, str) or not isinstance(readings, list) or not all(
+                isinstance(reading, str) and re.fullmatch(r"[ァ-ヺー]+", normalize_kana(reading))
+                for reading in readings
+            ):
+                raise ValueError(f"追加読みはsurfaceとカタカナのreadings配列で指定する: {alt_path}")
+            extra.setdefault(surface, {}).update(dict.fromkeys(readings))
     return [
         replace(entry, alt_readings=tuple(extra[entry.surface]))
         if entry.surface in extra else entry
@@ -621,9 +624,25 @@ def _compile_aliases(entries: Sequence[GlossaryEntry]) -> list[tuple[re.Pattern[
 
 
 class GlossaryIndex:
-    """読み・表記の索引を一度作り、発話ごとに候補語だけを採点する。"""
+    """読み・表記の索引を一度作り、発話ごとに候補語だけを採点する。
 
-    def __init__(self, entries: Sequence[GlossaryEntry]) -> None:
+    選び方の規則（選択専用の読みの照合方法としきい値）は索引ごとに持ち、
+    同じ索引を使う整形の一覧とASRのヒントで同じ規則になるようにする。
+    `fuzzy_alt_readings`は選択専用の読みを通常の読みと同じあいまい照合にする（既定は完全一致だけ）。
+    `min_score`は`select`でしきい値を渡さない場合の値。
+    """
+
+    def __init__(
+        self,
+        entries: Sequence[GlossaryEntry],
+        *,
+        fuzzy_alt_readings: bool = False,
+        min_score: float = DEFAULT_MIN_SCORE,
+    ) -> None:
+        if not 0.0 <= min_score <= 100.0:
+            raise ValueError(f"min_scoreは0〜100: {min_score}")
+        self.fuzzy_alt_readings = fuzzy_alt_readings
+        self.min_score = min_score
         self.entries = tuple(entries)
         self._alias_patterns = _compile_aliases(self.entries)
         self.keys: list[_SearchKey] = []
@@ -635,7 +654,14 @@ class GlossaryIndex:
         alt_substring_lengths: set[int] = set()
 
         for entry_index, entry in enumerate(self.entries):
-            if entry.alt_readings:
+            # あいまい照合にする場合は、選択専用の読みを通常の読みの後ろへ並べて同じ索引に入れる。
+            # 語の中身（整形やヒントへ渡す読み）は変えない。
+            readings = (
+                tuple(dict.fromkeys(entry.readings + entry.alt_readings))
+                if fuzzy_alt_readings
+                else entry.readings
+            )
+            if entry.alt_readings and not fuzzy_alt_readings:
                 canonical_readings = {normalize_kana(reading) for reading in entry.readings}
                 for reading in {normalize_kana(reading) for reading in entry.alt_readings} - canonical_readings:
                     if len(reading) >= 3:
@@ -648,12 +674,12 @@ class GlossaryIndex:
             entry_short_reading = next(
                 (
                     reading
-                    for reading in entry.readings
+                    for reading in readings
                     if 0 < len(normalize_kana(reading)) <= SHORT_KEY_LENGTH
                 ),
                 None,
             )
-            for reading in entry.readings:
+            for reading in readings:
                 kana_key = normalize_kana(reading)
                 short_reading = (
                     reading if 0 < len(kana_key) <= SHORT_KEY_LENGTH else None
@@ -806,11 +832,13 @@ class GlossaryIndex:
         self,
         text: str,
         max_entries: int = DEFAULT_MAX_ENTRIES,
-        min_score: float = DEFAULT_MIN_SCORE,
+        min_score: float | None = None,
     ) -> list[GlossaryEntry]:
-        """優先順位と得点順位を交互にたどり、重複を除いた上位候補を返す。"""
+        """優先順位と得点順位を交互にたどり、重複を除いた上位候補を返す。`min_score`の省略時は索引の値を使う。"""
         if max_entries <= 0:
             return []
+        if min_score is None:
+            min_score = self.min_score
         kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
         latin_runs = _text_runs(text, "latin")
         romanized_runs = _romanized_runs(text)
@@ -1065,11 +1093,11 @@ def select_glossary(
     text: str,
     entries: Sequence[GlossaryEntry] | GlossaryIndex,
     max_entries: int = DEFAULT_MAX_ENTRIES,
-    min_score: float = DEFAULT_MIN_SCORE,
+    min_score: float | None = None,
     *,
     selection_index: GlossaryIndex | None = None,
 ) -> list[GlossaryEntry]:
-    """ASR出力に近い語を索引から探し、2本の順位を交互に最大`max_entries`件返す。"""
+    """ASR出力に近い語を索引から探し、2本の順位を交互に最大`max_entries`件返す。`min_score`の省略時は索引の値を使う。"""
     index = selection_index or _get_glossary_index(entries)
     return index.select(text, max_entries, min_score)
 
@@ -1111,7 +1139,7 @@ def select_glossary_with_priority(
     entries: Sequence[GlossaryEntry] | GlossaryIndex,
     priority_entries: Sequence[GlossaryEntry] | GlossaryIndex,
     max_entries: int = DEFAULT_MAX_ENTRIES,
-    min_score: float = DEFAULT_MIN_SCORE,
+    min_score: float | None = None,
     *,
     selection_index: GlossaryIndex | None = None,
     priority_index: GlossaryIndex | None = None,
@@ -1120,6 +1148,9 @@ def select_glossary_with_priority(
     """別名が一致した語、画面の優先語、通常の候補の順に上限まで返す。"""
     if max_entries <= 0:
         return []
+    if min_score is None and selection_index is not None:
+        # 画面の優先語も、通常の候補と同じしきい値で選ぶ。
+        min_score = selection_index.min_score
     priority = select_glossary(
         text,
         priority_entries,

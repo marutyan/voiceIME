@@ -21,7 +21,7 @@ from voiceime.engine import (
     merge_two_pass_text,
     transcribe_two_pass,
 )
-from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, GlossaryEntry, load_glossary
+from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.prompt import FormatterInput
 
@@ -98,6 +98,8 @@ def make_engine(
     aux_transcriber: object | None = None,
     formatter_input: str = "text",
     formatter_max_glossary: int = DEFAULT_MAX_ENTRIES,
+    glossary_min_score: float = DEFAULT_MIN_SCORE,
+    fuzzy_alt_readings: bool = False,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -116,6 +118,8 @@ def make_engine(
         aux_transcriber=aux_transcriber,
         formatter_input=formatter_input,
         formatter_max_glossary=formatter_max_glossary,
+        glossary_min_score=glossary_min_score,
+        fuzzy_alt_readings=fuzzy_alt_readings,
     )
 
 
@@ -755,6 +759,44 @@ def test_cli_defaults_asr_hint_mode_to_two_pass(monkeypatch):
     args = _arguments()
     assert args.asr_hint_mode == "two-pass"
     assert args.exclude_terms is None
+    # 用語選択の規則は、指定しなければ従来の規則（完全一致の追加読み、しきい値75）のまま。
+    assert args.glossary_alt_readings is None
+    assert args.glossary_fuzzy_alt_readings is False
+    assert args.glossary_min_score == DEFAULT_MIN_SCORE
+
+
+def test_selection_rule_options_reach_formatter_list_and_asr_hints(tmp_path):
+    """エンジンに渡した選び方の規則が、ASRのヒントと整形の一覧の両方に効く。"""
+    entry = GlossaryEntry("cuDNN", ("クーディーエヌエヌ",))
+    raw_text = "クーディーエヌを使う"
+
+    def run(**options) -> tuple[list, list]:
+        transcriber = FakeTranscriber({0: [raw_text, raw_text]})
+        formatter = FakeFormatter(raw_text)
+        engine = make_engine(
+            tmp_path,
+            transcriber=transcriber,
+            formatter_kind="model",
+            formatter=formatter,
+            glossary=[entry],
+            asr_accepts_glossary=True,
+            asr_hint_format="surface-reading",
+            **options,
+        )
+        run_messages(engine, [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+        ])
+        return transcriber.calls, formatter.glossary_calls
+
+    # 整形の呼び出しの最後が、この発話の一覧（それより前は起動時の暖機）。
+    default_hints, default_lists = run()
+    assert all(hints is None for hints in default_hints)
+    assert default_lists[-1] == []
+    loose_hints, loose_lists = run(glossary_min_score=70.0)
+    assert [Term("cuDNN", "クーディーエヌエヌ")] in loose_hints
+    assert loose_lists[-1] == [entry]
 
 
 def test_engine_cli_exclude_terms_hides_terms_from_asr_screen_and_formatter(tmp_path, monkeypatch):

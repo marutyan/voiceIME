@@ -10,7 +10,7 @@ from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
-from voiceime.formatter.glossary import load_glossary, load_term_list
+from voiceime.formatter.glossary import DEFAULT_MIN_SCORE, load_glossary, load_term_list
 
 
 # リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
@@ -82,8 +82,20 @@ def _arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "--glossary-alt-readings",
+        nargs="+",
         type=Path,
-        help="用語選択の照合専用の追加読みJSONL。省略時は元の用語集の読みを使う",
+        help="用語選択の照合専用の追加読みJSONL（複数可、指定の順に足す）。省略時は元の用語集の読みを使う",
+    )
+    parser.add_argument(
+        "--glossary-fuzzy-alt-readings",
+        action="store_true",
+        help="照合専用の追加読みも通常の読みと同じあいまい照合にする（省略時は完全一致だけ）",
+    )
+    parser.add_argument(
+        "--glossary-min-score",
+        type=float,
+        default=DEFAULT_MIN_SCORE,
+        help="用語選択の一致率（0〜100）の下限。整形の一覧とASRのヒントの両方に効く",
     )
     parser.add_argument("--history", default=DEFAULT_HISTORY, type=Path, help="履歴を書き足すJSONL")
     parser.add_argument(
@@ -162,6 +174,8 @@ def main() -> None:
             aux_transcriber=aux_transcriber,
             formatter_input=args.formatter_input,
             formatter_max_glossary=args.formatter_max_glossary,
+            glossary_min_score=args.glossary_min_score,
+            fuzzy_alt_readings=args.glossary_fuzzy_alt_readings,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:

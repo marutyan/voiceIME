@@ -541,10 +541,13 @@ class RecognitionEngine:
         aux_transcriber: Transcriber | None = None,
         formatter_input: str = "text",
         formatter_max_glossary: int = DEFAULT_MAX_ENTRIES,
+        glossary_min_score: float = DEFAULT_MIN_SCORE,
+        fuzzy_alt_readings: bool = False,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
         履歴はセッション処理の前に本人だけが読める権限で準備する。
+        `glossary_min_score`と`fuzzy_alt_readings`は用語選択の規則で、整形の一覧とASRのヒントの両方に効く。
         """
         if formatter_kind not in {"rules", "none", "model"}:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
@@ -558,7 +561,9 @@ class RecognitionEngine:
             raise ValueError(f"two_pass_policyが不正: {two_pass_policy}")
         self.transcriber = transcriber
         self.glossary = glossary
-        self.glossary_index = GlossaryIndex(glossary)
+        self.glossary_index = GlossaryIndex(
+            glossary, fuzzy_alt_readings=fuzzy_alt_readings, min_score=glossary_min_score
+        )
         self.formatter_kind = formatter_kind
         self.formatter = formatter
         self.history_path = Path(history_path)

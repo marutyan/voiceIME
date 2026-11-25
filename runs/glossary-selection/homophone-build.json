@@ -1,0 +1,14 @@
+{
+  "f3": {
+    "same_as_regular_reading": 4070,
+    "removed_rule_only": 85,
+    "surfaces": 3304,
+    "readings": 3497
+  },
+  "r2": {
+    "same_as_regular_reading": 4070,
+    "surfaces": 3385,
+    "readings": 3582
+  },
+  "rule_only_pairs": 110
+}

@@ -1,0 +1,39 @@
+{
+  "machine": "macOS-27.3-arm64-arm-64bit",
+  "processor": "arm",
+  "python": "3.12.13",
+  "utterances": 1000,
+  "rounds": 3,
+  "index_build_s": {
+    "current": 0.619,
+    "h": 0.708,
+    "hf": 0.689,
+    "hft": 0.723
+  },
+  "per_utterance_ms": {
+    "current": {
+      "median": 11.42,
+      "mean": 16.27,
+      "p90": 37.5,
+      "max": 121.58
+    },
+    "h": {
+      "median": 11.17,
+      "mean": 16.08,
+      "p90": 37.34,
+      "max": 120.5
+    },
+    "hf": {
+      "median": 11.26,
+      "mean": 16.15,
+      "p90": 37.14,
+      "max": 115.95
+    },
+    "hft": {
+      "median": 11.44,
+      "mean": 16.44,
+      "p90": 37.97,
+      "max": 117.66
+    }
+  }
+}

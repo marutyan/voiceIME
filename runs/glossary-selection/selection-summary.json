@@ -1,0 +1,353 @@
+{
+  "estimate_reproduction": {
+    "val-custom/current": {
+      "expected": 562,
+      "got": 562
+    },
+    "val-custom/h": {
+      "expected": 708,
+      "got": 708
+    },
+    "val-custom/f": {
+      "expected": 609,
+      "got": 609
+    },
+    "val-custom/t": {
+      "expected": 577,
+      "got": 577
+    },
+    "val-custom/hft": {
+      "expected": 798,
+      "got": 798
+    },
+    "val/current": {
+      "expected": [
+        1304,
+        35.27
+      ],
+      "got": [
+        1304,
+        35.27
+      ]
+    },
+    "val/h": {
+      "expected": [
+        1307,
+        35.37
+      ],
+      "got": [
+        1307,
+        35.37
+      ]
+    },
+    "val/f": {
+      "expected": [
+        1307,
+        35.33
+      ],
+      "got": [
+        1307,
+        35.33
+      ]
+    },
+    "val/t": {
+      "expected": [
+        1323,
+        38.03
+      ],
+      "got": [
+        1323,
+        38.03
+      ]
+    },
+    "val/hft": {
+      "expected": [
+        1327,
+        38.44
+      ],
+      "got": [
+        1327,
+        38.44
+      ]
+    }
+  },
+  "reproduction": {
+    "val": {
+      "rows": 1000,
+      "mismatched": 0,
+      "examples": []
+    },
+    "test-novel": {
+      "rows": 500,
+      "mismatched": 0,
+      "examples": []
+    },
+    "val-custom": {
+      "rows": 999,
+      "mismatched": 0,
+      "examples": []
+    },
+    "novel-custom": {
+      "rows": 63,
+      "mismatched": 0,
+      "examples": []
+    },
+    "add-custom": {
+      "rows": 500,
+      "mismatched": 0,
+      "examples": []
+    }
+  },
+  "counts": {
+    "val": {
+      "current": {
+        "rows": 1000,
+        "list_entries": 36582,
+        "gold_terms": 1427,
+        "gold_terms_listed": 1304,
+        "non_gold_entries": 35278,
+        "target_listed": 0,
+        "list_changed": 0,
+        "hints_changed": 0,
+        "list_entries_mean": 36.58,
+        "non_gold_entries_mean": 35.28
+      },
+      "h": {
+        "rows": 1000,
+        "list_entries": 36684,
+        "gold_terms": 1427,
+        "gold_terms_listed": 1307,
+        "non_gold_entries": 35377,
+        "target_listed": 0,
+        "list_changed": 809,
+        "hints_changed": 232,
+        "list_entries_mean": 36.68,
+        "non_gold_entries_mean": 35.38
+      },
+      "hf": {
+        "rows": 1000,
+        "list_entries": 37255,
+        "gold_terms": 1427,
+        "gold_terms_listed": 1310,
+        "non_gold_entries": 35945,
+        "target_listed": 0,
+        "list_changed": 922,
+        "hints_changed": 821,
+        "list_entries_mean": 37.26,
+        "non_gold_entries_mean": 35.95
+      },
+      "hft": {
+        "rows": 1000,
+        "list_entries": 39781,
+        "gold_terms": 1427,
+        "gold_terms_listed": 1327,
+        "non_gold_entries": 38454,
+        "target_listed": 0,
+        "list_changed": 936,
+        "hints_changed": 887,
+        "list_entries_mean": 39.78,
+        "non_gold_entries_mean": 38.45
+      }
+    },
+    "test-novel": {
+      "current": {
+        "rows": 500,
+        "list_entries": 20678,
+        "gold_terms": 500,
+        "gold_terms_listed": 429,
+        "non_gold_entries": 20249,
+        "target_listed": 0,
+        "list_changed": 0,
+        "hints_changed": 0,
+        "list_entries_mean": 41.36,
+        "non_gold_entries_mean": 40.5
+      },
+      "h": {
+        "rows": 500,
+        "list_entries": 20723,
+        "gold_terms": 500,
+        "gold_terms_listed": 432,
+        "non_gold_entries": 20291,
+        "target_listed": 0,
+        "list_changed": 439,
+        "hints_changed": 101,
+        "list_entries_mean": 41.45,
+        "non_gold_entries_mean": 40.58
+      },
+      "hf": {
+        "rows": 500,
+        "list_entries": 20991,
+        "gold_terms": 500,
+        "gold_terms_listed": 435,
+        "non_gold_entries": 20556,
+        "target_listed": 0,
+        "list_changed": 481,
+        "hints_changed": 444,
+        "list_entries_mean": 41.98,
+        "non_gold_entries_mean": 41.11
+      },
+      "hft": {
+        "rows": 500,
+        "list_entries": 22228,
+        "gold_terms": 500,
+        "gold_terms_listed": 438,
+        "non_gold_entries": 21790,
+        "target_listed": 0,
+        "list_changed": 489,
+        "hints_changed": 469,
+        "list_entries_mean": 44.46,
+        "non_gold_entries_mean": 43.58
+      }
+    },
+    "val-custom": {
+      "current": {
+        "rows": 999,
+        "list_entries": 29550,
+        "gold_terms": 1210,
+        "gold_terms_listed": 757,
+        "non_gold_entries": 28793,
+        "target_listed": 562,
+        "list_changed": 0,
+        "hints_changed": 0,
+        "list_entries_mean": 29.58,
+        "non_gold_entries_mean": 28.82
+      },
+      "h": {
+        "rows": 999,
+        "list_entries": 29801,
+        "gold_terms": 1210,
+        "gold_terms_listed": 903,
+        "non_gold_entries": 28898,
+        "target_listed": 708,
+        "list_changed": 810,
+        "hints_changed": 298,
+        "list_entries_mean": 29.83,
+        "non_gold_entries_mean": 28.93
+      },
+      "hf": {
+        "rows": 999,
+        "list_entries": 30430,
+        "gold_terms": 1210,
+        "gold_terms_listed": 987,
+        "non_gold_entries": 29443,
+        "target_listed": 792,
+        "list_changed": 911,
+        "hints_changed": 820,
+        "list_entries_mean": 30.46,
+        "non_gold_entries_mean": 29.47
+      },
+      "hft": {
+        "rows": 999,
+        "list_entries": 34455,
+        "gold_terms": 1210,
+        "gold_terms_listed": 996,
+        "non_gold_entries": 33459,
+        "target_listed": 799,
+        "list_changed": 926,
+        "hints_changed": 874,
+        "list_entries_mean": 34.49,
+        "non_gold_entries_mean": 33.49
+      }
+    },
+    "novel-custom": {
+      "current": {
+        "rows": 63,
+        "list_entries": 2042,
+        "gold_terms": 63,
+        "gold_terms_listed": 22,
+        "non_gold_entries": 2020,
+        "target_listed": 22,
+        "list_changed": 0,
+        "hints_changed": 0,
+        "list_entries_mean": 32.41,
+        "non_gold_entries_mean": 32.06
+      },
+      "h": {
+        "rows": 63,
+        "list_entries": 2065,
+        "gold_terms": 63,
+        "gold_terms_listed": 40,
+        "non_gold_entries": 2025,
+        "target_listed": 40,
+        "list_changed": 54,
+        "hints_changed": 26,
+        "list_entries_mean": 32.78,
+        "non_gold_entries_mean": 32.14
+      },
+      "hf": {
+        "rows": 63,
+        "list_entries": 2133,
+        "gold_terms": 63,
+        "gold_terms_listed": 46,
+        "non_gold_entries": 2087,
+        "target_listed": 46,
+        "list_changed": 59,
+        "hints_changed": 52,
+        "list_entries_mean": 33.86,
+        "non_gold_entries_mean": 33.13
+      },
+      "hft": {
+        "rows": 63,
+        "list_entries": 2328,
+        "gold_terms": 63,
+        "gold_terms_listed": 46,
+        "non_gold_entries": 2282,
+        "target_listed": 46,
+        "list_changed": 60,
+        "hints_changed": 56,
+        "list_entries_mean": 36.95,
+        "non_gold_entries_mean": 36.22
+      }
+    },
+    "add-custom": {
+      "current": {
+        "rows": 500,
+        "list_entries": 16666,
+        "gold_terms": 500,
+        "gold_terms_listed": 404,
+        "non_gold_entries": 16262,
+        "target_listed": 404,
+        "list_changed": 0,
+        "hints_changed": 0,
+        "list_entries_mean": 33.33,
+        "non_gold_entries_mean": 32.52
+      },
+      "h": {
+        "rows": 500,
+        "list_entries": 16719,
+        "gold_terms": 500,
+        "gold_terms_listed": 434,
+        "non_gold_entries": 16285,
+        "target_listed": 434,
+        "list_changed": 401,
+        "hints_changed": 58,
+        "list_entries_mean": 33.44,
+        "non_gold_entries_mean": 32.57
+      },
+      "hf": {
+        "rows": 500,
+        "list_entries": 17340,
+        "gold_terms": 500,
+        "gold_terms_listed": 438,
+        "non_gold_entries": 16902,
+        "target_listed": 438,
+        "list_changed": 473,
+        "hints_changed": 394,
+        "list_entries_mean": 34.68,
+        "non_gold_entries_mean": 33.8
+      },
+      "hft": {
+        "rows": 500,
+        "list_entries": 19844,
+        "gold_terms": 500,
+        "gold_terms_listed": 443,
+        "non_gold_entries": 19401,
+        "target_listed": 443,
+        "list_changed": 485,
+        "hints_changed": 441,
+        "list_entries_mean": 39.69,
+        "non_gold_entries_mean": 38.8
+      }
+    }
+  }
+}
