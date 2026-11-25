@@ -9,9 +9,9 @@ from __future__ import annotations
 import json
 import sys
 
-from f3_common import DATA as F3_DATA, F3, NOVEL, ROUND2, read, write
+from f3_common import DATA as F3_DATA, F3, NOVEL, ROUND2, read, records, write
 from prepare_eval import regular
-from sel_common import CUSTOM_SETS, DATA, RULES, SEL, SPLITS
+from sel_common import CUSTOM_SETS, DATA, RULES, SEL, SPLITS, selection
 
 INPUTS = SEL / "evaluation/inputs"
 
@@ -36,9 +36,15 @@ def combined_texts(name: str, hints_by_id: dict) -> tuple[list[dict], dict]:
     return rows, counts
 
 
+def current_readings(split: str) -> dict[str, list[str]]:
+    """現行の辞書（同音の読みを戻さない）での、表記ごとの一覧の読み。"""
+    return {r["surface"]: r["readings"] for r in records(selection(split, RULES["current"]).entries)}
+
+
 def main() -> None:
     """条件ごとに evaluation/inputs/<条件>/ を作り、現行がF3の入力と一致するかを確かめる。"""
     report = {}
+    readings_by_split = {split: current_readings(split) for split in SPLITS}
     for rule in RULES:
         jobs = {}
         for split in SPLITS:
@@ -46,6 +52,11 @@ def main() -> None:
             folder.mkdir(parents=True, exist_ok=True)
             chosen = read(DATA / "selection" / rule / f"{split}.jsonl")
             write(folder / "glossary.jsonl", [{"id": r["id"], "glossary": r["glossary"]} for r in chosen])
+            # 挿入を条件間で比べるため、表記は条件の一覧のまま、読みだけ現行の辞書にそろえた一覧も書く（採点専用）。
+            readings = readings_by_split[split]
+            write(folder / "glossary-current-readings.jsonl",
+                  [{"id": r["id"], "glossary": [{"surface": e["surface"], "readings": readings[e["surface"]]}
+                                                for e in r["glossary"]]} for r in chosen])
             if split in CUSTOM_SETS:
                 combined, counts = combined_texts(split, {r["id"]: r["hints"] for r in chosen})
                 write(folder / "combined.jsonl", combined)

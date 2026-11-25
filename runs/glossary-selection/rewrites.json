@@ -1,0 +1,3014 @@
+{
+ "FULL-scratch/h/val": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "synth-val-001475",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "Presto",
+     "Big O",
+     "CRD"
+    ],
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。"
+   }
+  ]
+ },
+ "FULL-scratch/hf/val": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "synth-val-001475",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "Presto",
+     "Big O",
+     "CRD"
+    ],
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。"
+   }
+  ]
+ },
+ "FULL-scratch/hft/val": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "synth-val-001475",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "Presto",
+     "Big O",
+     "CRD"
+    ],
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。"
+   }
+  ]
+ },
+ "FULL-scratch/g/val": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/gf/val": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/h/val": {
+  "wrong_new_terms": 19,
+  "rows": 19,
+  "rewrites": 18,
+  "examples": [
+   {
+    "id": "synth-val-000129",
+    "listed": "TIN",
+    "reference_terms": [
+     "timm",
+     "Mac mini"
+    ],
+    "reference": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "current": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "rule": "TINのモデルをMac miniに移した。データはすべて保存済みだ。"
+   },
+   {
+    "id": "synth-val-000236",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "Netlify",
+     "CloudTrail"
+    ],
+    "reference": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nでやって。",
+    "current": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nこれってやって。",
+    "rule": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- AWS CloudTrailでログを確認する\nこれってやって。"
+   },
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000491",
+    "listed": "nn.Transformer",
+    "reference_terms": [
+     "Transformer",
+     "pnpm"
+    ],
+    "reference": "Transformerのエラー、pnpmでdeep diveが必要。",
+    "current": "Transformerのエラー。pnpmで、deep diveが必要。",
+    "rule": "nn.Transformerのエラー。pnpmで、deep diveが必要。"
+   },
+   {
+    "id": "synth-val-001095",
+    "listed": "Segment Anything 2",
+    "reference_terms": [
+     "SAM 2"
+    ],
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "Amazon Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "Amazon Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001200",
+    "listed": "Amazon Redshift",
+    "reference_terms": [
+     "Redshift",
+     "Azure Blob Storage"
+    ],
+    "reference": "Redshiftのコンテナイメージを小さくしてAzure Blob Storageへ保存。",
+    "current": "Redshiftのコンテナイメージを小さくして、Azure Blob Storageへ保存。",
+    "rule": "Amazon Redshiftのコンテナイメージを小さくして、Azure Blob Storageへ保存。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   },
+   {
+    "id": "synth-val-001342",
+    "listed": "torch.optim.Adagrad",
+    "reference_terms": [
+     "AdaGrad"
+    ],
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。"
+   },
+   {
+    "id": "synth-val-001475",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "Presto",
+     "Big O",
+     "CRD"
+    ],
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。"
+   }
+  ]
+ },
+ "F3b-sub/hf/val": {
+  "wrong_new_terms": 20,
+  "rows": 19,
+  "rewrites": 18,
+  "examples": [
+   {
+    "id": "synth-val-000129",
+    "listed": "TIN",
+    "reference_terms": [
+     "timm",
+     "Mac mini"
+    ],
+    "reference": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "current": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "rule": "TINのモデルをMac miniに移した。データはすべて保存済みだ。"
+   },
+   {
+    "id": "synth-val-000236",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "Netlify",
+     "CloudTrail"
+    ],
+    "reference": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nでやって。",
+    "current": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nこれってやって。",
+    "rule": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- AWS CloudTrailでログを確認する\nこれってやって。"
+   },
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。"
+   },
+   {
+    "id": "synth-val-001095",
+    "listed": "Segment Anything",
+    "reference_terms": [
+     "SAM 2"
+    ],
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。"
+   },
+   {
+    "id": "synth-val-001095",
+    "listed": "Segment Anything 2",
+    "reference_terms": [
+     "SAM 2"
+    ],
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "Amazon Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "Amazon Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001200",
+    "listed": "Amazon Redshift",
+    "reference_terms": [
+     "Redshift",
+     "Azure Blob Storage"
+    ],
+    "reference": "Redshiftのコンテナイメージを小さくしてAzure Blob Storageへ保存。",
+    "current": "Redshiftのコンテナイメージを小さくして、Azure Blob Storageへ保存。",
+    "rule": "Amazon Redshiftのコンテナイメージを小さくして、Azure Blob Storageへ保存。"
+   },
+   {
+    "id": "synth-val-001204",
+    "listed": "Zero Redundancy Optimizer",
+    "reference_terms": [
+     "YOLOX",
+     "ZeRO"
+    ],
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   },
+   {
+    "id": "synth-val-001342",
+    "listed": "torch.optim.Adagrad",
+    "reference_terms": [
+     "AdaGrad"
+    ],
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。"
+   }
+  ]
+ },
+ "F3b-sub/hft/val": {
+  "wrong_new_terms": 21,
+  "rows": 20,
+  "rewrites": 17,
+  "examples": [
+   {
+    "id": "synth-val-000129",
+    "listed": "TIN",
+    "reference_terms": [
+     "timm",
+     "Mac mini"
+    ],
+    "reference": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "current": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "rule": "TINのモデルをMac miniに移した。データはすべて保存済みだ。"
+   },
+   {
+    "id": "synth-val-000236",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "Netlify",
+     "CloudTrail"
+    ],
+    "reference": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nでやって。",
+    "current": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nこれってやって。",
+    "rule": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- AWS CloudTrailでログを確認する\nこれってやって。"
+   },
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。"
+   },
+   {
+    "id": "synth-val-001095",
+    "listed": "Segment Anything",
+    "reference_terms": [
+     "SAM 2"
+    ],
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。"
+   },
+   {
+    "id": "synth-val-001095",
+    "listed": "Segment Anything 2",
+    "reference_terms": [
+     "SAM 2"
+    ],
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "Amazon Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "Amazon Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001200",
+    "listed": "Amazon Redshift",
+    "reference_terms": [
+     "Redshift",
+     "Azure Blob Storage"
+    ],
+    "reference": "Redshiftのコンテナイメージを小さくしてAzure Blob Storageへ保存。",
+    "current": "Redshiftのコンテナイメージを小さくして、Azure Blob Storageへ保存。",
+    "rule": "Amazon Redshiftのコンテナイメージを小さくして、Azure Blob Storageへ保存。"
+   },
+   {
+    "id": "synth-val-001204",
+    "listed": "Zero Redundancy Optimizer",
+    "reference_terms": [
+     "YOLOX",
+     "ZeRO"
+    ],
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   },
+   {
+    "id": "synth-val-001342",
+    "listed": "torch.optim.Adagrad",
+    "reference_terms": [
+     "AdaGrad"
+    ],
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。"
+   }
+  ]
+ },
+ "F3b-sub/g/val": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "synth-val-000129",
+    "listed": "TIN",
+    "reference_terms": [
+     "timm",
+     "Mac mini"
+    ],
+    "reference": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "current": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "rule": "TINのモデルをMac miniに移した。データはすべて保存済みだ。"
+   }
+  ]
+ },
+ "F3b-sub/gf/val": {
+  "wrong_new_terms": 3,
+  "rows": 3,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "synth-val-000129",
+    "listed": "TIN",
+    "reference_terms": [
+     "timm",
+     "Mac mini"
+    ],
+    "reference": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "current": "timmのモデルをMac miniに移した。データはすべて保存済みだ。",
+    "rule": "TINのモデルをMac miniに移した。データはすべて保存済みだ。"
+   }
+  ]
+ },
+ "F3-custom/h/val": {
+  "wrong_new_terms": 20,
+  "rows": 20,
+  "rewrites": 19,
+  "examples": [
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうならそのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうならそのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   },
+   {
+    "id": "synth-val-000802",
+    "listed": "Amazon CloudWatch",
+    "reference_terms": [
+     "CloudWatch",
+     "Azure Active Directory"
+    ],
+    "reference": "CloudWatchのログを確認した。エラーが出ている原因はネットワーク設定の問題。CloudWatchのメトリクスを見ても、Azure Active Directoryの負荷は上がっていなかった。やはり通信経路が怪しい。",
+    "current": "CloudWatchのログを確認した。エラーが出ている原因は、ネットワーク設定の問題。CloudWatchのメトリクスを見ても、Azure Active Directoryの負荷は上がっていなかった。やはり通信経路が怪しい。",
+    "rule": "CloudWatchのログを確認した。エラーが出ている原因は、ネットワーク設定の問題。Amazon CloudWatchのメトリクスを見ても、Azure Active Directoryの負荷は上がっていなかった。やはり通信経路が怪しい。"
+   },
+   {
+    "id": "synth-val-000803",
+    "listed": "Amazon ElastiCache",
+    "reference_terms": [
+     "SNS",
+     "ElastiCache"
+    ],
+    "reference": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "current": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "rule": "SNSへの投稿自動化。Amazon ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。"
+   },
+   {
+    "id": "synth-val-000964",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "Athena"
+    ],
+    "reference": "Athenaの費用について、削減案を提出いたします。",
+    "current": "Athenaの費用について、削減案を提出いたします。",
+    "rule": "Amazon Athenaの費用について、削減案を提出いたします。"
+   },
+   {
+    "id": "synth-val-001032",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "CloudTrail",
+     "ICMPv6",
+     "HNSW"
+    ],
+    "reference": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "current": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "rule": "デプロイを自動化したいんですけど、AWS CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "AWS Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "AWS Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   },
+   {
+    "id": "synth-val-001440",
+    "listed": "AWS Control Tower",
+    "reference_terms": [
+     "IPsec",
+     "OLTP",
+     "Control Tower"
+    ],
+    "reference": "IPsecの設定、これ、OLTPの通信に影響してない？Control Tower側でも確認したほうがいいかも。",
+    "current": "IPsecの設定、これOLTPの通信に影響してない？Control Tower側でも確認したほうがいいかも。",
+    "rule": "IPsecの設定、これOLTPの通信に影響してない？AWS Control Tower側でも確認したほうがいいかも。"
+   },
+   {
+    "id": "synth-val-001475",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "Presto",
+     "Big O",
+     "CRD"
+    ],
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、all rightですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。"
+   }
+  ]
+ },
+ "F3-custom/hf/val": {
+  "wrong_new_terms": 25,
+  "rows": 25,
+  "rewrites": 22,
+  "examples": [
+   {
+    "id": "synth-val-000236",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "Netlify",
+     "CloudTrail"
+    ],
+    "reference": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nでやって。",
+    "current": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する",
+    "rule": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- AWS CloudTrailでログを確認する\nこれってやって。"
+   },
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうならそのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうならそのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000383",
+    "listed": "@Query",
+    "reference_terms": [
+     "Prisma"
+    ],
+    "reference": "Prismaのクエリの最適化の方をお願いしたいです。状況は、case by caseで判断してください。",
+    "current": "Prismaのクエリの最適化の方をお願いしたいです。状況はcase by caseで判断してください。",
+    "rule": "@Queryの最適化の方をお願いしたいです。状況はcase by caseで判断してください。"
+   },
+   {
+    "id": "synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   },
+   {
+    "id": "synth-val-000803",
+    "listed": "Amazon ElastiCache",
+    "reference_terms": [
+     "SNS",
+     "ElastiCache"
+    ],
+    "reference": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "current": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "rule": "SNSへの投稿自動化。Amazon ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。"
+   },
+   {
+    "id": "synth-val-000964",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "Athena"
+    ],
+    "reference": "Athenaの費用について、削減案を提出いたします。",
+    "current": "Athenaの費用について、削減案を提出いたします。",
+    "rule": "Amazon Athenaの費用について、削減案を提出いたします。"
+   },
+   {
+    "id": "synth-val-001032",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "CloudTrail",
+     "ICMPv6",
+     "HNSW"
+    ],
+    "reference": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "current": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "rule": "デプロイを自動化したいんですけど、AWS CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "AWS Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "AWS Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001204",
+    "listed": "Zero Redundancy Optimizer",
+    "reference_terms": [
+     "YOLOX",
+     "ZeRO"
+    ],
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   }
+  ]
+ },
+ "F3-custom/hft/val": {
+  "wrong_new_terms": 25,
+  "rows": 25,
+  "rewrites": 22,
+  "examples": [
+   {
+    "id": "synth-val-000236",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "Netlify",
+     "CloudTrail"
+    ],
+    "reference": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nでやって。",
+    "current": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する",
+    "rule": "Netlifyのデプロイを自動化して。\n- テストを実行する\n- ビルドする\n- AWS CloudTrailでログを確認する\nこれってやって。"
+   },
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうならそのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうならそのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000383",
+    "listed": "@Query",
+    "reference_terms": [
+     "Prisma"
+    ],
+    "reference": "Prismaのクエリの最適化の方をお願いしたいです。状況は、case by caseで判断してください。",
+    "current": "Prismaのクエリの最適化の方をお願いしたいです。状況はcase by caseで判断してください。",
+    "rule": "@Queryの最適化の方をお願いしたいです。状況はcase by caseで判断してください。"
+   },
+   {
+    "id": "synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   },
+   {
+    "id": "synth-val-000803",
+    "listed": "Amazon ElastiCache",
+    "reference_terms": [
+     "SNS",
+     "ElastiCache"
+    ],
+    "reference": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "current": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "rule": "SNSへの投稿自動化。Amazon ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。"
+   },
+   {
+    "id": "synth-val-000865",
+    "listed": "Neptune",
+    "reference_terms": [
+     "NAPT"
+    ],
+    "reference": "NAPTを使って、コンテナのイメージを軽量化。容量を半分に削減。",
+    "current": "Naptを使って、コンテナのイメージを軽量化。容量を半分に削減。",
+    "rule": "Neptuneを使って、コンテナのイメージを軽量化。容量を半分に削減。"
+   },
+   {
+    "id": "synth-val-000964",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "Athena"
+    ],
+    "reference": "Athenaの費用について、削減案を提出いたします。",
+    "current": "Athenaの費用について、削減案を提出いたします。",
+    "rule": "Amazon Athenaの費用について、削減案を提出いたします。"
+   },
+   {
+    "id": "synth-val-001032",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "CloudTrail",
+     "ICMPv6",
+     "HNSW"
+    ],
+    "reference": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "current": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "rule": "デプロイを自動化したいんですけど、AWS CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "AWS Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "AWS Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001204",
+    "listed": "Zero Redundancy Optimizer",
+    "reference_terms": [
+     "YOLOX",
+     "ZeRO"
+    ],
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。"
+   }
+  ]
+ },
+ "F3b-bal/h/val": {
+  "wrong_new_terms": 27,
+  "rows": 26,
+  "rewrites": 21,
+  "examples": [
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "synth-val-000491",
+    "listed": "nn.Transformer",
+    "reference_terms": [
+     "Transformer",
+     "pnpm"
+    ],
+    "reference": "Transformerのエラー、pnpmでdeep diveが必要。",
+    "current": "Transformerのエラー、pnpmでdeep diveが必要。",
+    "rule": "nn.Transformerのエラー、pnpmでdeep diveが必要。"
+   },
+   {
+    "id": "synth-val-000668",
+    "listed": "nn.MaxPool1d",
+    "reference_terms": [
+     "MaxPool"
+    ],
+    "reference": "開発環境の構築。ネットワークレイヤーにおいてMaxPoolを適用する構成をとる。",
+    "current": "開発環境の構築。ネットワークレイヤーにおいて、MaxPoolを適用する構成を取る。",
+    "rule": "開発環境の構築。ネットワークレイヤーにおいて、nn.MaxPool1dを適用する構成を取る。"
+   },
+   {
+    "id": "synth-val-001032",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "CloudTrail",
+     "ICMPv6",
+     "HNSW"
+    ],
+    "reference": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "current": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "rule": "デプロイを自動化したいんですけど、AWS CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "Amazon Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "Amazon Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   },
+   {
+    "id": "synth-val-001342",
+    "listed": "torch.optim.Adagrad",
+    "reference_terms": [
+     "AdaGrad"
+    ],
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。"
+   },
+   {
+    "id": "synth-val-001440",
+    "listed": "AWS Control Tower",
+    "reference_terms": [
+     "IPsec",
+     "OLTP",
+     "Control Tower"
+    ],
+    "reference": "IPsecの設定、これ、OLTPの通信に影響してない？Control Tower側でも確認したほうがいいかも。",
+    "current": "IPsecの設定、これ、OLTPの通信に影響してない？Control Tower側でも確認したほうがいいかも。",
+    "rule": "IPsecの設定、これ、OLTPの通信に影響してない？AWS Control Tower側でも確認したほうがいいかも。"
+   },
+   {
+    "id": "synth-val-001475",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "Presto",
+     "Big O",
+     "CRD"
+    ],
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。"
+   }
+  ]
+ },
+ "F3b-bal/hf/val": {
+  "wrong_new_terms": 33,
+  "rows": 32,
+  "rewrites": 26,
+  "examples": [
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "synth-val-000491",
+    "listed": "nn.Transformer",
+    "reference_terms": [
+     "Transformer",
+     "pnpm"
+    ],
+    "reference": "Transformerのエラー、pnpmでdeep diveが必要。",
+    "current": "Transformerのエラー、pnpmでdeep diveが必要。",
+    "rule": "nn.Transformerのエラー、pnpmでdeep diveが必要。"
+   },
+   {
+    "id": "synth-val-000668",
+    "listed": "nn.MaxPool1d",
+    "reference_terms": [
+     "MaxPool"
+    ],
+    "reference": "開発環境の構築。ネットワークレイヤーにおいてMaxPoolを適用する構成をとる。",
+    "current": "開発環境の構築。ネットワークレイヤーにおいて、MaxPoolを適用する構成を取る。",
+    "rule": "開発環境の構築。ネットワークレイヤーにおいて、nn.MaxPool1dを適用する構成を取る。"
+   },
+   {
+    "id": "synth-val-000996",
+    "listed": "3ds Max",
+    "reference_terms": [
+     "Sequelize",
+     "styled-components"
+    ],
+    "reference": "Sequelizeの挙動、styled-componentsの不具合、マックス値、double check必要。",
+    "current": "Sequelizeの挙動、StyleCopilotの不具合、マックス値。double check必要。",
+    "rule": "- secretsの挙動\n- StylePocketsの不具合\n- 3ds Max\nこれ、double check必要。"
+   },
+   {
+    "id": "synth-val-000996",
+    "listed": "Max",
+    "reference_terms": [
+     "Sequelize",
+     "styled-components"
+    ],
+    "reference": "Sequelizeの挙動、styled-componentsの不具合、マックス値、double check必要。",
+    "current": "Sequelizeの挙動、StyleCopilotの不具合、マックス値。double check必要。",
+    "rule": "- secretsの挙動\n- StylePocketsの不具合\n- 3ds Max\nこれ、double check必要。"
+   },
+   {
+    "id": "synth-val-001032",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "CloudTrail",
+     "ICMPv6",
+     "HNSW"
+    ],
+    "reference": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "current": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "rule": "デプロイを自動化したいんですけど、AWS CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "Amazon Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "Amazon Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001204",
+    "listed": "Zero Redundancy Optimizer",
+    "reference_terms": [
+     "YOLOX",
+     "ZeRO"
+    ],
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   }
+  ]
+ },
+ "F3b-bal/hft/val": {
+  "wrong_new_terms": 30,
+  "rows": 29,
+  "rewrites": 24,
+  "examples": [
+   {
+    "id": "synth-val-000320",
+    "listed": "AWS CodeBuild",
+    "reference_terms": [
+     "LRU",
+     "CodeBuild"
+    ],
+    "reference": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "current": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。",
+    "rule": "負荷試験の件だけど、LRUキャッシュの挙動が怪しいから、AWS CodeBuildの環境でもっと負荷をかけて確認してみるよ。問題なさそうなら、そのまま進めるね。"
+   },
+   {
+    "id": "synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "synth-val-000668",
+    "listed": "nn.MaxPool1d",
+    "reference_terms": [
+     "MaxPool"
+    ],
+    "reference": "開発環境の構築。ネットワークレイヤーにおいてMaxPoolを適用する構成をとる。",
+    "current": "開発環境の構築。ネットワークレイヤーにおいて、MaxPoolを適用する構成を取る。",
+    "rule": "開発環境の構築。ネットワークレイヤーにおいて、nn.MaxPool1dを適用する構成を取る。"
+   },
+   {
+    "id": "synth-val-000996",
+    "listed": "3ds Max",
+    "reference_terms": [
+     "Sequelize",
+     "styled-components"
+    ],
+    "reference": "Sequelizeの挙動、styled-componentsの不具合、マックス値、double check必要。",
+    "current": "Sequelizeの挙動、StyleCopilotの不具合、マックス値。double check必要。",
+    "rule": "- secretsの挙動\n- styled-componentsの不具合\n- 3ds Max\nこれ、double check必要。"
+   },
+   {
+    "id": "synth-val-000996",
+    "listed": "Max",
+    "reference_terms": [
+     "Sequelize",
+     "styled-components"
+    ],
+    "reference": "Sequelizeの挙動、styled-componentsの不具合、マックス値、double check必要。",
+    "current": "Sequelizeの挙動、StyleCopilotの不具合、マックス値。double check必要。",
+    "rule": "- secretsの挙動\n- styled-componentsの不具合\n- 3ds Max\nこれ、double check必要。"
+   },
+   {
+    "id": "synth-val-001032",
+    "listed": "AWS CloudTrail",
+    "reference_terms": [
+     "CloudTrail",
+     "ICMPv6",
+     "HNSW"
+    ],
+    "reference": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "current": "デプロイを自動化したいんですけど、CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。",
+    "rule": "デプロイを自動化したいんですけど、AWS CloudTrailとか、ICMPv6の設定、あとHNSWのインデックス更新も含めたいんですよね。"
+   },
+   {
+    "id": "synth-val-001144",
+    "listed": "Amazon Textract",
+    "reference_terms": [
+     "Textract"
+    ],
+    "reference": "Textractを使って、データを分割しておいて。",
+    "current": "Textractを使って、データを分割しておいて。",
+    "rule": "Amazon Textractを使って、データを分割しておいて。"
+   },
+   {
+    "id": "synth-val-001204",
+    "listed": "Zero Redundancy Optimizer",
+    "reference_terms": [
+     "YOLOX",
+     "ZeRO"
+    ],
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。"
+   },
+   {
+    "id": "synth-val-001286",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Lightsail",
+     "ECR",
+     "Transit Gateway"
+    ],
+    "reference": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "current": "Lightsailのデプロイ自動化、やっとできたよ。ECRからTransit Gateway経由で接続する設定も、3つの手順で終わらせた。",
+    "rule": "Lightsailのデプロイ自動化、やっとできたよ。ECRからAWS Transit Gateway経由で接続する設定も、3つの手順で終わらせた。"
+   },
+   {
+    "id": "synth-val-001342",
+    "listed": "torch.optim.Adagrad",
+    "reference_terms": [
+     "AdaGrad"
+    ],
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。"
+   }
+  ]
+ },
+ "FULL-scratch/h/val-custom": {
+  "wrong_new_terms": 7,
+  "rows": 7,
+  "rewrites": 3,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-support-r2-cc52d03280b7034c-1-custom",
+    "listed": "psql",
+    "reference_terms": [
+     "PostgreSQL"
+    ],
+    "reference": "開発環境のデータベースはPostgreSQLで構築しました。",
+    "current": "開発環境のデータベースは、PostgreSQLで構築しました。",
+    "rule": "開発環境のデータベースは、psqlで構築しました。"
+   },
+   {
+    "id": "val-support-r2-b7d52e2379c056a7-1-custom",
+    "listed": "Hit Rate@10",
+    "reference_terms": [
+     "Hit Rate@1"
+    ],
+    "reference": "検索精度の指標としてHit Rate@1を算出する。",
+    "current": "検索精度の指標として、Hit Rateを算出する。",
+    "rule": "検索精度の指標として、Hit Rate@10を算出する。"
+   }
+  ]
+ },
+ "FULL-scratch/hf/val-custom": {
+  "wrong_new_terms": 7,
+  "rows": 7,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-support-r2-b7d52e2379c056a7-1-custom",
+    "listed": "Hit Rate@10",
+    "reference_terms": [
+     "Hit Rate@1"
+    ],
+    "reference": "検索精度の指標としてHit Rate@1を算出する。",
+    "current": "検索精度の指標として、Hit Rateを算出する。",
+    "rule": "検索精度の指標としてHit Rate@10を算出する。"
+   }
+  ]
+ },
+ "FULL-scratch/hft/val-custom": {
+  "wrong_new_terms": 10,
+  "rows": 10,
+  "rewrites": 3,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-support-r2-b7d52e2379c056a7-1-custom",
+    "listed": "Hit Rate@10",
+    "reference_terms": [
+     "Hit Rate@1"
+    ],
+    "reference": "検索精度の指標としてHit Rate@1を算出する。",
+    "current": "検索精度の指標として、Hit Rateを算出する。",
+    "rule": "検索精度の指標としてHit Rate@10を算出する。"
+   },
+   {
+    "id": "val-support-r2-c6dfac8b06badabc-1-custom",
+    "listed": "Vue.js",
+    "reference_terms": [
+     "Vuex"
+    ],
+    "reference": "Vuexでの状態管理を簡略化してください。",
+    "current": "Vuexでの状態管理を簡略化してください。",
+    "rule": "Vue.jsでの状態管理を簡略化してください。"
+   }
+  ]
+ },
+ "FULL-scratch/g/val-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/gf/val-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/h/val-custom": {
+  "wrong_new_terms": 16,
+  "rows": 15,
+  "rewrites": 9,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-support-r2-48b108e9aba08ab5-1-custom",
+    "listed": "DreamerV2",
+    "reference_terms": [
+     "DreamerV3"
+    ],
+    "reference": "DreamerV3の学習率を最適化しました。",
+    "current": "DreamerV3の学習率を最適化しました",
+    "rule": "DreamerV2の学習率を最適化しました"
+   },
+   {
+    "id": "val-support-r2-cc52d03280b7034c-1-custom",
+    "listed": "psql",
+    "reference_terms": [
+     "PostgreSQL"
+    ],
+    "reference": "開発環境のデータベースはPostgreSQLで構築しました。",
+    "current": "開発環境のデータベースは、PostgreSQLで構築しました。",
+    "rule": "開発環境のデータベースは、psqlで構築しました。"
+   },
+   {
+    "id": "val-support-r2-21b345cbf3070db5-1-custom",
+    "listed": "Hit Rate@1",
+    "reference_terms": [
+     "Hit Rate@5"
+    ],
+    "reference": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "current": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "rule": "検証の結果、Hit Rate@10が目標値に達しました。"
+   },
+   {
+    "id": "val-support-r2-21b345cbf3070db5-1-custom",
+    "listed": "Hit Rate@10",
+    "reference_terms": [
+     "Hit Rate@5"
+    ],
+    "reference": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "current": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "rule": "検証の結果、Hit Rate@10が目標値に達しました。"
+   },
+   {
+    "id": "val-support-r2-464ec5f60bc9d1d0-1-custom",
+    "listed": "HistGradientBoostingClassifier",
+    "reference_terms": [
+     "HistGradientBoostingRegressor"
+    ],
+    "reference": "HistGradientBoostingRegressorのハイパーパラメータを調整してください。",
+    "current": "HistGradientBoostingRegressorのハイパーパラメータを調整してください",
+    "rule": "HistGradientBoostingClassifierのハイパーパラメータを調整してください"
+   },
+   {
+    "id": "val-support-r2-f9a64f3b76e6c132-1-custom",
+    "listed": "XLM-RoBERTa",
+    "reference_terms": [
+     "RoBERTa"
+    ],
+    "reference": "RoBERTaって最近どうなの。",
+    "current": "DeBERTaって最近どうなの？",
+    "rule": "XLM-RoBERTaって最近どうなの？"
+   }
+  ]
+ },
+ "F3b-sub/hf/val-custom": {
+  "wrong_new_terms": 28,
+  "rows": 25,
+  "rewrites": 15,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001267",
+    "listed": "eslint-plugin-svelte",
+    "reference_terms": [
+     "Svelte",
+     "pytest"
+    ],
+    "reference": "Svelteの件、指摘されたところ、pytestでテスト書いといたから、確認してみて。",
+    "current": "Svelteの件、指摘されたところ、pytestでテスト書いといたから、確認してみて。",
+    "rule": "eslint-plugin-svelteの件、指摘されたところ、pytestでテスト書いといたから、確認してみて。"
+   },
+   {
+    "id": "val-custom-synth-val-000214",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Transit Gateway",
+     "Cloud Dataflow",
+     "Parquet"
+    ],
+    "reference": "Transit Gatewayの監視の設定、やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "current": "Transit Gatewayの監視の設定やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "rule": "AWS Transit Gatewayの監視の設定、やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-custom-synth-val-001166",
+    "listed": "Segment Anything Model",
+    "reference_terms": [
+     "RAG",
+     "Segment Anything"
+    ],
+    "reference": "学会の準備、順調に進んでいます。RAGの手法については、今回の発表の範囲では、out of scopeかなと考えています。Segment Anythingのモデルを使った実験結果についても、スライドにまとめておくつもりです。",
+    "current": "学会の準備、順調に進んでいます。RAGの手法については、今回の発表の範囲ではout of scopeかなと考えています。SAMのモデルを使った実験結果についても、スライドにまとめておくつもりです。",
+    "rule": "学会の準備、順調に進んでいます。RAGの手法については、今回の発表の範囲ではout of scopeかなと考えています。Segment Anything Modelを使った実験結果についても、スライドにまとめておくつもりです。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40S",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる"
+   },
+   {
+    "id": "val-support-r2-4418ba61334db484-1-custom",
+    "listed": "Super-Resolution",
+    "reference_terms": [
+     "SR"
+    ],
+    "reference": "SRの仕組みについて、初心者向けに解説してください。",
+    "current": "SRの仕組みについて初心者向けに解説してください。",
+    "rule": "Super-Resolutionの仕組みについて初心者向けに解説してください。"
+   },
+   {
+    "id": "val-support-r2-48b108e9aba08ab5-1-custom",
+    "listed": "DreamerV2",
+    "reference_terms": [
+     "DreamerV3"
+    ],
+    "reference": "DreamerV3の学習率を最適化しました。",
+    "current": "DreamerV3の学習率を最適化しました",
+    "rule": "DreamerV2の学習率を最適化しました"
+   }
+  ]
+ },
+ "F3b-sub/hft/val-custom": {
+  "wrong_new_terms": 29,
+  "rows": 26,
+  "rewrites": 15,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-custom-synth-val-001166",
+    "listed": "Segment Anything Model",
+    "reference_terms": [
+     "RAG",
+     "Segment Anything"
+    ],
+    "reference": "学会の準備、順調に進んでいます。RAGの手法については、今回の発表の範囲では、out of scopeかなと考えています。Segment Anythingのモデルを使った実験結果についても、スライドにまとめておくつもりです。",
+    "current": "学会の準備、順調に進んでいます。RAGの手法については、今回の発表の範囲ではout of scopeかなと考えています。SAMのモデルを使った実験結果についても、スライドにまとめておくつもりです。",
+    "rule": "学会の準備、順調に進んでいます。RAGの手法については、今回の発表の範囲ではout of scopeかなと考えています。Segment Anything Modelを使った実験結果についても、スライドにまとめておくつもりです。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40S",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる"
+   },
+   {
+    "id": "val-support-r2-4418ba61334db484-1-custom",
+    "listed": "Super-Resolution",
+    "reference_terms": [
+     "SR"
+    ],
+    "reference": "SRの仕組みについて、初心者向けに解説してください。",
+    "current": "SRの仕組みについて初心者向けに解説してください。",
+    "rule": "Super-Resolutionの仕組みについて初心者向けに解説してください。"
+   },
+   {
+    "id": "val-support-r2-48b108e9aba08ab5-1-custom",
+    "listed": "DreamerV2",
+    "reference_terms": [
+     "DreamerV3"
+    ],
+    "reference": "DreamerV3の学習率を最適化しました。",
+    "current": "DreamerV3の学習率を最適化しました",
+    "rule": "DreamerV2の学習率を最適化しました"
+   },
+   {
+    "id": "val-support-r2-21b345cbf3070db5-1-custom",
+    "listed": "Hit Rate@1",
+    "reference_terms": [
+     "Hit Rate@5"
+    ],
+    "reference": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "current": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "rule": "検証の結果、Hit Rate@10が目標値に達しました。"
+   },
+   {
+    "id": "val-support-r2-21b345cbf3070db5-1-custom",
+    "listed": "Hit Rate@10",
+    "reference_terms": [
+     "Hit Rate@5"
+    ],
+    "reference": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "current": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "rule": "検証の結果、Hit Rate@10が目標値に達しました。"
+   }
+  ]
+ },
+ "F3b-sub/g/val-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/gf/val-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "val-support-r2-4418ba61334db484-1-custom",
+    "listed": "Super-Resolution",
+    "reference_terms": [
+     "SR"
+    ],
+    "reference": "SRの仕組みについて、初心者向けに解説してください。",
+    "current": "SRの仕組みについて初心者向けに解説してください。",
+    "rule": "Super-Resolutionの仕組みについて初心者向けに解説してください。"
+   }
+  ]
+ },
+ "F3-custom/h/val-custom": {
+  "wrong_new_terms": 23,
+  "rows": 22,
+  "rewrites": 14,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001772",
+    "listed": "eslint-plugin-tailwindcss",
+    "reference_terms": [
+     "IPA",
+     "Tailwind CSS"
+    ],
+    "reference": "IPAの基準に沿って、Tailwind CSSの設定を確認しているのですが、依存関係が衝突しているようです。",
+    "current": "IPAの基準に沿って、Tailwind CSSの設定を確認しているのですが、依存関係が衝突しているようです。",
+    "rule": "IPAの基準に沿って、eslint-plugin-tailwindcssの設定を確認しているのですが、依存関係が衝突しているようです。"
+   },
+   {
+    "id": "val-custom-synth-val-001538",
+    "listed": "Amazon Aurora",
+    "reference_terms": [
+     "Memcached",
+     "Presto",
+     "Aurora",
+     "SQS"
+    ],
+    "reference": "Memcachedとか、Presto、Aurora、SQSの、edge caseについても、考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "current": "memcacheとかPresto、Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "rule": "memcacheとかPresto、Amazon Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。"
+   },
+   {
+    "id": "val-custom-synth-val-000762",
+    "listed": "Apache Hadoop",
+    "reference_terms": [
+     "Hadoop"
+    ],
+    "reference": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "current": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "rule": "Apache Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。"
+   },
+   {
+    "id": "val-custom-synth-val-001066",
+    "listed": "tokenizer.train()",
+    "reference_terms": [
+     "SHA"
+    ],
+    "reference": "トレインの速度を上げるための、パフォーマンス改善についてなんだけど。SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "current": "トレインの速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "rule": "tokenizer.train()のハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "val-support-r2-21b345cbf3070db5-1-custom",
+    "listed": "Hit Rate@1",
+    "reference_terms": [
+     "Hit Rate@5"
+    ],
+    "reference": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "current": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "rule": "検証の結果、Hit Rate@10が目標値に達しました。"
+   },
+   {
+    "id": "val-support-r2-21b345cbf3070db5-1-custom",
+    "listed": "Hit Rate@10",
+    "reference_terms": [
+     "Hit Rate@5"
+    ],
+    "reference": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "current": "検証の結果、Hit Rate@5が目標値に達しました。",
+    "rule": "検証の結果、Hit Rate@10が目標値に達しました。"
+   },
+   {
+    "id": "val-support-r2-f02ef7c7cc7591e1-1-custom",
+    "listed": "try!",
+    "reference_terms": [
+     "try?"
+    ],
+    "reference": "ここはtry?を使って簡潔に書いてください。",
+    "current": "ここはtry?を使って簡潔に書いてください。",
+    "rule": "ここはtry!を使って簡潔に書いてください。"
+   }
+  ]
+ },
+ "F3-custom/hf/val-custom": {
+  "wrong_new_terms": 33,
+  "rows": 30,
+  "rewrites": 20,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001772",
+    "listed": "eslint-plugin-tailwindcss",
+    "reference_terms": [
+     "IPA",
+     "Tailwind CSS"
+    ],
+    "reference": "IPAの基準に沿って、Tailwind CSSの設定を確認しているのですが、依存関係が衝突しているようです。",
+    "current": "IPAの基準に沿って、Tailwind CSSの設定を確認しているのですが、依存関係が衝突しているようです。",
+    "rule": "IPAQの基準に沿って、eslint-plugin-tailwindcssの設定を確認しているのですが、依存関係が衝突しているようです。"
+   },
+   {
+    "id": "val-custom-synth-val-001538",
+    "listed": "Amazon Aurora",
+    "reference_terms": [
+     "Memcached",
+     "Presto",
+     "Aurora",
+     "SQS"
+    ],
+    "reference": "Memcachedとか、Presto、Aurora、SQSの、edge caseについても、考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "current": "memcacheとかPresto、Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "rule": "memcacheとかPresto、Amazon Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。"
+   },
+   {
+    "id": "val-custom-synth-val-000762",
+    "listed": "Apache Hadoop",
+    "reference_terms": [
+     "Hadoop"
+    ],
+    "reference": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "current": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "rule": "Apache Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。"
+   },
+   {
+    "id": "val-custom-synth-val-000980",
+    "listed": "VAN",
+    "reference_terms": [
+     "pip",
+     "COBOL",
+     "Bun"
+    ],
+    "reference": "pipでのインストール時に発生するエラーを修正した。COBOLから移行したコードにおけるBunの実行環境でのハンドリングを追加した。",
+    "current": "pipでのインストール時に発生するエラーを修正した。COBOLから移行したコードにおける、Bunの実行環境でのハンドリングを追加した。",
+    "rule": "pipでのインストール時に発生するエラーを修正した。COBOLから移行したコードにおける、VANの実行環境でのハンドリングを追加した。"
+   },
+   {
+    "id": "val-custom-synth-val-000214",
+    "listed": "AWS Transit Gateway",
+    "reference_terms": [
+     "Transit Gateway",
+     "Cloud Dataflow",
+     "Parquet"
+    ],
+    "reference": "Transit Gatewayの監視の設定、やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "current": "Transit Gatewayの監視の設定、やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "rule": "AWS Transit Gatewayの監視の設定、やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Datadog RUM",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   }
+  ]
+ },
+ "F3-custom/hft/val-custom": {
+  "wrong_new_terms": 35,
+  "rows": 32,
+  "rewrites": 19,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001772",
+    "listed": "eslint-plugin-tailwindcss",
+    "reference_terms": [
+     "IPA",
+     "Tailwind CSS"
+    ],
+    "reference": "IPAの基準に沿って、Tailwind CSSの設定を確認しているのですが、依存関係が衝突しているようです。",
+    "current": "IPAの基準に沿って、Tailwind CSSの設定を確認しているのですが、依存関係が衝突しているようです。",
+    "rule": "IPAQの基準に沿って、eslint-plugin-tailwindcssの設定を確認しているのですが、依存関係が衝突しているようです。"
+   },
+   {
+    "id": "val-custom-synth-val-001538",
+    "listed": "Amazon Aurora",
+    "reference_terms": [
+     "Memcached",
+     "Presto",
+     "Aurora",
+     "SQS"
+    ],
+    "reference": "Memcachedとか、Presto、Aurora、SQSの、edge caseについても、考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "current": "memcacheとかPresto、Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "rule": "memcacheとかPresto、Amazon Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。"
+   },
+   {
+    "id": "val-custom-synth-val-000980",
+    "listed": "VAN",
+    "reference_terms": [
+     "pip",
+     "COBOL",
+     "Bun"
+    ],
+    "reference": "pipでのインストール時に発生するエラーを修正した。COBOLから移行したコードにおけるBunの実行環境でのハンドリングを追加した。",
+    "current": "pipでのインストール時に発生するエラーを修正した。COBOLから移行したコードにおける、Bunの実行環境でのハンドリングを追加した。",
+    "rule": "pipでのインストール時に発生するエラーを修正した。COBOLから移行したコードにおける、VANの実行環境でのハンドリングを追加した。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Datadog RUM",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4Sの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40S",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4Sの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる。"
+   }
+  ]
+ },
+ "F3b-bal/h/val-custom": {
+  "wrong_new_terms": 22,
+  "rows": 22,
+  "rewrites": 12,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-000762",
+    "listed": "Apache Hadoop",
+    "reference_terms": [
+     "Hadoop"
+    ],
+    "reference": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "current": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "rule": "Apache Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。"
+   },
+   {
+    "id": "val-custom-synth-val-001543",
+    "listed": "AWS CodePipeline",
+    "reference_terms": [
+     "chown",
+     "tar",
+     "Panorama",
+     "CodePipeline"
+    ],
+    "reference": "負荷試験の実施にあたり、以下の作業をお願いできますでしょうか。\n- chownによる権限変更\n- tarでのファイル展開\n- Panoramaの設定\n- CodePipelineの確認",
+    "current": "負荷試験の実施にあたり、chownによる権限変更と、tarでのファイル展開、Panoramaの設定、およびCodePipelineの確認をお願いできますでしょうか。",
+    "rule": "負荷試験の実施にあたり、chownによる権限変更と、tarでのファイル展開、Panoramaの設定、およびAWS CodePipelineの確認をお願いできますでしょうか。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-001739",
+    "listed": "AWS Step Functions",
+    "reference_terms": [
+     "Wi-Fi",
+     "Step Functions"
+    ],
+    "reference": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "current": "Wi-Fi接続時の負荷試験の実施。Step Functionsによるテスト工程の自動化。",
+    "rule": "Wi-Fi接続時の負荷試験の実施。AWS Step Functionsによるテスト工程の自動化。"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。LAMBの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。LAMBの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "val-custom-synth-val-000757",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "JWT",
+     "Big O",
+     "Elixir",
+     "dbt"
+    ],
+    "reference": "ライブラリの依存関係で問題が発生。\n- JWT\n- Big O\n- Elixir\n- dbtの競合によるものだ。",
+    "current": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O\n- Elixir\n- dbt\nの競合によるものだ。",
+    "rule": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O notation\n- Elixir\n- dbt\nの競合によるものだ。"
+   },
+   {
+    "id": "val-support-r2-0073bfcaa87713ee-1-custom",
+    "listed": "eslint-plugin-svelte",
+    "reference_terms": [
+     "Svelte"
+    ],
+    "reference": "Svelteの書き方を修正してください。",
+    "current": "Svelteの書き方を修正してください。",
+    "rule": "eslint-plugin-svelteの書き方を修正してください。"
+   },
+   {
+    "id": "val-support-r2-6887f559925792c0-1-custom",
+    "listed": "tf.linalg",
+    "reference_terms": [
+     "torch.linalg"
+    ],
+    "reference": "torch.linalgを使って行列演算を実装したよ。",
+    "current": "torch.linalgを使って行列演算を実装したよ。",
+    "rule": "tf.linalgを使って行列演算を実装したよ。"
+   },
+   {
+    "id": "val-support-r2-b7ccc16afb64622f-1-custom",
+    "listed": "CodeLlama 7B",
+    "reference_terms": [
+     "CodeLlama 13B"
+    ],
+    "reference": "CodeLlama 13Bを試したところ精度が高かったです。",
+    "current": "CodeLlama 13Bを試したところ精度が高かったです。",
+    "rule": "CodeLlama 7Bを試したところ精度が高かったです。"
+   }
+  ]
+ },
+ "F3b-bal/hf/val-custom": {
+  "wrong_new_terms": 31,
+  "rows": 30,
+  "rewrites": 18,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001538",
+    "listed": "Amazon Aurora",
+    "reference_terms": [
+     "Memcached",
+     "Presto",
+     "Aurora",
+     "SQS"
+    ],
+    "reference": "Memcachedとか、Presto、Aurora、SQSの、edge caseについても、考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "current": "memcacheとか、Presto、Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "rule": "Memcachedとか、Presto、Amazon Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。"
+   },
+   {
+    "id": "val-custom-synth-val-000762",
+    "listed": "Apache Hadoop",
+    "reference_terms": [
+     "Hadoop"
+    ],
+    "reference": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "current": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "rule": "Apache Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。"
+   },
+   {
+    "id": "val-custom-synth-val-001543",
+    "listed": "AWS CodePipeline",
+    "reference_terms": [
+     "chown",
+     "tar",
+     "Panorama",
+     "CodePipeline"
+    ],
+    "reference": "負荷試験の実施にあたり、以下の作業をお願いできますでしょうか。\n- chownによる権限変更\n- tarでのファイル展開\n- Panoramaの設定\n- CodePipelineの確認",
+    "current": "負荷試験の実施にあたり、chownによる権限変更と、tarでのファイル展開、Panoramaの設定、およびCodePipelineの確認をお願いできますでしょうか。",
+    "rule": "負荷試験の実施にあたり、chownによる権限変更と、tarでのファイル展開、Panoramaの設定、およびAWS CodePipelineの確認をお願いできますでしょうか。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。LAMBの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "val-custom-synth-val-000757",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "JWT",
+     "Big O",
+     "Elixir",
+     "dbt"
+    ],
+    "reference": "ライブラリの依存関係で問題が発生。\n- JWT\n- Big O\n- Elixir\n- dbtの競合によるものだ。",
+    "current": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O\n- Elixir\n- dbt\nの競合によるものだ。",
+    "rule": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O notation\n- Elixir\n- dbt\nの競合によるものだ。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40S",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる。"
+   },
+   {
+    "id": "val-support-r2-e1bc0c10c929743d-1-custom",
+    "listed": "nn.MaxPool3d",
+    "reference_terms": [
+     "nn.MaxPool2d"
+    ],
+    "reference": "nn.MaxPool2dを用いて特徴マップを圧縮する。",
+    "current": "nn.MaxPool2dを用いて特徴マップを圧縮する。",
+    "rule": "nn.MaxPool3dを用いて特徴マップを圧縮する。"
+   }
+  ]
+ },
+ "F3b-bal/hft/val-custom": {
+  "wrong_new_terms": 33,
+  "rows": 32,
+  "rewrites": 19,
+  "examples": [
+   {
+    "id": "val-custom-synth-val-000809",
+    "listed": "process.stdout",
+    "reference_terms": [
+     "VS Code",
+     "stdout"
+    ],
+    "reference": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "current": "VS Codeで、stdoutへの出力が10件、エラーになっています。",
+    "rule": "VS Codeで、process.stdoutへの出力が10件、エラーになっています。"
+   },
+   {
+    "id": "val-custom-synth-val-001538",
+    "listed": "Amazon Aurora",
+    "reference_terms": [
+     "Memcached",
+     "Presto",
+     "Aurora",
+     "SQS"
+    ],
+    "reference": "Memcachedとか、Presto、Aurora、SQSの、edge caseについても、考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "current": "memcacheとか、Presto、Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。",
+    "rule": "Memcachedとか、Presto、Amazon Aurora、SQSの監視の設定なんですけど、edge caseについても考慮しておいたほうがいいですか？あと、設定値も確認してください。"
+   },
+   {
+    "id": "val-custom-synth-val-000762",
+    "listed": "Apache Hadoop",
+    "reference_terms": [
+     "Hadoop"
+    ],
+    "reference": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "current": "Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。",
+    "rule": "Apache Hadoopの監視の設定、終わったよ。アラートもちゃんと飛ぶようにしておいたから、確認してみて。問題あったら言って。"
+   },
+   {
+    "id": "val-custom-synth-val-001543",
+    "listed": "AWS CodePipeline",
+    "reference_terms": [
+     "chown",
+     "tar",
+     "Panorama",
+     "CodePipeline"
+    ],
+    "reference": "負荷試験の実施にあたり、以下の作業をお願いできますでしょうか。\n- chownによる権限変更\n- tarでのファイル展開\n- Panoramaの設定\n- CodePipelineの確認",
+    "current": "負荷試験の実施にあたり、chownによる権限変更と、tarでのファイル展開、Panoramaの設定、およびCodePipelineの確認をお願いできますでしょうか。",
+    "rule": "負荷試験の実施にあたり、chownによる権限変更と、tarでのファイル展開、Panoramaの設定、およびAWS CodePipelineの確認をお願いできますでしょうか。"
+   },
+   {
+    "id": "val-custom-synth-val-001726",
+    "listed": "AWS IAM",
+    "reference_terms": [
+     "IAM",
+     "ICMPv6"
+    ],
+    "reference": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "current": "IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。",
+    "rule": "AWS IAMの設定を見直して、ICMPv6の通信を制限すれば、コストを削れると思います。"
+   },
+   {
+    "id": "val-custom-synth-val-000447",
+    "listed": "Amazon Athena",
+    "reference_terms": [
+     "RAM",
+     "Athena",
+     "Dagster"
+    ],
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。LAMBの使用率が異常に高い。Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。",
+    "rule": "ログ調査の結果、以下のことが判明した。RAMの使用率が異常に高い。Amazon Athenaでクエリを投げた際に遅延が発生している。Dagsterのパイプラインが途中で止まっている。"
+   },
+   {
+    "id": "val-custom-synth-val-000757",
+    "listed": "Big O notation",
+    "reference_terms": [
+     "JWT",
+     "Big O",
+     "Elixir",
+     "dbt"
+    ],
+    "reference": "ライブラリの依存関係で問題が発生。\n- JWT\n- Big O\n- Elixir\n- dbtの競合によるものだ。",
+    "current": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O\n- Elixir\n- dbt\nの競合によるものだ。",
+    "rule": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O notation\n- Elixir\n- dbt\nの競合によるものだ。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる。"
+   },
+   {
+    "id": "val-support-r2-4a5a97c6433c4c06-1-custom",
+    "listed": "L40S",
+    "reference_terms": [
+     "L4"
+    ],
+    "reference": "L4スイッチの負荷分散について調べる。",
+    "current": "L4 Switchの負荷分散について調べる。",
+    "rule": "L40Sの負荷分散について調べる。"
+   },
+   {
+    "id": "val-support-r2-e1bc0c10c929743d-1-custom",
+    "listed": "nn.MaxPool3d",
+    "reference_terms": [
+     "nn.MaxPool2d"
+    ],
+    "reference": "nn.MaxPool2dを用いて特徴マップを圧縮する。",
+    "current": "nn.MaxPool2dを用いて特徴マップを圧縮する。",
+    "rule": "nn.MaxPool3dを用いて特徴マップを圧縮する。"
+   }
+  ]
+ },
+ "FULL-scratch/h/add-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/hf/add-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/hft/add-custom": {
+  "wrong_new_terms": 4,
+  "rows": 4,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/g/add-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/gf/add-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/h/add-custom": {
+  "wrong_new_terms": 3,
+  "rows": 3,
+  "rewrites": 3,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCard TC-100の仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   },
+   {
+    "id": "add-r2-37fd89916682d6f2-1-custom",
+    "listed": "Qilin",
+    "reference_terms": [
+     "Kirin"
+    ],
+    "reference": "Kirinの性能評価を次回の実験で詳細に検証する",
+    "current": "Kirinの性能評価を次回の実験で詳細に検証する。",
+    "rule": "Qilinの性能評価を次回の実験で詳細に検証する。"
+   },
+   {
+    "id": "add-r2-9d23ec24f6433cc1-1-custom",
+    "listed": "drive-by download attack",
+    "reference_terms": [
+     "drive-by download"
+    ],
+    "reference": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "current": "drive-by downloadの対策としてブラウザを最新版にしてください。",
+    "rule": "drive-by download attackの対策としてブラウザを最新版にしてください。"
+   }
+  ]
+ },
+ "F3b-sub/hf/add-custom": {
+  "wrong_new_terms": 3,
+  "rows": 3,
+  "rewrites": 3,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCard TC-100の仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   },
+   {
+    "id": "add-r2-37fd89916682d6f2-1-custom",
+    "listed": "Qilin",
+    "reference_terms": [
+     "Kirin"
+    ],
+    "reference": "Kirinの性能評価を次回の実験で詳細に検証する",
+    "current": "Kirinの性能評価を次回の実験で詳細に検証する。",
+    "rule": "Qilinの性能評価を次回の実験で詳細に検証する。"
+   },
+   {
+    "id": "add-r2-9d23ec24f6433cc1-1-custom",
+    "listed": "drive-by download attack",
+    "reference_terms": [
+     "drive-by download"
+    ],
+    "reference": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "current": "drive-by downloadの対策としてブラウザを最新版にしてください。",
+    "rule": "drive-by download attackの対策としてブラウザを最新版にしてください。"
+   }
+  ]
+ },
+ "F3b-sub/hft/add-custom": {
+  "wrong_new_terms": 3,
+  "rows": 3,
+  "rewrites": 3,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCard TC-100の仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   },
+   {
+    "id": "add-r2-37fd89916682d6f2-1-custom",
+    "listed": "Qilin",
+    "reference_terms": [
+     "Kirin"
+    ],
+    "reference": "Kirinの性能評価を次回の実験で詳細に検証する",
+    "current": "Kirinの性能評価を次回の実験で詳細に検証する。",
+    "rule": "Qilinの性能評価を次回の実験で詳細に検証する。"
+   },
+   {
+    "id": "add-r2-9d23ec24f6433cc1-1-custom",
+    "listed": "drive-by download attack",
+    "reference_terms": [
+     "drive-by download"
+    ],
+    "reference": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "current": "drive-by downloadの対策としてブラウザを最新版にしてください。",
+    "rule": "drive-by download attackの対策としてブラウザを最新版にしてください。"
+   }
+  ]
+ },
+ "F3b-sub/g/add-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/gf/add-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3-custom/h/add-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   }
+  ]
+ },
+ "F3-custom/hf/add-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   }
+  ]
+ },
+ "F3-custom/hft/add-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   }
+  ]
+ },
+ "F3b-bal/h/add-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   },
+   {
+    "id": "add-r2-9d23ec24f6433cc1-1-custom",
+    "listed": "drive-by download attack",
+    "reference_terms": [
+     "drive-by download"
+    ],
+    "reference": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "current": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "rule": "drive-by download attackの対策として、ブラウザを最新版にしてください。"
+   }
+  ]
+ },
+ "F3b-bal/hf/add-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   },
+   {
+    "id": "add-r2-9d23ec24f6433cc1-1-custom",
+    "listed": "drive-by download attack",
+    "reference_terms": [
+     "drive-by download"
+    ],
+    "reference": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "current": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "rule": "drive-by download attackの対策として、ブラウザを最新版にしてください。"
+   }
+  ]
+ },
+ "F3b-bal/hft/add-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "add-r2-9d3e06e1855b4e43-1-custom",
+    "listed": "ChipCard VW-200",
+    "reference_terms": [
+     "ChipCard"
+    ],
+    "reference": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "current": "ChipCardの仕様書を添付しましたのでご確認ください。",
+    "rule": "ChipCard VW-200の仕様書を添付しましたのでご確認ください。"
+   },
+   {
+    "id": "add-r2-9d23ec24f6433cc1-1-custom",
+    "listed": "drive-by download attack",
+    "reference_terms": [
+     "drive-by download"
+    ],
+    "reference": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "current": "drive-by downloadの対策として、ブラウザを最新版にしてください。",
+    "rule": "drive-by download attackの対策として、ブラウザを最新版にしてください。"
+   }
+  ]
+ },
+ "FULL-scratch/h/test-novel": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/hf/test-novel": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "novel-000331",
+    "listed": "K8s",
+    "reference_terms": [
+     "Qwen ASR"
+    ],
+    "reference": "Qwen ASRのデータセットの分割について、お願いしたいです。",
+    "current": "Qwen ASRのデータセットの分割について、お願いしたいです。",
+    "rule": "K8sのデータセットの分割について、お願いしたいです。"
+   }
+  ]
+ },
+ "FULL-scratch/hft/test-novel": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/g/test-novel": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/gf/test-novel": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/h/test-novel": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/hf/test-novel": {
+  "wrong_new_terms": 4,
+  "rows": 4,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "novel-000450",
+    "listed": "blog",
+    "reference_terms": [
+     "Page Blob"
+    ],
+    "reference": "クラウド費用を削る。Page Blobの最適化を検討。\n- 不要なデータの削除\n- ディスクサイズの縮小\n- バックアップ頻度の変更\n設定を忘れてたのはmy bad。",
+    "current": "クラウド費用を削る。Page Blobの最適化を検討。具体的には、\n- 不要なデータの削除\n- ディスクサイズの縮小\n- バックアップ頻度の変更\n設定を忘れてたのはmy bad。",
+    "rule": "クラウド費用を削る。PagerBloggerの最適化を検討。具体的には、\n- 不要なデータの削除\n- ディスクサイズの縮小\n- バックアップ頻度の変更\n設定を忘れてたのはmy bad。"
+   },
+   {
+    "id": "novel-000484",
+    "listed": "Part-of-Speech",
+    "reference_terms": [
+     "POS"
+    ],
+    "reference": "POSの可視化グラフを追加。",
+    "current": "POSの可視化グラフを追加",
+    "rule": "Part-of-Speechの可視化グラフを追加"
+   }
+  ]
+ },
+ "F3b-sub/hft/test-novel": {
+  "wrong_new_terms": 5,
+  "rows": 5,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "novel-000450",
+    "listed": "blog",
+    "reference_terms": [
+     "Page Blob"
+    ],
+    "reference": "クラウド費用を削る。Page Blobの最適化を検討。\n- 不要なデータの削除\n- ディスクサイズの縮小\n- バックアップ頻度の変更\n設定を忘れてたのはmy bad。",
+    "current": "クラウド費用を削る。Page Blobの最適化を検討。具体的には、\n- 不要なデータの削除\n- ディスクサイズの縮小\n- バックアップ頻度の変更\n設定を忘れてたのはmy bad。",
+    "rule": "クラウド費用を削る。PagerBloggerの最適化を検討。具体的には、\n- 不要なデータの削除\n- ディスクサイズの縮小\n- バックアップ頻度の変更\n設定を忘れてたのはmy bad。"
+   },
+   {
+    "id": "novel-000484",
+    "listed": "Part-of-Speech",
+    "reference_terms": [
+     "POS"
+    ],
+    "reference": "POSの可視化グラフを追加。",
+    "current": "POSの可視化グラフを追加",
+    "rule": "Part-of-Speechの可視化グラフを追加"
+   }
+  ]
+ },
+ "F3b-sub/g/test-novel": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/gf/test-novel": {
+  "wrong_new_terms": 3,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3-custom/h/test-novel": {
+  "wrong_new_terms": 3,
+  "rows": 3,
+  "rewrites": 2,
+  "examples": [
+   {
+    "id": "novel-000007",
+    "listed": "tebibyte",
+    "reference_terms": [
+     "TiB"
+    ],
+    "reference": "コスト削りたいし、ストレージの容量をTiB単位で確認して、\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nことをしよう。",
+    "current": "コスト削りたいし、ストレージの容量を、\n- TiB単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。",
+    "rule": "コスト削りたいし、ストレージの容量を、\n- tebibyte単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。"
+   },
+   {
+    "id": "novel-000404",
+    "listed": "CREA",
+    "reference_terms": [
+     "Krea AI"
+    ],
+    "reference": "査読コメントへの対応で、追加実験として画像生成の精度を比較したいんですけど、Krea AIを使えばもっと効率的にベースラインが作れる気がしています。ただ、どの指標で比較するのが一番説得力があるか、まだ迷っているところです。",
+    "current": "査読コメントへの対応で、追加実験として画像生成の精度を比較したいんですけど、Krea AIを使えばもっと効率的にベースラインが作れる気がしています。ただ、どの指標で比較するのが一番説得力があるか、まだ迷っているところです。",
+    "rule": "査読コメントへの対応で、追加実験として画像生成の精度を比較したいんですけど、Crea AIを使えばもっと効率的にベースラインが作れる気がしています。ただ、どの指標で比較するのが一番説得力があるか、まだ迷っているところです。"
+   }
+  ]
+ },
+ "F3-custom/hf/test-novel": {
+  "wrong_new_terms": 7,
+  "rows": 6,
+  "rewrites": 4,
+  "examples": [
+   {
+    "id": "novel-000007",
+    "listed": "byte",
+    "reference_terms": [
+     "TiB"
+    ],
+    "reference": "コスト削りたいし、ストレージの容量をTiB単位で確認して、\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nことをしよう。",
+    "current": "コスト削りたいし、ストレージの容量を、\n- TiB単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。",
+    "rule": "コスト削りたいし、ストレージの容量を、\n- tebibyte単位で確認する\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nよう。"
+   },
+   {
+    "id": "novel-000007",
+    "listed": "tebibyte",
+    "reference_terms": [
+     "TiB"
+    ],
+    "reference": "コスト削りたいし、ストレージの容量をTiB単位で確認して、\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nことをしよう。",
+    "current": "コスト削りたいし、ストレージの容量を、\n- TiB単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。",
+    "rule": "コスト削りたいし、ストレージの容量を、\n- tebibyte単位で確認する\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nよう。"
+   },
+   {
+    "id": "novel-000404",
+    "listed": "CREA",
+    "reference_terms": [
+     "Krea AI"
+    ],
+    "reference": "査読コメントへの対応で、追加実験として画像生成の精度を比較したいんですけど、Krea AIを使えばもっと効率的にベースラインが作れる気がしています。ただ、どの指標で比較するのが一番説得力があるか、まだ迷っているところです。",
+    "current": "査読コメントへの対応で、追加実験として画像生成の精度を比較したいんですけど、Krea AIを使えばもっと効率的にベースラインが作れる気がしています。ただ、どの指標で比較するのが一番説得力があるか、まだ迷っているところです。",
+    "rule": "査読コメントへの対応で、追加実験として画像生成の精度を比較したいんですけど、Crea AIを使えばもっと効率的にベースラインが作れる気がしています。ただ、どの指標で比較するのが一番説得力があるか、まだ迷っているところです。"
+   },
+   {
+    "id": "novel-000484",
+    "listed": "Part-of-Speech",
+    "reference_terms": [
+     "POS"
+    ],
+    "reference": "POSの可視化グラフを追加。",
+    "current": "POSの可視化グラフを追加",
+    "rule": "Part-of-Speechの可視化グラフを追加"
+   }
+  ]
+ },
+ "F3-custom/hft/test-novel": {
+  "wrong_new_terms": 6,
+  "rows": 5,
+  "rewrites": 3,
+  "examples": [
+   {
+    "id": "novel-000007",
+    "listed": "byte",
+    "reference_terms": [
+     "TiB"
+    ],
+    "reference": "コスト削りたいし、ストレージの容量をTiB単位で確認して、\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nことをしよう。",
+    "current": "コスト削りたいし、ストレージの容量を、\n- TiB単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。",
+    "rule": "コスト削りたいし、ストレージの容量を、\n- tebibyte単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。"
+   },
+   {
+    "id": "novel-000007",
+    "listed": "tebibyte",
+    "reference_terms": [
+     "TiB"
+    ],
+    "reference": "コスト削りたいし、ストレージの容量をTiB単位で確認して、\n- 不要なログを消す\n- 古いスナップショットを削除する\n- インスタンスタイプを下げる\nことをしよう。",
+    "current": "コスト削りたいし、ストレージの容量を、\n- TiB単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。",
+    "rule": "コスト削りたいし、ストレージの容量を、\n- tebibyte単位で確認して\n- 不要なログを消して\n- 古いスナップショットを削除して\n- インスタンスタイプを下げよう。"
+   },
+   {
+    "id": "novel-000484",
+    "listed": "Part-of-Speech",
+    "reference_terms": [
+     "POS"
+    ],
+    "reference": "POSの可視化グラフを追加。",
+    "current": "POSの可視化グラフを追加",
+    "rule": "Part-of-Speechの可視化グラフを追加"
+   }
+  ]
+ },
+ "F3b-bal/h/test-novel": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-bal/hf/test-novel": {
+  "wrong_new_terms": 5,
+  "rows": 4,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "novel-000484",
+    "listed": "Proof of Stake",
+    "reference_terms": [
+     "POS"
+    ],
+    "reference": "POSの可視化グラフを追加。",
+    "current": "POSの可視化グラフを追加",
+    "rule": "Proof of Stakeの可視化グラフを追加"
+   }
+  ]
+ },
+ "F3b-bal/hft/test-novel": {
+  "wrong_new_terms": 5,
+  "rows": 4,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "novel-000484",
+    "listed": "Proof of Stake",
+    "reference_terms": [
+     "POS"
+    ],
+    "reference": "POSの可視化グラフを追加。",
+    "current": "POSの可視化グラフを追加",
+    "rule": "Proof of Stakeの可視化グラフを追加"
+   }
+  ]
+ },
+ "FULL-scratch/h/novel-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/hf/novel-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/hft/novel-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/g/novel-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "FULL-scratch/gf/novel-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/h/novel-custom": {
+  "wrong_new_terms": 2,
+  "rows": 2,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/hf/novel-custom": {
+  "wrong_new_terms": 5,
+  "rows": 5,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/hft/novel-custom": {
+  "wrong_new_terms": 4,
+  "rows": 4,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/g/novel-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-sub/gf/novel-custom": {
+  "wrong_new_terms": 0,
+  "rows": 0,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3-custom/h/novel-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3-custom/hf/novel-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3-custom/hft/novel-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 0,
+  "examples": []
+ },
+ "F3b-bal/h/novel-custom": {
+  "wrong_new_terms": 1,
+  "rows": 1,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "novel-custom-novel-000333",
+    "listed": "Amazon CloudFront",
+    "reference_terms": [
+     "AWS CloudFront"
+    ],
+    "reference": "負荷試験をしたいので、AWS CloudFrontの設定方法を教えてください。",
+    "current": "負荷試験をしたいので、AWS CloudFrontの設定方法を教えてください。",
+    "rule": "負荷試験をしたいので、Amazon CloudFrontの設定方法を教えてください。"
+   }
+  ]
+ },
+ "F3b-bal/hf/novel-custom": {
+  "wrong_new_terms": 3,
+  "rows": 3,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "novel-custom-novel-000333",
+    "listed": "Amazon CloudFront",
+    "reference_terms": [
+     "AWS CloudFront"
+    ],
+    "reference": "負荷試験をしたいので、AWS CloudFrontの設定方法を教えてください。",
+    "current": "負荷試験をしたいので、AWS CloudFrontの設定方法を教えてください。",
+    "rule": "負荷試験をしたいので、Amazon CloudFrontの設定方法を教えてください。"
+   }
+  ]
+ },
+ "F3b-bal/hft/novel-custom": {
+  "wrong_new_terms": 4,
+  "rows": 4,
+  "rewrites": 1,
+  "examples": [
+   {
+    "id": "novel-custom-novel-000333",
+    "listed": "Amazon CloudFront",
+    "reference_terms": [
+     "AWS CloudFront"
+    ],
+    "reference": "負荷試験をしたいので、AWS CloudFrontの設定方法を教えてください。",
+    "current": "負荷試験をしたいので、AWS CloudFrontの設定方法を教えてください。",
+    "rule": "負荷試験をしたいので、Amazon CloudFrontの設定方法を教えてください。"
+   }
+  ]
+ }
+}

@@ -20,10 +20,20 @@
         "same_as_round2": 124,
         "reuse_f3_rerun": 1,
         "rerun": 874
+      },
+      "g": {
+        "same_as_round2": 855,
+        "reuse_f3_rerun": 1,
+        "rerun": 143
+      },
+      "gf": {
+        "same_as_round2": 313,
+        "reuse_f3_rerun": 1,
+        "rerun": 685
       }
     },
-    "unique_pairs": 1566,
-    "recognized": 1566,
+    "unique_pairs": 1992,
+    "recognized": 1992,
     "control": {
       "rows": 100,
       "same_as_saved": 100
@@ -50,10 +60,20 @@
         "same_as_round2": 7,
         "reuse_f3_rerun": 0,
         "rerun": 56
+      },
+      "g": {
+        "same_as_round2": 47,
+        "reuse_f3_rerun": 1,
+        "rerun": 15
+      },
+      "gf": {
+        "same_as_round2": 19,
+        "reuse_f3_rerun": 0,
+        "rerun": 44
       }
     },
-    "unique_pairs": 115,
-    "recognized": 115,
+    "unique_pairs": 148,
+    "recognized": 148,
     "control": {
       "rows": 63,
       "same_as_saved": 63
@@ -80,21 +100,31 @@
         "same_as_round2": 60,
         "reuse_f3_rerun": 0,
         "rerun": 440
+      },
+      "g": {
+        "same_as_round2": 452,
+        "reuse_f3_rerun": 1,
+        "rerun": 47
+      },
+      "gf": {
+        "same_as_round2": 172,
+        "reuse_f3_rerun": 0,
+        "rerun": 328
       }
     },
-    "unique_pairs": 750,
-    "recognized": 750,
+    "unique_pairs": 940,
+    "recognized": 940,
     "control": {
       "rows": 100,
       "same_as_saved": 100
     }
   },
   "val": {
-    "unique_pairs": 2519,
-    "recognized": 2519
+    "unique_pairs": 2920,
+    "recognized": 2920
   },
   "test-novel": {
-    "unique_pairs": 1345,
-    "recognized": 1345
+    "unique_pairs": 1562,
+    "recognized": 1562
   }
 }

@@ -147,6 +147,30 @@
         "hints_changed": 887,
         "list_entries_mean": 39.78,
         "non_gold_entries_mean": 38.45
+      },
+      "g": {
+        "rows": 1000,
+        "list_entries": 36656,
+        "gold_terms": 1427,
+        "gold_terms_listed": 1304,
+        "non_gold_entries": 35352,
+        "target_listed": 0,
+        "list_changed": 651,
+        "hints_changed": 169,
+        "list_entries_mean": 36.66,
+        "non_gold_entries_mean": 35.35
+      },
+      "gf": {
+        "rows": 1000,
+        "list_entries": 37081,
+        "gold_terms": 1427,
+        "gold_terms_listed": 1307,
+        "non_gold_entries": 35774,
+        "target_listed": 0,
+        "list_changed": 880,
+        "hints_changed": 636,
+        "list_entries_mean": 37.08,
+        "non_gold_entries_mean": 35.77
       }
     },
     "test-novel": {
@@ -197,6 +221,30 @@
         "hints_changed": 469,
         "list_entries_mean": 44.46,
         "non_gold_entries_mean": 43.58
+      },
+      "g": {
+        "rows": 500,
+        "list_entries": 20709,
+        "gold_terms": 500,
+        "gold_terms_listed": 429,
+        "non_gold_entries": 20280,
+        "target_listed": 0,
+        "list_changed": 371,
+        "hints_changed": 76,
+        "list_entries_mean": 41.42,
+        "non_gold_entries_mean": 40.56
+      },
+      "gf": {
+        "rows": 500,
+        "list_entries": 20927,
+        "gold_terms": 500,
+        "gold_terms_listed": 431,
+        "non_gold_entries": 20496,
+        "target_listed": 0,
+        "list_changed": 464,
+        "hints_changed": 362,
+        "list_entries_mean": 41.85,
+        "non_gold_entries_mean": 40.99
       }
     },
     "val-custom": {
@@ -247,6 +295,30 @@
         "hints_changed": 874,
         "list_entries_mean": 34.49,
         "non_gold_entries_mean": 33.49
+      },
+      "g": {
+        "rows": 999,
+        "list_entries": 29638,
+        "gold_terms": 1210,
+        "gold_terms_listed": 793,
+        "non_gold_entries": 28845,
+        "target_listed": 598,
+        "list_changed": 584,
+        "hints_changed": 143,
+        "list_entries_mean": 29.67,
+        "non_gold_entries_mean": 28.87
+      },
+      "gf": {
+        "rows": 999,
+        "list_entries": 29958,
+        "gold_terms": 1210,
+        "gold_terms_listed": 851,
+        "non_gold_entries": 29107,
+        "target_listed": 656,
+        "list_changed": 846,
+        "hints_changed": 685,
+        "list_entries_mean": 29.99,
+        "non_gold_entries_mean": 29.14
       }
     },
     "novel-custom": {
@@ -297,6 +369,30 @@
         "hints_changed": 56,
         "list_entries_mean": 36.95,
         "non_gold_entries_mean": 36.22
+      },
+      "g": {
+        "rows": 63,
+        "list_entries": 2049,
+        "gold_terms": 63,
+        "gold_terms_listed": 24,
+        "non_gold_entries": 2025,
+        "target_listed": 24,
+        "list_changed": 43,
+        "hints_changed": 15,
+        "list_entries_mean": 32.52,
+        "non_gold_entries_mean": 32.14
+      },
+      "gf": {
+        "rows": 63,
+        "list_entries": 2091,
+        "gold_terms": 63,
+        "gold_terms_listed": 27,
+        "non_gold_entries": 2064,
+        "target_listed": 27,
+        "list_changed": 56,
+        "hints_changed": 44,
+        "list_entries_mean": 33.19,
+        "non_gold_entries_mean": 32.76
       }
     },
     "add-custom": {
@@ -347,6 +443,30 @@
         "hints_changed": 441,
         "list_entries_mean": 39.69,
         "non_gold_entries_mean": 38.8
+      },
+      "g": {
+        "rows": 500,
+        "list_entries": 16700,
+        "gold_terms": 500,
+        "gold_terms_listed": 425,
+        "non_gold_entries": 16275,
+        "target_listed": 425,
+        "list_changed": 317,
+        "hints_changed": 47,
+        "list_entries_mean": 33.4,
+        "non_gold_entries_mean": 32.55
+      },
+      "gf": {
+        "rows": 500,
+        "list_entries": 17051,
+        "gold_terms": 500,
+        "gold_terms_listed": 430,
+        "non_gold_entries": 16621,
+        "target_listed": 430,
+        "list_changed": 451,
+        "hints_changed": 329,
+        "list_entries_mean": 34.1,
+        "non_gold_entries_mean": 33.24
       }
     }
   }

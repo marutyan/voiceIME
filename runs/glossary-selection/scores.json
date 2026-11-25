@@ -175,6 +175,7 @@
             "cer": 0.049039640375970577,
             "exact": 45
           },
+          "unspoken_insertions_current_readings": 49,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -192,6 +193,7 @@
             "cer": 0.06055995130858186,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 40,
           "list_entries_mean": 41.36
         },
         "val-custom": {
@@ -206,6 +208,7 @@
           "form:custom:correct": 447,
           "cer": 0.11228651542187101,
           "unspoken_insertions": 127,
+          "unspoken_insertions_current_readings": 127,
           "list_entries_mean": 29.58
         },
         "novel-custom": {
@@ -218,6 +221,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.11944531988654271,
           "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 5,
           "list_entries_mean": 32.41
         },
         "add-custom": {
@@ -232,6 +236,7 @@
           "form:custom:correct": 362,
           "cer": 0.08816811329374144,
           "unspoken_insertions": 44,
+          "unspoken_insertions_current_readings": 44,
           "list_entries_mean": 33.33
         }
       },
@@ -251,6 +256,7 @@
             "cer": 0.050061299550469965,
             "exact": 45
           },
+          "unspoken_insertions_current_readings": 57,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -268,6 +274,7 @@
             "cer": 0.060255629945222156,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 49,
           "list_entries_mean": 41.45
         },
         "val-custom": {
@@ -282,6 +289,7 @@
           "form:custom:correct": 476,
           "cer": 0.10479862350242161,
           "unspoken_insertions": 81,
+          "unspoken_insertions_current_readings": 136,
           "list_entries_mean": 29.83
         },
         "novel-custom": {
@@ -294,6 +302,7 @@
           "target_correct_unlisted": 0,
           "cer": 0.1159785691774346,
           "unspoken_insertions": 4,
+          "unspoken_insertions_current_readings": 7,
           "list_entries_mean": 32.78
         },
         "add-custom": {
@@ -308,6 +317,7 @@
           "form:custom:correct": 389,
           "cer": 0.07720420283234354,
           "unspoken_insertions": 27,
+          "unspoken_insertions_current_readings": 65,
           "list_entries_mean": 33.44
         }
       },
@@ -327,6 +337,7 @@
             "cer": 0.05026563138536984,
             "exact": 44
           },
+          "unspoken_insertions_current_readings": 62,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -344,6 +355,7 @@
             "cer": 0.06390748630553865,
             "exact": 22
           },
+          "unspoken_insertions_current_readings": 59,
           "list_entries_mean": 41.98
         },
         "val-custom": {
@@ -358,6 +370,7 @@
           "form:custom:correct": 487,
           "cer": 0.10043334183023196,
           "unspoken_insertions": 80,
+          "unspoken_insertions_current_readings": 145,
           "list_entries_mean": 30.46
         },
         "novel-custom": {
@@ -370,6 +383,7 @@
           "target_correct_unlisted": 0,
           "cer": 0.10809959029309801,
           "unspoken_insertions": 6,
+          "unspoken_insertions_current_readings": 10,
           "list_entries_mean": 33.86
         },
         "add-custom": {
@@ -384,6 +398,7 @@
           "form:custom:correct": 392,
           "cer": 0.0788031064412974,
           "unspoken_insertions": 24,
+          "unspoken_insertions_current_readings": 69,
           "list_entries_mean": 34.68
         }
       },
@@ -403,6 +418,7 @@
             "cer": 0.05108295872496935,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 64,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -420,6 +436,7 @@
             "cer": 0.06451612903225806,
             "exact": 22
           },
+          "unspoken_insertions_current_readings": 60,
           "list_entries_mean": 44.46
         },
         "val-custom": {
@@ -434,6 +451,7 @@
           "form:custom:correct": 483,
           "cer": 0.10151669640581187,
           "unspoken_insertions": 84,
+          "unspoken_insertions_current_readings": 150,
           "list_entries_mean": 34.49
         },
         "novel-custom": {
@@ -446,6 +464,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.10557831705011031,
           "unspoken_insertions": 6,
+          "unspoken_insertions_current_readings": 11,
           "list_entries_mean": 36.95
         },
         "add-custom": {
@@ -460,7 +479,170 @@
           "form:custom:correct": 391,
           "cer": 0.07887924470839043,
           "unspoken_insertions": 26,
+          "unspoken_insertions_current_readings": 71,
           "list_entries_mean": 39.69
+        }
+      },
+      "g": {
+        "val": {
+          "terms_correct": 1350,
+          "terms": 1427,
+          "cer": 0.027091986253715925,
+          "unspoken_insertions": 38,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06364922206506365,
+            "exact": 132
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.049856967715570084,
+            "exact": 44
+          },
+          "unspoken_insertions_current_readings": 54,
+          "list_entries_mean": 36.66
+        },
+        "test-novel": {
+          "terms_correct": 411,
+          "terms": 500,
+          "cer": 0.03367925620153543,
+          "unspoken_insertions": 40,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.06221116246000711,
+            "exact": 63
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.060255629945222156,
+            "exact": 23
+          },
+          "unspoken_insertions_current_readings": 48,
+          "list_entries_mean": 41.42
+        },
+        "val-custom": {
+          "rows": 999,
+          "terms": 1210,
+          "terms_correct": 791,
+          "target_correct": 587,
+          "listed": 598,
+          "target_correct_listed": 509,
+          "target_correct_unlisted": 78,
+          "form:custom:rows": 819,
+          "form:custom:correct": 461,
+          "cer": 0.10903645169513128,
+          "unspoken_insertions": 120,
+          "unspoken_insertions_current_readings": 130,
+          "list_entries_mean": 29.67
+        },
+        "novel-custom": {
+          "rows": 63,
+          "terms": 63,
+          "terms_correct": 20,
+          "target_correct": 20,
+          "listed": 24,
+          "target_correct_listed": 20,
+          "target_correct_unlisted": 0,
+          "cer": 0.11818468326504886,
+          "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 7,
+          "list_entries_mean": 32.52
+        },
+        "add-custom": {
+          "rows": 500,
+          "terms": 500,
+          "terms_correct": 383,
+          "target_correct": 383,
+          "listed": 425,
+          "target_correct_listed": 377,
+          "target_correct_unlisted": 6,
+          "form:custom:rows": 500,
+          "form:custom:correct": 383,
+          "cer": 0.08002131871478606,
+          "unspoken_insertions": 31,
+          "unspoken_insertions_current_readings": 61,
+          "list_entries_mean": 33.4
+        }
+      },
+      "gf": {
+        "val": {
+          "terms_correct": 1349,
+          "terms": 1427,
+          "cer": 0.027091986253715925,
+          "unspoken_insertions": 42,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06364922206506365,
+            "exact": 132
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.04965263588067021,
+            "exact": 45
+          },
+          "unspoken_insertions_current_readings": 61,
+          "list_entries_mean": 37.08
+        },
+        "test-novel": {
+          "terms_correct": 413,
+          "terms": 500,
+          "cer": 0.03387214999421319,
+          "unspoken_insertions": 40,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.06434411660149307,
+            "exact": 61
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.06086427267194157,
+            "exact": 24
+          },
+          "unspoken_insertions_current_readings": 50,
+          "list_entries_mean": 41.85
+        },
+        "val-custom": {
+          "rows": 999,
+          "terms": 1210,
+          "terms_correct": 815,
+          "target_correct": 611,
+          "listed": 656,
+          "target_correct_listed": 555,
+          "target_correct_unlisted": 56,
+          "form:custom:rows": 819,
+          "form:custom:correct": 479,
+          "cer": 0.10409762936528168,
+          "unspoken_insertions": 118,
+          "unspoken_insertions_current_readings": 132,
+          "list_entries_mean": 29.99
+        },
+        "novel-custom": {
+          "rows": 63,
+          "terms": 63,
+          "terms_correct": 20,
+          "target_correct": 20,
+          "listed": 27,
+          "target_correct_listed": 20,
+          "target_correct_unlisted": 0,
+          "cer": 0.10967538606996534,
+          "unspoken_insertions": 7,
+          "unspoken_insertions_current_readings": 10,
+          "list_entries_mean": 33.19
+        },
+        "add-custom": {
+          "rows": 500,
+          "terms": 500,
+          "terms_correct": 385,
+          "target_correct": 385,
+          "listed": 430,
+          "target_correct_listed": 379,
+          "target_correct_unlisted": 6,
+          "form:custom:rows": 500,
+          "form:custom:correct": 385,
+          "cer": 0.08009745698187909,
+          "unspoken_insertions": 29,
+          "unspoken_insertions_current_readings": 66,
+          "list_entries_mean": 34.1
         }
       },
       "current-rerun": {
@@ -479,6 +661,7 @@
             "cer": 0.049039640375970577,
             "exact": 45
           },
+          "unspoken_insertions_current_readings": 50,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -496,6 +679,7 @@
             "cer": 0.06055995130858186,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 40,
           "list_entries_mean": 41.36
         }
       },
@@ -515,6 +699,7 @@
             "cer": 0.050061299550469965,
             "exact": 45
           },
+          "unspoken_insertions_current_readings": 58,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -532,6 +717,7 @@
             "cer": 0.05995130858186245,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 49,
           "list_entries_mean": 41.45
         }
       },
@@ -551,6 +737,7 @@
             "cer": 0.05026563138536984,
             "exact": 44
           },
+          "unspoken_insertions_current_readings": 61,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -568,6 +755,7 @@
             "cer": 0.06299452221545952,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 60,
           "list_entries_mean": 41.98
         }
       },
@@ -587,6 +775,7 @@
             "cer": 0.05108295872496935,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 63,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -604,7 +793,84 @@
             "cer": 0.06451612903225806,
             "exact": 22
           },
+          "unspoken_insertions_current_readings": 61,
           "list_entries_mean": 44.46
+        }
+      },
+      "g-rerun": {
+        "val": {
+          "terms_correct": 1347,
+          "terms": 1427,
+          "cer": 0.027766650502835697,
+          "unspoken_insertions": 39,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06647807637906648,
+            "exact": 132
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.049856967715570084,
+            "exact": 44
+          },
+          "unspoken_insertions_current_readings": 55,
+          "list_entries_mean": 36.66
+        },
+        "test-novel": {
+          "terms_correct": 411,
+          "terms": 500,
+          "cer": 0.03391072875274874,
+          "unspoken_insertions": 40,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.06221116246000711,
+            "exact": 63
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.060255629945222156,
+            "exact": 23
+          },
+          "unspoken_insertions_current_readings": 48,
+          "list_entries_mean": 41.42
+        }
+      },
+      "gf-rerun": {
+        "val": {
+          "terms_correct": 1346,
+          "terms": 1427,
+          "cer": 0.02770340072948072,
+          "unspoken_insertions": 42,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06647807637906648,
+            "exact": 132
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.04965263588067021,
+            "exact": 45
+          },
+          "unspoken_insertions_current_readings": 61,
+          "list_entries_mean": 37.08
+        },
+        "test-novel": {
+          "terms_correct": 411,
+          "terms": 500,
+          "cer": 0.03429651633810424,
+          "unspoken_insertions": 42,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.06487735513686456,
+            "exact": 61
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.061168594035301276,
+            "exact": 24
+          },
+          "unspoken_insertions_current_readings": 52,
+          "list_entries_mean": 41.85
         }
       }
     },
@@ -625,6 +891,7 @@
             "cer": 0.06538618716796077,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 52,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -642,6 +909,7 @@
             "cer": 0.07699330493000608,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 42,
           "list_entries_mean": 41.36
         },
         "val-custom": {
@@ -656,6 +924,7 @@
           "form:custom:correct": 571,
           "cer": 0.0725528931939842,
           "unspoken_insertions": 110,
+          "unspoken_insertions_current_readings": 110,
           "list_entries_mean": 29.58
         },
         "novel-custom": {
@@ -668,6 +937,7 @@
           "target_correct_unlisted": 2,
           "cer": 0.11219665931295304,
           "unspoken_insertions": 8,
+          "unspoken_insertions_current_readings": 8,
           "list_entries_mean": 32.41
         },
         "add-custom": {
@@ -682,6 +952,7 @@
           "form:custom:correct": 487,
           "cer": 0.012867367138723922,
           "unspoken_insertions": 28,
+          "unspoken_insertions_current_readings": 28,
           "list_entries_mean": 33.33
         }
       },
@@ -701,6 +972,7 @@
             "cer": 0.06702084184715978,
             "exact": 41
           },
+          "unspoken_insertions_current_readings": 83,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -718,6 +990,7 @@
             "cer": 0.07790626902008521,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 53,
           "list_entries_mean": 41.45
         },
         "val-custom": {
@@ -732,6 +1005,7 @@
           "form:custom:correct": 622,
           "cer": 0.0650012745347948,
           "unspoken_insertions": 71,
+          "unspoken_insertions_current_readings": 151,
           "list_entries_mean": 29.83
         },
         "novel-custom": {
@@ -744,6 +1018,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.11440277340056729,
           "unspoken_insertions": 6,
+          "unspoken_insertions_current_readings": 12,
           "list_entries_mean": 32.78
         },
         "add-custom": {
@@ -758,6 +1033,7 @@
           "form:custom:correct": 488,
           "cer": 0.01256281407035176,
           "unspoken_insertions": 12,
+          "unspoken_insertions_current_readings": 56,
           "list_entries_mean": 33.44
         }
       },
@@ -777,6 +1053,7 @@
             "cer": 0.06947282386595832,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 88,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -794,6 +1071,7 @@
             "cer": 0.07638466220328667,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 55,
           "list_entries_mean": 41.98
         },
         "val-custom": {
@@ -808,6 +1086,7 @@
           "form:custom:correct": 636,
           "cer": 0.05945704817741524,
           "unspoken_insertions": 68,
+          "unspoken_insertions_current_readings": 170,
           "list_entries_mean": 30.46
         },
         "novel-custom": {
@@ -820,6 +1099,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.1125118184683265,
           "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 13,
           "list_entries_mean": 33.86
         },
         "add-custom": {
@@ -834,6 +1114,7 @@
           "form:custom:correct": 487,
           "cer": 0.013248058474189127,
           "unspoken_insertions": 12,
+          "unspoken_insertions_current_readings": 64,
           "list_entries_mean": 34.68
         }
       },
@@ -853,6 +1134,7 @@
             "cer": 0.0659991826726604,
             "exact": 41
           },
+          "unspoken_insertions_current_readings": 90,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -870,6 +1152,7 @@
             "cer": 0.07516737674984784,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 54,
           "list_entries_mean": 44.46
         },
         "val-custom": {
@@ -884,6 +1167,7 @@
           "form:custom:correct": 629,
           "cer": 0.05983940861585521,
           "unspoken_insertions": 69,
+          "unspoken_insertions_current_readings": 171,
           "list_entries_mean": 34.49
         },
         "novel-custom": {
@@ -896,6 +1180,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.11219665931295304,
           "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 13,
           "list_entries_mean": 36.95
         },
         "add-custom": {
@@ -910,6 +1195,7 @@
           "form:custom:correct": 487,
           "cer": 0.013248058474189127,
           "unspoken_insertions": 12,
+          "unspoken_insertions_current_readings": 63,
           "list_entries_mean": 39.69
         }
       },
@@ -929,6 +1215,7 @@
             "cer": 0.06538618716796077,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 54,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -946,6 +1233,7 @@
             "cer": 0.07699330493000608,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 41,
           "list_entries_mean": 41.36
         }
       },
@@ -965,6 +1253,7 @@
             "cer": 0.06702084184715978,
             "exact": 41
           },
+          "unspoken_insertions_current_readings": 85,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -982,6 +1271,7 @@
             "cer": 0.07790626902008521,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 52,
           "list_entries_mean": 41.45
         }
       },
@@ -1001,6 +1291,7 @@
             "cer": 0.06947282386595832,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 90,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -1018,6 +1309,7 @@
             "cer": 0.07638466220328667,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 55,
           "list_entries_mean": 41.98
         }
       },
@@ -1037,6 +1329,7 @@
             "cer": 0.0659991826726604,
             "exact": 41
           },
+          "unspoken_insertions_current_readings": 91,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -1054,6 +1347,7 @@
             "cer": 0.0772976262933658,
             "exact": 22
           },
+          "unspoken_insertions_current_readings": 54,
           "list_entries_mean": 44.46
         }
       }
@@ -1075,6 +1369,7 @@
             "cer": 0.05190028606456886,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 47,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -1092,6 +1387,7 @@
             "cer": 0.06421180766889836,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 44,
           "list_entries_mean": 41.36
         },
         "val-custom": {
@@ -1106,6 +1402,7 @@
           "form:custom:correct": 598,
           "cer": 0.06669003313790467,
           "unspoken_insertions": 117,
+          "unspoken_insertions_current_readings": 117,
           "list_entries_mean": 29.58
         },
         "novel-custom": {
@@ -1118,6 +1415,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.09738417901040025,
           "unspoken_insertions": 8,
+          "unspoken_insertions_current_readings": 8,
           "list_entries_mean": 32.41
         },
         "add-custom": {
@@ -1132,6 +1430,7 @@
           "form:custom:correct": 474,
           "cer": 0.017664077965585504,
           "unspoken_insertions": 31,
+          "unspoken_insertions_current_readings": 31,
           "list_entries_mean": 33.33
         }
       },
@@ -1151,6 +1450,7 @@
             "cer": 0.05884756845116469,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 79,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -1168,6 +1468,7 @@
             "cer": 0.06573341448569689,
             "exact": 25
           },
+          "unspoken_insertions_current_readings": 57,
           "list_entries_mean": 41.45
         },
         "val-custom": {
@@ -1182,6 +1483,7 @@
           "form:custom:correct": 656,
           "cer": 0.05477313280652562,
           "unspoken_insertions": 69,
+          "unspoken_insertions_current_readings": 149,
           "list_entries_mean": 29.83
         },
         "novel-custom": {
@@ -1194,6 +1496,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.09328710999054522,
           "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 11,
           "list_entries_mean": 32.78
         },
         "add-custom": {
@@ -1208,6 +1511,7 @@
           "form:custom:correct": 479,
           "cer": 0.016978833561748136,
           "unspoken_insertions": 14,
+          "unspoken_insertions_current_readings": 57,
           "list_entries_mean": 33.44
         }
       },
@@ -1227,6 +1531,7 @@
             "cer": 0.059256232120964446,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 88,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -1244,6 +1549,7 @@
             "cer": 0.06755934266585514,
             "exact": 25
           },
+          "unspoken_insertions_current_readings": 61,
           "list_entries_mean": 41.98
         },
         "val-custom": {
@@ -1258,6 +1564,7 @@
           "form:custom:correct": 669,
           "cer": 0.05225592658679582,
           "unspoken_insertions": 71,
+          "unspoken_insertions_current_readings": 170,
           "list_entries_mean": 30.46
         },
         "novel-custom": {
@@ -1270,6 +1577,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.09801449732114718,
           "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 15,
           "list_entries_mean": 33.86
         },
         "add-custom": {
@@ -1284,6 +1592,7 @@
           "form:custom:correct": 479,
           "cer": 0.016826557027562052,
           "unspoken_insertions": 14,
+          "unspoken_insertions_current_readings": 65,
           "list_entries_mean": 34.68
         }
       },
@@ -1303,6 +1612,7 @@
             "cer": 0.05864323661626481,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 86,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -1320,6 +1630,7 @@
             "cer": 0.06877662811929397,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 63,
           "list_entries_mean": 44.46
         },
         "val-custom": {
@@ -1334,6 +1645,7 @@
           "form:custom:correct": 671,
           "cer": 0.051969156257965846,
           "unspoken_insertions": 73,
+          "unspoken_insertions_current_readings": 169,
           "list_entries_mean": 34.49
         },
         "novel-custom": {
@@ -1346,6 +1658,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.09738417901040025,
           "unspoken_insertions": 5,
+          "unspoken_insertions_current_readings": 14,
           "list_entries_mean": 36.95
         },
         "add-custom": {
@@ -1360,7 +1673,170 @@
           "form:custom:correct": 479,
           "cer": 0.017283386630120297,
           "unspoken_insertions": 14,
+          "unspoken_insertions_current_readings": 65,
           "list_entries_mean": 39.69
+        }
+      },
+      "g": {
+        "val": {
+          "terms_correct": 1355,
+          "terms": 1427,
+          "cer": 0.026375155489026164,
+          "unspoken_insertions": 37,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06313488491706314,
+            "exact": 133
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.05312627707396812,
+            "exact": 43
+          },
+          "unspoken_insertions_current_readings": 54,
+          "list_entries_mean": 36.66
+        },
+        "test-novel": {
+          "terms_correct": 412,
+          "terms": 500,
+          "cer": 0.03479804019906639,
+          "unspoken_insertions": 43,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.06043370067543548,
+            "exact": 64
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.06664637857577602,
+            "exact": 24
+          },
+          "unspoken_insertions_current_readings": 52,
+          "list_entries_mean": 41.42
+        },
+        "val-custom": {
+          "rows": 999,
+          "terms": 1210,
+          "terms_correct": 963,
+          "target_correct": 757,
+          "listed": 598,
+          "target_correct_listed": 565,
+          "target_correct_unlisted": 192,
+          "form:custom:rows": 819,
+          "form:custom:correct": 614,
+          "cer": 0.06178307417792506,
+          "unspoken_insertions": 105,
+          "unspoken_insertions_current_readings": 116,
+          "list_entries_mean": 29.67
+        },
+        "novel-custom": {
+          "rows": 63,
+          "terms": 63,
+          "terms_correct": 22,
+          "target_correct": 22,
+          "listed": 24,
+          "target_correct_listed": 21,
+          "target_correct_unlisted": 1,
+          "cer": 0.0961235423889064,
+          "unspoken_insertions": 7,
+          "unspoken_insertions_current_readings": 9,
+          "list_entries_mean": 32.52
+        },
+        "add-custom": {
+          "rows": 500,
+          "terms": 500,
+          "terms_correct": 476,
+          "target_correct": 476,
+          "listed": 425,
+          "target_correct_listed": 413,
+          "target_correct_unlisted": 63,
+          "form:custom:rows": 500,
+          "form:custom:correct": 476,
+          "cer": 0.01720724836302726,
+          "unspoken_insertions": 20,
+          "unspoken_insertions_current_readings": 54,
+          "list_entries_mean": 33.4
+        }
+      },
+      "gf": {
+        "val": {
+          "terms_correct": 1355,
+          "terms": 1427,
+          "cer": 0.026817903902511014,
+          "unspoken_insertions": 39,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06403497492606404,
+            "exact": 132
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.052308949734368615,
+            "exact": 44
+          },
+          "unspoken_insertions_current_readings": 59,
+          "list_entries_mean": 37.08
+        },
+        "test-novel": {
+          "terms_correct": 415,
+          "terms": 500,
+          "cer": 0.03452798888931754,
+          "unspoken_insertions": 43,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.0613224315677213,
+            "exact": 63
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.07151552038953135,
+            "exact": 24
+          },
+          "unspoken_insertions_current_readings": 54,
+          "list_entries_mean": 41.85
+        },
+        "val-custom": {
+          "rows": 999,
+          "terms": 1210,
+          "terms_correct": 973,
+          "target_correct": 767,
+          "listed": 656,
+          "target_correct_listed": 618,
+          "target_correct_unlisted": 149,
+          "form:custom:rows": 819,
+          "form:custom:correct": 622,
+          "cer": 0.060572266122865155,
+          "unspoken_insertions": 102,
+          "unspoken_insertions_current_readings": 119,
+          "list_entries_mean": 29.99
+        },
+        "novel-custom": {
+          "rows": 63,
+          "terms": 63,
+          "terms_correct": 24,
+          "target_correct": 24,
+          "listed": 27,
+          "target_correct_listed": 23,
+          "target_correct_unlisted": 1,
+          "cer": 0.09423258745666561,
+          "unspoken_insertions": 7,
+          "unspoken_insertions_current_readings": 10,
+          "list_entries_mean": 33.19
+        },
+        "add-custom": {
+          "rows": 500,
+          "terms": 500,
+          "terms_correct": 476,
+          "target_correct": 476,
+          "listed": 430,
+          "target_correct_listed": 418,
+          "target_correct_unlisted": 58,
+          "form:custom:rows": 500,
+          "form:custom:correct": 476,
+          "cer": 0.016826557027562052,
+          "unspoken_insertions": 20,
+          "unspoken_insertions_current_readings": 62,
+          "list_entries_mean": 34.1
         }
       },
       "current-rerun": {
@@ -1379,6 +1855,7 @@
             "cer": 0.05190028606456886,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 47,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -1396,6 +1873,7 @@
             "cer": 0.06421180766889836,
             "exact": 23
           },
+          "unspoken_insertions_current_readings": 44,
           "list_entries_mean": 41.36
         }
       },
@@ -1415,6 +1893,7 @@
             "cer": 0.05884756845116469,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 80,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -1432,6 +1911,7 @@
             "cer": 0.0660377358490566,
             "exact": 25
           },
+          "unspoken_insertions_current_readings": 57,
           "list_entries_mean": 41.45
         }
       },
@@ -1451,6 +1931,7 @@
             "cer": 0.059256232120964446,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 87,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -1468,6 +1949,7 @@
             "cer": 0.06664637857577602,
             "exact": 25
           },
+          "unspoken_insertions_current_readings": 61,
           "list_entries_mean": 41.98
         }
       },
@@ -1487,6 +1969,7 @@
             "cer": 0.05864323661626481,
             "exact": 43
           },
+          "unspoken_insertions_current_readings": 86,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -1504,7 +1987,84 @@
             "cer": 0.06877662811929397,
             "exact": 24
           },
+          "unspoken_insertions_current_readings": 64,
           "list_entries_mean": 44.46
+        }
+      },
+      "g-rerun": {
+        "val": {
+          "terms_correct": 1355,
+          "terms": 1427,
+          "cer": 0.026607071324661086,
+          "unspoken_insertions": 37,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06429214350006429,
+            "exact": 133
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.05312627707396812,
+            "exact": 43
+          },
+          "unspoken_insertions_current_readings": 54,
+          "list_entries_mean": 36.66
+        },
+        "test-novel": {
+          "terms_correct": 412,
+          "terms": 500,
+          "cer": 0.03387214999421319,
+          "unspoken_insertions": 43,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.05616779239246356,
+            "exact": 64
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.06664637857577602,
+            "exact": 24
+          },
+          "unspoken_insertions_current_readings": 52,
+          "list_entries_mean": 41.42
+        }
+      },
+      "gf-rerun": {
+        "val": {
+          "terms_correct": 1354,
+          "terms": 1427,
+          "cer": 0.026817903902511014,
+          "unspoken_insertions": 39,
+          "self_correction": {
+            "rows": 203,
+            "cer": 0.06557798637006558,
+            "exact": 132
+          },
+          "list": {
+            "rows": 84,
+            "cer": 0.052308949734368615,
+            "exact": 44
+          },
+          "unspoken_insertions_current_readings": 59,
+          "list_entries_mean": 37.08
+        },
+        "test-novel": {
+          "terms_correct": 415,
+          "terms": 500,
+          "cer": 0.0358010879209907,
+          "unspoken_insertions": 44,
+          "self_correction": {
+            "rows": 111,
+            "cer": 0.06345538570920725,
+            "exact": 62
+          },
+          "list": {
+            "rows": 50,
+            "cer": 0.07425441265976872,
+            "exact": 23
+          },
+          "unspoken_insertions_current_readings": 55,
+          "list_entries_mean": 41.85
         }
       }
     },
@@ -1525,6 +2085,7 @@
             "cer": 0.06906416019615856,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 56,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -1542,6 +2103,7 @@
             "cer": 0.07881923311016434,
             "exact": 20
           },
+          "unspoken_insertions_current_readings": 44,
           "list_entries_mean": 41.36
         },
         "val-custom": {
@@ -1556,6 +2118,7 @@
           "form:custom:correct": 578,
           "cer": 0.07503823604384399,
           "unspoken_insertions": 117,
+          "unspoken_insertions_current_readings": 117,
           "list_entries_mean": 29.58
         },
         "novel-custom": {
@@ -1568,6 +2131,7 @@
           "target_correct_unlisted": 5,
           "cer": 0.09423258745666561,
           "unspoken_insertions": 8,
+          "unspoken_insertions_current_readings": 8,
           "list_entries_mean": 32.41
         },
         "add-custom": {
@@ -1582,6 +2146,7 @@
           "form:custom:correct": 486,
           "cer": 0.010735495660118775,
           "unspoken_insertions": 28,
+          "unspoken_insertions_current_readings": 28,
           "list_entries_mean": 33.33
         }
       },
@@ -1601,6 +2166,7 @@
             "cer": 0.07090314671025746,
             "exact": 39
           },
+          "unspoken_insertions_current_readings": 96,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -1618,6 +2184,7 @@
             "cer": 0.08003651856360317,
             "exact": 20
           },
+          "unspoken_insertions_current_readings": 51,
           "list_entries_mean": 41.45
         },
         "val-custom": {
@@ -1632,6 +2199,7 @@
           "form:custom:correct": 631,
           "cer": 0.06656257965842467,
           "unspoken_insertions": 75,
+          "unspoken_insertions_current_readings": 163,
           "list_entries_mean": 29.83
         },
         "novel-custom": {
@@ -1644,6 +2212,7 @@
           "target_correct_unlisted": 3,
           "cer": 0.09423258745666561,
           "unspoken_insertions": 6,
+          "unspoken_insertions_current_readings": 11,
           "list_entries_mean": 32.78
         },
         "add-custom": {
@@ -1658,6 +2227,7 @@
           "form:custom:correct": 489,
           "cer": 0.01104004872849094,
           "unspoken_insertions": 10,
+          "unspoken_insertions_current_readings": 53,
           "list_entries_mean": 33.44
         }
       },
@@ -1677,6 +2247,7 @@
             "cer": 0.08030241111565181,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 103,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -1694,6 +2265,7 @@
             "cer": 0.07821059038344491,
             "exact": 20
           },
+          "unspoken_insertions_current_readings": 56,
           "list_entries_mean": 41.98
         },
         "val-custom": {
@@ -1708,6 +2280,7 @@
           "form:custom:correct": 642,
           "cer": 0.06226102472597502,
           "unspoken_insertions": 75,
+          "unspoken_insertions_current_readings": 179,
           "list_entries_mean": 30.46
         },
         "novel-custom": {
@@ -1720,6 +2293,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.09738417901040025,
           "unspoken_insertions": 6,
+          "unspoken_insertions_current_readings": 13,
           "list_entries_mean": 33.86
         },
         "add-custom": {
@@ -1734,6 +2308,7 @@
           "form:custom:correct": 489,
           "cer": 0.011649154865235267,
           "unspoken_insertions": 12,
+          "unspoken_insertions_current_readings": 63,
           "list_entries_mean": 34.68
         }
       },
@@ -1753,6 +2328,7 @@
             "cer": 0.08111973845525133,
             "exact": 39
           },
+          "unspoken_insertions_current_readings": 96,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -1770,6 +2346,7 @@
             "cer": 0.07790626902008521,
             "exact": 21
           },
+          "unspoken_insertions_current_readings": 56,
           "list_entries_mean": 44.46
         },
         "val-custom": {
@@ -1784,6 +2361,7 @@
           "form:custom:correct": 640,
           "cer": 0.06187866428753505,
           "unspoken_insertions": 76,
+          "unspoken_insertions_current_readings": 181,
           "list_entries_mean": 34.49
         },
         "novel-custom": {
@@ -1796,6 +2374,7 @@
           "target_correct_unlisted": 1,
           "cer": 0.09706901985502679,
           "unspoken_insertions": 7,
+          "unspoken_insertions_current_readings": 15,
           "list_entries_mean": 36.95
         },
         "add-custom": {
@@ -1810,6 +2389,7 @@
           "form:custom:correct": 489,
           "cer": 0.010811633927211817,
           "unspoken_insertions": 12,
+          "unspoken_insertions_current_readings": 63,
           "list_entries_mean": 39.69
         }
       },
@@ -1829,6 +2409,7 @@
             "cer": 0.06906416019615856,
             "exact": 40
           },
+          "unspoken_insertions_current_readings": 59,
           "list_entries_mean": 36.58
         },
         "test-novel": {
@@ -1846,6 +2427,7 @@
             "cer": 0.07881923311016434,
             "exact": 20
           },
+          "unspoken_insertions_current_readings": 44,
           "list_entries_mean": 41.36
         }
       },
@@ -1865,6 +2447,7 @@
             "cer": 0.07090314671025746,
             "exact": 39
           },
+          "unspoken_insertions_current_readings": 97,
           "list_entries_mean": 36.68
         },
         "test-novel": {
@@ -1882,6 +2465,7 @@
             "cer": 0.08003651856360317,
             "exact": 20
           },
+          "unspoken_insertions_current_readings": 51,
           "list_entries_mean": 41.45
         }
       },
@@ -1901,6 +2485,7 @@
             "cer": 0.08091540662035145,
             "exact": 39
           },
+          "unspoken_insertions_current_readings": 104,
           "list_entries_mean": 37.26
         },
         "test-novel": {
@@ -1918,6 +2503,7 @@
             "cer": 0.07821059038344491,
             "exact": 20
           },
+          "unspoken_insertions_current_readings": 57,
           "list_entries_mean": 41.98
         }
       },
@@ -1937,6 +2523,7 @@
             "cer": 0.08111973845525133,
             "exact": 39
           },
+          "unspoken_insertions_current_readings": 97,
           "list_entries_mean": 39.78
         },
         "test-novel": {
@@ -1954,6 +2541,7 @@
             "cer": 0.07790626902008521,
             "exact": 21
           },
+          "unspoken_insertions_current_readings": 56,
           "list_entries_mean": 44.46
         }
       }

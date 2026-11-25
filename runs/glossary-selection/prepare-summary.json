@@ -59,5 +59,35 @@
     "f3_rerun": 0,
     "rerun": 440
   },
+  "g/val-custom": {
+    "round2": 855,
+    "f3_rerun": 1,
+    "rerun": 143
+  },
+  "g/novel-custom": {
+    "round2": 47,
+    "f3_rerun": 1,
+    "rerun": 15
+  },
+  "g/add-custom": {
+    "round2": 452,
+    "f3_rerun": 1,
+    "rerun": 47
+  },
+  "gf/val-custom": {
+    "round2": 313,
+    "f3_rerun": 1,
+    "rerun": 685
+  },
+  "gf/novel-custom": {
+    "round2": 19,
+    "f3_rerun": 0,
+    "rerun": 44
+  },
+  "gf/add-custom": {
+    "round2": 172,
+    "f3_rerun": 0,
+    "rerun": 328
+  },
   "current_matches_f3_inputs": true
 }

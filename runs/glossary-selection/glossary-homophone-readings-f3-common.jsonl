@@ -1,0 +1,666 @@
+{"surface": "200 OK", "readings": ["ニヒャク"]}
+{"surface": "? operator", "readings": ["クエスチョン"]}
+{"surface": "@Bean", "readings": ["ビーン"]}
+{"surface": "@Binding", "readings": ["バインディング"]}
+{"surface": "@Component", "readings": ["コンポーネント"]}
+{"surface": "@Configuration", "readings": ["コンフィギュレーション"]}
+{"surface": "@Controller", "readings": ["コントローラー"]}
+{"surface": "@Directive", "readings": ["ディレクティブ"]}
+{"surface": "@Environment", "readings": ["エンバイロメント"]}
+{"surface": "@Input", "readings": ["インプット"]}
+{"surface": "@Model", "readings": ["モデル"]}
+{"surface": "@Output", "readings": ["アウトプット"]}
+{"surface": "@Query", "readings": ["クエリ"]}
+{"surface": "@Repository", "readings": ["リポジトリ"]}
+{"surface": "@Scope", "readings": ["スコープ"]}
+{"surface": "@Service", "readings": ["サービス"]}
+{"surface": "A11y", "readings": ["アクセシビリティ"]}
+{"surface": "ABBYY FineReader PDF", "readings": ["アビー"]}
+{"surface": "Advent of Code", "readings": ["アドベント"]}
+{"surface": "AEGIS", "readings": ["イージス"]}
+{"surface": "affordance", "readings": ["アフォーダンス"]}
+{"surface": "AirStation", "readings": ["エアステーション"]}
+{"surface": "Akka", "readings": ["アッカ"]}
+{"surface": "Alli", "readings": ["アリィ"]}
+{"surface": "ALOHA", "readings": ["アロハ"]}
+{"surface": "Amazon Braket", "readings": ["ブラケット"]}
+{"surface": "Amazon Fashion", "readings": ["ファッション"]}
+{"surface": "Amazon WorkSpaces", "readings": ["ワークスペース"]}
+{"surface": "Analog", "readings": ["アナログ"]}
+{"surface": "Anki", "readings": ["アンキ"]}
+{"surface": "Ansem", "readings": ["アンセム"]}
+{"surface": "Apache Hop", "readings": ["ホップ"]}
+{"surface": "Apache Hudi", "readings": ["フーディ"]}
+{"surface": "Apache Ranger", "readings": ["レンジャー"]}
+{"surface": "applet", "readings": ["アプレット"]}
+{"surface": "APTOS", "readings": ["アプトス"]}
+{"surface": "Archie", "readings": ["アーキー"]}
+{"surface": "arXiv", "readings": ["アーカイヴ"]}
+{"surface": "asar", "readings": ["アサー"]}
+{"surface": "ASM", "readings": ["アセンブリ"]}
+{"surface": "ASSY", "readings": ["アッシー"]}
+{"surface": "ATA", "readings": ["アタ"]}
+{"surface": "atan", "readings": ["アタン"]}
+{"surface": "Authorization", "readings": ["オーソリゼーション", "オーソリ"]}
+{"surface": "AVENUE", "readings": ["アベニュー"]}
+{"surface": "Avionics", "readings": ["アビオニクス"]}
+{"surface": "AWS Management Console", "readings": ["コンソール"]}
+{"surface": "AWS VPC Lattice", "readings": ["ラティス"]}
+{"surface": "AWS Wrangler", "readings": ["ラングラー"]}
+{"surface": "AXESS", "readings": ["アクセス"]}
+{"surface": "Azure", "readings": ["アズール"]}
+{"surface": "BackOffice", "readings": ["バックオフィス"]}
+{"surface": "backporting", "readings": ["バックポート"]}
+{"surface": "Bada", "readings": ["バダ"]}
+{"surface": "barcode", "readings": ["バーコード"]}
+{"surface": "BASIC", "readings": ["ベーシック"]}
+{"surface": "Bayesian Information Criterion", "readings": ["ビック"]}
+{"surface": "BEiT", "readings": ["ベイト"]}
+{"surface": "benchmark", "readings": ["ベンチマーク"]}
+{"surface": "Bento", "readings": ["ベントー"]}
+{"surface": "Biblio", "readings": ["ビブリオ"]}
+{"surface": "Big5", "readings": ["ビッグファイブ"]}
+{"surface": "bigram", "readings": ["バイグラム"]}
+{"surface": "bimetal", "readings": ["バイメタル"]}
+{"surface": "bitmap", "readings": ["ビットマップ"]}
+{"surface": "BlackBerry", "readings": ["ブラックベリー"]}
+{"surface": "blacklist", "readings": ["ブラックリスト"]}
+{"surface": "blog", "readings": ["ブログ"]}
+{"surface": "Blogger", "readings": ["ブロガー"]}
+{"surface": "Blosxom", "readings": ["ブロッサム"]}
+{"surface": "Bonjour", "readings": ["ボンジュール"]}
+{"surface": "BOT", "readings": ["ボット"]}
+{"surface": "Brave", "readings": ["ブレイヴ"]}
+{"surface": "breakpoint", "readings": ["ブレークポイント"]}
+{"surface": "Bruce", "readings": ["ブルース"]}
+{"surface": "Byobu", "readings": ["ビョウブ"]}
+{"surface": "bytecode", "readings": ["バイトコード"]}
+{"surface": "CAB", "readings": ["キャブ"]}
+{"surface": "Cabos", "readings": ["カボス"]}
+{"surface": "Cairo", "readings": ["カイロ"]}
+{"surface": "Cameleon", "readings": ["カメレオン"]}
+{"surface": "Camellia", "readings": ["カメリア"]}
+{"surface": "Camino", "readings": ["カミノ"]}
+{"surface": "Canon", "readings": ["キャノン"]}
+{"surface": "CANPAN", "readings": ["カンパン"]}
+{"surface": "CAPTCHA", "readings": ["キャプチャ"]}
+{"surface": "CARMA", "readings": ["カルマ"]}
+{"surface": "Carrara", "readings": ["カラーラ"]}
+{"surface": "CAS", "readings": ["キャス"]}
+{"surface": "CASL", "readings": ["キャッスル"]}
+{"surface": "cassette tape", "readings": ["カセットテープ"]}
+{"surface": "CD-ROM", "readings": ["シーディーロム"]}
+{"surface": "cepstrum", "readings": ["ケプストラム"]}
+{"surface": "CERT", "readings": ["サート"]}
+{"surface": "Ceylon", "readings": ["セイロン"]}
+{"surface": "Change of Authorization", "readings": ["シーオーエー"]}
+{"surface": "CHAOSS", "readings": ["カオス"]}
+{"surface": "CHARMM", "readings": ["チャーム"]}
+{"surface": "CHaser", "readings": ["チェイサー"]}
+{"surface": "chatbot", "readings": ["チャットボット"]}
+{"surface": "CHILL", "readings": ["チル"]}
+{"surface": "CHIPS", "readings": ["チップス"]}
+{"surface": "Chromatron", "readings": ["クロマトロン"]}
+{"surface": "chroot", "readings": ["シールート"]}
+{"surface": "CinemaScope", "readings": ["シネマスコープ"]}
+{"surface": "CiRCUS", "readings": ["サーカス"]}
+{"surface": "Citra", "readings": ["シトラ"]}
+{"surface": "Clementine", "readings": ["クレメンタイン"]}
+{"surface": "CLI", "readings": ["クライ"]}
+{"surface": "clipboard", "readings": ["クリップボード"]}
+{"surface": "CLOMO", "readings": ["クロモ"]}
+{"surface": "Cloudflare WARP", "readings": ["ワープ"]}
+{"surface": "CloudFormation", "readings": ["クラフ"]}
+{"surface": "Codec", "readings": ["コーデック"]}
+{"surface": "CODEN", "readings": ["コーデン"]}
+{"surface": "COLORS", "readings": ["カラーズ"]}
+{"surface": "connectionism", "readings": ["コネクショニズム"]}
+{"surface": "CorelDRAW", "readings": ["コーレルドロー"]}
+{"surface": "COSMO", "readings": ["コスモ"]}
+{"surface": "COSMOS", "readings": ["コスモス"]}
+{"surface": "CoW", "readings": ["カウ"]}
+{"surface": "Craiyon", "readings": ["クレヨン"]}
+{"surface": "CREA", "readings": ["クレア"]}
+{"surface": "Cross-stitch Networks", "readings": ["クロスステッチ"]}
+{"surface": "Crowding Distance", "readings": ["クラウディング"]}
+{"surface": "CTAN", "readings": ["シータン"]}
+{"surface": "CTRON", "readings": ["シートロン"]}
+{"surface": "CURURU", "readings": ["クルル"]}
+{"surface": "D3.js", "readings": ["ディースリー"]}
+{"surface": "DaaS", "readings": ["ダース"]}
+{"surface": "Dabel", "readings": ["ダベル"]}
+{"surface": "DALL-E 2", "readings": ["ダリーツー"]}
+{"surface": "Danbooru", "readings": ["ダンボール"]}
+{"surface": "database", "readings": ["データベース"]}
+{"surface": "Datagram", "readings": ["データグラム"]}
+{"surface": "Datamaster", "readings": ["システム"]}
+{"surface": "dataset", "readings": ["データセット"]}
+{"surface": "debug", "readings": ["デバッグ"]}
+{"surface": "debugger", "readings": ["デバッガ"]}
+{"surface": "DeepFreezer", "readings": ["ディープフリーザー"]}
+{"surface": "DELETE", "readings": ["デリート"]}
+{"surface": "dest", "readings": ["デスティネーション"]}
+{"surface": "Dia", "readings": ["ディア"]}
+{"surface": "DIAC", "readings": ["ダイアック"]}
+{"surface": "DisplayPort", "readings": ["ディスプレーポート"]}
+{"surface": "Dispo", "readings": ["ディスポ"]}
+{"surface": "DjVu", "readings": ["デジャヴ"]}
+{"surface": "DLX", "readings": ["デラックス"]}
+{"surface": "DNS-over-TLS", "readings": ["ドット"]}
+{"surface": "DoG", "readings": ["ドッグ"]}
+{"surface": "DOLCE", "readings": ["ドルチェ"]}
+{"surface": "Donut", "readings": ["ドーナツ"]}
+{"surface": "dopant", "readings": ["ドーパント"]}
+{"surface": "DORA metrics", "readings": ["ドーラ"]}
+{"surface": "Download", "readings": ["ダウンロード"]}
+{"surface": "Downsizing", "readings": ["ダウンサイジング"]}
+{"surface": "DRAPE", "readings": ["ドレープ"]}
+{"surface": "Drobo", "readings": ["ドロボ"]}
+{"surface": "Droid", "readings": ["ドロイド"]}
+{"surface": "DWARF", "readings": ["ドワーフ"]}
+{"surface": "Dynamic Link Library: DLL", "readings": ["ダイナミックリンクライブラリ"]}
+{"surface": "E-MAIL", "readings": ["イーメール"]}
+{"surface": "EDIFICE", "readings": ["エディフィス"]}
+{"surface": "egosearching", "readings": ["エゴサーチ"]}
+{"surface": "Elasticsearch", "readings": ["エラスティック"]}
+{"surface": "ELF", "readings": ["エルフ"]}
+{"surface": "EM", "readings": ["エム"]}
+{"surface": "email address", "readings": ["メールアドレス"]}
+{"surface": "email server", "readings": ["メールサーバ"]}
+{"surface": "Embedding", "readings": ["エンベッディング"]}
+{"surface": "EMIEW", "readings": ["エミュー"]}
+{"surface": "Endeavour", "readings": ["エンデバー"]}
+{"surface": "endianness", "readings": ["エンディアン"]}
+{"surface": "ENIAC", "readings": ["エニアック"]}
+{"surface": "enquirer", "readings": ["エンクワイラー"]}
+{"surface": "Env", "readings": ["エンブ"]}
+{"surface": "Epiphany", "readings": ["エピファニー"]}
+{"surface": "eslint-plugin-mocha", "readings": ["モカ"]}
+{"surface": "eslint-plugin-security", "readings": ["セキュリティ"]}
+{"surface": "eslint-plugin-standard", "readings": ["スタンダード"]}
+{"surface": "eslint-plugin-unicorn", "readings": ["ユニコーン"]}
+{"surface": "Espresso", "readings": ["エスプレッソ"]}
+{"surface": "EST", "readings": ["イースト"]}
+{"surface": "eval", "readings": ["イーバル"]}
+{"surface": "EXE", "readings": ["エグゼ"]}
+{"surface": "exp", "readings": ["エキスポ"]}
+{"surface": "Exstream", "readings": ["エクストリーム"]}
+{"surface": "extensions", "readings": ["エクステンション"]}
+{"surface": "extranet", "readings": ["エクストラネット"]}
+{"surface": "fabless", "readings": ["ファブレス"]}
+{"surface": "Facade Pattern", "readings": ["ファサード"]}
+{"surface": "failover", "readings": ["フェイルオーバー"]}
+{"surface": "FairPlay", "readings": ["フェアプレー"]}
+{"surface": "FAT", "readings": ["ファット"]}
+{"surface": "Fennel", "readings": ["フェンネル"]}
+{"surface": "firmware", "readings": ["ファームウェア"]}
+{"surface": "flashback", "readings": ["フラッシュバック"]}
+{"surface": "Flickr", "readings": ["フリッカー"]}
+{"surface": "FLORA", "readings": ["フローラ"]}
+{"surface": "FLOSS", "readings": ["フロス"]}
+{"surface": "flowchart", "readings": ["フローチャート"]}
+{"surface": "FOLIO", "readings": ["フォリオ"]}
+{"surface": "FOMA", "readings": ["フォーマ"]}
+{"surface": "fractal", "readings": ["フラクタル"]}
+{"surface": "Fuchsia", "readings": ["フクシア"]}
+{"surface": "fuga", "readings": ["フガ"]}
+{"surface": "Galeon", "readings": ["ガレオン"]}
+{"surface": "GAP", "readings": ["ギャップ"]}
+{"surface": "Gelato", "readings": ["ジェラート"]}
+{"surface": "GEM", "readings": ["ジェム"]}
+{"surface": "GemStone/S", "readings": ["エス"]}
+{"surface": "Gettr", "readings": ["ゲッター"]}
+{"surface": "gigabit", "readings": ["ギガビット"]}
+{"surface": "git status", "readings": ["ステータス"]}
+{"surface": "git switch", "readings": ["スイッチ"]}
+{"surface": "GitHub Issues", "readings": ["イシュー"]}
+{"surface": "GitHub Pages", "readings": ["ページズ"]}
+{"surface": "GLIP", "readings": ["グリップ"]}
+{"surface": "GluonTS", "readings": ["グルオン"]}
+{"surface": "GNU", "readings": ["グニュ"]}
+{"surface": "Gocco", "readings": ["ゴッコ"]}
+{"surface": "Google Cloud Deploy", "readings": ["デプロイ"]}
+{"surface": "Google Cloud Monitoring", "readings": ["モニタリング"]}
+{"surface": "Google Cloud Project", "readings": ["プロジェクト"]}
+{"surface": "Grap", "readings": ["グラップ"]}
+{"surface": "GRAPE", "readings": ["グレープ"]}
+{"surface": "Graph AutoEncoder", "readings": ["ガエ"]}
+{"surface": "GUI", "readings": ["グイ"]}
+{"surface": "Gymnasium", "readings": ["ギムナジウム"]}
+{"surface": "HaaS", "readings": ["ハース"]}
+{"surface": "hackathon", "readings": ["ハッカソン"]}
+{"surface": "Haiku", "readings": ["ハイク"]}
+{"surface": "HAMMER", "readings": ["ハンマー"]}
+{"surface": "HARDWEAR", "readings": ["ハードウェア"]}
+{"surface": "HDD", "readings": ["ハードディスク"]}
+{"surface": "Heun", "readings": ["ホイン"]}
+{"surface": "Hibari", "readings": ["ヒバリ"]}
+{"surface": "Hiki", "readings": ["ヒキ"]}
+{"surface": "Himawari", "readings": ["ヒマワリ"]}
+{"surface": "HIPPI", "readings": ["ヒッピー"]}
+{"surface": "homepage", "readings": ["ホームページ"]}
+{"surface": "Hooks", "readings": ["フック"]}
+{"surface": "HotSpot", "readings": ["ホットスポット"]}
+{"surface": "HTTP 500", "readings": ["ゴヒャク"]}
+{"surface": "HTTP POST", "readings": ["ポスト"]}
+{"surface": "HTTP Trigger", "readings": ["トリガー"]}
+{"surface": "HTTPHandler", "readings": ["ハンドラー"]}
+{"surface": "Hungarian Algorithm", "readings": ["ハンガリアン"]}
+{"surface": "Hydra", "readings": ["ヒドラ"]}
+{"surface": "Hyperlink", "readings": ["ハイパーリンク"]}
+{"surface": "hypermedia", "readings": ["ハイパーメディア"]}
+{"surface": "IaaS", "readings": ["イアース"]}
+{"surface": "ICE", "readings": ["アイス"]}
+{"surface": "Ili", "readings": ["イリー"]}
+{"surface": "informatics", "readings": ["インフォマティクス"]}
+{"surface": "Inquirer", "readings": ["インクワイラー"]}
+{"surface": "INSERT", "readings": ["インサート"]}
+{"surface": "iNTERNET", "readings": ["インターネット"]}
+{"surface": "intranet", "readings": ["イントラネット"]}
+{"surface": "Ish", "readings": ["イシ"]}
+{"surface": "ISO", "readings": ["イソ", "アイソ"]}
+{"surface": "Iterative Soft Thresholding Algorithm", "readings": ["イスタ"]}
+{"surface": "Iterator", "readings": ["イテレイター"]}
+{"surface": "JAR", "readings": ["ジャー"]}
+{"surface": "JaSST", "readings": ["ジャスト"]}
+{"surface": "Java", "readings": ["ジャワ"]}
+{"surface": "Jaz", "readings": ["ジャズ"]}
+{"surface": "Jibo", "readings": ["ジーボ"]}
+{"surface": "Jitsi", "readings": ["ジッチ"]}
+{"surface": "Jotai", "readings": ["ジョタイ"]}
+{"surface": "Joystick", "readings": ["ジョイスティック"]}
+{"surface": "JuK", "readings": ["ジューク"]}
+{"surface": "Kaffeine", "readings": ["カフェイン"]}
+{"surface": "KAKASI", "readings": ["カカシ"]}
+{"surface": "KASLR", "readings": ["カスラー"]}
+{"surface": "Kate", "readings": ["ケイト"]}
+{"surface": "KEMURI", "readings": ["ケムリ"]}
+{"surface": "KIKI", "readings": ["キキ"]}
+{"surface": "kilobit", "readings": ["キロビット"]}
+{"surface": "KIN", "readings": ["キン"]}
+{"surface": "Kinza", "readings": ["キンザ"]}
+{"surface": "Kiro", "readings": ["キーロ"]}
+{"surface": "Kizasi", "readings": ["キザシ"]}
+{"surface": "KompoZer", "readings": ["コンポーザー"]}
+{"surface": "Kontakt", "readings": ["コンタクト"]}
+{"surface": "Kross", "readings": ["クロス"]}
+{"surface": "Kuroco", "readings": ["クロコ"]}
+{"surface": "Kurojica", "readings": ["クロジカ"]}
+{"surface": "L10n", "readings": ["ローカライズ"]}
+{"surface": "LAME", "readings": ["レイム"]}
+{"surface": "LAMP", "readings": ["ランプ"]}
+{"surface": "LAP", "readings": ["ラップ"]}
+{"surface": "LaTeX", "readings": ["ラテックス"]}
+{"surface": "Leela", "readings": ["リーラ"]}
+{"surface": "Lex", "readings": ["レック"]}
+{"surface": "LIGGGHTS", "readings": ["ライツ"]}
+{"surface": "LILO", "readings": ["リロ"]}
+{"surface": "Lisa", "readings": ["リサ"]}
+{"surface": "Lizzie", "readings": ["リジー"]}
+{"surface": "ln", "readings": ["リンク"]}
+{"surface": "LOC", "readings": ["ロック"]}
+{"surface": "LOCKSS", "readings": ["ロックス"]}
+{"surface": "Logicool", "readings": ["ロジ"]}
+{"surface": "LogMeIn Hamachi", "readings": ["ハマチ"]}
+{"surface": "LOGO", "readings": ["ロゴ"]}
+{"surface": "Lollypop", "readings": ["ロリポップ"]}
+{"surface": "LOVELETTER", "readings": ["ラブレター"]}
+{"surface": "Lustre", "readings": ["ラスター"]}
+{"surface": "LUT", "readings": ["ラット"]}
+{"surface": "LyN", "readings": ["リン"]}
+{"surface": "Macintosh", "readings": ["マッキントッシュ"]}
+{"surface": "mainframe", "readings": ["メインフレーム"]}
+{"surface": "Makefile", "readings": ["メークファイル"]}
+{"surface": "malware", "readings": ["マルウェア"]}
+{"surface": "MAN", "readings": ["マン"]}
+{"surface": "MANDARA", "readings": ["マンダラ"]}
+{"surface": "MANTA", "readings": ["マンタ"]}
+{"surface": "MAPI", "readings": ["マッピ"]}
+{"surface": "maser", "readings": ["メーザー"]}
+{"surface": "MATE", "readings": ["マテ"]}
+{"surface": "Matroska", "readings": ["マトリョーシカ"]}
+{"surface": "Maxwell", "readings": ["マクスウェル"]}
+{"surface": "MAYU", "readings": ["マユ"]}
+{"surface": "MeCab IPADIC", "readings": ["メカブ"]}
+{"surface": "Mechatronics", "readings": ["メカトロニクス"]}
+{"surface": "MEDIAS", "readings": ["メディアス"]}
+{"surface": "MEGA", "readings": ["メガ"]}
+{"surface": "Memex", "readings": ["メメックス"]}
+{"surface": "Mery", "readings": ["メリー"]}
+{"surface": "Mesen", "readings": ["メセン"]}
+{"surface": "MeSH", "readings": ["メッシュ"]}
+{"surface": "Metadata", "readings": ["メタデータ"]}
+{"surface": "Metaverse", "readings": ["メタバース"]}
+{"surface": "METEOR", "readings": ["メテオ"]}
+{"surface": "Metropolis-Adjusted Langevin Algorithm", "readings": ["マラ"]}
+{"surface": "Meviy", "readings": ["メビー"]}
+{"surface": "MEZON", "readings": ["メゾン"]}
+{"surface": "MIA", "readings": ["ミア"]}
+{"surface": "microcomputer", "readings": ["マイクロコンピュータ"]}
+{"surface": "microelectronics", "readings": ["マイクロエレクトロニクス"]}
+{"surface": "microprocessor", "readings": ["マイクロプロセッサ"]}
+{"surface": "microservices", "readings": ["マイクロサービス"]}
+{"surface": "Middleware", "readings": ["ミドルウェア"]}
+{"surface": "Midori", "readings": ["ミドリ"]}
+{"surface": "MIG", "readings": ["ミグ"]}
+{"surface": "MIM", "readings": ["ミム"]}
+{"surface": "MIMAMORI", "readings": ["ミマモリ"]}
+{"surface": "minicomputer", "readings": ["ミニコンピュータ"]}
+{"surface": "MiniDisc", "readings": ["ミニディスク"]}
+{"surface": "Minimo", "readings": ["ミニモ"]}
+{"surface": "MiNT", "readings": ["ミント"]}
+{"surface": "Mirai", "readings": ["ミライ"]}
+{"surface": "Misora", "readings": ["ミソラ"]}
+{"surface": "MIXTURE", "readings": ["ミクスチャー"]}
+{"surface": "MODELLER", "readings": ["モデラー"]}
+{"surface": "Modo", "readings": ["モド"]}
+{"surface": "Monaca", "readings": ["モナカ"]}
+{"surface": "MonaOS", "readings": ["モナ"]}
+{"surface": "monday.com", "readings": ["マンデー"]}
+{"surface": "Monoxer", "readings": ["モノグサ"]}
+{"surface": "MOSA", "readings": ["モサ"]}
+{"surface": "MoverScore", "readings": ["ムーバー"]}
+{"surface": "Moya", "readings": ["モヤ"]}
+{"surface": "MR", "readings": ["マージリクエスト"]}
+{"surface": "MULE", "readings": ["ミュール"]}
+{"surface": "Multi Media Card", "readings": ["マルチメディアカード"]}
+{"surface": "Multibus", "readings": ["マルチバス"]}
+{"surface": "multimedia", "readings": ["マルチメディア"]}
+{"surface": "MULTOS", "readings": ["マルトス"]}
+{"surface": "MurmurHash", "readings": ["マーマー"]}
+{"surface": "MUSASI", "readings": ["ムサシ"]}
+{"surface": "musl", "readings": ["マッスル"]}
+{"surface": "mut", "readings": ["マット"]}
+{"surface": "mv", "readings": ["ムーブ"]}
+{"surface": "Mycin", "readings": ["マイシン"]}
+{"surface": "Mylo", "readings": ["マイロ"]}
+{"surface": "Nadeshiko", "readings": ["ナデシコ"]}
+{"surface": "Namazu", "readings": ["ナマズ"]}
+{"surface": "Nano", "readings": ["ナノ"]}
+{"surface": "neGcon", "readings": ["ネジコン"]}
+{"surface": "Neko", "readings": ["ネコ"]}
+{"surface": "NEM", "readings": ["ネム"]}
+{"surface": "NET", "readings": ["ネット"]}
+{"surface": "Netscape", "readings": ["ネスケ"]}
+{"surface": "NEUTRINO", "readings": ["ニュートリノ"]}
+{"surface": "NEWS", "readings": ["ニュース"]}
+{"surface": "nico.", "readings": ["ニコ"]}
+{"surface": "Nisshi", "readings": ["ニッシ"]}
+{"surface": "nn.Conv2d", "readings": ["コンボリューション"]}
+{"surface": "nn.Parameter", "readings": ["パラメーター"]}
+{"surface": "Noesis", "readings": ["ノエシス"]}
+{"surface": "None", "readings": ["ヌル", "ノン"]}
+{"surface": "NOS", "readings": ["ノス"]}
+{"surface": "note PC", "readings": ["ノーパソ"]}
+{"surface": "Nouveau", "readings": ["ヌーヴォー"]}
+{"surface": "Nowa", "readings": ["ノワ"]}
+{"surface": "Nuke", "readings": ["ヌーク"]}
+{"surface": "Nura", "readings": ["ヌラ"]}
+{"surface": "OCTOBA", "readings": ["オクトバ"]}
+{"surface": "Odds Ratio Preference Optimization", "readings": ["オーポ"]}
+{"surface": "offline", "readings": ["オフライン"]}
+{"surface": "OLE", "readings": ["オーレ"]}
+{"surface": "Omeka", "readings": ["オメカ"]}
+{"surface": "OMNIA", "readings": ["オムニア"]}
+{"surface": "online", "readings": ["オンライン"]}
+{"surface": "online storage", "readings": ["オンラインストレージ"]}
+{"surface": "ONNX", "readings": ["オニキス"]}
+{"surface": "Ook!", "readings": ["ウーク"]}
+{"surface": "oops", "readings": ["ウップス"]}
+{"surface": "OPINION", "readings": ["オピニオン"]}
+{"surface": "Optional", "readings": ["オプショナル"]}
+{"surface": "ORB", "readings": ["オーブ"]}
+{"surface": "OROCHI", "readings": ["オロチ"]}
+{"surface": "Out-of-fold", "readings": ["オーオフ"]}
+{"surface": "PaaS", "readings": ["パーズ"]}
+{"surface": "packaged software", "readings": ["パッケージソフトウェア"]}
+{"surface": "packer.nvim", "readings": ["パッカー"]}
+{"surface": "PAInter", "readings": ["ペインター"]}
+{"surface": "paperless", "readings": ["ペーパーレス"]}
+{"surface": "PAQ", "readings": ["パック"]}
+{"surface": "parametron", "readings": ["パラメトロン"]}
+{"surface": "Parsing Expression Grammar", "readings": ["ペグ"]}
+{"surface": "Pascal", "readings": ["パスカル"]}
+{"surface": "Passwd", "readings": ["パスワード"]}
+{"surface": "Path Aggregation Network", "readings": ["パン"]}
+{"surface": "patience", "readings": ["ペーシェンス"]}
+{"surface": "payload", "readings": ["ペイロード"]}
+{"surface": "PECL", "readings": ["ピクル"]}
+{"surface": "PEEK", "readings": ["ピーク"]}
+{"surface": "Performa", "readings": ["パフォーマ"]}
+{"surface": "Personal Access Token", "readings": ["パット"]}
+{"surface": "PERT", "readings": ["パート"]}
+{"surface": "Perturbed-Attention Guidance", "readings": ["パグ"]}
+{"surface": "PhD", "readings": ["ドクター"]}
+{"surface": "Phonon", "readings": ["フォノン"]}
+{"surface": "PIAFS", "readings": ["ピアフ"]}
+{"surface": "PIC", "readings": ["ピック"]}
+{"surface": "PictBridge", "readings": ["ピクトブリッジ"]}
+{"surface": "Pirka", "readings": ["ピリカ"]}
+{"surface": "pkg", "readings": ["パッケージ"]}
+{"surface": "Plagger", "readings": ["プラガー"]}
+{"surface": "PLaMo", "readings": ["プラモ"]}
+{"surface": "PlayStation", "readings": ["プレステ"]}
+{"surface": "Plone", "readings": ["プローン"]}
+{"surface": "PLUS", "readings": ["プラス"]}
+{"surface": "PNG", "readings": ["ピング"]}
+{"surface": "PoC", "readings": ["ポック"]}
+{"surface": "POI", "readings": ["ポイ"]}
+{"surface": "POKE", "readings": ["ポーク"]}
+{"surface": "Poken", "readings": ["ポーケン"]}
+{"surface": "Polkadot", "readings": ["ポルカドット"]}
+{"surface": "polycarbonate", "readings": ["ポリカーボネート"]}
+{"surface": "Postdoc", "readings": ["ポスドク"]}
+{"surface": "POWER", "readings": ["パワー"]}
+{"surface": "Poynting", "readings": ["ポインティング"]}
+{"surface": "prefix", "readings": ["プレフィクス"]}
+{"surface": "Prezi", "readings": ["プレジ"]}
+{"surface": "PRIME", "readings": ["プライム"]}
+{"surface": "Priors", "readings": ["プライア"]}
+{"surface": "PrismJS", "readings": ["プリズム"]}
+{"surface": "Processing", "readings": ["プロセシング"]}
+{"surface": "Proof of Work", "readings": ["ポウ"]}
+{"surface": "PROPOSITION", "readings": ["プロポジション"]}
+{"surface": "proteome", "readings": ["プロテオーム"]}
+{"surface": "Psiphon", "readings": ["サイフォン"]}
+{"surface": "pytest.mark.skip", "readings": ["スキップ"]}
+{"surface": "RACI", "readings": ["レイシー"]}
+{"surface": "RAS", "readings": ["ラス"]}
+{"surface": "Re:VIEW", "readings": ["リビュー"]}
+{"surface": "Reaktor", "readings": ["リアクター"]}
+{"surface": "recover", "readings": ["リカバー"]}
+{"surface": "ReCycle!", "readings": ["リサイクル"]}
+{"surface": "Redox", "readings": ["レドックス"]}
+{"surface": "REDUCE", "readings": ["リデュース"]}
+{"surface": "refactoring", "readings": ["リファクタリング"]}
+{"surface": "Reflex", "readings": ["レフレックス"]}
+{"surface": "RELAX NG", "readings": ["リラクシング"]}
+{"surface": "Relay", "readings": ["リレー"]}
+{"surface": "Remix", "readings": ["リミックス"]}
+{"surface": "Replicant", "readings": ["レプリカント"]}
+{"surface": "RIA", "readings": ["リア"]}
+{"surface": "RIP", "readings": ["リップ"]}
+{"surface": "RISC", "readings": ["リスク"]}
+{"surface": "Robi", "readings": ["ロビ"]}
+{"surface": "robotic process automation", "readings": ["ロボティックプロセスオートメーション"]}
+{"surface": "rootDir", "readings": ["ルートディレクトリ"]}
+{"surface": "Runway", "readings": ["ランウェー", "ランウエイ"]}
+{"surface": "S.E.P.I.A.", "readings": ["セピア"]}
+{"surface": "S3 Compatible", "readings": ["コンパチ"]}
+{"surface": "SaaS", "readings": ["サーズ"]}
+{"surface": "SABRE", "readings": ["セーバー"]}
+{"surface": "SAGAN", "readings": ["サガン"]}
+{"surface": "SageMath", "readings": ["セイジ"]}
+{"surface": "SAL", "readings": ["サル"]}
+{"surface": "SAML", "readings": ["サムル"]}
+{"surface": "Sango", "readings": ["サンゴ"]}
+{"surface": "SARSA(λ)", "readings": ["サルサ"]}
+{"surface": "SATCH", "readings": ["サッチ"]}
+{"surface": "scalability", "readings": ["スケーラビリティ"]}
+{"surface": "scraper", "readings": ["スクレーパ"]}
+{"surface": "SCUBA", "readings": ["スキューバ"]}
+{"surface": "Seahorse", "readings": ["シーホース"]}
+{"surface": "SEED", "readings": ["シード"]}
+{"surface": "Segoe", "readings": ["シーゴ"]}
+{"surface": "SELFY", "readings": ["セルフィ"]}
+{"surface": "Semaphore", "readings": ["セマフォア"]}
+{"surface": "Sempron", "readings": ["センプロン"]}
+{"surface": "seq", "readings": ["セク"]}
+{"surface": "servent", "readings": ["サーバント"]}
+{"surface": "SHA", "readings": ["シャー"]}
+{"surface": "ShaMo!", "readings": ["シャモ"]}
+{"surface": "shareware", "readings": ["シェアウェア"]}
+{"surface": "Shiira", "readings": ["シイラ"]}
+{"surface": "Shizuku", "readings": ["シズク"]}
+{"surface": "Shuriken", "readings": ["シュリケン"]}
+{"surface": "SiC", "readings": ["シック"]}
+{"surface": "Simeji", "readings": ["シメジ"]}
+{"surface": "SimplE", "readings": ["シンプル"]}
+{"surface": "sinh", "readings": ["シン"]}
+{"surface": "SIRi", "readings": ["シリ"]}
+{"surface": "SITE", "readings": ["サイト"]}
+{"surface": "Skeb", "readings": ["スケブ"]}
+{"surface": "SKILL", "readings": ["スキル"]}
+{"surface": "SLAX", "readings": ["スラックス"]}
+{"surface": "SLIME", "readings": ["スライム"]}
+{"surface": "SMILE", "readings": ["スマイル"]}
+{"surface": "Smooz", "readings": ["スムーズ"]}
+{"surface": "SOCKS5", "readings": ["ソックス"]}
+{"surface": "softphone", "readings": ["ソフトフォン"]}
+{"surface": "SOLID", "readings": ["ソリッド"]}
+{"surface": "Soluto", "readings": ["ソルト"]}
+{"surface": "SOM", "readings": ["ソム"]}
+{"surface": "SOT-23", "readings": ["ソット"]}
+{"surface": "SPA", "readings": ["スパ"]}
+{"surface": "SPAM", "readings": ["スパム"]}
+{"surface": "SPDY", "readings": ["スピーディー"]}
+{"surface": "Specification", "readings": ["スペック"]}
+{"surface": "SPHINCS+", "readings": ["スフィンクス"]}
+{"surface": "SPICE", "readings": ["スパイス"]}
+{"surface": "Sprig", "readings": ["スプリッグ"]}
+{"surface": "Spring Initializr", "readings": ["イニシャライザー"]}
+{"surface": "spyware", "readings": ["スパイウェア"]}
+{"surface": "sqrt", "readings": ["スクート"]}
+{"surface": "Stanford Alpaca", "readings": ["アルパカ"]}
+{"surface": "STAR", "readings": ["スター"]}
+{"surface": "Stata", "readings": ["スタータ"]}
+{"surface": "std::apply", "readings": ["アプライ"]}
+{"surface": "std::atomic", "readings": ["アトミック"]}
+{"surface": "std::conjunction", "readings": ["コンジャンクション"]}
+{"surface": "std::decay", "readings": ["ディケイ"]}
+{"surface": "std::function", "readings": ["ファンクション"]}
+{"surface": "std::future", "readings": ["フューチャー"]}
+{"surface": "std::list", "readings": ["リスト"]}
+{"surface": "std::locale", "readings": ["ロケール"]}
+{"surface": "std::pair", "readings": ["ペア"]}
+{"surface": "std::process", "readings": ["プロセス"]}
+{"surface": "std::promise", "readings": ["プロミス"]}
+{"surface": "std::set", "readings": ["セット"]}
+{"surface": "std::span", "readings": ["スパン"]}
+{"surface": "std::thread", "readings": ["スレッド"]}
+{"surface": "Steadicam", "readings": ["ステディカム"]}
+{"surface": "StiLL", "readings": ["スティル"]}
+{"surface": "Stirling", "readings": ["スターリング"]}
+{"surface": "Streem", "readings": ["ストリーム"]}
+{"surface": "STUDIO", "readings": ["スタジオ"]}
+{"surface": "subnet", "readings": ["サブネット"]}
+{"surface": "subroutine", "readings": ["サブルーチン"]}
+{"surface": "Successor", "readings": ["サクセッサー"]}
+{"surface": "suffix", "readings": ["サフィクス"]}
+{"surface": "Susie", "readings": ["スージー"]}
+{"surface": "Sylpheed", "readings": ["シルフィード"]}
+{"surface": "TANPAKU", "readings": ["タンパク"]}
+{"surface": "TAPE", "readings": ["テープ"]}
+{"surface": "Tata Consultancy Services", "readings": ["タタ"]}
+{"surface": "TCP Selective Acknowledgment", "readings": ["サック"]}
+{"surface": "TCP Window", "readings": ["ウィンドウ"]}
+{"surface": "Technostress", "readings": ["テクノストレス"]}
+{"surface": "telework", "readings": ["テレワーク"]}
+{"surface": "TELLER", "readings": ["テラー"]}
+{"surface": "TEMPEST", "readings": ["テンペスト"]}
+{"surface": "TestNG", "readings": ["テスティング"]}
+{"surface": "tetracene", "readings": ["テトラセン"]}
+{"surface": "TeX", "readings": ["テック"]}
+{"surface": "TEXT", "readings": ["テキスト"]}
+{"surface": "tf.math.equal", "readings": ["イコール"]}
+{"surface": "tf.math.greater", "readings": ["グレーター"]}
+{"surface": "tf.math.less", "readings": ["レス"]}
+{"surface": "tf.nest", "readings": ["ネスト"]}
+{"surface": "tf.where", "readings": ["ウェア"]}
+{"surface": "thop", "readings": ["トップ"]}
+{"surface": "Thunar", "readings": ["ソナー"]}
+{"surface": "TIES", "readings": ["タイズ"]}
+{"surface": "timeout", "readings": ["タイムアウト"]}
+{"surface": "TIN", "readings": ["ティン"]}
+{"surface": "TL", "readings": ["タイムライン"]}
+{"surface": "tldr", "readings": ["ティーラー"]}
+{"surface": "Toggl Track", "readings": ["トグル"]}
+{"surface": "tokenizer.encode", "readings": ["エンコード"]}
+{"surface": "tokenizer.train()", "readings": ["トレイン"]}
+{"surface": "Tomoe", "readings": ["トモエ"]}
+{"surface": "Top of Rack", "readings": ["トール"]}
+{"surface": "Tor", "readings": ["トーア"]}
+{"surface": "torch.nn.functional", "readings": ["ファンクショナル", "エフ"]}
+{"surface": "torch.outer", "readings": ["アウター"]}
+{"surface": "torch.percentile", "readings": ["パーセンタイル"]}
+{"surface": "torch.profiler", "readings": ["プロファイラー"]}
+{"surface": "torch.real", "readings": ["リアル"]}
+{"surface": "torch.roll", "readings": ["ロール"]}
+{"surface": "torch.sort", "readings": ["ソート"]}
+{"surface": "torch.squeeze", "readings": ["スクイーズ"]}
+{"surface": "Trac", "readings": ["トラック"]}
+{"surface": "tracing", "readings": ["トレーシング"]}
+{"surface": "Trackback", "readings": ["トラックバック"]}
+{"surface": "transponder", "readings": ["トランスポンダ"]}
+{"surface": "Treebank", "readings": ["ツリーバンク"]}
+{"surface": "tril", "readings": ["トリル"]}
+{"surface": "TRON", "readings": ["トロン"]}
+{"surface": "TSUBAME", "readings": ["ツバメ"]}
+{"surface": "tuple", "readings": ["タプル"]}
+{"surface": "Tuta", "readings": ["トゥータ"]}
+{"surface": "U.2", "readings": ["ユーツー"]}
+{"surface": "Uncoon", "readings": ["アンクーン"]}
+{"surface": "UNDO", "readings": ["アンドゥ"]}
+{"surface": "UniDic", "readings": ["ユニディック"]}
+{"surface": "uninstall", "readings": ["アンインストール"]}
+{"surface": "Uniq", "readings": ["ユニーク"]}
+{"surface": "uploader", "readings": ["アップローダー"]}
+{"surface": "UrEDAS", "readings": ["ユレダス"]}
+{"surface": "URI", "readings": ["ユーライ"]}
+{"surface": "User-Agent", "readings": ["ユーエー"]}
+{"surface": "Utatane", "readings": ["ウタタネ"]}
+{"surface": "UTAU", "readings": ["ウタウ"]}
+{"surface": "varistor", "readings": ["バリスタ"]}
+{"surface": "VAX", "readings": ["バックス"]}
+{"surface": "VeRA", "readings": ["ベラ"]}
+{"surface": "Viber", "readings": ["バイバー"]}
+{"surface": "Vidro", "readings": ["ビードロ"]}
+{"surface": "Viscuit", "readings": ["ビスケット"]}
+{"surface": "ViT", "readings": ["ビット"]}
+{"surface": "vocoder", "readings": ["ヴォコーダー"]}
+{"surface": "void*", "readings": ["ボイド"]}
+{"surface": "Volatility", "readings": ["ボラティリティ"]}
+{"surface": "Voyage AI", "readings": ["ヴォヤージュ"]}
+{"surface": "WACATE", "readings": ["ワカテ"]}
+{"surface": "WAV", "readings": ["ウェイヴ"]}
+{"surface": "wiki", "readings": ["ウィキ"]}
+{"surface": "WISP", "readings": ["ウィスプ"]}
+{"surface": "workflow", "readings": ["ワークフロー"]}
+{"surface": "WORLD", "readings": ["ワールド"]}
+{"surface": "Xacariva", "readings": ["サカリバ"]}
+{"surface": "XACT", "readings": ["イグザクト"]}
+{"surface": "XAMPP", "readings": ["シャンプ"]}
+{"surface": "Xe", "readings": ["ゼーイー"]}
+{"surface": "XYM", "readings": ["ジム"]}
+{"surface": "YaCy", "readings": ["ヤシー"]}
+{"surface": "YAML", "readings": ["ヤメル"]}
+{"surface": "Yamory", "readings": ["ヤモリー"]}
+{"surface": "Yay!", "readings": ["イェイ"]}
+{"surface": "Yggdrasil", "readings": ["ユグドラシル"]}
+{"surface": "Yoritsuki", "readings": ["ヨリツキ"]}
+{"surface": "Yuzu", "readings": ["ユズ"]}
+{"surface": "z", "readings": ["ズィー"]}
+{"surface": "Zalo", "readings": ["ザロ"]}
+{"surface": "Zarr", "readings": ["ザール"]}
+{"surface": "Zaurus", "readings": ["ザウルス"]}
+{"surface": "Zune", "readings": ["ズーン"]}

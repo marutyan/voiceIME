@@ -26,7 +26,8 @@ EXPECTED_ESTIMATES = {
             "hft": (1327, 38.44)},
 }
 # 見積もりの再現に使う、単独の変更(2)・(3)の条件。
-ESTIMATE_RULES = {**RULES, "f": Rule(False, True, DEFAULT_MIN_SCORE), "t": Rule(False, False, 70.0)}
+ESTIMATE_RULES = {**{k: RULES[k] for k in ("current", "h", "hf", "hft")},
+                  "f": Rule(None, True, DEFAULT_MIN_SCORE), "t": Rule(None, False, 70.0)}
 
 
 def inputs(split: str) -> list[tuple[str, str]]:

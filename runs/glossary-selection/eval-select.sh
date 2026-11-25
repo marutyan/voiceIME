@@ -11,8 +11,8 @@ model="${2:?整形モデルの重み}"
 test -s "$model/config.json"
 novel="$FR3/inputs/test-novel-20261122"
 check_gpu
-# 本評価の4条件と、通常文も再認識した参考の4条件（<条件>-rerun、valとtest-novelだけ）。
-for rule in current h hf hft current-rerun h-rerun hf-rerun hft-rerun; do
+# 本評価の条件と、通常文も再認識した参考の条件（<条件>-rerun、valとtest-novelだけ）。出力済みの集合は飛ばす。
+for rule in current h hf hft g gf current-rerun h-rerun hf-rerun hft-rerun g-rerun gf-rerun; do
   jobs="$SEL/evaluation/inputs/$rule/jobs.json"
   [[ -s "$jobs" ]] || { echo "入力がない: $jobs" >&2; exit 1; }
   out="$SEL/evaluation/$tag/$rule/inference"

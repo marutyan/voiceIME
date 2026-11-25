@@ -31,7 +31,8 @@ REFERENCE_OUTPUTS = {
     "F3b-bal": HOME / "voiceime-work-f3b/evaluation/F3b-bal/inference",
 }
 # 本評価の4条件と、通常文も再認識した参考の4条件（valとtest-novelだけ）。
-RULES = ("current", "h", "hf", "hft", "current-rerun", "h-rerun", "hf-rerun", "hft-rerun")
+RULES = ("current", "h", "hf", "hft", "g", "gf",
+         "current-rerun", "h-rerun", "hf-rerun", "hft-rerun", "g-rerun", "gf-rerun")
 REGULAR = ("val", "test-novel")
 CUSTOM = ("val-custom", "novel-custom", "add-custom")
 # 既報値（F3-customの記録）。通常文は（用語の正解数、CER）、専用評価は対象語の正解数。F3bは既報値が無い。
@@ -110,6 +111,9 @@ def main() -> None:
                 else:
                     m, _ = custom(run, lists, split)
                     m["unspoken_insertions"] = extra_counts(run, split, lists, seen)["raw"]["unspoken_insertions"]
+                # 現行の辞書の読みで判定した挿入（(1) は一覧の読みを増やし、挿入を少なく数えるため、条件間の比較用）。
+                neutral = lists.parent / "glossary-current-readings.jsonl"
+                m["unspoken_insertions_current_readings"] = extra_counts(run, split, neutral, seen)["raw"]["unspoken_insertions"]
                 listed = [len(r["glossary"]) for r in read(lists)]
                 m["list_entries_mean"] = round(sum(listed) / len(listed), 2)
                 rows[(model, rule, split)] = per_row(run, manifest, split)

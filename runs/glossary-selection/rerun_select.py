@@ -129,6 +129,15 @@ def plan_regular(name: str) -> list[tuple[str, list[dict]]]:
     return [(i, h) for (i, _), h in todo.items()]
 
 
+def recognize_missing(name: str, path, todo: list[tuple[str, list[dict]]]) -> None:
+    """保存済みの結果に無い（発話, ヒント）の組だけを認識し、後ろに足して保存する（条件を後から足した場合）。"""
+    rows = read(path) if path.exists() else []
+    done = {(r["id"], json.dumps(r["hints"], ensure_ascii=False)) for r in rows}
+    missing = [(i, h) for i, h in todo if (i, json.dumps(h, ensure_ascii=False)) not in done]
+    if missing or not path.exists():
+        write(path, rows + run(name, missing))
+
+
 def main() -> None:
     """集合ごとに計画を数え、`--plan` でなければ再認識して data/haas-rerun/<集合>.jsonl へ保存する。"""
     only_plan = "--plan" in sys.argv
@@ -142,8 +151,7 @@ def main() -> None:
         if only_plan:
             continue
         path = out / f"{name}.jsonl"
-        if not path.exists():
-            write(path, run(name, todo))
+        recognize_missing(name, path, todo)
         summary[name]["recognized"] = len(read(path))
         # 対照：第2回と同じヒントで先頭CONTROL行を認識し直し、保存済みの採否後の文と一致する割合を見る（再認識の揺れ）。
         control_path = out / f"control-{name}.jsonl"
@@ -162,8 +170,7 @@ def main() -> None:
         if only_plan:
             continue
         path = out / f"{name}.jsonl"
-        if not path.exists():
-            write(path, run(name, todo))
+        recognize_missing(name, path, todo)
         summary[name]["recognized"] = len(read(path))
     (DATA / ("haas-rerun-plan.json" if only_plan else "haas-rerun-summary.json")).write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
