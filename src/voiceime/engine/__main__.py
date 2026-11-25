@@ -25,7 +25,7 @@ DEFAULT_FORMATTER_MAX_GLOSSARY = 48
 # 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
 DEFAULT_AUX_ASR = "qwen3-asr-0.6b-8bit"
 DEFAULT_FORMATTER = (
-    REPO_ROOT / "models" / "formatter" / "sft3-d-qwen3.5-0.8b-fullscratch" / "mlx-4bit"
+    REPO_ROOT / "models" / "formatter" / "f3b-sub-soup01" / "mlx-4bit"
 )
 DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
 
