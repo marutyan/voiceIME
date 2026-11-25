@@ -1,0 +1,201 @@
+{
+  "train": {
+    "source_rows": 111528,
+    "rows_with_selector_list": 82086,
+    "linked_audio": 82086,
+    "used_rows": 82086,
+    "excluded": {
+      "実ASRの入力が無い（音声なしの行）": 29442
+    },
+    "over_30s": 0,
+    "formats": {
+      "16000Hz/1ch": 82086
+    },
+    "seconds_all_linked": {
+      "n": 82086,
+      "mean": 11.62,
+      "min": 2.13,
+      "p10": 4.6,
+      "median": 10.8,
+      "p90": 19.8,
+      "p99": 25.12,
+      "max": 30.0,
+      "histogram_5s": {
+        "0": 10057,
+        "5": 26219,
+        "10": 23333,
+        "15": 14727,
+        "20": 6854,
+        "25": 881,
+        "30": 15
+      }
+    },
+    "seconds_used": {
+      "n": 82086,
+      "mean": 11.62,
+      "min": 2.13,
+      "p10": 4.6,
+      "median": 10.8,
+      "p90": 19.8,
+      "p99": 25.12,
+      "max": 30.0,
+      "histogram_5s": {
+        "0": 10057,
+        "5": 26219,
+        "10": 23333,
+        "15": 14727,
+        "20": 6854,
+        "25": 881,
+        "30": 15
+      }
+    },
+    "hours_used": 265.0,
+    "by_set": {
+      "full-scratch": 66489,
+      "train-custom": 6357,
+      "add-train": 9240
+    },
+    "tags": {
+      "self_correction": 18349,
+      "list": 7655
+    },
+    "glossary_cap": {
+      "20": 82086
+    },
+    "manifests": [
+      "/home/maru/voiceime-work-tts/outputs/r3-train-20261122/manifest.jsonl",
+      "/home/maru/voiceime-work-tts/outputs/r3-audio-topup-20261123/manifest.jsonl",
+      "/home/maru/voiceime-work-qwenasr/exp-2026-11-21-qwen3asr-e2e/data/tts/train/manifest.jsonl",
+      "/home/maru/voiceime-work-tts/outputs/qwenasr-train-missing-20261122-8b2ccc9a-all/manifest.jsonl",
+      "/home/maru/voiceime-work-custom/round2/tts/train-custom/manifest.jsonl",
+      "/home/maru/voiceime-work-custom/round2/tts/add-train/manifest.jsonl"
+    ]
+  },
+  "internal_val": {
+    "rows": 970,
+    "over_30s": 0,
+    "max_list": 20
+  },
+  "eval": {
+    "val": {
+      "rows": 1000,
+      "over_30s": 0,
+      "seconds": {
+        "n": 1000,
+        "mean": 11.34,
+        "min": 2.64,
+        "p10": 5.76,
+        "median": 10.2,
+        "p90": 18.56,
+        "p99": 24.44,
+        "max": 30.0,
+        "histogram_5s": {
+          "0": 58,
+          "5": 427,
+          "10": 279,
+          "15": 171,
+          "20": 58,
+          "25": 5,
+          "30": 2
+        }
+      },
+      "max_list": 48,
+      "audio_manifest": "/home/maru/voiceime-work-qwenasr/exp-2026-11-21-qwen3asr-e2e/data/tts/val/manifest.jsonl",
+      "glossary": "/home/maru/voiceime-work-f3custom/evaluation/inputs/val/glossary.jsonl"
+    },
+    "test-novel": {
+      "rows": 500,
+      "over_30s": 0,
+      "seconds": {
+        "n": 500,
+        "mean": 12.02,
+        "min": 3.72,
+        "p10": 6.49,
+        "median": 10.64,
+        "p90": 20.0,
+        "p99": 25.43,
+        "max": 29.76,
+        "histogram_5s": {
+          "0": 18,
+          "5": 196,
+          "10": 155,
+          "15": 80,
+          "20": 46,
+          "25": 5
+        }
+      },
+      "max_list": 48,
+      "audio_manifest": "/home/maru/voiceime-work-tts/outputs/r3-test-novel-20261122/manifest.jsonl",
+      "glossary": "/home/maru/voiceime-work-f3custom/evaluation/inputs/test-novel/glossary.jsonl"
+    },
+    "val-custom": {
+      "rows": 999,
+      "over_30s": 0,
+      "seconds": {
+        "n": 999,
+        "mean": 5.49,
+        "min": 2.28,
+        "p10": 3.28,
+        "median": 4.24,
+        "p90": 10.12,
+        "p99": 19.88,
+        "max": 23.88,
+        "histogram_5s": {
+          "0": 722,
+          "5": 176,
+          "10": 53,
+          "15": 41,
+          "20": 7
+        }
+      },
+      "max_list": 48,
+      "audio_manifest": "/home/maru/voiceime-work-custom/round2/tts/val-custom/manifest.jsonl",
+      "glossary": "/home/maru/voiceime-work-f3custom/evaluation/inputs/val-custom/glossary.jsonl"
+    },
+    "novel-custom": {
+      "rows": 63,
+      "over_30s": 0,
+      "seconds": {
+        "n": 63,
+        "mean": 11.37,
+        "min": 3.36,
+        "p10": 5.16,
+        "median": 9.56,
+        "p90": 19.19,
+        "p99": 23.04,
+        "max": 22.56,
+        "histogram_5s": {
+          "0": 5,
+          "5": 28,
+          "10": 13,
+          "15": 13,
+          "20": 4
+        }
+      },
+      "max_list": 48,
+      "audio_manifest": "/home/maru/voiceime-work-custom/round2/tts/novel-custom/manifest.jsonl",
+      "glossary": "/home/maru/voiceime-work-f3custom/evaluation/inputs/novel-custom/glossary.jsonl"
+    },
+    "add-custom": {
+      "rows": 500,
+      "over_30s": 0,
+      "seconds": {
+        "n": 500,
+        "mean": 4.6,
+        "min": 2.64,
+        "p10": 3.28,
+        "median": 4.36,
+        "p90": 6.32,
+        "p99": 8.32,
+        "max": 9.24,
+        "histogram_5s": {
+          "0": 344,
+          "5": 156
+        }
+      },
+      "max_list": 48,
+      "audio_manifest": "/home/maru/voiceime-work-custom/round2/tts/add-custom/manifest.jsonl",
+      "glossary": "/home/maru/voiceime-work-f3custom/evaluation/inputs/add-custom/glossary.jsonl"
+    }
+  }
+}

@@ -1,0 +1,303 @@
+{
+  "reference": "F3b-sub-soup01",
+  "model_dir": "evaluation/main/inference",
+  "scores": {
+    "F3b-sub-soup01": {
+      "val": {
+        "terms_correct": 1356,
+        "terms": 1427,
+        "cer": 0.025742657755476375,
+        "unspoken_insertions": 49,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.06339205349106339,
+          "exact": 131
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.04801798120147119,
+          "exact": 48
+        }
+      },
+      "test-novel": {
+        "terms_correct": 428,
+        "terms": 500,
+        "cer": 0.03132595193086687,
+        "unspoken_insertions": 41,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.057412015641663705,
+          "exact": 65
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06755934266585514,
+          "exact": 23
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 941,
+        "target_correct": 735,
+        "listed": 562,
+        "target_correct_listed": 531,
+        "target_correct_unlisted": 204,
+        "form:custom:rows": 819,
+        "form:custom:correct": 594,
+        "cer": 0.06531990823349478
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 22,
+        "target_correct": 22,
+        "listed": 22,
+        "target_correct_listed": 20,
+        "target_correct_unlisted": 2,
+        "cer": 0.09643870154427986
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 481,
+        "target_correct": 481,
+        "listed": 404,
+        "target_correct_listed": 400,
+        "target_correct_unlisted": 81,
+        "form:custom:rows": 500,
+        "form:custom:correct": 481,
+        "cer": 0.015303791685701234
+      }
+    },
+    "Gemma": {
+      "val": {
+        "terms_correct": 1337,
+        "terms": 1427,
+        "cer": 0.037001117412662606,
+        "unspoken_insertions": 61,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.08962324803908962,
+          "exact": 113
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.06783816918675929,
+          "exact": 37
+        }
+      },
+      "test-novel": {
+        "terms_correct": 455,
+        "terms": 500,
+        "cer": 0.031287373172331316,
+        "unspoken_insertions": 38,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.0613224315677213,
+          "exact": 65
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06755934266585514,
+          "exact": 22
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 855,
+        "target_correct": 655,
+        "listed": 562,
+        "target_correct_listed": 534,
+        "target_correct_unlisted": 121,
+        "form:custom:rows": 819,
+        "form:custom:correct": 525,
+        "cer": 0.0911929645679327
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 26,
+        "target_correct": 26,
+        "listed": 22,
+        "target_correct_listed": 21,
+        "target_correct_unlisted": 5,
+        "cer": 0.09517806492278601
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 449,
+        "target_correct": 449,
+        "listed": 404,
+        "target_correct_listed": 398,
+        "target_correct_unlisted": 51,
+        "form:custom:rows": 500,
+        "form:custom:correct": 449,
+        "cer": 0.036622506471752705
+      }
+    }
+  },
+  "swaps": {
+    "val": {
+      "gemma_only": 29,
+      "soup01_only": 48
+    },
+    "test-novel": {
+      "gemma_only": 33,
+      "soup01_only": 6
+    },
+    "val-custom": {
+      "gemma_only": 39,
+      "soup01_only": 119
+    },
+    "novel-custom": {
+      "gemma_only": 4,
+      "soup01_only": 0
+    },
+    "add-custom": {
+      "gemma_only": 6,
+      "soup01_only": 38
+    }
+  },
+  "intervals": {
+    "Gemma - F3b-sub-soup01/val/all": {
+      "rows": 1000,
+      "diff_pt": 1.126,
+      "ci95": [
+        0.691,
+        1.588
+      ],
+      "better_worse_same": [
+        85,
+        169,
+        746
+      ]
+    },
+    "Gemma - F3b-sub-soup01/val/self_correction": {
+      "rows": 203,
+      "diff_pt": 2.623,
+      "ci95": [
+        0.725,
+        4.615
+      ],
+      "better_worse_same": [
+        24,
+        51,
+        128
+      ]
+    },
+    "Gemma - F3b-sub-soup01/val/list": {
+      "rows": 84,
+      "diff_pt": 1.982,
+      "ci95": [
+        0.653,
+        3.464
+      ],
+      "better_worse_same": [
+        7,
+        18,
+        59
+      ]
+    },
+    "Gemma - F3b-sub-soup01/test-novel/all": {
+      "rows": 500,
+      "diff_pt": -0.004,
+      "ci95": [
+        -0.624,
+        0.612
+      ],
+      "better_worse_same": [
+        68,
+        72,
+        360
+      ]
+    },
+    "Gemma - F3b-sub-soup01/test-novel/self_correction": {
+      "rows": 111,
+      "diff_pt": 0.391,
+      "ci95": [
+        -1.833,
+        2.612
+      ],
+      "better_worse_same": [
+        22,
+        25,
+        64
+      ]
+    },
+    "Gemma - F3b-sub-soup01/test-novel/list": {
+      "rows": 50,
+      "diff_pt": 0.0,
+      "ci95": [
+        -1.607,
+        1.595
+      ],
+      "better_worse_same": [
+        9,
+        10,
+        31
+      ]
+    },
+    "Gemma - F3b-sub-soup01/val-custom/all": {
+      "rows": 999,
+      "diff_pt": 2.587,
+      "ci95": [
+        1.834,
+        3.292
+      ],
+      "better_worse_same": [
+        94,
+        192,
+        713
+      ]
+    },
+    "Gemma - F3b-sub-soup01/novel-custom/all": {
+      "rows": 63,
+      "diff_pt": -0.126,
+      "ci95": [
+        -1.04,
+        0.761
+      ],
+      "better_worse_same": [
+        11,
+        9,
+        43
+      ]
+    },
+    "Gemma - F3b-sub-soup01/add-custom/all": {
+      "rows": 500,
+      "diff_pt": 2.132,
+      "ci95": [
+        1.303,
+        3.081
+      ],
+      "better_worse_same": [
+        15,
+        55,
+        430
+      ]
+    }
+  },
+  "val_first200": {
+    "F3b-sub-soup01": {
+      "rows": 200,
+      "terms_correct": 234,
+      "terms": 256,
+      "cer": 0.03561673768163444
+    },
+    "Gemma": {
+      "rows": 200,
+      "terms_correct": 240,
+      "terms": 256,
+      "cer": 0.030044794056593466
+    },
+    "Gemma-base": {
+      "rows": 200,
+      "terms_correct": 195,
+      "terms": 256,
+      "cer": 0.7421610400961434
+    }
+  }
+}

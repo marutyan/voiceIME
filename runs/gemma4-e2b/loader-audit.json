@@ -1,0 +1,79 @@
+{
+  "train_rows": 82086,
+  "glossary_size": {
+    "0": 373,
+    "1": 414,
+    "2": 396,
+    "3": 523,
+    "4": 564,
+    "5": 585,
+    "6": 646,
+    "7": 707,
+    "8": 754,
+    "9": 384,
+    "10": 437,
+    "11": 460,
+    "12": 460,
+    "13": 469,
+    "14": 525,
+    "15": 520,
+    "16": 589,
+    "17": 589,
+    "18": 594,
+    "19": 622,
+    "20": 71475
+  },
+  "gold_terms_in_list": {
+    "listed": 78883,
+    "total": 104145
+  },
+  "cue_rewrite": {
+    "rows": 0,
+    "rewritten_once": 0
+  },
+  "train_tokens_2000": {
+    "max": 1055,
+    "median": 548.0,
+    "mean": 566.2
+  },
+  "train_supervised_tokens_2000": {
+    "max": 77,
+    "median": 26.0
+  },
+  "supervised_example": {
+    "target": "先週から着手しております新しい手法の調査について、3つの論文を読み終えましたので、報告いたします。",
+    "supervised_text": "先週から着手しております新しい手法の調査について、3つの論文を読み終えましたので、報告いたします。<turn|>\n"
+  },
+  "eval_tokens": {
+    "internal-val": {
+      "max": 1049,
+      "median": 521.5,
+      "max_supervised": 72
+    },
+    "eval/val": {
+      "max": 1310,
+      "median": 741.0,
+      "max_supervised": 72
+    },
+    "eval/test-novel": {
+      "max": 1293,
+      "median": 771.0,
+      "max_supervised": 70
+    },
+    "eval/val-custom": {
+      "max": 1199,
+      "median": 498,
+      "max_supervised": 63
+    },
+    "eval/novel-custom": {
+      "max": 1113,
+      "median": 721,
+      "max_supervised": 57
+    },
+    "eval/add-custom": {
+      "max": 1053,
+      "median": 529.0,
+      "max_supervised": 24
+    }
+  }
+}

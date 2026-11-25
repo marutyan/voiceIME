@@ -1,0 +1,10 @@
+- 11-26 03:13 準備：作業場と学習用の環境（.venv、torch 2.9.1+cu128、transformers 5.24.1、peft 0.22.0）を作成。google/gemma-4-E2B-it をキャッシュ ~/voiceime-work/hf へ取得（未取得だったため）。材料の監査は data/audit.json
+- 11-26 03:26 材料：F3b-sub 111,528行のうち音声と selector の一覧がある 82,086行（265時間、16kHzモノラル、30秒超 0行）。一覧なしの29,442行（うち音声ありは198行）は除外。試走 80-gemma-pilot をキューに投入
+- 11-26 04:57 試走 80 は起動時に失敗（exec -a で venv の場所を見失った）。env.sh に PYTHONHOME と site-packages を明示して 81-gemma-pilot-retry1 として再投入
+- 11-26 05:06 試走の学習完了（runs/pilot/train_summary.json）
+- 11-26 05:07 学習前（素の E2B）の val 先頭200行の推論完了（evaluation/base/inference）
+- 11-26 05:08 試走後の val 先頭200行の推論完了（evaluation/pilot/inference）
+- 11-26 05:09 試走：2,000行・250ステップで内部val（先頭200行）の損失 1.838→0.154、1ステップ 1.88秒、最大メモリ 40.6GiB。val先頭200行：学習前 用語195/256・CER 74.2%（2行が上限まで生成）、試走後 225/256・5.30%（soup01 234/256・3.56%）。本走は全行1エポック（見込み約3時間）で 82-gemma-train を投入
+- 11-26 08:00 本走の学習完了（runs/main/train_summary.json、LoRA の重み runs/main/best）
+- 11-26 08:05 本走の評価5集合の推論完了（evaluation/main/inference）
+- 11-26 08:09 採点：Gemma val 1337/1427・CER 3.70%（soup01 1356・2.57%、差 +1.13、+0.69〜+1.59）、言い直し行 8.96%、箇条書き行 6.78%、挿入61。test-novel 455/500・3.13%、val-custom 655/999、novel-custom 26/63、add-custom 449/500。soup01 の記録と区間の再現を確認（evaluation/scores.json）。悪い行・良い行の見本は evaluation/val-sample.json。自分のプロセスの残り無し
