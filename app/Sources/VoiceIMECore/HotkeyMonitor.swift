@@ -323,6 +323,8 @@ public final class CGEventTapHotkeyMonitor: HotkeyMonitoring {
         CGEvent.tapEnable(tap: tap, enable: true)
         self.tapHandle = EventTapHandle(tap: tap, source: source)
         self.isListenOnly = listenOnly
+        // 反応しないときに権限の状態を切り分けられるよう、監視の種類と権限の判定を記録する。
+        Self.logger.notice("CGEventTapを開始しました。listenOnly=\(listenOnly, privacy: .public) 入力監視=\(CGPreflightListenEventAccess(), privacy: .public) アクセシビリティ=\(AXIsProcessTrusted(), privacy: .public) mode=\(self.mode.rawValue, privacy: .public)")
         return true
     }
 
