@@ -1,0 +1,36 @@
+{
+ "rejects": {
+  "structure_mismatch": 2303,
+  "target_adds_words": 782,
+  "unmarked_filler": 392,
+  "rule_not_type2": 314,
+  "structure_double_particle": 192,
+  "abandoned_not_in_spoken": 186,
+  "untagged_latin_in_spoken": 146,
+  "filler_level_mismatch": 144,
+  "latin_term_reading_untagged": 96,
+  "held_out_leak": 77,
+  "rule_not_carry": 54,
+  "marker_in_target": 52,
+  "held_out_reading_leak": 32,
+  "structure_dangling_no": 22,
+  "x_not_in_abandoned": 16,
+  "filler_in_target": 12,
+  "restatement_dropped_kept_in_target": 11,
+  "missing_item": 11,
+  "restatement_dropped_not_in_spoken": 11,
+  "reading_not_in_glossary": 7,
+  "x_not_once_in_spoken": 5,
+  "broken_markup_in_spoken": 3,
+  "untagged_latin_in_target": 3,
+  "x_not_once_in_target": 3,
+  "restatement_marker_missing": 3,
+  "term_not_allowed": 2,
+  "assigned_term_missing_in_target": 1,
+  "unknown_filler": 1
+ },
+ "accepted": {
+  "train": 686,
+  "val": 113
+ }
+}

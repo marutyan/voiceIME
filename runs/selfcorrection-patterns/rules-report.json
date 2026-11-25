@@ -1,0 +1,15 @@
+{
+ "bases": {
+  "train": 44228,
+  "val": 1040
+ },
+ "known_terms": 16535,
+ "t4_surfaces_with_confusables": 14923,
+ "train-t3": 1000,
+ "train-t4": 1200,
+ "train-t5": 1000,
+ "val-t5": 100,
+ "val-t4": 100,
+ "val-t3": 100,
+ "val-t1": 100
+}

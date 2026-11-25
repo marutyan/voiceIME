@@ -1,0 +1,1409 @@
+{
+ "train_self_correction": {
+  "rows": 24402,
+  "counts": {
+   "1": 2970,
+   "1_term": 839,
+   "2": 982,
+   "2_carry": 101,
+   "3": 12,
+   "4": 2,
+   "4_close": 0,
+   "5": 0,
+   "repeat_both_dropped": 2157
+  },
+  "none_of_5": 20593,
+  "marker_words": {
+   "2": {
+    "ごめん、間違えた": 107,
+    "じゃなくて": 138,
+    "あ、違う": 145,
+    "あ、いや": 125,
+    "訂正で": 131,
+    "いや": 130,
+    "やっぱり": 124,
+    "っていうか": 115
+   },
+   "3": {
+    "やっぱり": 6,
+    "あ、違う": 3,
+    "ごめん、間違えた": 1,
+    "いや": 1,
+    "じゃなくて": 1
+   }
+  },
+  "examples": {
+   "1": [
+    {
+     "id": "train-v3-006780",
+     "spoken_marked": "ここのコード、リファクタリングしたいんだけど、[[contentMode|コンテンツモード]]の、その、設定を、設定を変えてみようかな。いや、やっぱり、今のままでも十分動くし、無理に、無理に変えなくていいかも。でも、可読性は、可読性は落ちてるしなあ。",
+     "target_text": "ここのコード、リファクタリングしたいんだけど、やっぱり今のままでも十分動くし、無理に変えなくていいかも。でも、可読性は落ちてるしなあ。",
+     "match": [
+      "無理に",
+      "可読性は"
+     ]
+    },
+    {
+     "id": "train-v3-012512",
+     "spoken_marked": "{えーと}、推論の高速化についてですが、{あの}、[[HyperLogLog|ハイパーログログ]]を、を導入して、{えー}、計算量を、計算量を減らす方法を検討しています。{その}、今の実装では、{うーん}、処理に時間が、時間がかかりすぎていて、訂正で、応答速度が低下していて、{まあ}、改善が必要です。",
+     "target_text": "推論の高速化についてですが、HyperLogLogを導入して計算量を減らす方法を検討しています。今の実装では応答速度が低下していて、改善が必要です。",
+     "match": [
+      "計算量を"
+     ]
+    },
+    {
+     "id": "synth-train-004581",
+     "spoken_marked": "[[C&C|シーアンドシー]]の、[[C&C|シーアンドシー]]のサーバーが、死んでる。訂正で、[[Firestore|ファイアストア]]の、[[Firestore|ファイアストア]]のデータが消えた。すぐ直す。",
+     "target_text": "Firestoreのデータが消えた。すぐ直す。",
+     "match": [
+      "Firestoreの"
+     ]
+    },
+    {
+     "id": "synth-train-030656",
+     "spoken_marked": "{あの}、データベースの移行についてなのですが、[[App Runner|アップランナー]]を使う、いや、[[App Runner|アップランナー]]への移行と、[[QuickSight|クイックサイト]]との連携を、連携を検討しています。データベース、データベースの移行作業は、少し時間がかかりそうです。",
+     "target_text": "データベースの移行についてなのですが、App Runnerへの移行と、QuickSightとの連携を検討しています。データベースの移行作業は、少し時間がかかりそうです。",
+     "match": [
+      "連携を",
+      "データベース"
+     ]
+    },
+    {
+     "id": "train-v3-027411",
+     "spoken_marked": "{えーと}、テストが、テストが落ちてしまいまして。{あの}、原因を、原因を調べているのですが、[[SPIFFS|スピフス]]の書き込み、あ、違う、読み込み失敗、あとは、{えー}、メモリ不足、それから、タイムアウトが発生しています。",
+     "target_text": "テストが落ちてしまいまして。原因を調べているのですが、\n- SPIFFSの読み込み失敗\n- メモリ不足\n- タイムアウト\nが発生しています。",
+     "match": [
+      "テストが",
+      "原因を"
+     ]
+    }
+   ],
+   "1_term": [
+    {
+     "id": "synth-train-027965",
+     "spoken_marked": "{えーと}、[[Uber|ウーバー]]の、[[Uber|ウーバー]]の、{あのー}、コンテナイメージを、コンテナイメージを小さくしたいです。{えーと}、[[Config|コンフィグ]]ファイルを、{あのー}、[[Config|コンフィグ]]ファイルを、訂正で、設定ファイルを最適化して、軽量化してください。{えーと}、{あのー}、やってくれますか？",
+     "target_text": "Uberのコンテナイメージを小さくしたいです。設定ファイルを最適化して、軽量化してください。やってくれますか？",
+     "match": [
+      "Uberの"
+     ]
+    },
+    {
+     "id": "synth-train-022873",
+     "spoken_marked": "{えーと}、{あの}、[[MSS|エムエスエス]]の、[[MSS|エムエスエス]]のバックアップについてですが、{その}、[[Compute Engine|コンピュートエンジン]]の、[[Compute Engine|コンピュートエンジン]]の設定を、あ、違う、[[SSH|エスエスエイチ]]経由での確認方法も含めて、確認させてください。{えー}、項目としては、1.データの同期、2.[[SSH|エスエスエイチ]]接続のテスト、3.復旧手順の、復旧手順の確認、の3点をお願いします。",
+     "target_text": "MSSのバックアップについてですが、SSH経由での確認方法も含めて、確認させてください。項目としては、\n- データの同期\n- SSH接続のテスト\n- 復旧手順の確認\nの3点をお願いします。",
+     "match": [
+      "MSSの"
+     ]
+    },
+    {
+     "id": "train-v3-021334",
+     "spoken_marked": "{えーと}、{あの}、[[Hitachi|ヒタチ]]の、[[Hitachi|ヒタチ]]の[[PC|ピーシー]]を、あ、違う、ワークステーションを購入。{まあ}、予算次第。",
+     "target_text": "Hitachiのワークステーションを購入。予算次第。",
+     "match": [
+      "Hitachiの"
+     ]
+    },
+    {
+     "id": "synth-train-017005",
+     "spoken_marked": "{えーと}、[[Haskell|ハスケル]]の、[[Haskell|ハスケル]]のライブラリを、バージョン2.1に、っていうか、3.0に更新した。{あの}、依存関係の修正。",
+     "target_text": "Haskellのライブラリをバージョン3.0に更新した。依存関係の修正。",
+     "match": [
+      "Haskellの"
+     ]
+    },
+    {
+     "id": "synth-train-027431",
+     "spoken_marked": "[[ACL|エーシーエル]]の、[[ACL|エーシーエル]]の権限、訂正で、コスト管理の権限、確認してほしい。",
+     "target_text": "ACLのコスト管理の権限、確認してほしい。",
+     "match": [
+      "ACLの"
+     ]
+    }
+   ],
+   "2": [
+    {
+     "id": "synth-train-039679",
+     "spoken_marked": "{えーと}、[[find|ファインド]]関数の、{あの}、戻り値の仕様についてなんですけど、{うーん}、[[eval|エバル]]関数の呼び出し方も、{えー}、いや、[[eval|エバル]]関数の引数も、{あー}、やっぱり見直したほうがいいかなって、{あの}、思っています。[[find|ファインド]]の、{えー}、設計、大丈夫ですかね。",
+     "target_text": "find関数の戻り値の仕様について、eval関数の引数も見直したほうがいいかなと思っています。findの設計、大丈夫ですかね。",
+     "match": [
+      "なんですけど、eval関数の呼び出し方も、…いや"
+     ]
+    },
+    {
+     "id": "train-v3-021737",
+     "spoken_marked": "{えーと}、社内の手順書見たけど、ファンクションズフレームワークの使い方が、あ、違う、設定方法が分かりにくくない？{なんか}、書き直したほうがいい気がする。",
+     "target_text": "社内の手順書見たけど、Functions Frameworkの設定方法が分かりにくくない？書き直したほうがいい気がする。",
+     "match": [
+      "、ファンクションズフレームワークの使い方が、…あ、違う"
+     ]
+    },
+    {
+     "id": "train-v3-054275",
+     "spoken_marked": "学会発表の準備なんですけど、[[Optuna|オプチュナ]]の、その、ハイパーパラメータの、その最適化の結果を、あ、違う、ログをまとめてもらえますか。明日までに、明日までに確認したいのでお願いします。",
+     "target_text": "学会発表の準備なんですけど、Optunaのログをまとめてもらえますか。明日までに確認したいのでお願いします。",
+     "match": [
+      "、Optunaの、その、ハイパーパラメータの、その最適化の結果を、…あ、違う"
+     ]
+    },
+    {
+     "id": "train-v3-056925",
+     "spoken_marked": "{えーと}、さっきからビルドが全然通らなくて困ってるんだけど、{あのー}、3回くらい試してもダメで。{まあ}、原因は[[finalize|ファイナライズ]]の処理にあるのかなと思ってたんだけど、訂正で、やっぱりメモリ不足の可能性が高いかも。{えー}、もう一回ログ確認してみるよ。",
+     "target_text": "さっきからビルドが全然通らなくて困ってるんだけど、3回くらい試してもダメで。やっぱりメモリ不足の可能性が高いかも。もう一回ログ確認してみるよ。",
+     "match": [
+      "原因はfinalizeの処理にあるのかなと思ってたんだけど、…訂正で"
+     ]
+    },
+    {
+     "id": "synth-train-022874",
+     "spoken_marked": "{あの}、学会発表の準備で、[[PSNR|ピーエスエヌアール]]の計算結果を、[[PSNR|ピーエスエヌアール]]の計算結果を、[[XLA|エックスエルエー]]で最適化して、あ、違う、[[XLA|エックスエルエー]]を使って再計算する予定です。ごめん、間違えた、[[XLA|エックスエルエー]]のライブラリを更新して、[[PSNR|ピーエスエヌアール]]を出し直します。",
+     "target_text": "学会発表の準備で、XLAのライブラリを更新して、PSNRを出し直します。",
+     "match": [
+      "、PSNRの計算結果を、PSNRの計算結果を、XLAで最適化して、…あ、違う"
+     ]
+    }
+   ],
+   "2_carry": [
+    {
+     "id": "train-v3-010119",
+     "spoken_marked": "{えーと}、新機能の実装についてですけど、{あのー}、{まあ}、まずは型定義をしっかりして、{えー}、[[PEP 484|ペップヨンハチヨン]]に準拠させる、っていうか、それに沿って書き直したいです。{うーん}、{あの}、10日までに、{えー}、2回ほどレビューをお願いしたいと考えています。{あのー}、スケジュール調整、お願いできますか。",
+     "target_text": "新機能の実装についてですけど、っていうか、PEP 484に沿って書き直したいです。10日までに2回ほどレビューをお願いしたいと考えています。スケジュール調整、お願いできますか。",
+     "match": [
+      "PEP 484"
+     ]
+    },
+    {
+     "id": "synth-train-013782",
+     "spoken_marked": "{あの}、[[HellaSwag|ヘラスワグ]]の、その、推論の、推論の速度を上げるための対応を、あ、違う、推論の精度を上げるための修正を行います。",
+     "target_text": "HellaSwagの推論の精度を上げるための修正を行います。",
+     "match": [
+      "HellaSwag"
+     ]
+    },
+    {
+     "id": "synth-train-030655",
+     "spoken_marked": "{あの}、[[AvgPool|アベレージプール]]の層でのエラーハンドリングについてですが、あ、いや、その処理の書き方について相談させてください。実装方法が、[[it depends|イットディペンズ]]な感じというか、状況によって変わると思うので、{えーと}、アドバイスをもらえますか。",
+     "target_text": "AvgPoolの処理の書き方について相談させてください。実装方法がit dependsな感じというか、状況によって変わると思うので、アドバイスをもらえますか。",
+     "match": [
+      "AvgPool"
+     ]
+    },
+    {
+     "id": "train-custom-train-v3-023045",
+     "spoken_marked": "{あの}、ビルドが通らない。[[dotenv-cli|ドットエンブシーエルアイ]]を、その、その、再インストールしたけど、あ、違う、キャッシュをクリアしたけど、ダメだった。{えー}、やっぱり設定ファイルのパスがおかしい。[[good job|グッジョブ]]と言いたいところだけど、全然進まない。最悪だ。",
+     "target_text": "ビルドが通らない。dotenv-cliのキャッシュをクリアしたけど、ダメだった。やっぱり設定ファイルのパスがおかしい。good jobと言いたいところだけど、全然進まない。最悪だ。",
+     "match": [
+      "dotenv-cli"
+     ]
+    },
+    {
+     "id": "synth-train-010732",
+     "spoken_marked": "{えーと}、[[A10|エーテン]]の、その、その、そのモデルを使ってみたけど、いや、[[A10|エーテン]]の、その、その、その、使い勝手は、やっぱり、使い勝手は、微妙だった。",
+     "target_text": "A10の使い勝手は微妙だった。",
+     "match": [
+      "A10"
+     ]
+    }
+   ],
+   "3": [
+    {
+     "id": "train-v3-002685",
+     "spoken_marked": "{えー}、{あの}、{えっと}、平均じゃなくて、{その}、[[Quantile Loss|クオンタイルロス]]、{あー}、じゃなくて、損失関数を変えて。{まあ}、[[out of scope|アウトオブスコープ]]かな。",
+     "target_text": "Quantile Loss、損失関数を変えて。out of scopeかな。",
+     "match": [
+      "Quantile Loss…じゃなくて"
+     ]
+    },
+    {
+     "id": "synth-train-017285",
+     "spoken_marked": "{あの}、[[WebRTC|ウェブアールティーシー]]の、[[WebRTC|ウェブアールティーシー]]の件、やっぱり、やっぱり、検討し直すことにしました。",
+     "target_text": "WebRTCの件、やっぱり検討し直すことにしました。",
+     "match": [
+      "WebRTC…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-031833",
+     "spoken_marked": "{あのー}、[[STL-10|エスティーエルテン]]、[[STL-10|エスティーエルテン]]の、やっぱり、モデルの微調整。微調整の完了。",
+     "target_text": "STL-10のモデルの微調整の完了。",
+     "match": [
+      "STL-10…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-006382",
+     "spoken_marked": "{あの}、{えーと}、{あー}、[[Grafana|グラファナ]]、[[Grafana|グラファナ]]を、やっぱり、設定し直して！{あの}、{んー}、すぐやって。",
+     "target_text": "Grafanaを設定し直して！すぐやって。",
+     "match": [
+      "Grafana…やっぱり"
+     ]
+    },
+    {
+     "id": "train-v3-036866",
+     "spoken_marked": "プレイライトコードジェンを使って環境作ってるあたり、[[good point|グッドポイント]]だね。あ、違う、ここは[[uint16_t|ユーイントジュウロクティー]]じゃなくて、符号ありの型を使うべき。あとは[[onKeyDown|オンキーダウン]]のイベントハンドラを共通化すると、もっとスッキリすると思うな。",
+     "target_text": "Playwright Codegenを使って環境作ってるあたり、good pointだね。ここは符号ありの型を使うべき。あとはonKeyDownのイベントハンドラを共通化すると、もっとスッキリすると思うな。",
+     "match": [
+      "good point…あ、違う"
+     ]
+    }
+   ],
+   "4": [
+    {
+     "id": "synth-train-000038",
+     "spoken_marked": "{あのー}、[[StyleGAN|スタイルガン]]の、{えーと}、[[SSIM|エスエスアイエム]]を、{あの}、{その}、[[StyleGAN|スタイルガン]]の精度を、{えー}、っていうか新しい手法で調査します。",
+     "target_text": "StyleGANの精度を新しい手法で調査します。",
+     "match": [
+      "SSIM→StyleGAN"
+     ]
+    },
+    {
+     "id": "synth-train-034049",
+     "spoken_marked": "{あの}、[[Cohere|コヒア]]の、[[Cohere|コヒア]]、{えーと}、[[DINOv2|ディノブイツー]]の結果が、{あの}、やっぱり、[[WinoGrande|ウィノグランデ]]の[[MAP@K|エムエーピーケー]]と、{あー}、一致しないんですよ。",
+     "target_text": "CohereのDINOv2の結果が、やっぱりWinoGrandeのMAP@Kと一致しないんですよ。",
+     "match": [
+      "Cohere→DINOv2"
+     ]
+    }
+   ],
+   "4_close": [],
+   "5": [],
+   "repeat_both_dropped": [
+    {
+     "id": "train-v3-000472",
+     "spoken_marked": "{あの}、[[Typeform|タイプフォーム]]の、その、フォームの、フォームのバリデーション、じゃなくて、テストコードに、[[toBeFalsy|トゥービーフォルシー]]を、{えーと}、使えばいいですよね？",
+     "target_text": "TypeformのテストコードにtoBeFalsyを使えばいいですよね？",
+     "match": [
+      "フォームの"
+     ]
+    },
+    {
+     "id": "train-v3-045676",
+     "spoken_marked": "{えー}、[[Netlify Functions|ネットリファイファンクションズ]]の、その、そのタイムアウトを、っていうか、[[TTL Exceeded|ティーティーエルエクシード]]が出る問題を修正。",
+     "target_text": "TTL Exceededが出る問題を修正。",
+     "match": [
+      "その"
+     ]
+    },
+    {
+     "id": "synth-train-011359",
+     "spoken_marked": "{えーと}、[[CR|シーアール]]、[[CR|シーアール]]の実装完了。あ、ごめん、間違えた、[[CR|シーアール]]はまだ途中。",
+     "target_text": "CRはまだ途中。",
+     "match": [
+      "CR"
+     ]
+    },
+    {
+     "id": "train-v3-007511",
+     "spoken_marked": "{あの}、[[COBOL|コボル]]の、その、そのライブラリで依存関係が衝突してるんだ。バージョンを2.0に、あ、違う、2.1に上げろ。{えーと}、これで解決するか試してくれ。",
+     "target_text": "あの、COBOLのライブラリで依存関係が衝突してるんだ。バージョンを2.1に上げろ。これで解決するか試してくれ。",
+     "match": [
+      "その"
+     ]
+    },
+    {
+     "id": "train-v3-033856",
+     "spoken_marked": "査読コメントへの対応策。[[Attention U-Net|アテンションユーネット]]の構造を、構造を少し変更して精度を、精度を再評価。あ、いや、[[BBox Regression|ビーボックスリグレッション]]の損失関数を、関数を見直すほうが効率的。[[PyMC|パイエムシー]]でのベイズ推定と、[[Vertex AI Pipelines|バーテックスエーアイパイプラインズ]]での自動化を検討。",
+     "target_text": "査読コメントへの対応策。BBox Regressionの損失関数を見直すほうが効率的。PyMCでのベイズ推定と、Vertex AI Pipelinesでの自動化を検討。",
+     "match": [
+      "構造を",
+      "精度を"
+     ]
+    }
+   ]
+  }
+ },
+ "train_all_rows": {
+  "rows": 111528,
+  "counts": {
+   "1": 17820,
+   "1_term": 6113,
+   "2": 992,
+   "2_carry": 101,
+   "3": 18,
+   "4": 21,
+   "4_close": 1,
+   "5": 1,
+   "repeat_both_dropped": 5643
+  },
+  "none_of_5": 92843,
+  "marker_words": {
+   "2": {
+    "ごめん、間違えた": 107,
+    "あ、いや": 128,
+    "じゃなくて": 138,
+    "あ、違う": 145,
+    "訂正で": 131,
+    "いや": 133,
+    "やっぱり": 128,
+    "っていうか": 115
+   },
+   "3": {
+    "やっぱり": 12,
+    "あ、違う": 3,
+    "ごめん、間違えた": 1,
+    "いや": 1,
+    "じゃなくて": 1
+   }
+  },
+  "examples": {
+   "1": [],
+   "1_term": [],
+   "2": [],
+   "2_carry": [],
+   "3": [],
+   "4": [],
+   "4_close": [],
+   "5": [],
+   "repeat_both_dropped": []
+  }
+ },
+ "train_other_rows": {
+  "rows": 87126,
+  "counts": {
+   "1": 14850,
+   "1_term": 5274,
+   "2": 10,
+   "2_carry": 0,
+   "3": 6,
+   "4": 19,
+   "4_close": 1,
+   "5": 1,
+   "repeat_both_dropped": 3486
+  },
+  "none_of_5": 72250,
+  "marker_words": {
+   "2": {
+    "あ、いや": 3,
+    "いや": 3,
+    "やっぱり": 4
+   },
+   "3": {
+    "やっぱり": 6
+   }
+  },
+  "examples": {
+   "1": [
+    {
+     "id": "train-v3-054668",
+     "spoken_marked": "{あのー}、論文の締め切りが、{えーと}、もう近い。{まあ}、[[AE|エーイー]]で、{あの}、ガゼボを使った、その、環境での、{えー}、検証を急がないと。{えっと}、[[LM Evaluation Harness|エルエムエバリュエーションハーネス]]で、[[Enron Emails|エンロンメール]]を、これを、これを回して、結果をまとめ、まとめる必要がある。",
+     "target_text": "論文の締め切りがもう近い。AEでGazeboを使った環境での検証を急がないと。LM Evaluation HarnessでEnron Emailsを回して、結果をまとめる必要がある。",
+     "match": [
+      "まとめ"
+     ]
+    },
+    {
+     "id": "synth-train-033753",
+     "spoken_marked": "{えーと}、[[Vitest|バイテスト]]、[[Vitest|バイテスト]]のバージョンを、バージョンを2.0に更新。ライブラリの依存関係、の修正。",
+     "target_text": "Vitestのバージョンを2.0に更新。ライブラリの依存関係の修正。",
+     "match": [
+      "Vitest",
+      "バージョンを"
+     ]
+    },
+    {
+     "id": "train-v3-041559",
+     "spoken_marked": "{あのー}、[[cxx|シーエックスエックス]]の、その、型エラーが出てる、出てる箇所を、{えーと}、修正しました。{まあ}、確認をお願いします。",
+     "target_text": "cxxの型エラーが出てる箇所を修正しました。確認をお願いします。",
+     "match": [
+      "出てる"
+     ]
+    },
+    {
+     "id": "train-custom-train-v3-032269",
+     "spoken_marked": "{あのー}、[[CIFAR|シファー]]での再現実験やってみたんだけど、{えーと}、数値が全然合わなくて。その、パラメータは同じはずなのに、あ、あれ、やっぱり、やっぱり結果が、結果がズレてる。{まあ}、[[ARC-Challenge|アーク]]とか[[FaceForensics|フェイスフォレンジクス]]でも同じことが起きるか、確認してみるね。",
+     "target_text": "CIFARでの再現実験やってみたんだけど、数値が全然合わなくて。パラメータは同じはずなのに、やっぱり結果がズレてる。まあ、ARC-ChallengeとかFaceForensicsでも同じことが起きるか確認してみるね。",
+     "match": [
+      "やっぱり",
+      "結果が"
+     ]
+    },
+    {
+     "id": "synth-train-036592",
+     "spoken_marked": "{あー}、[[Koa|コア]]を使って書いていたコードで、型エラーが出ちゃって。[[jQuery|ジェイクエリー]]を、[[jQuery|ジェイクエリー]]を使っている部分の修正をしています。",
+     "target_text": "Koaを使って書いていたコードで、型エラーが出ちゃって。jQueryを使っている部分の修正をしています。",
+     "match": [
+      "jQueryを"
+     ]
+    }
+   ],
+   "1_term": [
+    {
+     "id": "synth-train-003208",
+     "spoken_marked": "{あのー}、{えーと}、[[Microsoft Teams|チームズ]]で、[[RTX 4080|アールティーエックスヨンゼロハチゼロ]]、[[RTX 4080|アールティーエックスヨンゼロハチゼロ]]、新しいグラボの、その、[[Tesla|テスラ]]の、[[Tesla|テスラ]]の件について、[[RSS|アールエスエス]]の、[[RSS|アールエスエス]]のニュースを見たんですけど、すごいですね。",
+     "target_text": "Microsoft Teamsで、RTX 4080の新しいグラボのTeslaの件について、RSSのニュースを見たんですけど、すごいですね。",
+     "match": [
+      "Teslaの",
+      "RSSの"
+     ]
+    },
+    {
+     "id": "synth-train-021160",
+     "spoken_marked": "[[YOLO|ヨーロー]]の学習、[[YOLO|ヨーロー]]の学習。[[Byte-level BPE|バイトレベルビーピーイー]]を用いた、[[Byte-level BPE|バイトレベルビーピーイー]]を用いたトークナイザーの適用。ハイパーパラメータの探索、探索が必要な状況。{えーと}、精度は向上傾向。",
+     "target_text": "YOLOの学習。Byte-level BPEを用いたトークナイザーの適用。ハイパーパラメータの探索が必要な状況。精度は向上傾向。",
+     "match": [
+      "YOLOの学習"
+     ]
+    },
+    {
+     "id": "synth-train-039041",
+     "spoken_marked": "{あの}、[[SIEM|シーム]]、[[SIEM|シーム]]の、[[SIEM|シーム]]のデータを、[[QuickSight|クイックサイト]]に、[[QuickSight|クイックサイト]]に移行。[[QuickSight|クイックサイト]]への移行作業完了。",
+     "target_text": "SIEMのデータをQuickSightに移行。QuickSightへの移行作業完了。",
+     "match": [
+      "QuickSightに"
+     ]
+    },
+    {
+     "id": "synth-train-037382",
+     "spoken_marked": "{あの}、このコード、[[styled-components|スタイルドコンポーネンツ]]の使い方が、その、ちょっと、複雑すぎる気がします。[[REST API|レストエーピーアイ]]の呼び出し部分も、その、リファクタリングして、[[Git|ギット]]に、[[Git|ギット]]にコミットしたほうが、きれいになると思うんですよね。",
+     "target_text": "このコード、styled-componentsの使い方がちょっと複雑すぎる気がします。REST APIの呼び出し部分もリファクタリングして、Gitにコミットしたほうがきれいになると思うんですよね。",
+     "match": [
+      "Gitに"
+     ]
+    },
+    {
+     "id": "synth-train-032247",
+     "spoken_marked": "{えっと}、[[Rollup|ロールアップ]]の、[[Rollup|ロールアップ]]の、バージョンを更新したよ。使いやすくなったよ。",
+     "target_text": "Rollupのバージョンを更新したよ。使いやすくなったよ。",
+     "match": [
+      "Rollupの"
+     ]
+    }
+   ],
+   "2": [
+    {
+     "id": "synth-train-013188",
+     "spoken_marked": "{あの}、今回のインターフェース、[[Font Awesome|フォントオーサム]]を使うのはいいけど、アイコンの種類を、アイコンの種類を、いや、使いやすさを重視して、まず検索ボタン、次に設定、最後に通知、この3つを揃えてほしいな。",
+     "target_text": "今回のインターフェース、Font Awesomeを使うのはいいけど、使いやすさを重視して、\n- 検索ボタン\n- 設定\n- 通知\nの3つを揃えてほしいな。",
+     "match": [
+      "、アイコンの種類を、アイコンの種類を、…いや"
+     ]
+    },
+    {
+     "id": "synth-train-032224",
+     "spoken_marked": "[[YAML|ワイエーエムエル]]の設定ファイル、設定ファイルを作成して、その、その中身を、その中身を、開発環境に合わせて、あ、いや、プロジェクトの構成に合わせて書き換えておいて。あと、テスト用の、テスト用のデータも準備しておいてくれるかな。",
+     "target_text": "YAMLの設定ファイルを作成して、プロジェクトの構成に合わせて書き換えておいて。あと、テスト用のデータも準備しておいてくれるかな。",
+     "match": [
+      "、その、その中身を、その中身を、開発環境に合わせて、…あ、いや"
+     ]
+    },
+    {
+     "id": "synth-train-014366",
+     "spoken_marked": "{えーと}、[[Cloudflare|クラウドフレア]]へのデータベース移行。移行のタスク、タスクは、まずバックアップ、次に、次に、3つの、3つの、3つの手順、あ、いや、2つの手順。まずバックアップ、それから、レコードの書き換え、完了。",
+     "target_text": "Cloudflareへのデータベース移行。\n- バックアップ\n- レコードの書き換え\n完了。",
+     "match": [
+      "、次に、次に、3つの、3つの、3つの手順、…あ、いや"
+     ]
+    },
+    {
+     "id": "train-v3-017633",
+     "spoken_marked": "{えー}、エラー処理を、{あのー}、フィルプロポーショナリーで、{えっと}、まあ、{その}、やっぱり、{あー}、修正した。",
+     "target_text": "エラー処理をfillProportionallyで修正した。",
+     "match": [
+      "、フィルプロポーショナリーで、まあ、…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-008061",
+     "spoken_marked": "新しい機能の実装、いい感じだね。[[output_logits|アウトプットロジット]]を、[[output_logits|アウトプットロジット]]の、[[output_logits|アウトプットロジット]]の値を取得する処理を、ゲットする、ゲット関数を、ゲットメソッドに、いや、ゲット関数として実装しているのは良いと思う。[[rlogin|アールログイン]]のログ出力も、2つのファイルに正しく出せてる。次は、[[next action|ネクストアクション]]として、エラーハンドリングを追加してほしい。",
+     "target_text": "新しい機能の実装、いい感じだね。output_logitsの値を取得する処理をゲット関数として実装しているのは良いと思う。rloginのログ出力も、2つのファイルに正しく出せてる。次は、next actionとして、エラーハンドリングを追加してほしい。",
+     "match": [
+      "、ゲットする、ゲット関数を、ゲットメソッドに、…いや"
+     ]
+    }
+   ],
+   "2_carry": [],
+   "3": [
+    {
+     "id": "train-v3-050184",
+     "spoken_marked": "{えー}、{あのー}、[[Prometheus Agent|プロメテウスエージェント]]を、{えっと}、やっぱり、{あの}、削って、{えー}、イメージを軽くしましょうか。",
+     "target_text": "Prometheus Agentを削って、イメージを軽くしましょうか。",
+     "match": [
+      "Prometheus Agent…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-010341",
+     "spoken_marked": "{あの}、[[M3 Pro|エムスリープロ]]は、やっぱり、[[iTerm2|アイタームツー]]の動作が、動作がすごく軽い。2枚のモニターを繋いで、作業環境を整える。",
+     "target_text": "M3 ProはiTerm2の動作がすごく軽い。2枚のモニターを繋いで、作業環境を整える。",
+     "match": [
+      "M3 Pro…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-024006",
+     "spoken_marked": "{あの}、{うーん}、[[SQLi|エスキューエルアイ]]対策、{あー}、{えーと}、やっぱり入力バリデーションが重要。{んー}、エラーハンドリングの不備。",
+     "target_text": "SQLi対策、入力バリデーションが重要。エラーハンドリングの不備。",
+     "match": [
+      "SQLi…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-010158",
+     "spoken_marked": "{あのー}、[[Weaviate|ウィーブイエイト]]の、{えーと}、監視設定なんだけど、{んー}、[[GCS|ジーシーエス]]と[[SSO|エスエスオー]]も、{あー}、やっぱり含めて、{えーと}、設定しておかないとダメだよね。",
+     "target_text": "Weaviateの監視設定なんだけど、GCSとSSOも含めて設定しておかないとダメだよね。",
+     "match": [
+      "SSO…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-train-027350",
+     "spoken_marked": "{えーと}、[[Copilot|コパイロット]]のサブスク、[[Adobe|アドビ]]も、やっぱり[[B200|ビーニヒャク]]の計算リソースと一緒に見直す必要がある。",
+     "target_text": "Copilotのサブスク、Adobeも、B200の計算リソースと一緒に見直す必要がある。",
+     "match": [
+      "Adobe…やっぱり"
+     ]
+    }
+   ],
+   "4": [
+    {
+     "id": "synth-train-024694",
+     "spoken_marked": "{えーと}、{あの}、[[LangGraph|ランググラフ]]、{えー}、[[Cocoa Touch|ココアタッチ]]、{んー}、[[LangGraph|ランググラフ]]と[[Cocoa Touch|ココアタッチ]]のリファクタリングを行う。",
+     "target_text": "LangGraphとCocoa Touchのリファクタリングを行う。",
+     "match": [
+      "Cocoa Touch→LangGraph"
+     ]
+    },
+    {
+     "id": "train-v3-041699",
+     "spoken_marked": "{えーと}、バグの調査ですが、[[classnames|クラスネームズ]]を、[[classnames|クラスネームズ]]を、{あの}、[[HEAD|ヘッド]]の2行目に、2行目に書き換えたら直りました。{えー}、[[thank you|サンキュー]]です。",
+     "target_text": "バグの調査ですが、classnamesをHEADの2行目に書き換えたら直りました。thank youです。",
+     "match": [
+      "classnames→HEAD"
+     ]
+    },
+    {
+     "id": "synth-train-008920",
+     "spoken_marked": "{あの}、{えーと}、[[SciPy|サイパイ]]の、[[SciPy|サイパイ]]、更新。{うーん}、[[GPT|ジーピーティー]]の、[[GPT|ジーピーティー]]、プロンプト追加。{あー}、[[COCO|ココ]]、[[COCO|ココ]]、データ修正。",
+     "target_text": "SciPyの更新、GPTのプロンプト追加、COCOのデータ修正。",
+     "match": [
+      "SciPy→GPT"
+     ]
+    },
+    {
+     "id": "synth-train-024984",
+     "spoken_marked": "{あの}、[[WidgetKit|ウィジェットキット]]の、{あの}、[[WidgetKit|ウィジェットキット]]、{えーと}、[[Pulumi|プルミ]]で、パフォーマンス改善、{えーと}、{えーと}、お願いできる？",
+     "target_text": "WidgetKitをPulumiでパフォーマンス改善、お願いできる？",
+     "match": [
+      "WidgetKit→Pulumi"
+     ]
+    },
+    {
+     "id": "synth-train-002906",
+     "spoken_marked": "{えーと}、{あの}、[[ViT-Base|ブイアイティーベース]]の、[[ViT-Base|ブイアイティーベース]]の、{その}、[[bfloat16|ビーフロートシックスティーン]]を使った、[[bfloat16|ビーフロートシックスティーン]]の、{えー}、[[EM|イーエム]]の精度について、{あの}、確認しています。",
+     "target_text": "ViT-Baseのbfloat16を使ったEMの精度について、確認しています。",
+     "match": [
+      "bfloat16→EM"
+     ]
+    }
+   ],
+   "4_close": [
+    {
+     "id": "synth-train-003655",
+     "spoken_marked": "{えーと}、{あの}、{うーん}、負荷試験を実施した。[[CloudWatch|クラウドウォッチ]]の、[[CloudWatch|クラウドウォッチ]]の、{えー}、[[CloudWatch Alarms|クラウドウォッチアラームズ]]を設定して、50%の負荷を超えたら通知が来るようにした、{あー}、やっぱり、80%にした。",
+     "target_text": "負荷試験を実施した。CloudWatch Alarmsを設定して、80%の負荷を超えたら通知が来るようにした。",
+     "match": [
+      "CloudWatch→CloudWatch Alarms"
+     ]
+    }
+   ],
+   "5": [
+    {
+     "id": "synth-train-029202",
+     "spoken_marked": "[[ArcFace|アークフェイス]]と[[ViT-Base|ブイアイティーベース]]、[[ViT-Base|ブイアイティーベース]]の結果を見たけど、アノテーションの品質が悪すぎて、[[happy path|ハッピーパス]]を通らない感じだね。",
+     "target_text": "ArcFaceとViT-Base、ViT-Baseの結果を見たけど、アノテーションの品質が悪すぎて、happy pathを通らない感じだね。",
+     "match": [
+      "ViT-Base"
+     ]
+    }
+   ],
+   "repeat_both_dropped": [
+    {
+     "id": "train-v3-001273",
+     "spoken_marked": "{えーと}、[[Hexagonal Architecture|ヘキサゴナルアーキテクチャ]]の、そ、その、その1箇所で、{あの}、エラーハンドリングを3通りに増やした。",
+     "target_text": "Hexagonal Architectureの1箇所で、エラーハンドリングを3通りに増やした。",
+     "match": [
+      "その"
+     ]
+    },
+    {
+     "id": "train-v3-013008",
+     "spoken_marked": "{えー}、チームで使うツールの選定の件ですが、{あの}、ロジオプションズプラスを、ロジオプションズプラスを導入するのはどうでしょうか。{えーと}、{まあ}、[[Fitbit Luxe|フィットビットリュクス]]のような、その、ウェアラブル端末のデータ連携も、連携も考えたいですし、{あの}、ご検討いただけますでしょうか。",
+     "target_text": "チームで使うツールの選定の件ですが、Logi Options+を導入するのはどうでしょうか。Fitbit Luxeのようなウェアラブル端末のデータ連携も考えたいですし、ご検討いただけますでしょうか。",
+     "match": [
+      "ロジオプションズプラスを"
+     ]
+    },
+    {
+     "id": "synth-train-009137",
+     "spoken_marked": "{えーと}、[[SD|エスディー]]の、[[SD|エスディー]]のモデルを使って、[[Pearson|ピアソン]]の、[[Pearson|ピアソン]]の係数を、{あー}、2つの、2つの手法で、[[InstructGPT|インストラクトジーピーティー]]か[[Gemini|ジェミニ]]で計算してもらえますか？",
+     "target_text": "SDのモデルを使って、Pearsonの係数をInstructGPTかGeminiで計算してもらえますか？",
+     "match": [
+      "2つの"
+     ]
+    },
+    {
+     "id": "synth-train-030584",
+     "spoken_marked": "{あの}、新しい[[CSI|シーエスアイ]]の手順書作ったんだけど、これ、これを見ておいて。あ、トランスポーズの操作手順が、その、その、その、ちょっと分かりにくいかも。[[NTP|エヌティーピー]]の設定についても、{えーと}、書いておいたから。",
+     "target_text": "新しいCSIの手順書作ったんだけど、これを見ておいて。トランスポーズの操作手順がちょっと分かりにくいかも。NTPの設定についても書いておいたから。",
+     "match": [
+      "その"
+     ]
+    },
+    {
+     "id": "synth-train-037545",
+     "spoken_marked": "{えーと}、[[ER|イーアール]]の再現実験なんだけど、どうしても数値が合わなくて。原因として考えられるのは、学習率の設定、データの読み込み順序、それから、それから、使用しているライブラリのバージョンかな。これ、確認してみてくれる？",
+     "target_text": "ERの再現実験なんだけど、どうしても数値が合わなくて。原因として考えられるのは、\n- 学習率の設定\n- データの読み込み順序\n- 使用しているライブラリのバージョンかな。これ、確認してみてくれる？",
+     "match": [
+      "それから"
+     ]
+    }
+   ]
+  }
+ },
+ "val_self_correction": {
+  "rows": 203,
+  "counts": {
+   "1": 47,
+   "1_term": 26,
+   "2": 5,
+   "2_carry": 1,
+   "3": 0,
+   "4": 0,
+   "4_close": 0,
+   "5": 0,
+   "repeat_both_dropped": 36
+  },
+  "none_of_5": 152,
+  "marker_words": {
+   "2": {
+    "じゃなくて": 1,
+    "訂正で": 1,
+    "いや": 1,
+    "やっぱり": 2
+   },
+   "3": {}
+  },
+  "examples": {
+   "1": [
+    {
+     "id": "synth-val-000622",
+     "spoken_marked": "{えーと}、{あのー}、[[AMD|エーエムディー]]の、[[AMD|エーエムディー]]の、[[x86|エックスハチロク]]環境、[[x86|エックスハチロク]]環境での、{あー}、リモートワーク、リモートワークの、[[GitHub|ギットハブ]]の設定、[[GitHub|ギットハブ]]の設定、{うーん}、訂正で、[[GitHub|ギットハブ]]の環境構築、環境構築を、{えー}、見直したほうがいいと思う。",
+     "target_text": "AMDのx86環境でのGitHubの環境構築を見直したほうがいいと思う。",
+     "match": [
+      "AMDの",
+      "x86環境",
+      "GitHubの設定",
+      "環境構築"
+     ]
+    },
+    {
+     "id": "synth-val-000938",
+     "spoken_marked": "{あのー}、[[Azure App Service|アジュールアップサービス]]、[[Amazon RDS|アマゾンアールディーエス]]、[[Fastly|ファストリ]]、[[Fastly|ファストリ]]、[[Fastly|ファストリ]]、[[Amazon RDS|アマゾンアールディーエス]]、じゃなくて、[[Amazon RDS|アマゾンアールディーエス]]のバックアップ、5件、5件、5件の復旧をお願いします。",
+     "target_text": "Amazon RDSのバックアップ5件の復旧をお願いします。",
+     "match": [
+      "5件"
+     ]
+    },
+    {
+     "id": "synth-val-000103",
+     "spoken_marked": "{えーと}、{あの}、{うーん}、[[grep|グレップ]]を使って、この、この関数の、関数の中身を、{あの}、リファクタリングするんですが、{えー}、やり方は、重複を消す、じゃなくて、もっとシンプルに整理する、あと、変数の名前を適切にする、最後に、テストを追加する、で、進めたいと考えています。",
+     "target_text": "grepを使って、この関数の中身をリファクタリングするのですが、やり方は\n- もっとシンプルに整理する\n- 変数の名前を適切にする\n- 最後にテストを追加する\nで進めたいと考えています。",
+     "match": [
+      "関数の"
+     ]
+    },
+    {
+     "id": "synth-val-000359",
+     "spoken_marked": "{えーと}、[[Logstash|ログスタッシュ]]の、[[Logstash|ログスタッシュ]]の設定、あ、違う、使い方の件、{あの}、後で送るね。",
+     "target_text": "Logstashの使い方の件、後で送るね。",
+     "match": [
+      "Logstashの"
+     ]
+    },
+    {
+     "id": "synth-val-001085",
+     "spoken_marked": "{えっと}、本番環境が、本番環境がやばいから、至急[[tar|ター]]ファイルでログを、ログを抜いて。ごめん、間違えた、[[tar|ター]]ファイルじゃなくて、直接[[K8s|ケーエイツ]]のコンテナに入って、設定を、設定を書き換えて。とにかく、とにかく早くやって。",
+     "target_text": "本番環境がやばいから、至急K8sのコンテナに入って設定を書き換えて。とにかく早くやって。",
+     "match": [
+      "本番環境が",
+      "設定を",
+      "とにかく"
+     ]
+    }
+   ],
+   "1_term": [
+    {
+     "id": "synth-val-000964",
+     "spoken_marked": "{あのー}、[[Athena|アテナ]]の、[[Athena|アテナ]]の費用について、{えーと}、検討を、あの、検討を、{うーん}、あ、違う、削減案を、{えー}、提出いたします。",
+     "target_text": "Athenaの費用について、削減案を提出いたします。",
+     "match": [
+      "Athenaの"
+     ]
+    },
+    {
+     "id": "synth-val-000576",
+     "spoken_marked": "{あの}、[[WebGPU|ウェブジーピーユー]]の、[[WebGPU|ウェブジーピーユー]]のバージョンが、3の、3の最新版と、っていうか、2.5で衝突してる。",
+     "target_text": "WebGPUのバージョンが2.5で衝突してる。",
+     "match": [
+      "WebGPUの"
+     ]
+    },
+    {
+     "id": "synth-val-001997",
+     "spoken_marked": "[[Fabric|ファブリック]]の、[[Fabric|ファブリック]]の[[Fragment|フラグメント]]の設計変更。やっぱり、テストコードの追加と、インターフェースの修正、それとドキュメントの更新。",
+     "target_text": "FabricのFragmentの設計変更。\n- テストコードの追加\n- インターフェースの修正\n- ドキュメントの更新",
+     "match": [
+      "Fabricの"
+     ]
+    },
+    {
+     "id": "synth-val-000386",
+     "spoken_marked": "[[ER|イーアール]]の、[[ER|イーアール]]の、評価スクリプトのバグを、ごめん、間違えた、修正してもらえますか。",
+     "target_text": "ERの評価スクリプトを修正してもらえますか。",
+     "match": [
+      "ERの"
+     ]
+    },
+    {
+     "id": "synth-val-000532",
+     "spoken_marked": "{あー}、[[R2|アールツー]]の、[[R2|アールツー]]の数値が、あ、いや、計算結果が、なんか、さっきの結果と合わない。",
+     "target_text": "R2の計算結果が、なんか、さっきの結果と合わない。",
+     "match": [
+      "R2の"
+     ]
+    }
+   ],
+   "2": [
+    {
+     "id": "synth-val-001760",
+     "spoken_marked": "[[Samsung|サムスン]]製のデバイス、その、その端末での、その、アプリの起動方法について、やっぱり、初期設定の手順を詳しく教えていただけますでしょうか。",
+     "target_text": "Samsung製の初期設定の手順を詳しく教えていただけますでしょうか。",
+     "match": [
+      "デバイス、その、その端末での、その、アプリの起動方法について、…やっぱり"
+     ]
+    },
+    {
+     "id": "synth-val-000622",
+     "spoken_marked": "{えーと}、{あのー}、[[AMD|エーエムディー]]の、[[AMD|エーエムディー]]の、[[x86|エックスハチロク]]環境、[[x86|エックスハチロク]]環境での、{あー}、リモートワーク、リモートワークの、[[GitHub|ギットハブ]]の設定、[[GitHub|ギットハブ]]の設定、{うーん}、訂正で、[[GitHub|ギットハブ]]の環境構築、環境構築を、{えー}、見直したほうがいいと思う。",
+     "target_text": "AMDのx86環境でのGitHubの環境構築を見直したほうがいいと思う。",
+     "match": [
+      "、x86環境での、リモートワーク、リモートワークの、GitHubの設定、GitHubの設定、…訂正で"
+     ]
+    },
+    {
+     "id": "synth-val-001253",
+     "spoken_marked": "{えーと}、[[A100|エーヒャク]]を使って、[[IaaS|アイエーエーエス]]上で、[[Reddit|レディット]]のデータを解析する方法を、いや、[[Neovim|ネオヴィム]]での編集方法を、教えてもらえますか？",
+     "target_text": "Neovimでの編集方法を教えてもらえますか？",
+     "match": [
+      "A100を使って、IaaS上で、Redditのデータを解析する方法を、…いや"
+     ]
+    },
+    {
+     "id": "synth-val-000492",
+     "spoken_marked": "{えー}、テストが落ちる。自動化ツール、自動化ツールが、いや、じゃなくて、スクリプトの実行。訂正で、環境変数の設定ミス。原因は、設定ファイルの内容にありそう。",
+     "target_text": "テストが落ちる。環境変数の設定ミス。原因は、設定ファイルの内容にありそう。",
+     "match": [
+      "自動化ツール、自動化ツールが、いや、…じゃなくて"
+     ]
+    },
+    {
+     "id": "synth-val-001274",
+     "spoken_marked": "{えーと}、{あの}、{うーん}、[[scikit-learn|サイキットラーン]]を使って、{あの}、グラフを、グラフを[[scikit-learn|サイキットラーン]]で出してみてほしいんだけど、{えー}、やっぱり、もっと分かりやすく色分けして、可視化してもらえますか？",
+     "target_text": "scikit-learnで、もっと分かりやすく色分けして、可視化してもらえますか？",
+     "match": [
+      "scikit-learnを使って、グラフを、グラフをscikit-learnで出してみてほしいんだけど、…やっぱり"
+     ]
+    }
+   ],
+   "2_carry": [
+    {
+     "id": "synth-val-001274",
+     "spoken_marked": "{えーと}、{あの}、{うーん}、[[scikit-learn|サイキットラーン]]を使って、{あの}、グラフを、グラフを[[scikit-learn|サイキットラーン]]で出してみてほしいんだけど、{えー}、やっぱり、もっと分かりやすく色分けして、可視化してもらえますか？",
+     "target_text": "scikit-learnで、もっと分かりやすく色分けして、可視化してもらえますか？",
+     "match": [
+      "scikit-learn"
+     ]
+    }
+   ],
+   "3": [],
+   "4": [],
+   "4_close": [],
+   "5": [],
+   "repeat_both_dropped": [
+    {
+     "id": "synth-val-000201",
+     "spoken_marked": "{あのー}、新しい手法、[[CosFace|コスフェイス]]、[[CosFace|コスフェイス]]の、あ、いや、[[ConvNeXt|コンブネクスト]]の、[[ConvNeXt|コンブネクスト]]の、あ、いや、[[GroupNorm|グループノーマライゼーション]]を使った手法を、[[SGD|エスジーディー]]で、[[SGD|エスジーディー]]で、検証してみるのが、{えーと}、良いと思います。",
+     "target_text": "新しい手法、GroupNormを使った手法を、SGDで検証してみるのが良いと思います。",
+     "match": [
+      "CosFace",
+      "ConvNeXtの"
+     ]
+    },
+    {
+     "id": "synth-val-000692",
+     "spoken_marked": "{えーと}、ハイパーパラメータの、その、その探索。0.1、いや、0.01で、っていうか、0.01が、{あの}、最適。",
+     "target_text": "ハイパーパラメータの探索。0.01が最適。",
+     "match": [
+      "その"
+     ]
+    },
+    {
+     "id": "synth-val-001875",
+     "spoken_marked": "{あの}、[[Xcode Cloud|エックスコードクラウド]]の設定、設定を、訂正で、[[Xcode Cloud|エックスコードクラウド]]のビルド、ビルドの確認をお願いします。",
+     "target_text": "Xcode Cloudのビルドの確認をお願いします。",
+     "match": [
+      "設定"
+     ]
+    },
+    {
+     "id": "synth-val-000289",
+     "spoken_marked": "{えーと}、[[PaLM|パーム]]の学習が、学習が収束しない原因を、原因を、ごめん、間違えた、原因を調査してもらえますか？",
+     "target_text": "PaLMの学習が収束しない原因を調査してもらえますか？",
+     "match": [
+      "原因を"
+     ]
+    },
+    {
+     "id": "synth-val-001013",
+     "spoken_marked": "[[WinoGrande|ウィノグランデ]]の、[[WinoGrande|ウィノグランデ]]の、あ、いや、[[Triplet Loss|トリプレットロス]]の計算。数値が合わないため修正。",
+     "target_text": "Triplet Lossの計算。数値が合わないため修正。",
+     "match": [
+      "WinoGrandeの"
+     ]
+    }
+   ]
+  }
+ },
+ "val_soup01": {
+  "all_self_correction": {
+   "rows": 203,
+   "cer": 0.06339205349106339,
+   "exact": 131,
+   "ids": [
+    "synth-val-000001",
+    "synth-val-000003",
+    "synth-val-000004",
+    "synth-val-000014",
+    "synth-val-000028",
+    "synth-val-000031",
+    "synth-val-000047",
+    "synth-val-000053",
+    "synth-val-000082",
+    "synth-val-000103",
+    "synth-val-000131",
+    "synth-val-000137",
+    "synth-val-000146",
+    "synth-val-000157",
+    "synth-val-000166",
+    "synth-val-000201",
+    "synth-val-000208",
+    "synth-val-000209",
+    "synth-val-000224",
+    "synth-val-000230",
+    "synth-val-000240",
+    "synth-val-000249",
+    "synth-val-000256",
+    "synth-val-000272",
+    "synth-val-000277",
+    "synth-val-000283",
+    "synth-val-000286",
+    "synth-val-000289",
+    "synth-val-000293",
+    "synth-val-000305",
+    "synth-val-000307",
+    "synth-val-000311",
+    "synth-val-000315",
+    "synth-val-000317",
+    "synth-val-000324",
+    "synth-val-000340",
+    "synth-val-000342",
+    "synth-val-000359",
+    "synth-val-000380",
+    "synth-val-000383",
+    "synth-val-000386",
+    "synth-val-000388",
+    "synth-val-000392",
+    "synth-val-000414",
+    "synth-val-000422",
+    "synth-val-000423",
+    "synth-val-000443",
+    "synth-val-000471",
+    "synth-val-000489",
+    "synth-val-000492",
+    "synth-val-000500",
+    "synth-val-000514",
+    "synth-val-000526",
+    "synth-val-000529",
+    "synth-val-000531",
+    "synth-val-000532",
+    "synth-val-000574",
+    "synth-val-000576",
+    "synth-val-000595",
+    "synth-val-000603",
+    "synth-val-000611",
+    "synth-val-000613",
+    "synth-val-000622",
+    "synth-val-000631",
+    "synth-val-000640",
+    "synth-val-000660",
+    "synth-val-000667",
+    "synth-val-000670",
+    "synth-val-000678",
+    "synth-val-000687",
+    "synth-val-000692",
+    "synth-val-000732",
+    "synth-val-000734",
+    "synth-val-000735",
+    "synth-val-000775",
+    "synth-val-000792",
+    "synth-val-000802",
+    "synth-val-000803",
+    "synth-val-000827",
+    "synth-val-000840",
+    "synth-val-000842",
+    "synth-val-000850",
+    "synth-val-000852",
+    "synth-val-000854",
+    "synth-val-000856",
+    "synth-val-000862",
+    "synth-val-000864",
+    "synth-val-000872",
+    "synth-val-000874",
+    "synth-val-000890",
+    "synth-val-000938",
+    "synth-val-000944",
+    "synth-val-000948",
+    "synth-val-000955",
+    "synth-val-000957",
+    "synth-val-000964",
+    "synth-val-000971",
+    "synth-val-000977",
+    "synth-val-000986",
+    "synth-val-000998",
+    "synth-val-001001",
+    "synth-val-001008",
+    "synth-val-001013",
+    "synth-val-001019",
+    "synth-val-001029",
+    "synth-val-001067",
+    "synth-val-001085",
+    "synth-val-001122",
+    "synth-val-001132",
+    "synth-val-001133",
+    "synth-val-001149",
+    "synth-val-001153",
+    "synth-val-001155",
+    "synth-val-001160",
+    "synth-val-001190",
+    "synth-val-001194",
+    "synth-val-001195",
+    "synth-val-001230",
+    "synth-val-001233",
+    "synth-val-001236",
+    "synth-val-001237",
+    "synth-val-001249",
+    "synth-val-001253",
+    "synth-val-001265",
+    "synth-val-001274",
+    "synth-val-001298",
+    "synth-val-001299",
+    "synth-val-001300",
+    "synth-val-001308",
+    "synth-val-001312",
+    "synth-val-001347",
+    "synth-val-001353",
+    "synth-val-001363",
+    "synth-val-001376",
+    "synth-val-001379",
+    "synth-val-001380",
+    "synth-val-001385",
+    "synth-val-001411",
+    "synth-val-001415",
+    "synth-val-001438",
+    "synth-val-001442",
+    "synth-val-001444",
+    "synth-val-001448",
+    "synth-val-001457",
+    "synth-val-001464",
+    "synth-val-001465",
+    "synth-val-001473",
+    "synth-val-001500",
+    "synth-val-001505",
+    "synth-val-001509",
+    "synth-val-001512",
+    "synth-val-001522",
+    "synth-val-001523",
+    "synth-val-001533",
+    "synth-val-001535",
+    "synth-val-001567",
+    "synth-val-001596",
+    "synth-val-001598",
+    "synth-val-001616",
+    "synth-val-001617",
+    "synth-val-001621",
+    "synth-val-001628",
+    "synth-val-001662",
+    "synth-val-001663",
+    "synth-val-001680",
+    "synth-val-001681",
+    "synth-val-001684",
+    "synth-val-001697",
+    "synth-val-001703",
+    "synth-val-001705",
+    "synth-val-001714",
+    "synth-val-001716",
+    "synth-val-001721",
+    "synth-val-001723",
+    "synth-val-001743",
+    "synth-val-001752",
+    "synth-val-001755",
+    "synth-val-001757",
+    "synth-val-001760",
+    "synth-val-001766",
+    "synth-val-001785",
+    "synth-val-001791",
+    "synth-val-001798",
+    "synth-val-001821",
+    "synth-val-001841",
+    "synth-val-001856",
+    "synth-val-001865",
+    "synth-val-001875",
+    "synth-val-001879",
+    "synth-val-001904",
+    "synth-val-001908",
+    "synth-val-001914",
+    "synth-val-001916",
+    "synth-val-001922",
+    "synth-val-001937",
+    "synth-val-001946",
+    "synth-val-001966",
+    "synth-val-001970",
+    "synth-val-001979",
+    "synth-val-001983",
+    "synth-val-001991",
+    "synth-val-001997",
+    "synth-val-001999"
+   ]
+  },
+  "none_of_5": {
+   "rows": 152,
+   "cer": 0.05093696763202726,
+   "exact": 109,
+   "ids": [
+    "synth-val-000001",
+    "synth-val-000003",
+    "synth-val-000028",
+    "synth-val-000031",
+    "synth-val-000047",
+    "synth-val-000053",
+    "synth-val-000082",
+    "synth-val-000131",
+    "synth-val-000137",
+    "synth-val-000157",
+    "synth-val-000166",
+    "synth-val-000208",
+    "synth-val-000224",
+    "synth-val-000256",
+    "synth-val-000272",
+    "synth-val-000277",
+    "synth-val-000305",
+    "synth-val-000317",
+    "synth-val-000324",
+    "synth-val-000340",
+    "synth-val-000342",
+    "synth-val-000380",
+    "synth-val-000383",
+    "synth-val-000388",
+    "synth-val-000392",
+    "synth-val-000414",
+    "synth-val-000422",
+    "synth-val-000423",
+    "synth-val-000489",
+    "synth-val-000514",
+    "synth-val-000526",
+    "synth-val-000529",
+    "synth-val-000574",
+    "synth-val-000595",
+    "synth-val-000603",
+    "synth-val-000611",
+    "synth-val-000613",
+    "synth-val-000631",
+    "synth-val-000640",
+    "synth-val-000660",
+    "synth-val-000667",
+    "synth-val-000670",
+    "synth-val-000678",
+    "synth-val-000687",
+    "synth-val-000692",
+    "synth-val-000732",
+    "synth-val-000734",
+    "synth-val-000735",
+    "synth-val-000775",
+    "synth-val-000792",
+    "synth-val-000802",
+    "synth-val-000803",
+    "synth-val-000827",
+    "synth-val-000840",
+    "synth-val-000842",
+    "synth-val-000850",
+    "synth-val-000854",
+    "synth-val-000856",
+    "synth-val-000862",
+    "synth-val-000864",
+    "synth-val-000872",
+    "synth-val-000874",
+    "synth-val-000890",
+    "synth-val-000944",
+    "synth-val-000957",
+    "synth-val-000971",
+    "synth-val-000977",
+    "synth-val-000986",
+    "synth-val-001008",
+    "synth-val-001013",
+    "synth-val-001019",
+    "synth-val-001029",
+    "synth-val-001067",
+    "synth-val-001132",
+    "synth-val-001133",
+    "synth-val-001153",
+    "synth-val-001155",
+    "synth-val-001160",
+    "synth-val-001190",
+    "synth-val-001194",
+    "synth-val-001195",
+    "synth-val-001230",
+    "synth-val-001237",
+    "synth-val-001249",
+    "synth-val-001265",
+    "synth-val-001298",
+    "synth-val-001299",
+    "synth-val-001300",
+    "synth-val-001308",
+    "synth-val-001312",
+    "synth-val-001347",
+    "synth-val-001363",
+    "synth-val-001376",
+    "synth-val-001379",
+    "synth-val-001380",
+    "synth-val-001385",
+    "synth-val-001415",
+    "synth-val-001438",
+    "synth-val-001442",
+    "synth-val-001444",
+    "synth-val-001448",
+    "synth-val-001457",
+    "synth-val-001464",
+    "synth-val-001465",
+    "synth-val-001473",
+    "synth-val-001505",
+    "synth-val-001509",
+    "synth-val-001522",
+    "synth-val-001523",
+    "synth-val-001533",
+    "synth-val-001535",
+    "synth-val-001567",
+    "synth-val-001596",
+    "synth-val-001598",
+    "synth-val-001616",
+    "synth-val-001617",
+    "synth-val-001628",
+    "synth-val-001662",
+    "synth-val-001663",
+    "synth-val-001680",
+    "synth-val-001681",
+    "synth-val-001697",
+    "synth-val-001703",
+    "synth-val-001705",
+    "synth-val-001714",
+    "synth-val-001716",
+    "synth-val-001721",
+    "synth-val-001723",
+    "synth-val-001743",
+    "synth-val-001755",
+    "synth-val-001757",
+    "synth-val-001766",
+    "synth-val-001785",
+    "synth-val-001791",
+    "synth-val-001798",
+    "synth-val-001821",
+    "synth-val-001841",
+    "synth-val-001856",
+    "synth-val-001865",
+    "synth-val-001904",
+    "synth-val-001908",
+    "synth-val-001914",
+    "synth-val-001916",
+    "synth-val-001922",
+    "synth-val-001937",
+    "synth-val-001946",
+    "synth-val-001966",
+    "synth-val-001970",
+    "synth-val-001979",
+    "synth-val-001983",
+    "synth-val-001991",
+    "synth-val-001999"
+   ]
+  },
+  "1": {
+   "rows": 47,
+   "cer": 0.09994385176866928,
+   "exact": 21,
+   "ids": [
+    "synth-val-000004",
+    "synth-val-000014",
+    "synth-val-000103",
+    "synth-val-000146",
+    "synth-val-000201",
+    "synth-val-000209",
+    "synth-val-000230",
+    "synth-val-000240",
+    "synth-val-000249",
+    "synth-val-000283",
+    "synth-val-000286",
+    "synth-val-000289",
+    "synth-val-000293",
+    "synth-val-000307",
+    "synth-val-000311",
+    "synth-val-000315",
+    "synth-val-000359",
+    "synth-val-000386",
+    "synth-val-000443",
+    "synth-val-000471",
+    "synth-val-000500",
+    "synth-val-000531",
+    "synth-val-000532",
+    "synth-val-000576",
+    "synth-val-000622",
+    "synth-val-000852",
+    "synth-val-000938",
+    "synth-val-000948",
+    "synth-val-000955",
+    "synth-val-000964",
+    "synth-val-000998",
+    "synth-val-001001",
+    "synth-val-001085",
+    "synth-val-001122",
+    "synth-val-001149",
+    "synth-val-001233",
+    "synth-val-001236",
+    "synth-val-001353",
+    "synth-val-001411",
+    "synth-val-001500",
+    "synth-val-001512",
+    "synth-val-001621",
+    "synth-val-001684",
+    "synth-val-001752",
+    "synth-val-001875",
+    "synth-val-001879",
+    "synth-val-001997"
+   ]
+  },
+  "1_term": {
+   "rows": 26,
+   "cer": 0.12070759625390219,
+   "exact": 9,
+   "ids": [
+    "synth-val-000004",
+    "synth-val-000146",
+    "synth-val-000201",
+    "synth-val-000209",
+    "synth-val-000230",
+    "synth-val-000286",
+    "synth-val-000311",
+    "synth-val-000315",
+    "synth-val-000359",
+    "synth-val-000386",
+    "synth-val-000443",
+    "synth-val-000532",
+    "synth-val-000576",
+    "synth-val-000622",
+    "synth-val-000955",
+    "synth-val-000964",
+    "synth-val-001233",
+    "synth-val-001236",
+    "synth-val-001353",
+    "synth-val-001411",
+    "synth-val-001500",
+    "synth-val-001512",
+    "synth-val-001684",
+    "synth-val-001752",
+    "synth-val-001879",
+    "synth-val-001997"
+   ]
+  },
+  "2": {
+   "rows": 5,
+   "cer": 0.14906832298136646,
+   "exact": 1,
+   "ids": [
+    "synth-val-000492",
+    "synth-val-000622",
+    "synth-val-001253",
+    "synth-val-001274",
+    "synth-val-001760"
+   ]
+  },
+  "2_carry": {
+   "rows": 1,
+   "cer": 0.10810810810810811,
+   "exact": 0,
+   "ids": [
+    "synth-val-001274"
+   ]
+  },
+  "3": {
+   "rows": 0
+  },
+  "4": {
+   "rows": 0
+  },
+  "4_close": {
+   "rows": 0
+  },
+  "5": {
+   "rows": 0
+  },
+  "repeat_both_dropped": {
+   "rows": 36,
+   "cer": 0.042583392476934,
+   "exact": 24,
+   "ids": [
+    "synth-val-000014",
+    "synth-val-000028",
+    "synth-val-000031",
+    "synth-val-000053",
+    "synth-val-000103",
+    "synth-val-000157",
+    "synth-val-000201",
+    "synth-val-000277",
+    "synth-val-000283",
+    "synth-val-000289",
+    "synth-val-000443",
+    "synth-val-000492",
+    "synth-val-000500",
+    "synth-val-000576",
+    "synth-val-000611",
+    "synth-val-000622",
+    "synth-val-000692",
+    "synth-val-000938",
+    "synth-val-001001",
+    "synth-val-001013",
+    "synth-val-001085",
+    "synth-val-001237",
+    "synth-val-001265",
+    "synth-val-001274",
+    "synth-val-001379",
+    "synth-val-001415",
+    "synth-val-001442",
+    "synth-val-001457",
+    "synth-val-001621",
+    "synth-val-001705",
+    "synth-val-001721",
+    "synth-val-001752",
+    "synth-val-001755",
+    "synth-val-001760",
+    "synth-val-001875",
+    "synth-val-001983"
+   ]
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "rows": 500,
+ "by_type": {
+  "1": 100,
+  "2": 100,
+  "3": 100,
+  "4": 100,
+  "5": 100
+ },
+ "overlap_with_train": 0,
+ "base_from_eval_val": 18,
+ "rows_all_terms_listed": 491,
+ "by_type_all_terms_listed": {
+  "1": 98,
+  "2": 98,
+  "3": 98,
+  "4": 99,
+  "5": 98
+ }
+}

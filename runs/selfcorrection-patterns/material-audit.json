@@ -1,0 +1,33 @@
+{
+ "condition": "F4-sc",
+ "rows": 115414,
+ "base_rows": 111528,
+ "added_rows": {
+  "2": 686,
+  "3": 1000,
+  "4": 1200,
+  "5": 1000
+ },
+ "added_total": 3886,
+ "self_correction": {
+  "rows": 27288,
+  "percent": 23.644
+ },
+ "list": {
+  "rows": 10200,
+  "percent": 8.838
+ },
+ "added_without_audio": 3886,
+ "checks": {},
+ "sha256": {
+  "train.jsonl": "18861924efb8cc46304c4d57819646350715ddb74a76d40b8a8fa1c9944b6f8e",
+  "F3b-sub/train.jsonl": "dbfbd47f19e346f00a66afeb2f0052950a71d1f4a5836b0dfb5fc853441f87ab"
+ },
+ "linked": {
+  "augmentation.jsonl": "/home/maru/voiceime-work-wops/fix1/data/augmentation-fixed.jsonl",
+  "first-pass.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/first-pass.jsonl",
+  "formatter-glossary.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/formatter-glossary.jsonl",
+  "qwen06-hypothesis.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/qwen06-hypothesis.jsonl",
+  "segment-merge.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/segment-merge.jsonl"
+ }
+}
