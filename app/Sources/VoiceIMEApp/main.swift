@@ -18,6 +18,11 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         action: #selector(selectToggleMode),
         keyEquivalent: ""
     )
+    private let controlOptionHoldMenuItem = NSMenuItem(
+        title: HotkeyMode.controlOptionHold.displayName,
+        action: #selector(selectControlOptionHoldMode),
+        keyEquivalent: ""
+    )
     private let overlayMenuItem = NSMenuItem(
         title: OverlayMetrics.menuTitle(isEnabled: true),
         action: #selector(toggleOverlay),
@@ -118,6 +123,9 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         toggleModeMenuItem.target = self
         menu.addItem(toggleModeMenuItem)
 
+        controlOptionHoldMenuItem.target = self
+        menu.addItem(controlOptionHoldMenuItem)
+
         menu.addItem(.separator())
 
         overlayMenuItem.target = self
@@ -153,6 +161,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         statusLineItem.title = "状態: \(state.statusText)"
         fnHoldMenuItem.state = (state.hotkeyMode == .fnHold) ? .on : .off
         toggleModeMenuItem.state = (state.hotkeyMode == .controlOptionSpaceToggle) ? .on : .off
+        controlOptionHoldMenuItem.state = (state.hotkeyMode == .controlOptionHold) ? .on : .off
         overlayMenuItem.title = OverlayMetrics.menuTitle(isEnabled: state.isOverlayEnabled)
         overlayMenuItem.state = state.isOverlayEnabled ? .on : .off
         overlayMenuItem.isEnabled = (coordinator != nil)
@@ -217,6 +226,10 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func selectToggleMode() {
         coordinator?.setHotkeyMode(.controlOptionSpaceToggle)
+    }
+
+    @objc private func selectControlOptionHoldMode() {
+        coordinator?.setHotkeyMode(.controlOptionHold)
     }
 
     @objc private func toggleOverlay() {

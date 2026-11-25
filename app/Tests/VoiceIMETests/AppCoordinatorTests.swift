@@ -222,6 +222,35 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(sm.handle(.keyDown(keyCode: 53, flags: [], isAutoRepeat: false), isRecording: true).action, .cancelRecording)
     }
 
+    func testHotkeyStateMachineControlOptionHold() {
+        var sm = HotkeyStateMachine(mode: .controlOptionHold)
+
+        // 片方だけ、またはCommand併用では録音を始めない。
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control]), isRecording: false).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control, .option, .command]), isRecording: false).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+
+        // 両方そろうと開始、どちらかを離すと終了。イベントは消費しない。
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control]), isRecording: false).action)
+        let start = sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false)
+        XCTAssertEqual(start.action, .startRecording)
+        XCTAssertFalse(start.shouldConsumeEvent)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.option]), isRecording: true).action, .stopRecording)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+
+        // 押している間にほかのキーを打つとショートカットとみなして取り消し、離しても終了を送らない。
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false).action, .startRecording)
+        let shortcut = sm.handle(.keyDown(keyCode: 123, flags: [.control, .option], isAutoRepeat: false), isRecording: true)
+        XCTAssertEqual(shortcut.action, .cancelRecording)
+        XCTAssertFalse(shortcut.shouldConsumeEvent)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+
+        // 録音中のEscは取り消し、その後に離しても終了を送らない。
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false).action, .startRecording)
+        XCTAssertEqual(sm.handle(.keyDown(keyCode: 53, flags: [.control, .option], isAutoRepeat: false), isRecording: true).action, .cancelRecording)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+    }
+
     // MARK: - End-to-End Coordinator Tests
 
     func testRecordingFlowWritesWavPastesResultAndDeletesTempWavAfterResult() async throws {

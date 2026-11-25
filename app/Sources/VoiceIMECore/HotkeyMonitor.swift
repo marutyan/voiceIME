@@ -9,6 +9,8 @@ public enum HotkeyMode: String, Codable, CaseIterable, Sendable, Equatable {
     case fnHold
     /// Control + Option + Space を押すたびに開始・停止を切り替える。
     case controlOptionSpaceToggle
+    /// Control と Option の両方を押している間だけ録音する。fnキーをほかの用途に使う場合の押しっぱなし方式。
+    case controlOptionHold
 
     /// メニューに表示する日本語名。
     public var displayName: String {
@@ -17,6 +19,8 @@ public enum HotkeyMode: String, Codable, CaseIterable, Sendable, Equatable {
             return "fnキーを押している間録音"
         case .controlOptionSpaceToggle:
             return "Control + Option + Space で開始/停止"
+        case .controlOptionHold:
+            return "Control + Option を押している間録音"
         }
     }
 }
@@ -85,6 +89,10 @@ public struct HotkeyStateMachine: Sendable {
     private var fnSessionActive = false
     /// 録音中にEscで取り消した後、まだ押されているfnキーを離しても録音終了が発火しないようにするための抑制フラグ。
     private var fnSuppressedUntilRelease = false
+    /// Control + Option の2つだけが押されている状態かどうか。
+    private var isControlOptionPressed = false
+    /// 今の Control + Option の押下で録音を始め、まだ取り消していないかどうか。離したときに録音終了を送るかを決める。
+    private var controlOptionSessionActive = false
 
     public init(mode: HotkeyMode = .fnHold) {
         self.mode = mode
@@ -96,6 +104,8 @@ public struct HotkeyStateMachine: Sendable {
         isFnPressed = false
         fnSessionActive = false
         fnSuppressedUntilRelease = false
+        isControlOptionPressed = false
+        controlOptionSessionActive = false
     }
 
     /// 1件のキーイベントから発火すべき操作とイベント消費有無を返す。
@@ -108,6 +118,8 @@ public struct HotkeyStateMachine: Sendable {
                 fnSuppressedUntilRelease = true
                 fnSessionActive = false
             }
+            // 取り消した後にキーを離しても録音終了を送らない。
+            controlOptionSessionActive = false
             return HotkeyTransition(action: .cancelRecording, shouldConsumeEvent: true)
         }
 
@@ -116,6 +128,38 @@ public struct HotkeyStateMachine: Sendable {
             return handleFnHold(event)
         case .controlOptionSpaceToggle:
             return handleControlOptionSpace(event)
+        case .controlOptionHold:
+            return handleControlOptionHold(event)
+        }
+    }
+
+    private mutating func handleControlOptionHold(_ event: HotkeyKeyEvent) -> HotkeyTransition {
+        switch event {
+        case let .flagsChanged(flags):
+            // ほかの修飾キー（Command、Shift）を併用した場合は、通常のショートカットとみなして録音しない。
+            let isExactMatch = flags.intersection(.primaryModifiers) == [.control, .option]
+            if !isControlOptionPressed && isExactMatch {
+                isControlOptionPressed = true
+                controlOptionSessionActive = true
+                return HotkeyTransition(action: .startRecording, shouldConsumeEvent: false)
+            }
+            if isControlOptionPressed && !isExactMatch {
+                isControlOptionPressed = false
+                let shouldStop = controlOptionSessionActive
+                controlOptionSessionActive = false
+                return HotkeyTransition(
+                    action: shouldStop ? .stopRecording : nil,
+                    shouldConsumeEvent: false
+                )
+            }
+            return HotkeyTransition(action: nil, shouldConsumeEvent: false)
+        case let .keyDown(_, _, isAutoRepeat):
+            // Control + Option + 矢印 などのショートカットを打った場合は、始めた録音を取り消してキーをそのまま通す。
+            if controlOptionSessionActive && !isAutoRepeat {
+                controlOptionSessionActive = false
+                return HotkeyTransition(action: .cancelRecording, shouldConsumeEvent: false)
+            }
+            return HotkeyTransition(action: nil, shouldConsumeEvent: false)
         }
     }
 
