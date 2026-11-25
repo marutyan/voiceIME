@@ -1,0 +1,222 @@
+{
+ "new_readings": 1714,
+ "by_kind": {
+  "other_terms+common": 285,
+  "other_terms": 658,
+  "+common": 671,
+  "broken_small_kana": 45,
+  "no_record": 55
+ },
+ "examples": {
+  "other_terms+common": [
+   {
+    "surface": "&str",
+    "reading": "ストリング"
+   },
+   {
+    "surface": "3ds Max",
+    "reading": "マックス"
+   },
+   {
+    "surface": "@Composable",
+    "reading": "コンポーザブル"
+   },
+   {
+    "surface": "@Configuration",
+    "reading": "コンフィグ"
+   },
+   {
+    "surface": "acme.sh",
+    "reading": "アクメ"
+   },
+   {
+    "surface": "Alpaca-LoRA",
+    "reading": "ローラ"
+   },
+   {
+    "surface": "Amazon Athena",
+    "reading": "アテナ"
+   },
+   {
+    "surface": "Amazon Aurora",
+    "reading": "オーロラ"
+   },
+   {
+    "surface": "Amazon EC2",
+    "reading": "イーシーツー"
+   },
+   {
+    "surface": "Amazon Forecast",
+    "reading": "フォーキャスト"
+   }
+  ],
+  "other_terms": [
+   {
+    "surface": ".env file",
+    "reading": "ドットエンブ"
+   },
+   {
+    "surface": "3DACE",
+    "reading": "スリーディーエース"
+   },
+   {
+    "surface": "429 Too Many Requests",
+    "reading": "ヨンニキュウ"
+   },
+   {
+    "surface": "802.11ax",
+    "reading": "ワイファイシックス"
+   },
+   {
+    "surface": "802.11be",
+    "reading": "ワイファイセブン"
+   },
+   {
+    "surface": "@ContentChild",
+    "reading": "コンテンツチャイルド"
+   },
+   {
+    "surface": "@EnvironmentObject",
+    "reading": "エンバイロメントオブジェクト"
+   },
+   {
+    "surface": "@FetchRequest",
+    "reading": "フェッチリクエスト"
+   },
+   {
+    "surface": "@NgModule",
+    "reading": "エヌジーモジュール"
+   },
+   {
+    "surface": "@ObservedObject",
+    "reading": "オブザーブドオブジェクト"
+   }
+  ],
+  "+common": [
+   {
+    "surface": "200 OK",
+    "reading": "ニヒャク"
+   },
+   {
+    "surface": "? operator",
+    "reading": "クエスチョン"
+   },
+   {
+    "surface": "@Bean",
+    "reading": "ビーン"
+   },
+   {
+    "surface": "@Binding",
+    "reading": "バインディング"
+   },
+   {
+    "surface": "@Component",
+    "reading": "コンポーネント"
+   },
+   {
+    "surface": "@Configuration",
+    "reading": "コンフィギュレーション"
+   },
+   {
+    "surface": "@Controller",
+    "reading": "コントローラー"
+   },
+   {
+    "surface": "@Directive",
+    "reading": "ディレクティブ"
+   },
+   {
+    "surface": "@Environment",
+    "reading": "エンバイロメント"
+   },
+   {
+    "surface": "@Input",
+    "reading": "インプット"
+   }
+  ],
+  "broken_small_kana": [
+   {
+    "surface": "ABA",
+    "reading": "ァバ"
+   },
+   {
+    "surface": "ABI",
+    "reading": "ァビ"
+   },
+   {
+    "surface": "ADA",
+    "reading": "ァダ"
+   },
+   {
+    "surface": "ADE",
+    "reading": "ァデ"
+   },
+   {
+    "surface": "ANE",
+    "reading": "ァネ"
+   },
+   {
+    "surface": "APE",
+    "reading": "ァペ"
+   },
+   {
+    "surface": "API",
+    "reading": "ァピ"
+   },
+   {
+    "surface": "APU",
+    "reading": "ァプ"
+   },
+   {
+    "surface": "ARI",
+    "reading": "ァリ"
+   },
+   {
+    "surface": "ASO",
+    "reading": "ァソ"
+   }
+  ],
+  "no_record": [
+   {
+    "surface": "DAE",
+    "reading": "ダェ"
+   },
+   {
+    "surface": "DAO",
+    "reading": "ダォ"
+   },
+   {
+    "surface": "DAU",
+    "reading": "ダゥ"
+   },
+   {
+    "surface": "DNS-over-HTTPS",
+    "reading": "ドハ"
+   },
+   {
+    "surface": "DOA",
+    "reading": "ドァ"
+   },
+   {
+    "surface": "DOE",
+    "reading": "ドェ"
+   },
+   {
+    "surface": "GAE",
+    "reading": "ガェ"
+   },
+   {
+    "surface": "GEI",
+    "reading": "ゲィ"
+   },
+   {
+    "surface": "GEO",
+    "reading": "ゲォ"
+   },
+   {
+    "surface": "GNU",
+    "reading": "グヌー"
+   }
+  ]
+ }
+}

@@ -22,12 +22,19 @@ HOME = Path.home()
 SEL = HOME / "voiceime-work-select"
 F3 = HOME / "voiceime-work-f3custom"
 ROUND2 = HOME / "voiceime-work-custom/round2"
-MODELS = ("FULL-scratch", "F3-custom")
+MODELS = ("FULL-scratch", "F3-custom", "F3b-sub", "F3b-bal")
+# 現行の条件と同じ入力でそれぞれの担当が出した評価出力。同じ文が出ているかを確かめる（無ければ確かめない）。
+REFERENCE_OUTPUTS = {
+    "FULL-scratch": F3 / "evaluation/FULL-scratch/inference",
+    "F3-custom": F3 / "evaluation/F3-custom/inference",
+    "F3b-sub": HOME / "voiceime-work-f3b/evaluation/F3b-sub/inference",
+    "F3b-bal": HOME / "voiceime-work-f3b/evaluation/F3b-bal/inference",
+}
 # 本評価の4条件と、通常文も再認識した参考の4条件（valとtest-novelだけ）。
 RULES = ("current", "h", "hf", "hft", "current-rerun", "h-rerun", "hf-rerun", "hft-rerun")
 REGULAR = ("val", "test-novel")
 CUSTOM = ("val-custom", "novel-custom", "add-custom")
-# 既報値（F3-customの記録）。通常文は（用語の正解数、CER）、専用評価は対象語の正解数。
+# 既報値（F3-customの記録）。通常文は（用語の正解数、CER）、専用評価は対象語の正解数。F3bは既報値が無い。
 EXPECTED = {
     "FULL-scratch": {"val": (1350, 0.0266), "test-novel": (412, 0.0336),
                      "val-custom": 571, "novel-custom": 19, "add-custom": 362},
@@ -111,12 +118,15 @@ def main() -> None:
                     raise ValueError(f"{model} {rule} {split}: 行ごとの用語数が採点と合わない")
                 scores.setdefault(model, {}).setdefault(rule, {})[split] = m
                 if rule == "current":
-                    expected = EXPECTED[model][split]
                     got = ((m["terms_correct"], round(m["cer"], 4)) if split in REGULAR else m["target_correct"])
-                    f3_hyps = {r["id"]: r["hyp"] for r in read(F3 / "evaluation" / model / "inference" / f"{split}.jsonl")}
-                    same = sum(r["hyp"] == f3_hyps[r["id"]] for r in read(run))
-                    checks[f"{model}/{split}"] = {"expected": expected, "got": got, "reproduced": got == expected,
-                                                  "same_output_as_f3_eval": f"{same}/{len(f3_hyps)}"}
+                    expected = EXPECTED.get(model, {}).get(split)
+                    check = {"expected": expected, "got": got, "reproduced": expected is None or got == expected}
+                    reference = REFERENCE_OUTPUTS[model] / f"{split}.jsonl"
+                    if reference.exists():
+                        ref_hyps = {r["id"]: r["hyp"] for r in read(reference)}
+                        same = sum(r["hyp"] == ref_hyps[r["id"]] for r in read(run))
+                        check["same_output_as_reference_eval"] = f"{same}/{len(ref_hyps)}"
+                    checks[f"{model}/{split}"] = check
     bootstrap = {}
     for (model, rule, split), b in rows.items():
         base = "current-rerun" if rule.endswith("-rerun") else "current"

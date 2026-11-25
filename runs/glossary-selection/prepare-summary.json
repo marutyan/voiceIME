@@ -1,0 +1,63 @@
+{
+  "current/val-custom": {
+    "round2": 998,
+    "f3_rerun": 1,
+    "rerun": 0
+  },
+  "current/novel-custom": {
+    "round2": 62,
+    "f3_rerun": 1,
+    "rerun": 0
+  },
+  "current/add-custom": {
+    "round2": 498,
+    "f3_rerun": 2,
+    "rerun": 0
+  },
+  "h/val-custom": {
+    "round2": 700,
+    "f3_rerun": 1,
+    "rerun": 298
+  },
+  "h/novel-custom": {
+    "round2": 36,
+    "f3_rerun": 1,
+    "rerun": 26
+  },
+  "h/add-custom": {
+    "round2": 441,
+    "f3_rerun": 1,
+    "rerun": 58
+  },
+  "hf/val-custom": {
+    "round2": 178,
+    "f3_rerun": 1,
+    "rerun": 820
+  },
+  "hf/novel-custom": {
+    "round2": 11,
+    "f3_rerun": 0,
+    "rerun": 52
+  },
+  "hf/add-custom": {
+    "round2": 107,
+    "f3_rerun": 0,
+    "rerun": 393
+  },
+  "hft/val-custom": {
+    "round2": 124,
+    "f3_rerun": 1,
+    "rerun": 874
+  },
+  "hft/novel-custom": {
+    "round2": 7,
+    "f3_rerun": 0,
+    "rerun": 56
+  },
+  "hft/add-custom": {
+    "round2": 60,
+    "f3_rerun": 0,
+    "rerun": 440
+  },
+  "current_matches_f3_inputs": true
+}

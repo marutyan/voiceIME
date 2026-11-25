@@ -1,0 +1,100 @@
+{
+  "val-custom": {
+    "by_rule": {
+      "current": {
+        "same_as_round2": 998,
+        "reuse_f3_rerun": 1,
+        "rerun": 0
+      },
+      "h": {
+        "same_as_round2": 700,
+        "reuse_f3_rerun": 1,
+        "rerun": 298
+      },
+      "hf": {
+        "same_as_round2": 178,
+        "reuse_f3_rerun": 1,
+        "rerun": 820
+      },
+      "hft": {
+        "same_as_round2": 124,
+        "reuse_f3_rerun": 1,
+        "rerun": 874
+      }
+    },
+    "unique_pairs": 1566,
+    "recognized": 1566,
+    "control": {
+      "rows": 100,
+      "same_as_saved": 100
+    }
+  },
+  "novel-custom": {
+    "by_rule": {
+      "current": {
+        "same_as_round2": 62,
+        "reuse_f3_rerun": 1,
+        "rerun": 0
+      },
+      "h": {
+        "same_as_round2": 36,
+        "reuse_f3_rerun": 1,
+        "rerun": 26
+      },
+      "hf": {
+        "same_as_round2": 11,
+        "reuse_f3_rerun": 0,
+        "rerun": 52
+      },
+      "hft": {
+        "same_as_round2": 7,
+        "reuse_f3_rerun": 0,
+        "rerun": 56
+      }
+    },
+    "unique_pairs": 115,
+    "recognized": 115,
+    "control": {
+      "rows": 63,
+      "same_as_saved": 63
+    }
+  },
+  "add-custom": {
+    "by_rule": {
+      "current": {
+        "same_as_round2": 498,
+        "reuse_f3_rerun": 2,
+        "rerun": 0
+      },
+      "h": {
+        "same_as_round2": 441,
+        "reuse_f3_rerun": 1,
+        "rerun": 58
+      },
+      "hf": {
+        "same_as_round2": 107,
+        "reuse_f3_rerun": 0,
+        "rerun": 393
+      },
+      "hft": {
+        "same_as_round2": 60,
+        "reuse_f3_rerun": 0,
+        "rerun": 440
+      }
+    },
+    "unique_pairs": 750,
+    "recognized": 750,
+    "control": {
+      "rows": 100,
+      "same_as_saved": 100
+    }
+  },
+  "val": {
+    "unique_pairs": 2519,
+    "recognized": 2519
+  },
+  "test-novel": {
+    "unique_pairs": 1345,
+    "recognized": 1345
+  }
+}

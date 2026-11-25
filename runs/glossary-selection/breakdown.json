@@ -1,0 +1,2414 @@
+{
+ "FULL-scratch/h": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 286,
+    "edit_errors_current": 374,
+    "edit_errors_rule": 397,
+    "changed_outputs": 17
+   },
+   "readings_only_changed": {
+    "rows": 523,
+    "edit_errors_current": 774,
+    "edit_errors_rule": 796,
+    "changed_outputs": 16
+   },
+   "unchanged": {
+    "rows": 191,
+    "edit_errors_current": 115,
+    "edit_errors_rule": 123,
+    "changed_outputs": 1
+   }
+  },
+  "worse_rows": 12,
+  "worst": [
+   {
+    "id": "synth-val-001333",
+    "extra_edits": 12,
+    "reference": "Direct Connectの構築、TLSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は、今のままで進める。",
+    "current": "Direct Connectの構築。やっぱり、TRSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は今のまま進める。",
+    "rule": "やっぱり、TRSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は今のまま進める。",
+    "added_surfaces": [
+     "AWS Direct Connect",
+     "AWS Direct Connect Gateway"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001309",
+    "extra_edits": 10,
+    "reference": "ここの型エラーを修正してください。CocoaPodsの更新も必要だと思います。あと、デバッグのためにプリント文をそのまま残すのではなく、消しておいてください。",
+    "current": "ここの型エラーを修正してください。CocoaPodsの更新も必要だと思います。あと、デバッグのために、プリント文をそのまま残すのではなく、消しておいてください。",
+    "rule": "ここの型エラーを修正してください。ここをPythonのCocoaPodsの更新も必要だと思います。あと、デバッグのために、プリント文をそのまま残すのではなく、消しておいてください。",
+    "added_surfaces": [],
+    "added_readings": {
+     "POS": [
+      "ポス"
+     ],
+     "POP": [
+      "ポップ"
+     ],
+     "debug": [
+      "デバッグ"
+     ],
+     "debugger": [
+      "デバッガ"
+     ],
+     "TOSS": [
+      "トス"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001812",
+    "extra_edits": 6,
+    "reference": "SciPyを使ってnuScenesのモデルを微調整します。action itemは、後ほど共有します。",
+    "current": "SciPyを使って、nuScenesのモデルを微調整します。action itemは後ほど共有します。",
+    "rule": "SciPyを使って、NeurIPSのモデルを微調整します。action itemは後ほど共有します。",
+    "added_surfaces": [
+     "@Model"
+    ],
+    "added_readings": {
+     "IPA": [
+      "ィパ"
+     ],
+     "SEI": [
+      "セィ"
+     ],
+     "IPADIC": [
+      "アイパディック"
+     ],
+     "Nuke": [
+      "ヌーク"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000388",
+    "extra_edits": 5,
+    "reference": "FastAPIを使って、Astroと連携させるコードを書いて。ミーンを使った計算式にして。",
+    "current": "FastAPIを使って、Astroと連携させるコードを書いて。min()を使った計算式にして。",
+    "rule": "FastAPIを使って、Astroと連携させるコードを書いて。minikubeを使った計算式にして。",
+    "added_surfaces": [],
+    "added_readings": {
+     "API": [
+      "ァピ"
+     ],
+     "MAPI": [
+      "マッピ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001666",
+    "extra_edits": 4,
+    "reference": "データのバックアップについてですが、\n- S3 Glacierへの保存\n- ローカルHDDへのコピー\n- クラウドストレージへの同期\nの3つを予定しています。",
+    "current": "データのバックアップについてですが、\n- S3 Glacierへの保存\n- ローカルエイチディーエムへのコピー\n- クラウドストレージへの同期\nの3つを予定しています。",
+    "rule": "データのバックアップについてですが、\n- S3 Glacierへの保存\n- ローカルエイチデッドエーピーシーへのコピー\n- クラウドストレージへの同期\nの3つを予定しています。",
+    "added_surfaces": [],
+    "added_readings": {
+     "HDD": [
+      "ハードディスク"
+     ],
+     "Sprig": [
+      "スプリッグ"
+     ],
+     "gcloud storage": [
+      "ジークラウド"
+     ],
+     "Cloud Pub/Sub": [
+      "パブサブ"
+     ],
+     "OPE": [
+      "ォペ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000872",
+    "extra_edits": 4,
+    "reference": "データベースの移行、Ubuntuにしようと思っているんです。移行作業が少し大変そうなんですけど、どう思いますか？",
+    "current": "データベースの移行をUbuntuにしようと思っているんです。移行作業が少し大変そうなんですけど、どう思いますか？",
+    "rule": "データベースの移行を、やっぱりUbuntuにしようと思っているんです。移行作業が少し大変そうなんですけど、どう思いますか？",
+    "added_surfaces": [
+     "Fedora Linux",
+     "database"
+    ],
+    "added_readings": {
+     "subnet": [
+      "サブネット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000796",
+    "extra_edits": 2,
+    "reference": "PythonのLottieのライブラリの依存関係が衝突しちゃってて、3つのパッケージが競合してるんだよね。",
+    "current": "PythonのLottieのライブラリ、依存関係が衝突しちゃってて、3つのパッケージが競合してるんだよね。",
+    "rule": "PythonのLottieのライブラリ、なんか依存関係が衝突しちゃってて、3つのパッケージが競合してるんだよね。",
+    "added_surfaces": [],
+    "added_readings": {
+     "ISO": [
+      "イソ",
+      "アイソ",
+      "ィソ"
+     ],
+     "pkg": [
+      "パッケージ"
+     ],
+     "thop": [
+      "トップ"
+     ]
+    }
+   }
+  ]
+ },
+ "FULL-scratch/hf": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 907,
+    "edit_errors_current": 1219,
+    "edit_errors_rule": 1306,
+    "changed_outputs": 50
+   },
+   "readings_only_changed": {
+    "rows": 15,
+    "edit_errors_current": 17,
+    "edit_errors_rule": 18,
+    "changed_outputs": 1
+   },
+   "unchanged": {
+    "rows": 78,
+    "edit_errors_current": 27,
+    "edit_errors_rule": 27,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 23,
+  "worst": [
+   {
+    "id": "synth-val-001333",
+    "extra_edits": 12,
+    "reference": "Direct Connectの構築、TLSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は、今のままで進める。",
+    "current": "Direct Connectの構築。やっぱり、TRSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は今のまま進める。",
+    "rule": "やっぱり、TRSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は今のまま進める。",
+    "added_surfaces": [
+     "AWS Direct Connect",
+     "AWS Direct Connect Gateway",
+     "Amazon Connect",
+     "DATA",
+     "DETR",
+     "DIN",
+     "Lex",
+     "Next.js",
+     "eslint-plugin-next"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001847",
+    "extra_edits": 11,
+    "reference": "サーバーのスペックが足りないから、Ground Stationを増強したいんだよね。Ground Station自体をアップグレードする方向で進めてもいいかな？予算の確認が必要だけど、まずは検討してほしい。",
+    "current": "サーバーのスペックが足りないから、Ground Stationを増強したいんだよね。サーバーを増やすというか、Ground Station自体をアップグレードする方向で進めてもいいかな。予算の確認が必要だけど、まずは検討してほしい。",
+    "rule": "サーバーのスペックが足りないから、Ground Station自体をアップグレードする方向で進めてもいいかな。予算の確認が必要だけど、まずは検討してほしい。",
+    "added_surfaces": [
+     "AirStation",
+     "PostgreSQL",
+     "Specification",
+     "Substance Painter",
+     "gradlew"
+    ],
+    "added_readings": {
+     "Java": [
+      "ジャワ"
+     ],
+     "PlayStation": [
+      "プレステ"
+     ],
+     "UNDO": [
+      "アンドゥ"
+     ],
+     "Redox": [
+      "レドックス"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000276",
+    "extra_edits": 10,
+    "reference": "新しい機能を実装したのですが、ポップメソッドを使ってリストから要素を取り出す処理を2箇所ほど追加しました。スライスを使って範囲を指定して取得する部分も、合わせて15行ほど書き換えています。anyway、動作自体は、問題なく動いています。",
+    "current": "新しい機能を実装したのですが、ポップメソッドを使ってリストから要素を取り出す処理を2箇所ほど追加しました。スライスを使って範囲を指定して取得する部分も、合わせて15行ほど書き換えています。anyway、動作自体は問題なく動いています。",
+    "rule": "新しい機能を実装したのですが、Heun Methodを使ってリストから要素を取り出す処理を2箇所ほど追加しました。スライスを使って範囲を指定して取得する部分も、合わせて15行ほど書き換えています。anyway、動作自体は問題なく動いています。",
+    "added_surfaces": [
+     "Apache Hop",
+     "PoC",
+     "Poppler",
+     "Proof of Possession",
+     "Quay",
+     "SLIME",
+     "WAV",
+     "std::list"
+    ],
+    "added_readings": {
+     "Runway": [
+      "ランウェー",
+      "ランウエイ"
+     ],
+     "Env": [
+      "エンブ"
+     ],
+     "POP": [
+      "ポップ"
+     ],
+     "Heun Method": [
+      "ヒューンメソッド"
+     ],
+     "Heun's Method": [
+      "ヒューンメソッド"
+     ],
+     "thop": [
+      "トップ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001309",
+    "extra_edits": 10,
+    "reference": "ここの型エラーを修正してください。CocoaPodsの更新も必要だと思います。あと、デバッグのためにプリント文をそのまま残すのではなく、消しておいてください。",
+    "current": "ここの型エラーを修正してください。CocoaPodsの更新も必要だと思います。あと、デバッグのために、プリント文をそのまま残すのではなく、消しておいてください。",
+    "rule": "ここの型エラーを修正してください。ここをPythonのCocoaPodsの更新も必要だと思います。あと、デバッグのために、プリント文をそのまま残すのではなく、消しておいてください。",
+    "added_surfaces": [
+     "BOSH CLI",
+     "DoG",
+     "Endeavour",
+     "Ogg",
+     "PLINQ",
+     "PoC",
+     "Proof of Possession",
+     "varint"
+    ],
+    "added_readings": {
+     "debug": [
+      "デバッグ"
+     ],
+     "POP": [
+      "ポップ"
+     ],
+     "debugger": [
+      "デバッガ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation",
+     "Ogg",
+     "PlayStation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001635",
+    "extra_edits": 8,
+    "reference": "LiveDataの同期不具合に関する調査。CSRのフロントエンド側での挙動確認。ネットワーク遅延の影響の可能性。原因の特定が急務。",
+    "current": "LiveDataの同期不具合に関する調査。CSRのフロントエンド側での挙動確認。ネットワークチェーンの影響の可能性。原因の特定が急務。",
+    "rule": "内部データの同期不具合に関する調査。CSRのフロントエンド側での挙動確認。ネットワークチェーンの影響の可能性。原因の特定が急務。",
+    "added_surfaces": [
+     "CloudFront",
+     "DATA",
+     "DETR",
+     "evdev"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001795",
+    "extra_edits": 6,
+    "reference": "今回のハイパーパラメータの探索では、Annoyを使って近似最近傍探索を行いました。学習率を0.01から0.001まで、0.0001刻みで試行錯誤しています。精度は、これまでの設定より5パーセントほど向上しています。",
+    "current": "今回のハイパーパラメータの探索では、INT8を使って近似最近傍探索を行いました。学習率を0.01から0.001まで0.0001刻みで試行錯誤しています。精度は、これまでの設定より5%ほど向上しています。",
+    "rule": "今回のハイパーパラメータの探索では、Neuridge最近傍探索を行いました。学習率を0.01から0.001まで、0.0001刻みで試行錯誤しています。精度は、これまでの設定より5%ほど向上しています。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Apache Hive",
+     "Haiku",
+     "nn.Parameter",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "Hydra": [
+      "ヒドラ"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000388",
+    "extra_edits": 5,
+    "reference": "FastAPIを使って、Astroと連携させるコードを書いて。ミーンを使った計算式にして。",
+    "current": "FastAPIを使って、Astroと連携させるコードを書いて。min()を使った計算式にして。",
+    "rule": "FastAPIを使って、Astroと連携させるコードを書いて。minikubeを使った計算式にして。",
+    "added_surfaces": [
+     "Feign",
+     "IaaS",
+     "MD4"
+    ],
+    "added_readings": {
+     "API": [
+      "ァピ"
+     ],
+     "MAPI": [
+      "マッピ"
+     ]
+    }
+   }
+  ]
+ },
+ "FULL-scratch/hft": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 928,
+    "edit_errors_current": 1221,
+    "edit_errors_rule": 1319,
+    "changed_outputs": 57
+   },
+   "readings_only_changed": {
+    "rows": 8,
+    "edit_errors_current": 15,
+    "edit_errors_rule": 15,
+    "changed_outputs": 0
+   },
+   "unchanged": {
+    "rows": 64,
+    "edit_errors_current": 27,
+    "edit_errors_rule": 27,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 26,
+  "worst": [
+   {
+    "id": "synth-val-001333",
+    "extra_edits": 12,
+    "reference": "Direct Connectの構築、TLSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は、今のままで進める。",
+    "current": "Direct Connectの構築。やっぱり、TRSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は今のまま進める。",
+    "rule": "やっぱり、TRSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は今のまま進める。",
+    "added_surfaces": [
+     "AWS Direct Connect",
+     "AWS Direct Connect Gateway",
+     "Amazon Connect",
+     "DATA",
+     "DETR",
+     "DIN",
+     "Lex",
+     "Next.js",
+     "OpenID Connect",
+     "eslint-plugin-next",
+     "iPad Air"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001847",
+    "extra_edits": 11,
+    "reference": "サーバーのスペックが足りないから、Ground Stationを増強したいんだよね。Ground Station自体をアップグレードする方向で進めてもいいかな？予算の確認が必要だけど、まずは検討してほしい。",
+    "current": "サーバーのスペックが足りないから、Ground Stationを増強したいんだよね。サーバーを増やすというか、Ground Station自体をアップグレードする方向で進めてもいいかな。予算の確認が必要だけど、まずは検討してほしい。",
+    "rule": "サーバーのスペックが足りないから、Ground Station自体をアップグレードする方向で進めてもいいかな。予算の確認が必要だけど、まずは検討してほしい。",
+    "added_surfaces": [
+     "AirStation",
+     "Cloud Storage",
+     "CloudFormation",
+     "Google",
+     "Inspector",
+     "PostgreSQL",
+     "Specification",
+     "Substance Painter",
+     "Valgrind",
+     "gradlew"
+    ],
+    "added_readings": {
+     "Java": [
+      "ジャワ"
+     ],
+     "PlayStation": [
+      "プレステ"
+     ],
+     "UNDO": [
+      "アンドゥ"
+     ],
+     "Redox": [
+      "レドックス"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000276",
+    "extra_edits": 10,
+    "reference": "新しい機能を実装したのですが、ポップメソッドを使ってリストから要素を取り出す処理を2箇所ほど追加しました。スライスを使って範囲を指定して取得する部分も、合わせて15行ほど書き換えています。anyway、動作自体は、問題なく動いています。",
+    "current": "新しい機能を実装したのですが、ポップメソッドを使ってリストから要素を取り出す処理を2箇所ほど追加しました。スライスを使って範囲を指定して取得する部分も、合わせて15行ほど書き換えています。anyway、動作自体は問題なく動いています。",
+    "rule": "新しい機能を実装したのですが、Heun Methodを使ってリストから要素を取り出す処理を2箇所ほど追加しました。スライスを使って範囲を指定して取得する部分も、合わせて15行ほど書き換えています。anyway、動作自体は問題なく動いています。",
+    "added_surfaces": [
+     "Apache Hop",
+     "PoC",
+     "Poppler",
+     "Proof of Possession",
+     "Quay",
+     "SLIME",
+     "WAV",
+     "std::list"
+    ],
+    "added_readings": {
+     "Runway": [
+      "ランウェー",
+      "ランウエイ"
+     ],
+     "Env": [
+      "エンブ"
+     ],
+     "POP": [
+      "ポップ"
+     ],
+     "Heun Method": [
+      "ヒューンメソッド"
+     ],
+     "Heun's Method": [
+      "ヒューンメソッド"
+     ],
+     "thop": [
+      "トップ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation",
+     "BigCode",
+     "BigNum",
+     "BigVGAN",
+     "Bigtop",
+     "MapReduce",
+     "Ogg",
+     "PlayStation",
+     "RarUty",
+     "SLA-LA",
+     "URL",
+     "debug",
+     "glibc",
+     "tomllib"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001635",
+    "extra_edits": 8,
+    "reference": "LiveDataの同期不具合に関する調査。CSRのフロントエンド側での挙動確認。ネットワーク遅延の影響の可能性。原因の特定が急務。",
+    "current": "LiveDataの同期不具合に関する調査。CSRのフロントエンド側での挙動確認。ネットワークチェーンの影響の可能性。原因の特定が急務。",
+    "rule": "内部データの同期不具合に関する調査。CSRのフロントエンド側での挙動確認。ネットワークチェーンの影響の可能性。原因の特定が急務。",
+    "added_surfaces": [
+     "CloudFront",
+     "DATA",
+     "DETR",
+     "E2E",
+     "evdev"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001400",
+    "extra_edits": 6,
+    "reference": "Feature Pyramid Network、推論速度が向上。DispNetとの比較、検討が必要。",
+    "current": "Feature Pyramid Network、推論速度が向上。DALL-Eとの比較、検討が必要。",
+    "rule": "Feature Pyramid Network、推論速度が向上。比較表が必要。",
+    "added_surfaces": [
+     "CHRP",
+     "D-STAR",
+     "D3.js",
+     "DisplayPort",
+     "Dispo",
+     "Google Cloud Redis"
+    ],
+    "added_readings": {
+     "Feature Pyramid Network": [
+      "エフピーエヌ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001795",
+    "extra_edits": 6,
+    "reference": "今回のハイパーパラメータの探索では、Annoyを使って近似最近傍探索を行いました。学習率を0.01から0.001まで、0.0001刻みで試行錯誤しています。精度は、これまでの設定より5パーセントほど向上しています。",
+    "current": "今回のハイパーパラメータの探索では、INT8を使って近似最近傍探索を行いました。学習率を0.01から0.001まで0.0001刻みで試行錯誤しています。精度は、これまでの設定より5%ほど向上しています。",
+    "rule": "今回のハイパーパラメータの探索では、INT8最近傍探索を行いました。学習率を0.01から0.001まで、0.0001刻みで試行錯誤しています。精度は、これまでの設定より5%ほど向上しています。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Apache Hive",
+     "Haiku",
+     "PyPy",
+     "SciPy",
+     "iPad Air",
+     "iPad Pro",
+     "mypy",
+     "nn.Parameter",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "Hydra": [
+      "ヒドラ"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000388",
+    "extra_edits": 5,
+    "reference": "FastAPIを使って、Astroと連携させるコードを書いて。ミーンを使った計算式にして。",
+    "current": "FastAPIを使って、Astroと連携させるコードを書いて。min()を使った計算式にして。",
+    "rule": "FastAPIを使って、Astroと連携させるコードを書いて。minikubeを使った計算式にして。",
+    "added_surfaces": [
+     "Feign",
+     "IaaS",
+     "OpenAPI",
+     "REST API"
+    ],
+    "added_readings": {
+     "API": [
+      "ァピ"
+     ],
+     "MAPI": [
+      "マッピ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3b-sub/h": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 286,
+    "edit_errors_current": 414,
+    "edit_errors_rule": 515,
+    "changed_outputs": 36
+   },
+   "readings_only_changed": {
+    "rows": 523,
+    "edit_errors_current": 731,
+    "edit_errors_rule": 767,
+    "changed_outputs": 17
+   },
+   "unchanged": {
+    "rows": 191,
+    "edit_errors_current": 113,
+    "edit_errors_rule": 118,
+    "changed_outputs": 1
+   }
+  },
+  "worse_rows": 35,
+  "worst": [
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store"
+    ],
+    "added_readings": {
+     "parametron": [
+      "パラメトロン"
+     ],
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001095",
+    "extra_edits": 13,
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "added_surfaces": [
+     "Segment Anything 2"
+    ],
+    "added_readings": {
+     "SAML": [
+      "サムル"
+     ],
+     "mut": [
+      "マット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001342",
+    "extra_edits": 10,
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "added_surfaces": [
+     "nn.Parameter",
+     "torch.optim.Adagrad"
+    ],
+    "added_readings": {
+     "Nowa": [
+      "ノワ"
+     ],
+     "Bada": [
+      "バダ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001865",
+    "extra_edits": 9,
+    "reference": "UIKitのテストが落ちているのを直してほしいです。Bashのスクリプト自体に問題があるみたい。nice catch、ありがとうございます。修正をお願いします。",
+    "current": "Qwen2.5-Coderのテストが落ちているのを直してほしいです。Vasyのスクリプト自体に問題があるみたい。nice catch、ありがとうございます。修正をお願いします。",
+    "rule": "Qwen2.5-Coderのテストが落ちているのを直してほしいです。Vasyで実行した時に、バシのスクリプト自体に問題があるみたい。nice catch、ありがとうございます。修正をお願いします。",
+    "added_surfaces": [],
+    "added_readings": {
+     "ITE": [
+      "ィテ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですがご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001858",
+    "extra_edits": 8,
+    "reference": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "current": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "rule": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Firebase Realtime Databaseとの接続も問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "added_surfaces": [
+     "Firebase Realtime Database"
+    ],
+    "added_readings": {
+     "Simeji": [
+      "シメジ"
+     ],
+     "pkg": [
+      "パッケージ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001892",
+    "extra_edits": 8,
+    "reference": "Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "current": "Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "rule": "Firebase Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "added_surfaces": [
+     "Firebase Realtime Database"
+    ],
+    "added_readings": {
+     "Proof of Work": [
+      "ポウ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000214",
+    "extra_edits": 7,
+    "reference": "Transit Gatewayの監視の設定、やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "current": "Transit Gatewayの監視の設定やってみたんだけど、Cloud DataflowからのParquet形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "rule": "Transit Gatewayの監視の設定やってみたんだけど、Cloud Dataflowからのパケット形式のデータの流れが、うまく見えてない気がするんだよね。",
+    "added_surfaces": [],
+    "added_readings": {
+     "SEI": [
+      "セィ"
+     ],
+     "SEO": [
+      "セォ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3b-sub/hf": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 907,
+    "edit_errors_current": 1222,
+    "edit_errors_rule": 1409,
+    "changed_outputs": 68
+   },
+   "readings_only_changed": {
+    "rows": 15,
+    "edit_errors_current": 18,
+    "edit_errors_rule": 18,
+    "changed_outputs": 1
+   },
+   "unchanged": {
+    "rows": 78,
+    "edit_errors_current": 18,
+    "edit_errors_rule": 18,
+    "changed_outputs": 1
+   }
+  },
+  "worse_rows": 40,
+  "worst": [
+   {
+    "id": "synth-val-001204",
+    "extra_edits": 19,
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。",
+    "added_surfaces": [
+     "Fotor",
+     "GitHub Runner",
+     "GitLab Runner",
+     "YOLOv10",
+     "YOLOv6",
+     "YOLOv8",
+     "Zero Redundancy Optimizer"
+    ],
+    "added_readings": {
+     "Jotai": [
+      "ジョタイ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000124",
+    "extra_edits": 17,
+    "reference": "arXivに投稿予定の資料を共有します。まだwork in progressの状態ですが、あらかじめ目を通しておいていただけると助かります。",
+    "current": "Qi2に投稿予定の資料を共有します。まだwork in progressの状態ですが、あらかじめ目を通しておいていただけると助かります。",
+    "rule": "Arcade Learning Environmentに投稿予定の資料を共有します。まだwork in progressの状態ですが、あらかじめ目を通しておいていただけると助かります。",
+    "added_surfaces": [
+     "SimplE",
+     "blog",
+     "jimp",
+     "logrotate",
+     "reflog"
+    ],
+    "added_readings": {
+     "PostgreSQL": [
+      "ポスグレ"
+     ],
+     "@Input": [
+      "インプット"
+     ],
+     "GIMP": [
+      "ジンプ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Google Cloud Datastore",
+     "Metaverse",
+     "nn.ParameterList",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000732",
+    "extra_edits": 14,
+    "reference": "POP3のログを確認するのが先でした。",
+    "current": "POP3のログを確認するのが先でした。",
+    "rule": "Azure Sentinelで、POP3のログを確認するのが先でした。",
+    "added_surfaces": [
+     "Apache Hop",
+     "Azure Active Directory",
+     "NOOP",
+     "NOP",
+     "PoC",
+     "Poppler",
+     "Proof of Possession"
+    ],
+    "added_readings": {
+     "Azure": [
+      "アズール"
+     ],
+     "POP": [
+      "ポップ"
+     ],
+     "thop": [
+      "トップ"
+     ],
+     "eyre": [
+      "アイア"
+     ],
+     "Azure AD": [
+      "アズールエーディー"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001095",
+    "extra_edits": 13,
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "added_surfaces": [
+     "AWS SAM",
+     "COSMO",
+     "GTSAM",
+     "HQ-SAM",
+     "Line Search",
+     "MII",
+     "N-best",
+     "Orin",
+     "Segment Anything",
+     "Segment Anything 2",
+     "Segment Anything Model",
+     "lbest",
+     "pysam"
+    ],
+    "added_readings": {
+     "SAML": [
+      "サムル"
+     ],
+     "mut": [
+      "マット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001646",
+    "extra_edits": 11,
+    "reference": "開発環境の構築についてだけど、\n- まずcuBLASのインストール\n- 次にギャザーを使ってデータを同期\n- 最後に2つのライブラリを更新\nこれをお願い。",
+    "current": "開発環境の構築についてだけど、\n- まずcuBLASのインストール\n- 次にギャザーを使ってデータを同期\n- 最後に2つのライブラリを更新\nこれをお願い。",
+    "rule": "開発環境の構築についてだけど、\n- Kubiousのインストール\n- ギャザーを使ってデータを同期\n- 2つのライブラリを更新\nこれをお願い。",
+    "added_surfaces": [
+     "DATA",
+     "DETR",
+     "Kubeflow"
+    ],
+    "added_readings": {
+     "UBO": [
+      "ゥボ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001342",
+    "extra_edits": 10,
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "added_surfaces": [
+     "DATA",
+     "DETR",
+     "grad_fn",
+     "nn.Parameter",
+     "tf.keras.optimizers.Adam",
+     "torch.no_grad",
+     "torch.optim.Adagrad",
+     "torch.optim.Adam"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001865",
+    "extra_edits": 9,
+    "reference": "UIKitのテストが落ちているのを直してほしいです。Bashのスクリプト自体に問題があるみたい。nice catch、ありがとうございます。修正をお願いします。",
+    "current": "Qwen2.5-Coderのテストが落ちているのを直してほしいです。Vasyのスクリプト自体に問題があるみたい。nice catch、ありがとうございます。修正をお願いします。",
+    "rule": "Qwen2.5-Coderのテストが落ちているのを直してほしいです。Vasyで実行した時に、バシのスクリプト自体に問題があるみたい。nice catch、ありがとうございます。修正をお願いします。",
+    "added_surfaces": [
+     "Skeb",
+     "Teslla",
+     "git fetch",
+     "lighttpd",
+     "scrcpy"
+    ],
+    "added_readings": {
+     "ITE": [
+      "ィテ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3b-sub/hft": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 928,
+    "edit_errors_current": 1224,
+    "edit_errors_rule": 1410,
+    "changed_outputs": 75
+   },
+   "readings_only_changed": {
+    "rows": 8,
+    "edit_errors_current": 16,
+    "edit_errors_rule": 16,
+    "changed_outputs": 1
+   },
+   "unchanged": {
+    "rows": 64,
+    "edit_errors_current": 18,
+    "edit_errors_rule": 18,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 40,
+  "worst": [
+   {
+    "id": "synth-val-001204",
+    "extra_edits": 19,
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。",
+    "added_surfaces": [
+     "CodeXGLUE",
+     "Fotor",
+     "GitHub Runner",
+     "GitLab Runner",
+     "L40S",
+     "Shannon",
+     "YOLOv1",
+     "YOLOv10",
+     "YOLOv3",
+     "YOLOv6",
+     "YOLOv7",
+     "YOLOv8",
+     "Zero Redundancy Optimizer",
+     "get_annotations",
+     "git annotate"
+    ],
+    "added_readings": {
+     "Jotai": [
+      "ジョタイ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000124",
+    "extra_edits": 17,
+    "reference": "arXivに投稿予定の資料を共有します。まだwork in progressの状態ですが、あらかじめ目を通しておいていただけると助かります。",
+    "current": "Qi2に投稿予定の資料を共有します。まだwork in progressの状態ですが、あらかじめ目を通しておいていただけると助かります。",
+    "rule": "Arcade Learning Environmentに投稿予定の資料を共有します。まだwork in progressの状態ですが、あらかじめ目を通しておいていただけると助かります。",
+    "added_surfaces": [
+     "SimplE",
+     "blog",
+     "jimp",
+     "logrotate",
+     "reflog"
+    ],
+    "added_readings": {
+     "PostgreSQL": [
+      "ポスグレ"
+     ],
+     "@Input": [
+      "インプット"
+     ],
+     "GIMP": [
+      "ジンプ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Firestore in Datastore mode",
+     "Google Cloud Datastore",
+     "Google Cloud Memorystore",
+     "JobParameters",
+     "Memorystore",
+     "Meta Quest",
+     "Metaverse",
+     "SearchParams",
+     "WorkerParameters",
+     "nn.ParameterList",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000732",
+    "extra_edits": 14,
+    "reference": "POP3のログを確認するのが先でした。",
+    "current": "POP3のログを確認するのが先でした。",
+    "rule": "Azure Sentinelで、POP3のログを確認するのが先でした。",
+    "added_surfaces": [
+     "Apache Hop",
+     "Azure Active Directory",
+     "Azure DevOps",
+     "NOOP",
+     "NOP",
+     "PoC",
+     "Poppler",
+     "Proof of Possession"
+    ],
+    "added_readings": {
+     "Azure": [
+      "アズール"
+     ],
+     "POP": [
+      "ポップ"
+     ],
+     "thop": [
+      "トップ"
+     ],
+     "eyre": [
+      "アイア"
+     ],
+     "Azure AD": [
+      "アズールエーディー"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001095",
+    "extra_edits": 13,
+    "reference": "SAM 2を用いたベースラインとの比較実験。\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下が確認できた。",
+    "current": "SAM 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "rule": "Segment Anything 2を用いたベースラインとの比較実験、結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+    "added_surfaces": [
+     "AWS SAM",
+     "COSMO",
+     "GTSAM",
+     "HQ-SAM",
+     "Line Search",
+     "MII",
+     "N-best",
+     "Orin",
+     "Segment Anything",
+     "Segment Anything 2",
+     "Segment Anything Model",
+     "lbest",
+     "pysam"
+    ],
+    "added_readings": {
+     "SAML": [
+      "サムル"
+     ],
+     "mut": [
+      "マット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001646",
+    "extra_edits": 11,
+    "reference": "開発環境の構築についてだけど、\n- まずcuBLASのインストール\n- 次にギャザーを使ってデータを同期\n- 最後に2つのライブラリを更新\nこれをお願い。",
+    "current": "開発環境の構築についてだけど、\n- まずcuBLASのインストール\n- 次にギャザーを使ってデータを同期\n- 最後に2つのライブラリを更新\nこれをお願い。",
+    "rule": "開発環境の構築についてだけど、\n- Kubiousのインストール\n- ギャザーを使ってデータを同期\n- 2つのライブラリを更新\nこれをお願い。",
+    "added_surfaces": [
+     "DATA",
+     "DETR",
+     "Kubeflow",
+     "Mistral",
+     "URL",
+     "num_beams"
+    ],
+    "added_readings": {
+     "UBO": [
+      "ゥボ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001342",
+    "extra_edits": 10,
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "added_surfaces": [
+     "DATA",
+     "DETR",
+     "grad_fn",
+     "iPad",
+     "nn.Parameter",
+     "tf.keras.optimizers.Adam",
+     "torch.no_grad",
+     "torch.optim.Adagrad",
+     "torch.optim.Adam"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001697",
+    "extra_edits": 10,
+    "reference": "Retrofitのドキュメント、まだ書きかけだけど後で送るね。",
+    "current": "Twofishのドキュメント、まだ書きかけだけど後で送るね。",
+    "rule": "まだ書きかけだけど、後で送るね。",
+    "added_surfaces": [
+     "AutoAugment",
+     "Blowfish",
+     "Bluetooth",
+     "CodeQL",
+     "EDIFICE",
+     "Fastfile",
+     "HISTFILE",
+     "JUST Office",
+     "Lefthook",
+     "OQS",
+     "PostFilter",
+     "Retrofit",
+     "SSM Document",
+     "Soft Fail",
+     "acme.sh",
+     "issue_comment"
+    ],
+    "added_readings": {}
+   }
+  ]
+ },
+ "F3-custom/h": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 286,
+    "edit_errors_current": 455,
+    "edit_errors_rule": 581,
+    "changed_outputs": 36
+   },
+   "readings_only_changed": {
+    "rows": 523,
+    "edit_errors_current": 878,
+    "edit_errors_rule": 881,
+    "changed_outputs": 16
+   },
+   "unchanged": {
+    "rows": 191,
+    "edit_errors_current": 117,
+    "edit_errors_rule": 124,
+    "changed_outputs": 2
+   }
+  },
+  "worse_rows": 31,
+  "worst": [
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store"
+    ],
+    "added_readings": {
+     "parametron": [
+      "パラメトロン"
+     ],
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 16,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、all rightですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001333",
+    "extra_edits": 12,
+    "reference": "Direct Connectの構築、TLSによる暗号化を必須とする。SFTP経由でのデータ転送も、検証が必要だ。ネットワーク構成は、今のままで進める。",
+    "current": "Direct Connectの構築。やっぱり、TLSによる暗号化を必須とする。SFTP経由でのデータ転送も検証が必要だ。ネットワーク構成は今のまま進める。",
+    "rule": "やっぱり、TLSによる暗号化を必須とする。SFTP経由でのデータ転送も検証が必要だ。ネットワーク構成は今のまま進める。",
+    "added_surfaces": [
+     "AWS Direct Connect",
+     "AWS Direct Connect Gateway"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-000725",
+    "extra_edits": 11,
+    "reference": "ベースラインと比較して精度が少し低い。原因はパラメータかな。",
+    "current": "ベースラインと比較して精度が少し低い。原因はパラメータかな。",
+    "rule": "ベースラインと比較して精度が少し低い。原因はnn.Parameterかな。",
+    "added_surfaces": [
+     "nn.Parameter"
+    ],
+    "added_readings": {
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001858",
+    "extra_edits": 8,
+    "reference": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "current": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "rule": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Firebase Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "added_surfaces": [
+     "Firebase Realtime Database"
+    ],
+    "added_readings": {
+     "Simeji": [
+      "シメジ"
+     ],
+     "pkg": [
+      "パッケージ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000447",
+    "extra_edits": 6,
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "added_surfaces": [
+     "@Query",
+     "Amazon Athena"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-000802",
+    "extra_edits": 6,
+    "reference": "CloudWatchのログを確認した。エラーが出ている原因はネットワーク設定の問題。CloudWatchのメトリクスを見ても、Azure Active Directoryの負荷は上がっていなかった。やはり通信経路が怪しい。",
+    "current": "CloudWatchのログを確認した。エラーが出ている原因は、ネットワーク設定の問題。CloudWatchのメトリクスを見ても、Azure Active Directoryの負荷は上がっていなかった。やはり通信経路が怪しい。",
+    "rule": "CloudWatchのログを確認した。エラーが出ている原因は、ネットワーク設定の問題。Amazon CloudWatchのメトリクスを見ても、Azure Active Directoryの負荷は上がっていなかった。やはり通信経路が怪しい。",
+    "added_surfaces": [
+     "AWS CloudWatch",
+     "Amazon CloudWatch"
+    ],
+    "added_readings": {
+     "Azure Active Directory": [
+      "アジュールエーディー",
+      "アズールエーディー"
+     ],
+     "Lex": [
+      "レック"
+     ],
+     "MAYU": [
+      "マユ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000803",
+    "extra_edits": 6,
+    "reference": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "current": "SNSへの投稿自動化。ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "rule": "SNSへの投稿自動化。Amazon ElastiCacheの設定ミスによるデプロイ遅延。SNS連携のテスト完了。",
+    "added_surfaces": [
+     "Amazon ElastiCache",
+     "Google Cloud Deploy"
+    ],
+    "added_readings": {
+     "Memcached": [
+      "メムキャッシュ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3-custom/hf": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 907,
+    "edit_errors_current": 1410,
+    "edit_errors_rule": 1552,
+    "changed_outputs": 69
+   },
+   "readings_only_changed": {
+    "rows": 15,
+    "edit_errors_current": 19,
+    "edit_errors_rule": 19,
+    "changed_outputs": 0
+   },
+   "unchanged": {
+    "rows": 78,
+    "edit_errors_current": 21,
+    "edit_errors_rule": 21,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 35,
+  "worst": [
+   {
+    "id": "synth-val-000713",
+    "extra_edits": 19,
+    "reference": "B200の設定を変更した。Auth0の認証フローも修正した。",
+    "current": "B200の設定を変更した。OAuth 0.0の認証フローも修正した。",
+    "rule": "B200の設定を変更した。Zero Redundancy Optimizerの認証フローも修正した。",
+    "added_surfaces": [
+     "Zero Redundancy Optimizer"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001204",
+    "extra_edits": 19,
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。",
+    "added_surfaces": [
+     "Fotor",
+     "GitHub Runner",
+     "GitLab Runner",
+     "YOLOv10",
+     "YOLOv6",
+     "YOLOv8",
+     "Zero Redundancy Optimizer"
+    ],
+    "added_readings": {
+     "Jotai": [
+      "ジョタイ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Google Cloud Datastore",
+     "Metaverse",
+     "nn.ParameterList",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 16,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、all rightですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation",
+     "Ogg",
+     "PlayStation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000383",
+    "extra_edits": 10,
+    "reference": "Prismaのクエリの最適化の方をお願いしたいです。状況は、case by caseで判断してください。",
+    "current": "Prismaのクエリの最適化の方をお願いしたいです。状況はcase by caseで判断してください。",
+    "rule": "@Queryの最適化の方をお願いしたいです。状況はcase by caseで判断してください。",
+    "added_surfaces": [
+     "@Query",
+     "AWS EKS",
+     "Amazon EKS",
+     "Google Cloud Monitoring",
+     "LIFO",
+     "PrismJS",
+     "SKILL",
+     "Stirling",
+     "lzma",
+     "refactoring"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001823",
+    "extra_edits": 8,
+    "reference": "連絡手段の使い分けですね。Edgeはドキュメント確認用で、Twilioは通知のテスト用として使うようにしています。",
+    "current": "連絡手段の使い分けですね。\n- git edgeはドキュメント確認用で\n- Twilioは通知のテスト用として使うようにしています。",
+    "rule": "連絡手段の使い分けですね。\n- git log --onelineはドキュメント確認用で\n- Twilioは通知のテスト用として使うようにしています。",
+    "added_surfaces": [
+     "FOLIO",
+     "Teslla",
+     "acme.sh"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001858",
+    "extra_edits": 8,
+    "reference": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "current": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "rule": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Firebase Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "added_surfaces": [
+     "Amazon Athena",
+     "E-MAIL",
+     "Firebase Realtime Database",
+     "database",
+     "torch.real"
+    ],
+    "added_readings": {
+     "Simeji": [
+      "シメジ"
+     ],
+     "pkg": [
+      "パッケージ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001908",
+    "extra_edits": 7,
+    "reference": "クラウドの費用削減のために、\n- Pub/Subのメッセージの保持期間を短くする\n- URLのログを消す\nこれらをやるべきだと思う。",
+    "current": "クラウドの費用削減するために、\n- Pub/Subのメッセージの保持期間を短くする\n- URLのログを消す\nこれらをやるべきだと思う。",
+    "rule": "クラウドの費用削減するために、\n- メッセージの保持期間を短くする\n- URLのログを消す\nこれらをやるべきだと思う。",
+    "added_surfaces": [
+     "Cloud Pub/Sub",
+     "Crowdin SDK",
+     "IGZO",
+     "gcloud resource-manager",
+     "gcloud storage"
+    ],
+    "added_readings": {
+     "MeSH": [
+      "メッシュ"
+     ],
+     "Mesen": [
+      "メセン"
+     ],
+     "Simeji": [
+      "シメジ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3-custom/hft": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 928,
+    "edit_errors_current": 1413,
+    "edit_errors_rule": 1515,
+    "changed_outputs": 81
+   },
+   "readings_only_changed": {
+    "rows": 8,
+    "edit_errors_current": 16,
+    "edit_errors_rule": 16,
+    "changed_outputs": 0
+   },
+   "unchanged": {
+    "rows": 64,
+    "edit_errors_current": 21,
+    "edit_errors_rule": 21,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 39,
+  "worst": [
+   {
+    "id": "synth-val-000713",
+    "extra_edits": 19,
+    "reference": "B200の設定を変更した。Auth0の認証フローも修正した。",
+    "current": "B200の設定を変更した。OAuth 0.0の認証フローも修正した。",
+    "rule": "B200の設定を変更した。Zero Redundancy Optimizerの認証フローも修正した。",
+    "added_surfaces": [
+     "Zero Redundancy Optimizer"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001204",
+    "extra_edits": 19,
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。",
+    "added_surfaces": [
+     "CodeXGLUE",
+     "Fotor",
+     "GitHub Runner",
+     "GitLab Runner",
+     "L40S",
+     "Shannon",
+     "YOLOv1",
+     "YOLOv10",
+     "YOLOv3",
+     "YOLOv6",
+     "YOLOv7",
+     "YOLOv8",
+     "Zero Redundancy Optimizer",
+     "get_annotations",
+     "git annotate"
+    ],
+    "added_readings": {
+     "Jotai": [
+      "ジョタイ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Firestore in Datastore mode",
+     "Google Cloud Datastore",
+     "Google Cloud Memorystore",
+     "JobParameters",
+     "Memorystore",
+     "Meta Quest",
+     "Metaverse",
+     "SearchParams",
+     "WorkerParameters",
+     "nn.ParameterList",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 16,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、all rightですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation",
+     "BigCode",
+     "BigNum",
+     "BigVGAN",
+     "Bigtop",
+     "MapReduce",
+     "Ogg",
+     "PlayStation",
+     "RarUty",
+     "SLA-LA",
+     "URL",
+     "debug",
+     "glibc",
+     "tomllib"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000383",
+    "extra_edits": 10,
+    "reference": "Prismaのクエリの最適化の方をお願いしたいです。状況は、case by caseで判断してください。",
+    "current": "Prismaのクエリの最適化の方をお願いしたいです。状況はcase by caseで判断してください。",
+    "rule": "@Queryの最適化の方をお願いしたいです。状況はcase by caseで判断してください。",
+    "added_surfaces": [
+     "@Query",
+     "AWS EKS",
+     "Adafactor",
+     "Amazon EKS",
+     "Google Cloud Monitoring",
+     "ICLR",
+     "LIFO",
+     "Prefect",
+     "PrismJS",
+     "React Query",
+     "SKILL",
+     "Stirling",
+     "lzma",
+     "refactoring"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001858",
+    "extra_edits": 8,
+    "reference": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "current": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "rule": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Firebase Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "added_surfaces": [
+     "Amazon Athena",
+     "Babel",
+     "E-MAIL",
+     "Firebase Realtime Database",
+     "SQL Database",
+     "database",
+     "torch.real"
+    ],
+    "added_readings": {
+     "Simeji": [
+      "シメジ"
+     ],
+     "pkg": [
+      "パッケージ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001908",
+    "extra_edits": 7,
+    "reference": "クラウドの費用削減のために、\n- Pub/Subのメッセージの保持期間を短くする\n- URLのログを消す\nこれらをやるべきだと思う。",
+    "current": "クラウドの費用削減するために、\n- Pub/Subのメッセージの保持期間を短くする\n- URLのログを消す\nこれらをやるべきだと思う。",
+    "rule": "クラウドの費用削減するために、\n- メッセージの保持期間を短くする\n- URLのログを消す\nこれらをやるべきだと思う。",
+    "added_surfaces": [
+     "Cloud Armor",
+     "Cloud Pub/Sub",
+     "Cloud Run",
+     "Crowdin SDK",
+     "Google Cloud Run",
+     "gcloud resource-manager",
+     "gcloud storage"
+    ],
+    "added_readings": {
+     "MeSH": [
+      "メッシュ"
+     ],
+     "Mesen": [
+      "メセン"
+     ],
+     "Simeji": [
+      "シメジ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000447",
+    "extra_edits": 6,
+    "reference": "ログ調査の結果、以下のことが判明した。\n- RAMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "current": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "rule": "ログ調査の結果、以下のことが判明した。\n- Datadog RUMの使用率が異常に高い\n- Amazon Athenaでクエリを投げた際に遅延が発生している\n- Dagsterのパイプラインが途中で止まっている",
+    "added_surfaces": [
+     "@Query",
+     "Amazon Athena",
+     "Enum",
+     "LGTM",
+     "Orin",
+     "PLY",
+     "Priors"
+    ],
+    "added_readings": {}
+   }
+  ]
+ },
+ "F3b-bal/h": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 286,
+    "edit_errors_current": 420,
+    "edit_errors_rule": 564,
+    "changed_outputs": 38
+   },
+   "readings_only_changed": {
+    "rows": 523,
+    "edit_errors_current": 844,
+    "edit_errors_rule": 819,
+    "changed_outputs": 15
+   },
+   "unchanged": {
+    "rows": 191,
+    "edit_errors_current": 157,
+    "edit_errors_rule": 157,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 33,
+  "worst": [
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store"
+    ],
+    "added_readings": {
+     "parametron": [
+      "パラメトロン"
+     ],
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001066",
+    "extra_edits": 14,
+    "reference": "トレインの速度を上げるための、パフォーマンス改善についてなんだけど。SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "current": "トレインの速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "rule": "tokenizer.train()の速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "added_surfaces": [
+     "tokenizer.train()"
+    ],
+    "added_readings": {
+     "ONNX": [
+      "オニキス"
+     ],
+     "BOT": [
+      "ボット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001342",
+    "extra_edits": 10,
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "added_surfaces": [
+     "nn.Parameter",
+     "torch.optim.Adagrad"
+    ],
+    "added_readings": {
+     "Nowa": [
+      "ノワ"
+     ],
+     "Bada": [
+      "バダ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000996",
+    "extra_edits": 8,
+    "reference": "Sequelizeの挙動、styled-componentsの不具合、マックス値、double check必要。",
+    "current": "Sequelizeの挙動、StyleCopilotの不具合、マックス値。double check必要。",
+    "rule": "Sequelizeの挙動、StyleCopilotの不具合、3ds Max。これ、double check必要。",
+    "added_surfaces": [
+     "3ds Max",
+     "MACCS",
+     "Max",
+     "mux"
+    ],
+    "added_readings": {
+     "MEO": [
+      "メォ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001858",
+    "extra_edits": 8,
+    "reference": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も、問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "current": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Realtime Databaseとの接続も問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "rule": "今使っているコンテナのイメージが大きすぎるから、もっと小さくして。Firebase Realtime Databaseとの接続も問題なく動くように構成を変更して。軽量化を最優先で頼むよ。",
+    "added_surfaces": [
+     "Firebase Realtime Database"
+    ],
+    "added_readings": {
+     "Simeji": [
+      "シメジ"
+     ],
+     "pkg": [
+      "パッケージ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001892",
+    "extra_edits": 8,
+    "reference": "Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "current": "Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "rule": "Firebase Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "added_surfaces": [
+     "Firebase Realtime Database"
+    ],
+    "added_readings": {
+     "Proof of Work": [
+      "ポウ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001190",
+    "extra_edits": 7,
+    "reference": "systemdを、TensorRTを使う件、see youで！",
+    "current": "System DIO、TensorRTを使う件、see youで。",
+    "rule": "システムディーオー、TensorRTを使う件、see youで。",
+    "added_surfaces": [
+     "Datamaster"
+    ],
+    "added_readings": {
+     "Cloud Pub/Sub": [
+      "パブサブ"
+     ],
+     "gcloud storage": [
+      "ジークラウド"
+     ],
+     "DOA": [
+      "ドァ"
+     ],
+     "DOE": [
+      "ドェ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3b-bal/hf": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 907,
+    "edit_errors_current": 1363,
+    "edit_errors_rule": 1603,
+    "changed_outputs": 86
+   },
+   "readings_only_changed": {
+    "rows": 15,
+    "edit_errors_current": 19,
+    "edit_errors_rule": 14,
+    "changed_outputs": 4
+   },
+   "unchanged": {
+    "rows": 78,
+    "edit_errors_current": 39,
+    "edit_errors_rule": 39,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 49,
+  "worst": [
+   {
+    "id": "synth-val-001384",
+    "extra_edits": 34,
+    "reference": "新機能の実装について、\n- Erlang\n- Vue.js\n- FastAPI\nこれらを使って3つの機能を追加してほしいです。",
+    "current": "新機能の実装について、ErlangとVue.js、あとFastAPIを使って、3つの機能を追加してほしいです。",
+    "rule": "新機能の実装について、以下の3つの機能を追加してほしいです。\n- Erlang\n- Vue.js\n- FastAPI",
+    "added_surfaces": [
+     "BlueJ",
+     "Vue",
+     "eslint-plugin-vue"
+    ],
+    "added_readings": {
+     "API": [
+      "ァピ"
+     ],
+     "Vue.js": [
+      "ビュー"
+     ],
+     "MAPI": [
+      "マッピ"
+     ],
+     "UGE": [
+      "ゥゲ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001204",
+    "extra_edits": 19,
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。",
+    "added_surfaces": [
+     "Fotor",
+     "GitHub Runner",
+     "GitLab Runner",
+     "YOLOv10",
+     "YOLOv6",
+     "YOLOv8",
+     "Zero Redundancy Optimizer"
+    ],
+    "added_readings": {
+     "Jotai": [
+      "ジョタイ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Google Cloud Datastore",
+     "Metaverse",
+     "nn.ParameterList",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-000996",
+    "extra_edits": 14,
+    "reference": "Sequelizeの挙動、styled-componentsの不具合、マックス値、double check必要。",
+    "current": "Sequelizeの挙動、StyleCopilotの不具合、マックス値。double check必要。",
+    "rule": "- secretsの挙動\n- StylePocketsの不具合\n- 3ds Max\nこれ、double check必要。",
+    "added_surfaces": [
+     "3ds Max",
+     "MACCS",
+     "Mac OS",
+     "Max",
+     "demux",
+     "mux",
+     "subroutine"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001066",
+    "extra_edits": 14,
+    "reference": "トレインの速度を上げるための、パフォーマンス改善についてなんだけど。SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "current": "トレインの速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "rule": "tokenizer.train()の速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "added_surfaces": [
+     "BOSH CLI",
+     "FOMA",
+     "Feign",
+     "GitHub Issues",
+     "MeSH",
+     "Performa",
+     "TWAIN",
+     "affordance",
+     "tokenizer.train()",
+     "virsh"
+    ],
+    "added_readings": {
+     "ONNX": [
+      "オニキス"
+     ],
+     "BOT": [
+      "ボット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001856",
+    "extra_edits": 12,
+    "reference": "こっちのTailwind CSSを使ったほうが、いい感じになるかな。",
+    "current": "このTailwind CSSを使ったほうがいい感じになるかな？",
+    "rule": "このテイルウィンドシーエスエスを使ったほうが、いい感じになるかな？",
+    "added_surfaces": [
+     "SAIL",
+     "Stanford AI Lab",
+     "TCP Window",
+     "eslint-plugin-tailwindcss"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001342",
+    "extra_edits": 10,
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "added_surfaces": [
+     "DATA",
+     "DETR",
+     "grad_fn",
+     "nn.Parameter",
+     "tf.keras.optimizers.Adam",
+     "torch.no_grad",
+     "torch.optim.Adagrad",
+     "torch.optim.Adam"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation",
+     "Ogg",
+     "PlayStation"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   }
+  ]
+ },
+ "F3b-bal/hft": {
+  "groups": {
+   "surfaces_changed": {
+    "rows": 928,
+    "edit_errors_current": 1369,
+    "edit_errors_rule": 1586,
+    "changed_outputs": 87
+   },
+   "readings_only_changed": {
+    "rows": 8,
+    "edit_errors_current": 13,
+    "edit_errors_rule": 11,
+    "changed_outputs": 2
+   },
+   "unchanged": {
+    "rows": 64,
+    "edit_errors_current": 39,
+    "edit_errors_rule": 39,
+    "changed_outputs": 0
+   }
+  },
+  "worse_rows": 52,
+  "worst": [
+   {
+    "id": "synth-val-001384",
+    "extra_edits": 34,
+    "reference": "新機能の実装について、\n- Erlang\n- Vue.js\n- FastAPI\nこれらを使って3つの機能を追加してほしいです。",
+    "current": "新機能の実装について、ErlangとVue.js、あとFastAPIを使って、3つの機能を追加してほしいです。",
+    "rule": "新機能の実装について、以下の3つの機能を追加してほしいです。\n- Erlang\n- Vue.js\n- FastAPI",
+    "added_surfaces": [
+     "OpenAPI",
+     "REST API",
+     "Vue",
+     "eslint-plugin-vue"
+    ],
+    "added_readings": {
+     "API": [
+      "ァピ"
+     ],
+     "Vue.js": [
+      "ビュー"
+     ],
+     "MAPI": [
+      "マッピ"
+     ],
+     "UGE": [
+      "ゥゲ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001204",
+    "extra_edits": 19,
+    "reference": "YOLOXのアノテーションの品質を、ZeROを使って、上げてほしいです。",
+    "current": "YOLOXのアノテーションの品質を、ZeROを使って上げてほしいです。",
+    "rule": "YOLOXのアノテーションの品質を、Zero Redundancy Optimizerを使って上げてほしいです。",
+    "added_surfaces": [
+     "CodeXGLUE",
+     "Fotor",
+     "GitHub Runner",
+     "GitLab Runner",
+     "L40S",
+     "Shannon",
+     "YOLOv1",
+     "YOLOv10",
+     "YOLOv3",
+     "YOLOv6",
+     "YOLOv7",
+     "YOLOv8",
+     "Zero Redundancy Optimizer",
+     "get_annotations",
+     "git annotate"
+    ],
+    "added_readings": {
+     "Jotai": [
+      "ジョタイ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001630",
+    "extra_edits": 17,
+    "reference": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "current": "Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "rule": "AWS Systems Manager Parameter Storeの設定を修正した。これで本番の障害は収まるはず。",
+    "added_surfaces": [
+     "AWS Systems Manager Parameter Store",
+     "Firestore in Datastore mode",
+     "Google Cloud Datastore",
+     "Google Cloud Memorystore",
+     "JobParameters",
+     "Memorystore",
+     "Meta Quest",
+     "Metaverse",
+     "SearchParams",
+     "WorkerParameters",
+     "nn.ParameterList",
+     "pytest.mark.parametrize"
+    ],
+    "added_readings": {
+     "nn.Parameter": [
+      "パラメーター"
+     ],
+     "parametron": [
+      "パラメトロン"
+     ],
+     "LAME": [
+      "レイム"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001066",
+    "extra_edits": 14,
+    "reference": "トレインの速度を上げるための、パフォーマンス改善についてなんだけど。SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "current": "トレインの速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "rule": "tokenizer.train()の速度を上げるためのパフォーマンス改善についてなんだけど、SHAのハッシュ値を確認する処理がボトルネックになってるみたいなんだ。ここを最適化できれば、全体の実行時間がかなり短縮できると思うんだよね。",
+    "added_surfaces": [
+     "BOSH CLI",
+     "FOMA",
+     "Feign",
+     "GitHub Issues",
+     "MeSH",
+     "Performa",
+     "TWAIN",
+     "affordance",
+     "tokenizer.train()",
+     "virsh"
+    ],
+    "added_readings": {
+     "ONNX": [
+      "オニキス"
+     ],
+     "BOT": [
+      "ボット"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001856",
+    "extra_edits": 12,
+    "reference": "こっちのTailwind CSSを使ったほうが、いい感じになるかな。",
+    "current": "このTailwind CSSを使ったほうがいい感じになるかな？",
+    "rule": "このテイルウィンドシーエスエスを使ったほうが、いい感じになるかな？",
+    "added_surfaces": [
+     "MkDocs",
+     "PostCSS",
+     "SAIL",
+     "Stanford AI Lab",
+     "TCP Window",
+     "Windows 10",
+     "Windows 11",
+     "eslint-plugin-tailwindcss"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001342",
+    "extra_edits": 10,
+    "reference": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nです。no worries、大丈夫ですよ。",
+    "current": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "rule": "学習が収束しない原因は、\n- torch.optim.Adagradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+    "added_surfaces": [
+     "DATA",
+     "DETR",
+     "grad_fn",
+     "iPad",
+     "nn.Parameter",
+     "tf.keras.optimizers.Adam",
+     "torch.no_grad",
+     "torch.optim.Adagrad",
+     "torch.optim.Adam"
+    ],
+    "added_readings": {}
+   },
+   {
+    "id": "synth-val-001475",
+    "extra_edits": 8,
+    "reference": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "current": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big Oの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "rule": "現在、Prestoを使用するにあたって、ライブラリの依存関係に衝突が発生しております。Big O notationの計算量に関する制約、それからCRDの設定についても、お手数ですが、ご確認いただけますでしょうか。お忙しいところ恐縮ですが、よろしくお願いいたします。",
+    "added_surfaces": [
+     "Apache Presto",
+     "Big O notation",
+     "BigCode",
+     "BigNum",
+     "BigVGAN",
+     "Bigtop",
+     "MapReduce",
+     "Ogg",
+     "PlayStation",
+     "RarUty",
+     "SLA-LA",
+     "URL",
+     "debug",
+     "glibc",
+     "tomllib"
+    ],
+    "added_readings": {
+     "dest": [
+      "デスティネーション"
+     ],
+     "Big5": [
+      "ビッグファイブ"
+     ]
+    }
+   },
+   {
+    "id": "synth-val-001892",
+    "extra_edits": 8,
+    "reference": "Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "current": "Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "rule": "Firebase Realtime Databaseのアラート設定、finally、proof of conceptとしてやってみます。",
+    "added_surfaces": [
+     "Babel",
+     "ELF",
+     "Firebase Realtime Database",
+     "Inception",
+     "Kubeconfig",
+     "L4",
+     "Realforce",
+     "SQL Database",
+     "database",
+     "torch.real"
+    ],
+    "added_readings": {}
+   }
+  ]
+ }
+}

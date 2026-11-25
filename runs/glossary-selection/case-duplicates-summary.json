@@ -1,0 +1,259 @@
+{
+ "additions_case_only_vs_base": 0,
+ "training_pool_case_only_groups": 1,
+ "base_v1_v2_case_only_groups": 1,
+ "additions_vs_base": [],
+ "training_pool_groups": [
+  [
+   "RL2",
+   "RL²"
+  ]
+ ],
+ "part_case_conflicts": 2767,
+ "part_case_conflict_surfaces": 2459,
+ "distinct_parts": 722,
+ "lowercase_part_vs_capitalized_standalone": 1644,
+ "top_parts": [
+  {
+   "part": "git",
+   "standalone": [
+    "Git"
+   ],
+   "compounds": 118
+  },
+  {
+   "part": "js",
+   "standalone": [
+    "JS"
+   ],
+   "compounds": 88
+  },
+  {
+   "part": "go",
+   "standalone": [
+    "Go"
+   ],
+   "compounds": 75
+  },
+  {
+   "part": "react",
+   "standalone": [
+    "React"
+   ],
+   "compounds": 71
+  },
+  {
+   "part": "Data",
+   "standalone": [
+    "DATA"
+   ],
+   "compounds": 49
+  },
+  {
+   "part": "Studio",
+   "standalone": [
+    "STUDIO"
+   ],
+   "compounds": 48
+  },
+  {
+   "part": "Internet",
+   "standalone": [
+    "iNTERNET"
+   ],
+   "compounds": 46
+  },
+  {
+   "part": "eslint",
+   "standalone": [
+    "ESLint"
+   ],
+   "compounds": 43
+  },
+  {
+   "part": "SH",
+   "standalone": [
+    "sh"
+   ],
+   "compounds": 42
+  },
+  {
+   "part": "Web",
+   "standalone": [
+    "WEB"
+   ],
+   "compounds": 33
+  },
+  {
+   "part": "cargo",
+   "standalone": [
+    "Cargo"
+   ],
+   "compounds": 33
+  },
+  {
+   "part": "json",
+   "standalone": [
+    "JSON"
+   ],
+   "compounds": 30
+  },
+  {
+   "part": "python",
+   "standalone": [
+    "Python"
+   ],
+   "compounds": 30
+  },
+  {
+   "part": "Power",
+   "standalone": [
+    "POWER"
+   ],
+   "compounds": 27
+  },
+  {
+   "part": "config",
+   "standalone": [
+    "Config"
+   ],
+   "compounds": 26
+  },
+  {
+   "part": "Z",
+   "standalone": [
+    "z"
+   ],
+   "compounds": 26
+  },
+  {
+   "part": "django",
+   "standalone": [
+    "Django"
+   ],
+   "compounds": 26
+  },
+  {
+   "part": "IPhone",
+   "standalone": [
+    "iPhone"
+   ],
+   "compounds": 25
+  },
+  {
+   "part": "Database",
+   "standalone": [
+    "database"
+   ],
+   "compounds": 23
+  },
+  {
+   "part": "Dataset",
+   "standalone": [
+    "dataset"
+   ],
+   "compounds": 23
+  },
+  {
+   "part": "Zero",
+   "standalone": [
+    "ZeRO"
+   ],
+   "compounds": 23
+  },
+  {
+   "part": "np",
+   "standalone": [
+    "NP"
+   ],
+   "compounds": 23
+  },
+  {
+   "part": "Fi",
+   "standalone": [
+    "fi"
+   ],
+   "compounds": 21
+  },
+  {
+   "part": "Mac",
+   "standalone": [
+    "MAC"
+   ],
+   "compounds": 21
+  },
+  {
+   "part": "Net",
+   "standalone": [
+    "NET"
+   ],
+   "compounds": 19
+  },
+  {
+   "part": "Text",
+   "standalone": [
+    "TEXT"
+   ],
+   "compounds": 19
+  },
+  {
+   "part": "Plus",
+   "standalone": [
+    "PLUS"
+   ],
+   "compounds": 18
+  },
+  {
+   "part": "Score",
+   "standalone": [
+    "SCore"
+   ],
+   "compounds": 18
+  },
+  {
+   "part": "GALAXY",
+   "standalone": [
+    "Galaxy"
+   ],
+   "compounds": 18
+  },
+  {
+   "part": "cli",
+   "standalone": [
+    "CLI"
+   ],
+   "compounds": 18
+  }
+ ],
+ "electron": [
+  {
+   "surface": "electron-log",
+   "token": "electron",
+   "standalone": [
+    "Electron"
+   ]
+  },
+  {
+   "surface": "electron-notarize",
+   "token": "electron",
+   "standalone": [
+    "Electron"
+   ]
+  },
+  {
+   "surface": "electron-packager",
+   "token": "electron",
+   "standalone": [
+    "Electron"
+   ]
+  },
+  {
+   "surface": "electron-rebuild",
+   "token": "electron",
+   "standalone": [
+    "Electron"
+   ]
+  }
+ ],
+ "note": "全件は faculty の ~/voiceime-work-select/data/case-duplicates.json"
+}
