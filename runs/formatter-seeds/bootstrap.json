@@ -1,0 +1,470 @@
+{
+  "F3b-sub - FULL-scratch/val/all": {
+    "rows": 1000,
+    "diff_pt": -0.011,
+    "ci95": [
+      -0.302,
+      0.288
+    ],
+    "better_worse_same": [
+      77,
+      80,
+      843
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/val/all": {
+    "rows": 1000,
+    "diff_pt": 0.365,
+    "ci95": [
+      0.065,
+      0.683
+    ],
+    "better_worse_same": [
+      77,
+      89,
+      834
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/val/all": {
+    "rows": 1000,
+    "diff_pt": -0.078,
+    "ci95": [
+      -0.291,
+      0.139
+    ],
+    "better_worse_same": [
+      57,
+      43,
+      900
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/val/all": {
+    "rows": 1000,
+    "diff_pt": -0.443,
+    "ci95": [
+      -0.708,
+      -0.185
+    ],
+    "better_worse_same": [
+      67,
+      37,
+      896
+    ]
+  },
+  "F3b-sub - FULL-scratch/val/self_correction": {
+    "rows": 203,
+    "diff_pt": -0.103,
+    "ci95": [
+      -1.213,
+      1.0
+    ],
+    "better_worse_same": [
+      25,
+      25,
+      153
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/val/self_correction": {
+    "rows": 203,
+    "diff_pt": 0.527,
+    "ci95": [
+      -0.578,
+      1.641
+    ],
+    "better_worse_same": [
+      20,
+      22,
+      161
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/val/self_correction": {
+    "rows": 203,
+    "diff_pt": 0.141,
+    "ci95": [
+      -0.615,
+      0.978
+    ],
+    "better_worse_same": [
+      12,
+      11,
+      180
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/val/self_correction": {
+    "rows": 203,
+    "diff_pt": -0.386,
+    "ci95": [
+      -1.41,
+      0.659
+    ],
+    "better_worse_same": [
+      18,
+      11,
+      174
+    ]
+  },
+  "F3b-sub - FULL-scratch/val/list": {
+    "rows": 84,
+    "diff_pt": 0.286,
+    "ci95": [
+      -0.557,
+      1.249
+    ],
+    "better_worse_same": [
+      9,
+      10,
+      65
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/val/list": {
+    "rows": 84,
+    "diff_pt": 0.776,
+    "ci95": [
+      -0.274,
+      1.867
+    ],
+    "better_worse_same": [
+      11,
+      17,
+      56
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/val/list": {
+    "rows": 84,
+    "diff_pt": -0.388,
+    "ci95": [
+      -1.168,
+      0.35
+    ],
+    "better_worse_same": [
+      9,
+      5,
+      70
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/val/list": {
+    "rows": 84,
+    "diff_pt": -1.165,
+    "ci95": [
+      -1.928,
+      -0.428
+    ],
+    "better_worse_same": [
+      14,
+      4,
+      66
+    ]
+  },
+  "F3b-sub - FULL-scratch/test-novel/all": {
+    "rows": 500,
+    "diff_pt": -0.012,
+    "ci95": [
+      -0.381,
+      0.349
+    ],
+    "better_worse_same": [
+      61,
+      58,
+      381
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/test-novel/all": {
+    "rows": 500,
+    "diff_pt": 0.475,
+    "ci95": [
+      -0.019,
+      0.994
+    ],
+    "better_worse_same": [
+      50,
+      63,
+      387
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/test-novel/all": {
+    "rows": 500,
+    "diff_pt": -0.216,
+    "ci95": [
+      -0.492,
+      0.055
+    ],
+    "better_worse_same": [
+      52,
+      31,
+      417
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/test-novel/all": {
+    "rows": 500,
+    "diff_pt": -0.691,
+    "ci95": [
+      -1.153,
+      -0.258
+    ],
+    "better_worse_same": [
+      47,
+      28,
+      425
+    ]
+  },
+  "F3b-sub - FULL-scratch/test-novel/self_correction": {
+    "rows": 111,
+    "diff_pt": -0.444,
+    "ci95": [
+      -1.511,
+      0.621
+    ],
+    "better_worse_same": [
+      19,
+      15,
+      77
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/test-novel/self_correction": {
+    "rows": 111,
+    "diff_pt": 1.031,
+    "ci95": [
+      -0.557,
+      2.803
+    ],
+    "better_worse_same": [
+      13,
+      18,
+      80
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/test-novel/self_correction": {
+    "rows": 111,
+    "diff_pt": 0.124,
+    "ci95": [
+      -0.805,
+      1.014
+    ],
+    "better_worse_same": [
+      13,
+      11,
+      87
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/test-novel/self_correction": {
+    "rows": 111,
+    "diff_pt": -0.907,
+    "ci95": [
+      -2.53,
+      0.374
+    ],
+    "better_worse_same": [
+      11,
+      8,
+      92
+    ]
+  },
+  "F3b-sub - FULL-scratch/test-novel/list": {
+    "rows": 50,
+    "diff_pt": 0.365,
+    "ci95": [
+      -1.081,
+      1.891
+    ],
+    "better_worse_same": [
+      8,
+      10,
+      32
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/test-novel/list": {
+    "rows": 50,
+    "diff_pt": 1.065,
+    "ci95": [
+      -0.838,
+      3.048
+    ],
+    "better_worse_same": [
+      11,
+      12,
+      27
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/test-novel/list": {
+    "rows": 50,
+    "diff_pt": 0.335,
+    "ci95": [
+      -0.567,
+      1.353
+    ],
+    "better_worse_same": [
+      10,
+      6,
+      34
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/test-novel/list": {
+    "rows": 50,
+    "diff_pt": -0.73,
+    "ci95": [
+      -2.566,
+      0.911
+    ],
+    "better_worse_same": [
+      7,
+      5,
+      38
+    ]
+  },
+  "F3b-sub - FULL-scratch/val-custom/all": {
+    "rows": 999,
+    "diff_pt": -4.56,
+    "ci95": [
+      -5.46,
+      -3.735
+    ],
+    "better_worse_same": [
+      245,
+      72,
+      682
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/val-custom/all": {
+    "rows": 999,
+    "diff_pt": 0.143,
+    "ci95": [
+      -0.505,
+      0.799
+    ],
+    "better_worse_same": [
+      98,
+      124,
+      777
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/val-custom/all": {
+    "rows": 999,
+    "diff_pt": -0.137,
+    "ci95": [
+      -0.565,
+      0.319
+    ],
+    "better_worse_same": [
+      70,
+      62,
+      867
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/val-custom/all": {
+    "rows": 999,
+    "diff_pt": -0.28,
+    "ci95": [
+      -0.741,
+      0.23
+    ],
+    "better_worse_same": [
+      87,
+      55,
+      857
+    ]
+  },
+  "F3b-sub - FULL-scratch/novel-custom/all": {
+    "rows": 63,
+    "diff_pt": -2.206,
+    "ci95": [
+      -4.989,
+      -0.067
+    ],
+    "better_worse_same": [
+      12,
+      8,
+      43
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/novel-custom/all": {
+    "rows": 63,
+    "diff_pt": 0.819,
+    "ci95": [
+      -0.518,
+      2.243
+    ],
+    "better_worse_same": [
+      9,
+      9,
+      45
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/novel-custom/all": {
+    "rows": 63,
+    "diff_pt": -0.095,
+    "ci95": [
+      -1.052,
+      0.807
+    ],
+    "better_worse_same": [
+      8,
+      6,
+      49
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/novel-custom/all": {
+    "rows": 63,
+    "diff_pt": -0.914,
+    "ci95": [
+      -2.086,
+      0.129
+    ],
+    "better_worse_same": [
+      10,
+      5,
+      48
+    ]
+  },
+  "F3b-sub - FULL-scratch/add-custom/all": {
+    "rows": 500,
+    "diff_pt": -7.05,
+    "ci95": [
+      -8.447,
+      -5.77
+    ],
+    "better_worse_same": [
+      149,
+      12,
+      339
+    ]
+  },
+  "F3b-sub-s1 - F3b-sub/add-custom/all": {
+    "rows": 500,
+    "diff_pt": -0.297,
+    "ci95": [
+      -0.716,
+      0.113
+    ],
+    "better_worse_same": [
+      22,
+      14,
+      464
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub/add-custom/all": {
+    "rows": 500,
+    "diff_pt": -0.236,
+    "ci95": [
+      -0.514,
+      -0.031
+    ],
+    "better_worse_same": [
+      15,
+      5,
+      480
+    ]
+  },
+  "F3b-sub-soup01 - F3b-sub-s1/add-custom/all": {
+    "rows": 500,
+    "diff_pt": 0.061,
+    "ci95": [
+      -0.278,
+      0.415
+    ],
+    "better_worse_same": [
+      11,
+      9,
+      480
+    ]
+  }
+}

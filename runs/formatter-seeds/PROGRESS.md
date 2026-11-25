@@ -1,0 +1,22 @@
+# F3b（配合を直した2条件）作業記録（faculty ~/voiceime-work-f3b）
+- 11-25 10:50 材料：F3b-sub 111,528行（add-train 29,993→9,240、語ごと2行）言い直し21.88%・箇条書き9.15%。F3b-bal 145,847行（FULL-scratchの言い直し・箇条書き行を13,566行複製）23.95%・9.72%。取り出し監査は両方0件（data/*/loader-audit.json）。
+- 11-25 10:50 学習開始 F3b-sub（GPU 1）
+- 11-25 10:50 学習開始 F3b-bal（GPU 2）
+- 11-25 13:41 学習完了 F3b-sub best step 8000・内部val loss 0.1095、最終step 9270
+- 11-25 13:44 推論完了 F3b-sub（/home/maru/voiceime-work-f3b/formatter-models/F3b-sub/best）
+- 11-25 14:18 学習完了 F3b-bal best step 9000・内部val loss 0.1108、最終step 11416
+- 11-25 14:21 推論完了 F3b-bal（/home/maru/voiceime-work-f3b/formatter-models/F3b-bal/best）
+- 11-25 14:24 採点：F3b-sub val 1357/1427・CER 2.65%、test-novel 413/500・3.35%、val-custom 739、novel-custom 20、add-custom 474。F3b-bal val 1343・3.00%、test-novel 403・3.80%、718・22・486。既報値とF3-customの記録を再現してから集計（evaluation/scores.json、bootstrap.json）。重み best・final とも非有限値0件。
+- 11-25 16:27 学習開始 F3b-sub-s1（材料 F3b-sub、seed 1、GPU 1）
+- 11-25 19:16 学習完了 F3b-sub-s1 best step 8000・内部val loss 0.1068、最終step 9270
+- 11-25 19:19 推論完了 F3b-sub-s1（/home/maru/voiceime-work-f3b/formatter-models/F3b-sub-s1/best）
+- 11-25 19:25 採点：F3b-sub-s1（seed 1）val 1341/1427・CER 3.02%、test-novel 410/500・3.82%、val-custom 729、novel-custom 20、add-custom 476。seed 0との差 val +0.37（+0.07〜+0.68）、test-novel +0.48（−0.02〜+0.99）。記録の再現を確かめてから集計（s1/scores.json、s1/bootstrap.json）。重み best・final とも非有限値0件。
+- 11-25 19:33 seeds: F3b-sub-soup01（seed 0・1の単純平均、float32、非有限値0件）を作成。キューに 70 推論、71 F3b-sub-s10 学習、72 FULL-scratch-s10 学習を投入
+- 11-25 19:36 推論完了 F3b-sub-soup01（/home/maru/voiceime-work-f3b/seeds/formatter-models/F3b-sub-soup01）
+- 11-25 19:36 学習開始 F3b-sub-s10（材料 F3b-sub、seed 10、GPU 1）
+- 11-25 19:37 採点（途中報告A）：F3b-sub-soup01 val 1356/1427・CER 2.57%（seed 0との差 −0.08、−0.29〜+0.14／seed 1との差 −0.44、−0.71〜−0.19）、val-custom 735・6.53%（−0.14、−0.57〜+0.32／−0.28、−0.74〜+0.23）、test-novel 428・3.13%、novel-custom 22、add-custom 481。記録の再現を確かめてから集計（seeds/scores.json、seeds/bootstrap.json）。B（F3b-sub-s10）はGPU1で学習中、C（FULL-scratch-s10）はGPUの空き待ち。
+- 11-25 22:03 学習開始 FULL-scratch-s10（材料と設定は FULL-scratch、seed 10、GPU 2）
+- 11-25 22:25 学習完了 F3b-sub-s10 best step 9250・内部val loss 0.1093、最終step 9270
+- 11-25 22:28 推論完了 F3b-sub-s10（/home/maru/voiceime-work-f3b/seeds/formatter-models/F3b-sub-s10/best）
+- 11-25 22:30 採点：F3b-sub-s10（seed 10）val 1344/1427・CER 3.13%、test-novel 401/500・3.87%、val-custom 752・6.27%、novel-custom 19、add-custom 474。重み best・final とも非有限値0件。F3b-sub-soup3（seed 0・1・10の平均、非有限値0件）を作成し、推論 73 をキューに投入（GPUの空き待ち）。
+- 11-25 23:30 待機の上限（4時間）に達したため担当の待機を終了。C（FULL-scratch-s10）はGPU2で学習中（step 4,608/8,296、00:35ごろ完了の見込み）、73（F3b-sub-soup3の推論）はGPU空き待ち。FULL-soup2の作成・推論と最終の採点は未実行（手順は docs の「残りの手順」）。

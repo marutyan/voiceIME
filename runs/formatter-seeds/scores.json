@@ -1,0 +1,562 @@
+{
+  "reproduced": [
+    "FULL-scratch",
+    "F3b-sub",
+    "F3b-sub-s1"
+  ],
+  "scores": {
+    "FULL-scratch": {
+      "val": {
+        "terms_correct": 1350,
+        "terms": 1427,
+        "cer": 0.02662815458244608,
+        "unspoken_insertions": 49,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.063006300630063,
+          "exact": 132
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.049039640375970577,
+          "exact": 45
+        }
+      },
+      "test-novel": {
+        "terms_correct": 412,
+        "terms": 500,
+        "cer": 0.033602098684464336,
+        "unspoken_insertions": 40,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.060611446853892643,
+          "exact": 63
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06055995130858186,
+          "exact": 23
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 775,
+        "target_correct": 571,
+        "listed": 562,
+        "target_correct_listed": 486,
+        "target_correct_unlisted": 85,
+        "form:custom:rows": 819,
+        "form:custom:correct": 447,
+        "cer": 0.11228651542187101
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 19,
+        "target_correct": 19,
+        "listed": 22,
+        "target_correct_listed": 18,
+        "target_correct_unlisted": 1,
+        "cer": 0.11944531988654271
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 362,
+        "target_correct": 362,
+        "listed": 404,
+        "target_correct_listed": 354,
+        "target_correct_unlisted": 8,
+        "form:custom:rows": 500,
+        "form:custom:correct": 362,
+        "cer": 0.08816811329374144
+      }
+    },
+    "F3b-sub": {
+      "val": {
+        "terms_correct": 1357,
+        "terms": 1427,
+        "cer": 0.026522738293521114,
+        "unspoken_insertions": 47,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.06197762633406198,
+          "exact": 134
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.05190028606456886,
+          "exact": 43
+        }
+      },
+      "test-novel": {
+        "terms_correct": 413,
+        "terms": 500,
+        "cer": 0.03348636240885768,
+        "unspoken_insertions": 44,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.05616779239246356,
+          "exact": 64
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06421180766889836,
+          "exact": 23
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 944,
+        "target_correct": 739,
+        "listed": 562,
+        "target_correct_listed": 528,
+        "target_correct_unlisted": 211,
+        "form:custom:rows": 819,
+        "form:custom:correct": 598,
+        "cer": 0.06669003313790467
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 20,
+        "target_correct": 20,
+        "listed": 22,
+        "target_correct_listed": 19,
+        "target_correct_unlisted": 1,
+        "cer": 0.09738417901040025
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 474,
+        "target_correct": 474,
+        "listed": 404,
+        "target_correct_listed": 394,
+        "target_correct_unlisted": 80,
+        "form:custom:rows": 500,
+        "form:custom:correct": 474,
+        "cer": 0.017664077965585504
+      }
+    },
+    "F3b-sub-s1": {
+      "val": {
+        "terms_correct": 1341,
+        "terms": 1427,
+        "cer": 0.030170141890324895,
+        "unspoken_insertions": 53,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.06724958210106725,
+          "exact": 132
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.0596648957907642,
+          "exact": 40
+        }
+      },
+      "test-novel": {
+        "terms_correct": 410,
+        "terms": 500,
+        "cer": 0.03823154970873037,
+        "unspoken_insertions": 45,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.06647707074297902,
+          "exact": 61
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.07486305538648813,
+          "exact": 21
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 933,
+        "target_correct": 729,
+        "listed": 562,
+        "target_correct_listed": 525,
+        "target_correct_unlisted": 204,
+        "form:custom:rows": 819,
+        "form:custom:correct": 581,
+        "cer": 0.06812388478205456
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 20,
+        "target_correct": 20,
+        "listed": 22,
+        "target_correct_listed": 20,
+        "target_correct_unlisted": 0,
+        "cer": 0.10557831705011031
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 476,
+        "target_correct": 476,
+        "listed": 404,
+        "target_correct_listed": 396,
+        "target_correct_unlisted": 80,
+        "form:custom:rows": 500,
+        "form:custom:correct": 476,
+        "cer": 0.014694685548956905
+      }
+    },
+    "F3b-sub-soup01": {
+      "val": {
+        "terms_correct": 1356,
+        "terms": 1427,
+        "cer": 0.025742657755476375,
+        "unspoken_insertions": 49,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.06339205349106339,
+          "exact": 131
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.04801798120147119,
+          "exact": 48
+        }
+      },
+      "test-novel": {
+        "terms_correct": 428,
+        "terms": 500,
+        "cer": 0.03132595193086687,
+        "unspoken_insertions": 41,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.057412015641663705,
+          "exact": 65
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06755934266585514,
+          "exact": 23
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 941,
+        "target_correct": 735,
+        "listed": 562,
+        "target_correct_listed": 531,
+        "target_correct_unlisted": 204,
+        "form:custom:rows": 819,
+        "form:custom:correct": 594,
+        "cer": 0.06531990823349478
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 22,
+        "target_correct": 22,
+        "listed": 22,
+        "target_correct_listed": 20,
+        "target_correct_unlisted": 2,
+        "cer": 0.09643870154427986
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 481,
+        "target_correct": 481,
+        "listed": 404,
+        "target_correct_listed": 400,
+        "target_correct_unlisted": 81,
+        "form:custom:rows": 500,
+        "form:custom:correct": 481,
+        "cer": 0.015303791685701234
+      }
+    },
+    "F3b-sub-s10": {
+      "val": {
+        "terms_correct": 1344,
+        "terms": 1427,
+        "cer": 0.03128755455292952,
+        "unspoken_insertions": 52,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.07702198791307702,
+          "exact": 128
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.0551695954229669,
+          "exact": 45
+        }
+      },
+      "test-novel": {
+        "terms_correct": 401,
+        "terms": 500,
+        "cer": 0.03865591605262143,
+        "unspoken_insertions": 48,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.057056523284749375,
+          "exact": 67
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.07121119902617164,
+          "exact": 23
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 957,
+        "target_correct": 752,
+        "listed": 562,
+        "target_correct_listed": 533,
+        "target_correct_unlisted": 219,
+        "form:custom:rows": 819,
+        "form:custom:correct": 608,
+        "cer": 0.06273897527402499
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 19,
+        "target_correct": 19,
+        "listed": 22,
+        "target_correct_listed": 19,
+        "target_correct_unlisted": 0,
+        "cer": 0.10053577056413489
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 474,
+        "target_correct": 474,
+        "listed": 404,
+        "target_correct_listed": 396,
+        "target_correct_unlisted": 78,
+        "form:custom:rows": 500,
+        "form:custom:correct": 474,
+        "cer": 0.015379929952794275
+      }
+    }
+  },
+  "swaps": {
+    "F3b-sub-soup01 vs F3b-sub/val": {
+      "new_only": 15,
+      "ref_only": 16
+    },
+    "F3b-sub-soup01 vs F3b-sub/test-novel": {
+      "new_only": 20,
+      "ref_only": 5
+    },
+    "F3b-sub-soup01 vs F3b-sub/val-custom": {
+      "new_only": 35,
+      "ref_only": 39
+    },
+    "F3b-sub-soup01 vs F3b-sub/novel-custom": {
+      "new_only": 2,
+      "ref_only": 0
+    },
+    "F3b-sub-soup01 vs F3b-sub/add-custom": {
+      "new_only": 10,
+      "ref_only": 3
+    },
+    "F3b-sub-soup01 vs F3b-sub-s1/val": {
+      "new_only": 25,
+      "ref_only": 10
+    },
+    "F3b-sub-soup01 vs F3b-sub-s1/test-novel": {
+      "new_only": 22,
+      "ref_only": 4
+    },
+    "F3b-sub-soup01 vs F3b-sub-s1/val-custom": {
+      "new_only": 40,
+      "ref_only": 34
+    },
+    "F3b-sub-soup01 vs F3b-sub-s1/novel-custom": {
+      "new_only": 2,
+      "ref_only": 0
+    },
+    "F3b-sub-soup01 vs F3b-sub-s1/add-custom": {
+      "new_only": 9,
+      "ref_only": 4
+    }
+  },
+  "conditions": {
+    "F3b-sub": {
+      "models": [
+        "F3b-sub",
+        "F3b-sub-s1",
+        "F3b-sub-s10"
+      ],
+      "metrics": {
+        "val/terms": {
+          "mean": 1347.3333333333333,
+          "min": 1341,
+          "max": 1357,
+          "values": [
+            1357,
+            1341,
+            1344
+          ]
+        },
+        "val/cer": {
+          "mean": 2.9326811578925174,
+          "min": 2.6522738293521115,
+          "max": 3.1287554552929517,
+          "values": [
+            2.6522738293521115,
+            3.0170141890324893,
+            3.1287554552929517
+          ]
+        },
+        "val/self_correction_cer": {
+          "mean": 6.874973211606875,
+          "min": 6.197762633406198,
+          "max": 7.702198791307701,
+          "values": [
+            6.197762633406198,
+            6.724958210106726,
+            7.702198791307701
+          ]
+        },
+        "val/list_cer": {
+          "mean": 5.557825909276666,
+          "min": 5.190028606456886,
+          "max": 5.96648957907642,
+          "values": [
+            5.190028606456886,
+            5.96648957907642,
+            5.51695954229669
+          ]
+        },
+        "val/insertions": {
+          "mean": 50.666666666666664,
+          "min": 47,
+          "max": 53,
+          "values": [
+            47,
+            53,
+            52
+          ]
+        },
+        "test-novel/terms": {
+          "mean": 408.0,
+          "min": 401,
+          "max": 413,
+          "values": [
+            413,
+            410,
+            401
+          ]
+        },
+        "test-novel/cer": {
+          "mean": 3.6791276056736493,
+          "min": 3.348636240885768,
+          "max": 3.865591605262143,
+          "values": [
+            3.348636240885768,
+            3.823154970873037,
+            3.865591605262143
+          ]
+        },
+        "test-novel/self_correction_cer": {
+          "mean": 5.990046214006399,
+          "min": 5.616779239246356,
+          "max": 6.6477070742979025,
+          "values": [
+            5.616779239246356,
+            6.6477070742979025,
+            5.705652328474938
+          ]
+        },
+        "test-novel/list_cer": {
+          "mean": 7.009535402718605,
+          "min": 6.421180766889837,
+          "max": 7.486305538648813,
+          "values": [
+            6.421180766889837,
+            7.486305538648813,
+            7.121119902617163
+          ]
+        },
+        "test-novel/insertions": {
+          "mean": 45.666666666666664,
+          "min": 44,
+          "max": 48,
+          "values": [
+            44,
+            45,
+            48
+          ]
+        },
+        "val-custom/target": {
+          "mean": 740.0,
+          "min": 729,
+          "max": 752,
+          "values": [
+            739,
+            729,
+            752
+          ]
+        },
+        "val-custom/cer": {
+          "mean": 6.585096439799474,
+          "min": 6.273897527402498,
+          "max": 6.812388478205456,
+          "values": [
+            6.669003313790467,
+            6.812388478205456,
+            6.273897527402498
+          ]
+        },
+        "novel-custom/target": {
+          "mean": 19.666666666666668,
+          "min": 19,
+          "max": 20,
+          "values": [
+            20,
+            20,
+            19
+          ]
+        },
+        "novel-custom/cer": {
+          "mean": 10.116608887488182,
+          "min": 9.738417901040025,
+          "max": 10.557831705011031,
+          "values": [
+            9.738417901040025,
+            10.557831705011031,
+            10.05357705641349
+          ]
+        },
+        "add-custom/target": {
+          "mean": 474.6666666666667,
+          "min": 474,
+          "max": 476,
+          "values": [
+            474,
+            476,
+            474
+          ]
+        },
+        "add-custom/cer": {
+          "mean": 1.5912897822445562,
+          "min": 1.4694685548956905,
+          "max": 1.7664077965585505,
+          "values": [
+            1.7664077965585505,
+            1.4694685548956905,
+            1.5379929952794273
+          ]
+        }
+      }
+    }
+  }
+}

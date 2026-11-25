@@ -1,0 +1,15 @@
+{
+  "models": [
+    "../formatter-models/F3b-sub/best",
+    "../formatter-models/F3b-sub-s1/best"
+  ],
+  "weight_each": 0.5,
+  "compute_dtype": "float32",
+  "saved_dtypes": [
+    "torch.float32"
+  ],
+  "tensors": 320,
+  "floating_tensors": 320,
+  "elements": 752393024,
+  "nonfinite": 0
+}
