@@ -296,6 +296,7 @@ public final class AppCoordinator {
             guard let self else { return }
             _ = await self.permissionChecker.requestMicrophonePermissionIfNeeded()
             guard !Task.isCancelled else { return }
+            self.permissionChecker.requestKeyboardPermissionsIfNeeded()
             self.notifyMissingPermissionsIfAny()
             self.refreshScreenRecordingPermission()
             if !self.hotkeyStarted && self.permissionChecker.currentStatus().inputMonitoring {

@@ -86,6 +86,8 @@ public protocol PermissionChecking: Sendable {
     func requestMicrophonePermissionIfNeeded() async -> Bool
     @discardableResult
     func requestScreenRecordingPermission() -> Bool
+    /// 入力監視とアクセシビリティが未許可のとき、macOSの許可ダイアログを出してシステム設定の一覧へ登録させる。
+    func requestKeyboardPermissionsIfNeeded()
 }
 
 public extension PermissionChecking {
@@ -93,6 +95,8 @@ public extension PermissionChecking {
     func requestScreenRecordingPermission() -> Bool {
         currentStatus().screenRecording
     }
+
+    func requestKeyboardPermissionsIfNeeded() {}
 }
 
 /// macOS標準APIを用いてマイク・アクセシビリティ・入力監視・画面収録の権限を確認するチェッカー。
@@ -122,6 +126,18 @@ public struct SystemPermissionChecker: PermissionChecking {
             return false
         @unknown default:
             return false
+        }
+    }
+
+    /// 未許可のままだと起動キーが「このアプリが前面のときだけ」しか届かず、貼り付けもできないため、起動時にOSの許可ダイアログを出す。
+    public func requestKeyboardPermissionsIfNeeded() {
+        if !CGPreflightListenEventAccess() {
+            _ = CGRequestListenEventAccess()
+        }
+        if !AXIsProcessTrusted() {
+            // 文字列キーは kAXTrustedCheckOptionPrompt と同じ値。Swift 6 の並行性検査でグローバル変数を直接参照できないため。
+            let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
         }
     }
 

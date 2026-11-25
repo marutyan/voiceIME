@@ -102,7 +102,10 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
 EOF
 
 echo "[3/4] ad-hoc 署名を適用します..."
-codesign --force --deep --sign - "$APP_BUNDLE"
+# 署名に使う証明書。既定の「-」（ad-hoc）は再ビルドのたびに署名が変わり、macOSの権限（入力監視など）が外れる。
+# キーチェーンにコード署名用の証明書がある場合は、その名前かSHA-1を VOICEIME_SIGN_IDENTITY に指定すると、再ビルド後も権限が保たれる。
+SIGN_IDENTITY="${VOICEIME_SIGN_IDENTITY:--}"
+codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 
 echo "[4/4] 署名を検証します..."
 codesign --verify --verbose=2 "$APP_BUNDLE"
