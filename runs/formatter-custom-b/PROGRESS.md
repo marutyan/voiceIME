@@ -7,3 +7,7 @@
 - 11-25 14:18 学習完了 F3b-bal best step 9000・内部val loss 0.1108、最終step 11416
 - 11-25 14:21 推論完了 F3b-bal（/home/maru/voiceime-work-f3b/formatter-models/F3b-bal/best）
 - 11-25 14:24 採点：F3b-sub val 1357/1427・CER 2.65%、test-novel 413/500・3.35%、val-custom 739、novel-custom 20、add-custom 474。F3b-bal val 1343・3.00%、test-novel 403・3.80%、718・22・486。既報値とF3-customの記録を再現してから集計（evaluation/scores.json、bootstrap.json）。重み best・final とも非有限値0件。
+- 11-25 16:27 学習開始 F3b-sub-s1（材料 F3b-sub、seed 1、GPU 1）
+- 11-25 19:16 学習完了 F3b-sub-s1 best step 8000・内部val loss 0.1068、最終step 9270
+- 11-25 19:19 推論完了 F3b-sub-s1（/home/maru/voiceime-work-f3b/formatter-models/F3b-sub-s1/best）
+- 11-25 19:25 採点：F3b-sub-s1（seed 1）val 1341/1427・CER 3.02%、test-novel 410/500・3.82%、val-custom 729、novel-custom 20、add-custom 476。seed 0との差 val +0.37（+0.07〜+0.68）、test-novel +0.48（−0.02〜+0.99）。記録の再現を確かめてから集計（s1/scores.json、s1/bootstrap.json）。重み best・final とも非有限値0件。
