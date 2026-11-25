@@ -1,0 +1,15 @@
+{
+  "models": [
+    "/home/maru/voiceime-work-wops/full1/outputs/FULL-scratch/best",
+    "/home/maru/voiceime-work-f3b/seeds/formatter-models/FULL-scratch-s10/best"
+  ],
+  "weight_each": 0.5,
+  "compute_dtype": "float32",
+  "saved_dtypes": [
+    "torch.float32"
+  ],
+  "tensors": 320,
+  "floating_tensors": 320,
+  "elements": 752393024,
+  "nonfinite": 0
+}

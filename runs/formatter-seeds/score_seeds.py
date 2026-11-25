@@ -31,7 +31,8 @@ RECORDS = {"FULL-scratch": F3B / "evaluation/scores.json", "F3b-sub": F3B / "eva
 # 片方だけ正答の数を出す組（比較対象、平均のモデル）。
 PAIRS = (("F3b-sub", "F3b-sub-soup01"), ("F3b-sub-s1", "F3b-sub-soup01"),
          ("F3b-sub", "F3b-sub-soup3"), ("F3b-sub-s1", "F3b-sub-soup3"), ("F3b-sub-s10", "F3b-sub-soup3"),
-         ("FULL-scratch", "FULL-soup2"), ("FULL-scratch-s10", "FULL-soup2"), ("FULL-soup2", "F3b-sub-soup3"))
+         ("FULL-scratch", "FULL-soup2"), ("FULL-scratch-s10", "FULL-soup2"), ("FULL-soup2", "F3b-sub-soup3"),
+         ("F3b-sub-soup01", "F3b-sub-soup3"), ("FULL-soup2", "F3b-sub-soup01"))
 
 
 def run_path(model: str, split: str) -> Path:

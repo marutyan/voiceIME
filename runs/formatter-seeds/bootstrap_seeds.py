@@ -20,7 +20,7 @@ PAIRS = (("FULL-scratch", "F3b-sub"), ("F3b-sub", "F3b-sub-s1"),
          ("F3b-sub", "F3b-sub-soup01"), ("F3b-sub-s1", "F3b-sub-soup01"),
          ("F3b-sub", "F3b-sub-soup3"), ("F3b-sub-s1", "F3b-sub-soup3"), ("F3b-sub-s10", "F3b-sub-soup3"),
          ("FULL-scratch", "FULL-soup2"), ("FULL-scratch-s10", "FULL-soup2"),
-         ("FULL-soup2", "F3b-sub-soup3"), ("FULL-scratch-s10", "F3b-sub-s10"))
+         ("FULL-soup2", "F3b-sub-soup3"), ("F3b-sub-soup01", "F3b-sub-soup3"), ("FULL-soup2", "F3b-sub-soup01"))
 # 再現する記録（キー → ファイルとそのファイルでのキー）。
 RECORDS = {"F3b-sub - FULL-scratch": (F3B / "evaluation/bootstrap.json", "F3b-sub - FULL-scratch"),
            "F3b-sub-s1 - F3b-sub": (F3B / "s1/bootstrap.json", "F3b-sub-s1 - F3b-sub")}

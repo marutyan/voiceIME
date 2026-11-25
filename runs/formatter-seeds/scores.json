@@ -344,6 +344,210 @@
         "form:custom:correct": 474,
         "cer": 0.015379929952794275
       }
+    },
+    "FULL-scratch-s10": {
+      "val": {
+        "terms_correct": 1340,
+        "terms": 1427,
+        "cer": 0.030001475828044948,
+        "unspoken_insertions": 49,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.0732930435900733,
+          "exact": 130
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.058030241111565184,
+          "exact": 43
+        }
+      },
+      "test-novel": {
+        "terms_correct": 406,
+        "terms": 500,
+        "cer": 0.03499093399174415,
+        "unspoken_insertions": 39,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.057945254177035194,
+          "exact": 66
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06269020085209982,
+          "exact": 25
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 765,
+        "target_correct": 560,
+        "listed": 562,
+        "target_correct_listed": 483,
+        "target_correct_unlisted": 77,
+        "form:custom:rows": 819,
+        "form:custom:correct": 444,
+        "cer": 0.11467626816212083
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 18,
+        "target_correct": 18,
+        "listed": 22,
+        "target_correct_listed": 16,
+        "target_correct_unlisted": 2,
+        "cer": 0.10274188465174913
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 354,
+        "target_correct": 354,
+        "listed": 404,
+        "target_correct_listed": 350,
+        "target_correct_unlisted": 4,
+        "form:custom:rows": 500,
+        "form:custom:correct": 354,
+        "cer": 0.08596010354804325
+      }
+    },
+    "F3b-sub-soup3": {
+      "val": {
+        "terms_correct": 1358,
+        "terms": 1427,
+        "cer": 0.02475174463958171,
+        "unspoken_insertions": 48,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.06313488491706314,
+          "exact": 133
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.052104617899468735,
+          "exact": 48
+        }
+      },
+      "test-novel": {
+        "terms_correct": 432,
+        "terms": 500,
+        "cer": 0.029937116623587053,
+        "unspoken_insertions": 37,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.05350159971560611,
+          "exact": 69
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.06725502130249543,
+          "exact": 23
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 943,
+        "target_correct": 737,
+        "listed": 562,
+        "target_correct_listed": 535,
+        "target_correct_unlisted": 202,
+        "form:custom:rows": 819,
+        "form:custom:correct": 596,
+        "cer": 0.06531990823349478
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 20,
+        "target_correct": 20,
+        "listed": 22,
+        "target_correct_listed": 19,
+        "target_correct_unlisted": 1,
+        "cer": 0.09454774661203907
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 476,
+        "target_correct": 476,
+        "listed": 404,
+        "target_correct_listed": 399,
+        "target_correct_unlisted": 77,
+        "form:custom:rows": 500,
+        "form:custom:correct": 476,
+        "cer": 0.016141312623724684
+      }
+    },
+    "FULL-soup2": {
+      "val": {
+        "terms_correct": 1351,
+        "terms": 1427,
+        "cer": 0.02511016002192659,
+        "unspoken_insertions": 48,
+        "self_correction": {
+          "rows": 203,
+          "cer": 0.06364922206506365,
+          "exact": 134
+        },
+        "list": {
+          "rows": 84,
+          "cer": 0.04842664487127094,
+          "exact": 46
+        }
+      },
+      "test-novel": {
+        "terms_correct": 427,
+        "terms": 500,
+        "cer": 0.031287373172331316,
+        "unspoken_insertions": 42,
+        "self_correction": {
+          "rows": 111,
+          "cer": 0.05616779239246356,
+          "exact": 68
+        },
+        "list": {
+          "rows": 50,
+          "cer": 0.0620815581253804,
+          "exact": 25
+        }
+      },
+      "val-custom": {
+        "rows": 999,
+        "terms": 1210,
+        "terms_correct": 787,
+        "target_correct": 581,
+        "listed": 562,
+        "target_correct_listed": 496,
+        "target_correct_unlisted": 85,
+        "form:custom:rows": 819,
+        "form:custom:correct": 459,
+        "cer": 0.10846291103747133
+      },
+      "novel-custom": {
+        "rows": 63,
+        "terms": 63,
+        "terms_correct": 20,
+        "target_correct": 20,
+        "listed": 22,
+        "target_correct_listed": 18,
+        "target_correct_unlisted": 2,
+        "cer": 0.11093602269145919
+      },
+      "add-custom": {
+        "rows": 500,
+        "terms": 500,
+        "terms_correct": 371,
+        "target_correct": 371,
+        "listed": 404,
+        "target_correct_listed": 363,
+        "target_correct_unlisted": 8,
+        "form:custom:rows": 500,
+        "form:custom:correct": 371,
+        "cer": 0.08101111618699558
+      }
     }
   },
   "swaps": {
@@ -386,9 +590,321 @@
     "F3b-sub-soup01 vs F3b-sub-s1/add-custom": {
       "new_only": 9,
       "ref_only": 4
+    },
+    "F3b-sub-soup3 vs F3b-sub/val": {
+      "new_only": 18,
+      "ref_only": 17
+    },
+    "F3b-sub-soup3 vs F3b-sub/test-novel": {
+      "new_only": 21,
+      "ref_only": 2
+    },
+    "F3b-sub-soup3 vs F3b-sub/val-custom": {
+      "new_only": 38,
+      "ref_only": 40
+    },
+    "F3b-sub-soup3 vs F3b-sub/novel-custom": {
+      "new_only": 0,
+      "ref_only": 0
+    },
+    "F3b-sub-soup3 vs F3b-sub/add-custom": {
+      "new_only": 8,
+      "ref_only": 6
+    },
+    "F3b-sub-soup3 vs F3b-sub-s1/val": {
+      "new_only": 28,
+      "ref_only": 11
+    },
+    "F3b-sub-soup3 vs F3b-sub-s1/test-novel": {
+      "new_only": 24,
+      "ref_only": 2
+    },
+    "F3b-sub-soup3 vs F3b-sub-s1/val-custom": {
+      "new_only": 45,
+      "ref_only": 37
+    },
+    "F3b-sub-soup3 vs F3b-sub-s1/novel-custom": {
+      "new_only": 1,
+      "ref_only": 1
+    },
+    "F3b-sub-soup3 vs F3b-sub-s1/add-custom": {
+      "new_only": 8,
+      "ref_only": 8
+    },
+    "F3b-sub-soup3 vs F3b-sub-s10/val": {
+      "new_only": 23,
+      "ref_only": 9
+    },
+    "F3b-sub-soup3 vs F3b-sub-s10/test-novel": {
+      "new_only": 34,
+      "ref_only": 3
+    },
+    "F3b-sub-soup3 vs F3b-sub-s10/val-custom": {
+      "new_only": 31,
+      "ref_only": 46
+    },
+    "F3b-sub-soup3 vs F3b-sub-s10/novel-custom": {
+      "new_only": 1,
+      "ref_only": 0
+    },
+    "F3b-sub-soup3 vs F3b-sub-s10/add-custom": {
+      "new_only": 8,
+      "ref_only": 6
+    },
+    "FULL-soup2 vs FULL-scratch/val": {
+      "new_only": 14,
+      "ref_only": 13
+    },
+    "FULL-soup2 vs FULL-scratch/test-novel": {
+      "new_only": 18,
+      "ref_only": 3
+    },
+    "FULL-soup2 vs FULL-scratch/val-custom": {
+      "new_only": 20,
+      "ref_only": 10
+    },
+    "FULL-soup2 vs FULL-scratch/novel-custom": {
+      "new_only": 1,
+      "ref_only": 0
+    },
+    "FULL-soup2 vs FULL-scratch/add-custom": {
+      "new_only": 12,
+      "ref_only": 3
+    },
+    "FULL-soup2 vs FULL-scratch-s10/val": {
+      "new_only": 18,
+      "ref_only": 7
+    },
+    "FULL-soup2 vs FULL-scratch-s10/test-novel": {
+      "new_only": 22,
+      "ref_only": 1
+    },
+    "FULL-soup2 vs FULL-scratch-s10/val-custom": {
+      "new_only": 37,
+      "ref_only": 16
+    },
+    "FULL-soup2 vs FULL-scratch-s10/novel-custom": {
+      "new_only": 3,
+      "ref_only": 1
+    },
+    "FULL-soup2 vs FULL-scratch-s10/add-custom": {
+      "new_only": 21,
+      "ref_only": 4
+    },
+    "F3b-sub-soup3 vs FULL-soup2/val": {
+      "new_only": 16,
+      "ref_only": 9
+    },
+    "F3b-sub-soup3 vs FULL-soup2/test-novel": {
+      "new_only": 9,
+      "ref_only": 4
+    },
+    "F3b-sub-soup3 vs FULL-soup2/val-custom": {
+      "new_only": 168,
+      "ref_only": 12
+    },
+    "F3b-sub-soup3 vs FULL-soup2/novel-custom": {
+      "new_only": 2,
+      "ref_only": 2
+    },
+    "F3b-sub-soup3 vs FULL-soup2/add-custom": {
+      "new_only": 105,
+      "ref_only": 0
+    },
+    "F3b-sub-soup3 vs F3b-sub-soup01/val": {
+      "new_only": 12,
+      "ref_only": 10
+    },
+    "F3b-sub-soup3 vs F3b-sub-soup01/test-novel": {
+      "new_only": 6,
+      "ref_only": 2
+    },
+    "F3b-sub-soup3 vs F3b-sub-soup01/val-custom": {
+      "new_only": 17,
+      "ref_only": 15
+    },
+    "F3b-sub-soup3 vs F3b-sub-soup01/novel-custom": {
+      "new_only": 0,
+      "ref_only": 2
+    },
+    "F3b-sub-soup3 vs F3b-sub-soup01/add-custom": {
+      "new_only": 1,
+      "ref_only": 6
+    },
+    "F3b-sub-soup01 vs FULL-soup2/val": {
+      "new_only": 19,
+      "ref_only": 14
+    },
+    "F3b-sub-soup01 vs FULL-soup2/test-novel": {
+      "new_only": 9,
+      "ref_only": 8
+    },
+    "F3b-sub-soup01 vs FULL-soup2/val-custom": {
+      "new_only": 169,
+      "ref_only": 15
+    },
+    "F3b-sub-soup01 vs FULL-soup2/novel-custom": {
+      "new_only": 3,
+      "ref_only": 1
+    },
+    "F3b-sub-soup01 vs FULL-soup2/add-custom": {
+      "new_only": 110,
+      "ref_only": 0
     }
   },
   "conditions": {
+    "FULL-scratch": {
+      "models": [
+        "FULL-scratch",
+        "FULL-scratch-s10"
+      ],
+      "metrics": {
+        "val/terms": {
+          "mean": 1345.0,
+          "min": 1340,
+          "max": 1350,
+          "values": [
+            1350,
+            1340
+          ]
+        },
+        "val/cer": {
+          "mean": 2.8314815205245516,
+          "min": 2.6628154582446077,
+          "max": 3.000147582804495,
+          "values": [
+            2.6628154582446077,
+            3.000147582804495
+          ]
+        },
+        "val/self_correction_cer": {
+          "mean": 6.814967211006815,
+          "min": 6.300630063006301,
+          "max": 7.32930435900733,
+          "values": [
+            6.300630063006301,
+            7.32930435900733
+          ]
+        },
+        "val/list_cer": {
+          "mean": 5.353494074376788,
+          "min": 4.903964037597057,
+          "max": 5.803024111156518,
+          "values": [
+            4.903964037597057,
+            5.803024111156518
+          ]
+        },
+        "val/insertions": {
+          "mean": 49.0,
+          "min": 49,
+          "max": 49,
+          "values": [
+            49,
+            49
+          ]
+        },
+        "test-novel/terms": {
+          "mean": 409.0,
+          "min": 406,
+          "max": 412,
+          "values": [
+            412,
+            406
+          ]
+        },
+        "test-novel/cer": {
+          "mean": 3.4296516338104244,
+          "min": 3.3602098684464337,
+          "max": 3.4990933991744146,
+          "values": [
+            3.3602098684464337,
+            3.4990933991744146
+          ]
+        },
+        "test-novel/self_correction_cer": {
+          "mean": 5.927835051546392,
+          "min": 5.794525417703519,
+          "max": 6.061144685389264,
+          "values": [
+            6.061144685389264,
+            5.794525417703519
+          ]
+        },
+        "test-novel/list_cer": {
+          "mean": 6.162507608034084,
+          "min": 6.055995130858186,
+          "max": 6.269020085209982,
+          "values": [
+            6.055995130858186,
+            6.269020085209982
+          ]
+        },
+        "test-novel/insertions": {
+          "mean": 39.5,
+          "min": 39,
+          "max": 40,
+          "values": [
+            40,
+            39
+          ]
+        },
+        "val-custom/target": {
+          "mean": 565.5,
+          "min": 560,
+          "max": 571,
+          "values": [
+            571,
+            560
+          ]
+        },
+        "val-custom/cer": {
+          "mean": 11.348139179199592,
+          "min": 11.228651542187102,
+          "max": 11.467626816212082,
+          "values": [
+            11.228651542187102,
+            11.467626816212082
+          ]
+        },
+        "novel-custom/target": {
+          "mean": 18.5,
+          "min": 18,
+          "max": 19,
+          "values": [
+            19,
+            18
+          ]
+        },
+        "novel-custom/cer": {
+          "mean": 11.109360226914593,
+          "min": 10.274188465174912,
+          "max": 11.944531988654271,
+          "values": [
+            11.944531988654271,
+            10.274188465174912
+          ]
+        },
+        "add-custom/target": {
+          "mean": 358.0,
+          "min": 354,
+          "max": 362,
+          "values": [
+            362,
+            354
+          ]
+        },
+        "add-custom/cer": {
+          "mean": 8.706410842089234,
+          "min": 8.596010354804324,
+          "max": 8.816811329374143,
+          "values": [
+            8.816811329374143,
+            8.596010354804324
+          ]
+        }
+      }
+    },
     "F3b-sub": {
       "models": [
         "F3b-sub",
@@ -556,6 +1072,104 @@
             1.5379929952794273
           ]
         }
+      }
+    },
+    "F3b-sub - FULL-scratch": {
+      "val/terms": {
+        "mean_diff": 2.3333333333332575,
+        "range_full": 10,
+        "range_f3b": 16,
+        "ranges_overlap": true
+      },
+      "val/cer": {
+        "mean_diff": 0.10119963736796578,
+        "range_full": 0.33733212455988726,
+        "range_f3b": 0.4764816259408402,
+        "ranges_overlap": true
+      },
+      "val/self_correction_cer": {
+        "mean_diff": 0.060006000600060005,
+        "range_full": 1.0286742960010296,
+        "range_f3b": 1.5044361579015035,
+        "ranges_overlap": true
+      },
+      "val/list_cer": {
+        "mean_diff": 0.20433183489987794,
+        "range_full": 0.8990600735594612,
+        "range_f3b": 0.7764609726195335,
+        "ranges_overlap": true
+      },
+      "val/insertions": {
+        "mean_diff": 1.6666666666666643,
+        "range_full": 0,
+        "range_f3b": 6,
+        "ranges_overlap": true
+      },
+      "test-novel/terms": {
+        "mean_diff": -1.0,
+        "range_full": 6,
+        "range_f3b": 12,
+        "ranges_overlap": true
+      },
+      "test-novel/cer": {
+        "mean_diff": 0.2494759718632249,
+        "range_full": 0.13888353072798099,
+        "range_f3b": 0.5169553643763747,
+        "ranges_overlap": true
+      },
+      "test-novel/self_correction_cer": {
+        "mean_diff": 0.0622111624600068,
+        "range_full": 0.26661926768574506,
+        "range_f3b": 1.0309278350515463,
+        "ranges_overlap": true
+      },
+      "test-novel/list_cer": {
+        "mean_diff": 0.8470277946845206,
+        "range_full": 0.21302495435179658,
+        "range_f3b": 1.0651247717589767,
+        "ranges_overlap": false
+      },
+      "test-novel/insertions": {
+        "mean_diff": 6.166666666666664,
+        "range_full": 1,
+        "range_f3b": 4,
+        "ranges_overlap": false
+      },
+      "val-custom/target": {
+        "mean_diff": 174.5,
+        "range_full": 11,
+        "range_f3b": 23,
+        "ranges_overlap": false
+      },
+      "val-custom/cer": {
+        "mean_diff": -4.763042739400118,
+        "range_full": 0.23897527402498042,
+        "range_f3b": 0.5384909508029576,
+        "ranges_overlap": false
+      },
+      "novel-custom/target": {
+        "mean_diff": 1.1666666666666679,
+        "range_full": 1,
+        "range_f3b": 1,
+        "ranges_overlap": true
+      },
+      "novel-custom/cer": {
+        "mean_diff": -0.9927513394264107,
+        "range_full": 1.6703435234793584,
+        "range_f3b": 0.8194138039710062,
+        "ranges_overlap": true
+      },
+      "add-custom/target": {
+        "mean_diff": 116.66666666666669,
+        "range_full": 8,
+        "range_f3b": 2,
+        "ranges_overlap": false
+      },
+      "add-custom/cer": {
+        "mean_diff": -7.115121059844678,
+        "range_full": 0.22080097456981918,
+        "range_f3b": 0.29693924166286,
+        "ranges_overlap": false
       }
     }
   }
