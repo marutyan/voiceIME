@@ -1,0 +1,25 @@
+{
+  "best_step": 10250,
+  "best_eval_loss": 0.11101387441158295,
+  "last_step": 10568,
+  "best": {
+    "elements": 752393024,
+    "nonfinite": 0,
+    "files": {
+      "model.safetensors": {
+        "bytes": 3009613648,
+        "sha256": "04ce0f3d0826d2583b8a612b65f2825c82b5e338cd19d38cf577250862787055"
+      }
+    }
+  },
+  "final": {
+    "elements": 752393024,
+    "nonfinite": 0,
+    "files": {
+      "model.safetensors": {
+        "bytes": 3009613648,
+        "sha256": "b6f308783355e6e9d547bda39160363fb04a314ee7c1b53591652ce4a67984b9"
+      }
+    }
+  }
+}

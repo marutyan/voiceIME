@@ -1,0 +1,119 @@
+{
+  "val/all": {
+    "rows": 1000,
+    "diff_pt": 0.394,
+    "ci95": [
+      0.089,
+      0.695
+    ],
+    "better_worse_same": [
+      77,
+      90,
+      833
+    ]
+  },
+  "val/self_correction": {
+    "rows": 203,
+    "diff_pt": 1.157,
+    "ci95": [
+      -0.114,
+      2.521
+    ],
+    "better_worse_same": [
+      18,
+      25,
+      160
+    ]
+  },
+  "val/list": {
+    "rows": 84,
+    "diff_pt": 1.635,
+    "ci95": [
+      0.422,
+      2.933
+    ],
+    "better_worse_same": [
+      9,
+      19,
+      56
+    ]
+  },
+  "test-novel/all": {
+    "rows": 500,
+    "diff_pt": 0.494,
+    "ci95": [
+      0.05,
+      0.923
+    ],
+    "better_worse_same": [
+      51,
+      64,
+      385
+    ]
+  },
+  "test-novel/self_correction": {
+    "rows": 111,
+    "diff_pt": 0.427,
+    "ci95": [
+      -0.516,
+      1.447
+    ],
+    "better_worse_same": [
+      12,
+      15,
+      84
+    ]
+  },
+  "test-novel/list": {
+    "rows": 50,
+    "diff_pt": 1.643,
+    "ci95": [
+      0.182,
+      3.369
+    ],
+    "better_worse_same": [
+      7,
+      11,
+      32
+    ]
+  },
+  "val-custom/all": {
+    "rows": 999,
+    "diff_pt": -3.973,
+    "ci95": [
+      -4.844,
+      -3.179
+    ],
+    "better_worse_same": [
+      244,
+      76,
+      679
+    ]
+  },
+  "novel-custom/all": {
+    "rows": 63,
+    "diff_pt": -0.725,
+    "ci95": [
+      -3.524,
+      1.489
+    ],
+    "better_worse_same": [
+      10,
+      12,
+      41
+    ]
+  },
+  "add-custom/all": {
+    "rows": 500,
+    "diff_pt": -7.53,
+    "ci95": [
+      -8.934,
+      -6.226
+    ],
+    "better_worse_same": [
+      155,
+      10,
+      335
+    ]
+  }
+}

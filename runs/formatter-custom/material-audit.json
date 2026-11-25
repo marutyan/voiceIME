@@ -1,0 +1,110 @@
+{
+  "full_scratch_rows": 95931,
+  "rows": 132281,
+  "real_asr_rows": 102839,
+  "added_rows": 36350,
+  "counts": {
+    "train-custom:区間採否の再認識": 88,
+    "train-custom:fix1で正解文を変更": 451,
+    "train-custom:除外:頭字語の規則だけが根拠の読みで合成": 127,
+    "train-custom:採用": 6357,
+    "add-train:区間採否の再認識": 545,
+    "add-train:除外:Haasの仮説が空": 7,
+    "add-train:除外:抜き取りで明らかな誤りだった表記": 12,
+    "add-train:採用": 29993
+  },
+  "omitted_decisions": {
+    "train-custom:rule2-list": 138,
+    "train-custom:rule2-list+merge": 300,
+    "train-custom:rule2-merge": 13,
+    "train-custom:rule3-no-cue": 122
+  },
+  "excluded_by_reason": {
+    "train-custom:頭字語の規則だけが根拠の読みで合成": 127,
+    "add-train:Haasの仮説が空": 7,
+    "add-train:抜き取りで明らかな誤りだった表記": 12
+  },
+  "excluded_wrong_surface_rows": [
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-1-custom",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-1-regular",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-2-custom",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-2-regular",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-3-custom",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-3-regular",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-4-custom",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-4-regular",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-5-custom",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-5-regular",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-6-custom",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    },
+    {
+      "set": "add-train",
+      "id": "add-r2-200c2031cdc1969b-6-regular",
+      "reason": "抜き取りで明らかな誤りだった表記",
+      "surface": "Ti''k''Z"
+    }
+  ],
+  "augmentation_rows": 36778,
+  "sha256": {
+    "excluded.jsonl": "7dfd1eb91b9efb5834f920357b9155e59837398950c39d7784c3f4c06656d5b3",
+    "first-pass.jsonl": "da471983d24a208c806b694aee48fdeae6be6d4d00bbe395fcfc0e4678d9e523",
+    "formatter-glossary.jsonl": "59390a57b51a395df41912d2e5eb817b3b4babd3e7cb7faecc20dac376a5df59",
+    "qwen06-hypothesis.jsonl": "a018fea20a73c6a0af43e976c38c4dd530552163a263ecaf1022f4ad489d3588",
+    "segment-merge.jsonl": "903f1ee3aebdd111b20c12e34166b2a9a9d0ed50e03bcf62c279ae64a6fab161",
+    "train.jsonl": "3fa33c791710be8ade7a7527f56a7bcb14c2ea1c05434e88bdb59082c1ce5a59"
+  }
+}

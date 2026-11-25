@@ -1,0 +1,46 @@
+{
+  "rule_only_selection_readings": 85,
+  "by_file": {
+    "glossary-custom-readings.jsonl": 66,
+    "glossary-v3-additions.jsonl": 19
+  },
+  "custom_readings": {
+    "source_rows": 1764,
+    "rows": 1702,
+    "readings": 1783,
+    "removed_readings": 66,
+    "no_reading_left": 62
+  },
+  "additions": {
+    "source_rows": 4630,
+    "rows": 4630,
+    "readings": 4122,
+    "removed_readings": 19,
+    "no_reading_left": 586,
+    "surfaces_emptied_by_removal": [
+      "ATA",
+      "AVENUE",
+      "GINIE",
+      "MAPI",
+      "OPINION",
+      "OROCHI",
+      "RIA",
+      "TAPE",
+      "UNDO",
+      "UTAU"
+    ]
+  },
+  "training_pool": {
+    "entries": 29608,
+    "with_alt_readings": 1312,
+    "priority_false": 28443
+  },
+  "sha256": {
+    "glossary-custom-readings-f3.jsonl": "c667f2e55cebfede27372eb352fff3cd20d2153ef1d5b225a263f36f530aaacb",
+    "glossary-v3-additions-f3.jsonl": "9903b46e2639596ceeaea274e98a6d6dbab565f41f049218398b4e9fab90dc3f",
+    "training-glossary-f3.jsonl": "fc49c9d22f874b755932d45b791d5fdf6782bf070a50795829af211dd8177b16",
+    "glossary-custom-readings.jsonl": "21ac07efde6799ec3f0b392445f1b63e226aac55f3263da8f65fe37a996664de",
+    "glossary-v3-additions.jsonl": "40e96e0e586f8336ffb67afa0d2b1cefc27491074cff411ba19f31b95d2b2eae",
+    "acronym-rule-only.json": "76e0cf948a0b5a19cdf20d11c911bc0f74e03fca53e08ec135757846be79ee44"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "current": {
+    "gold_terms_listed": 1304,
+    "gold_terms": 1427,
+    "non_gold_entries_mean": 35.27
+  },
+  "min70": {
+    "gold_terms_listed": 1323,
+    "gold_terms": 1427,
+    "non_gold_entries_mean": 38.03
+  },
+  "alt_fuzzy": {
+    "gold_terms_listed": 1307,
+    "gold_terms": 1427,
+    "non_gold_entries_mean": 35.33
+  },
+  "with_homophone_readings": {
+    "gold_terms_listed": 1307,
+    "gold_terms": 1427,
+    "non_gold_entries_mean": 35.37
+  },
+  "combined": {
+    "gold_terms_listed": 1327,
+    "gold_terms": 1427,
+    "non_gold_entries_mean": 38.44
+  }
+}

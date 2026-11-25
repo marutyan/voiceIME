@@ -1,0 +1,12 @@
+# F3-custom 作業記録（faculty ~/voiceime-work-f3custom）
+- 11-25 07:09 準備：辞書 data/glossary-custom-readings-f3.jsonl（1,702語・1,783読み）、data/glossary-v3-additions-f3.jsonl（4,630語・4,122読み）、学習用の用語集 data/training-glossary-f3.jsonl（29,608語）。頭字語の規則だけが根拠の選択用85読みを除いた。
+- 11-25 07:09 一覧の再現：第2回の一覧を元の辞書で全行再現。F3の辞書でヒントが変わる行 val-custom 1、novel-custom 1、add-custom 2、train-custom 89、add-train 545（data/selection-check.json）。
+- 11-25 07:12 Haas再認識完了 {"val-custom":{"rerun":1,"combined_changed":0},"novel-custom":{"rerun":1,"combined_changed":0},"add-custom":{"rerun":2,"combined_changed":0},"train-custom":{"rerun":89,"combined_changed":1},"add-train":{"rerun":545,"combined_changed":55}}
+- 11-25 07:17 学習材料：FULL-scratch 95,931行＋train-custom 6,357行＋add-train 29,993行＝132,281行（拡張36,778行は共通）。除外 頭字語の規則127、Haas空7、Ti''k''Z 12（EAGAINは規則の127行に含まれる）。fix1でtrain-customの正解文451行を表記へ。取り出し監査で不整合0件（data/train/loader-audit.json）。
+- 11-25 07:17 学習開始（GPU 2）
+- 11-25 08:59 推論完了 FULL-scratch（/home/maru/voiceime-work-wops/full1/outputs/FULL-scratch/best）
+- 11-25 08:59 FULL-scratch＋F3の辞書（上限48・元のQwen）：val 1350/1427・CER 2.66%、test-novel 412/500・3.36%、val-custom 571/999（一覧562）、novel-custom 19/63（22）、add-custom 362/500（404）。第2回の保存出力の採点で既報値（1349・2.68%、412・3.36%、571・19・362）を再現（evaluation/scores.json）。
+- 11-25 10:31 学習完了 best step 10250・内部val loss 0.1110、最終step 10568
+- 11-25 10:34 推論完了 F3-custom（/home/maru/voiceime-work-f3custom/formatter-models/F3-custom/best）
+- 11-25 10:37 F3-custom（best step 10,250）：val 1341/1427・CER 3.06%、test-novel 405/500・3.85%、val-custom 714/999、novel-custom 19/63、add-custom 487/500。FULL-scratch＋同じ辞書との差：val CER +0.39pt [0.09, 0.70]、test-novel +0.49pt [0.05, 0.92]、箇条書き行 val +1.64pt・test-novel +1.64pt（evaluation/bootstrap.json）。重み best・final とも非有限値0件（formatter-models/F3-custom/checkpoint-audit.json）。
+- 11-25 10:37 分析：val-customの一覧外437行は 辞書に読みなし289、選択専用読みの完全一致規則49、しきい値直下35、押し出し・取り出し19、仮説が遠い45（data/analysis/val-custom-summary.json）。

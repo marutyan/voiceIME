@@ -1,0 +1,575 @@
+{
+  "rows": 999,
+  "included": 562,
+  "classes": {
+    "included": 562,
+    "c": 289,
+    "b2": 49,
+    "b3": 35,
+    "b1": 19,
+    "a": 45
+  },
+  "a_by_forms": {
+    "漢字や別の語/漢字や別の語": 38,
+    "漢字や別の語/判定不能": 4,
+    "判定不能/判定不能": 3
+  },
+  "missing_score_hist": {
+    "60-69": 81,
+    "75-100": 97,
+    "1-39": 49,
+    "0-0": 79,
+    "50-59": 71,
+    "70-74": 27,
+    "40-49": 33
+  },
+  "missing_kana_distance": {
+    "haas:0": 154,
+    "haas:<=0.2": 14,
+    "haas:<=0.4": 20,
+    "haas:>0.4": 8,
+    "qwen:0": 142,
+    "qwen:<=0.2": 13,
+    "qwen:<=0.4": 28,
+    "qwen:>0.4": 19
+  },
+  "c_detail": {
+    "collision": {
+      "一般語・別の用語": 53,
+      "別の用語": 166,
+      "一般語": 60,
+      "同音の記録なし": 10
+    },
+    "asr_kana_equals_reading": 174,
+    "recovered_with_homophone_readings": 146
+  },
+  "b1_detail": {
+    "上限なしでも入らない（候補の取り出しで落ちる）": 15,
+    "上限なしなら入る（48からの押し出し）": 4
+  },
+  "missing_alt_reading": 437,
+  "estimates_included": {
+    "min70": 577,
+    "min65": 586,
+    "min60": 598,
+    "cap64": 565,
+    "cap96": 569,
+    "alt_fuzzy": 609,
+    "alt_fuzzy_cap96": 615,
+    "with_homophone_readings": 708,
+    "no_posting_cut": 562,
+    "combined": 798
+  },
+  "estimates_gained": {
+    "min70": 16,
+    "min65": 30,
+    "min60": 47,
+    "cap64": 3,
+    "cap96": 7,
+    "alt_fuzzy": 48,
+    "alt_fuzzy_cap96": 54,
+    "with_homophone_readings": 146,
+    "no_posting_cut": 30,
+    "combined": 243
+  },
+  "estimates_lost": {
+    "min70": 1,
+    "min65": 6,
+    "min60": 11,
+    "cap64": 0,
+    "cap96": 0,
+    "alt_fuzzy": 1,
+    "alt_fuzzy_cap96": 1,
+    "with_homophone_readings": 0,
+    "no_posting_cut": 30,
+    "combined": 7
+  },
+  "saturated_lists": 302,
+  "examples": {
+    "c": [
+      {
+        "id": "val-custom-synth-val-001834",
+        "surface": "Node.js",
+        "reading": "ノード",
+        "forms": {
+          "haas": {
+            "category": "慣習読みの仮名",
+            "text": "ノード"
+          },
+          "qwen": {
+            "category": "慣習読みの仮名",
+            "text": "ノード"
+          }
+        },
+        "score_fuzzy": 66.66666666666667,
+        "reading_is_alt": true,
+        "collision": "一般語・別の用語",
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001962",
+        "surface": "SELU",
+        "reading": "セルー",
+        "forms": {
+          "haas": {
+            "category": "判定不能",
+            "text": ""
+          },
+          "qwen": {
+            "category": "慣習読みの仮名",
+            "text": "セル"
+          }
+        },
+        "score_fuzzy": 75.0,
+        "reading_is_alt": true,
+        "collision": "一般語・別の用語",
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-000085",
+        "surface": "TypeScript",
+        "reading": "ティーエス",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "ts"
+          },
+          "qwen": {
+            "category": "判定不能",
+            "text": ""
+          }
+        },
+        "score_fuzzy": 33.33333333333333,
+        "reading_is_alt": true,
+        "collision": "別の用語",
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001039",
+        "surface": "Firebase Cloud Messaging",
+        "reading": "エフシーエム",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "fcm"
+          },
+          "qwen": {
+            "category": "判定不能",
+            "text": ""
+          }
+        },
+        "score_fuzzy": 0.0,
+        "reading_is_alt": true,
+        "collision": "別の用語",
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-000976",
+        "surface": "MR",
+        "reading": "マージリクエスト",
+        "forms": {
+          "haas": {
+            "category": "慣習読みの仮名",
+            "text": "マージリクエスト"
+          },
+          "qwen": {
+            "category": "慣習読みの仮名",
+            "text": "マージリクエスト"
+          }
+        },
+        "score_fuzzy": 54.54545454545454,
+        "reading_is_alt": true,
+        "collision": "一般語",
+        "rank_uncapped": null
+      }
+    ],
+    "b2": [
+      {
+        "id": "val-custom-synth-val-000500",
+        "surface": "AAAI",
+        "reading": "トリプルエーアイ",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "トリプルai"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "トリプルエイ"
+          }
+        },
+        "score_fuzzy": 90.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001168",
+        "surface": "Cloud SQL",
+        "reading": "クラウドシークェル",
+        "forms": {
+          "haas": {
+            "category": "判定不能",
+            "text": ""
+          },
+          "qwen": {
+            "category": "判定不能",
+            "text": ""
+          }
+        },
+        "score_fuzzy": 92.85714285714286,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-000092",
+        "surface": "pyenv",
+        "reading": "パイエンブ",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "パイエン部"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "Python 部"
+          }
+        },
+        "score_fuzzy": 80.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-000794",
+        "surface": "ViT-Large",
+        "reading": "ヴィットラージ",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "ビットラージ"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "ビットラージ"
+          }
+        },
+        "score_fuzzy": 94.11764705882352,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001325",
+        "surface": "MySQL",
+        "reading": "マイシークェル",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "マイシーケル"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "マイシーケル"
+          }
+        },
+        "score_fuzzy": 90.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      }
+    ],
+    "b3": [
+      {
+        "id": "val-custom-synth-val-001560",
+        "surface": "cuDNN",
+        "reading": "クーディーエヌエヌ",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "qdn"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "Q D N N"
+          }
+        },
+        "score_fuzzy": 60.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001042",
+        "surface": "chown",
+        "reading": "チョウン",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "長音"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "チョン"
+          }
+        },
+        "score_fuzzy": 60.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-support-r2-6ac53870472fc360-1-custom",
+        "surface": "QTimer",
+        "reading": "キュータイマー",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "旧タイマ"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "球対馬"
+          }
+        },
+        "score_fuzzy": 66.66666666666666,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-support-r2-fb9c92edac7b76e7-1-custom",
+        "surface": "Path MTU Discovery",
+        "reading": "パスエムティーユー",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "パスmtu"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "パス M T U"
+          }
+        },
+        "score_fuzzy": 72.72727272727273,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-support-r2-2ff8f111204cf015-1-custom",
+        "surface": "jwt-go",
+        "reading": "ジェイダブリューティーゴー",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "jwt号"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "JWT五"
+          }
+        },
+        "score_fuzzy": 60.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      }
+    ],
+    "b1": [
+      {
+        "id": "val-custom-synth-val-001522",
+        "surface": "E2E",
+        "reading": "エンドトゥエンド",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "endoend"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "エンドtoエンド"
+          }
+        },
+        "score_fuzzy": 90.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001384",
+        "surface": "Vue.js",
+        "reading": "ヴュージェイエス",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "bujs"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "ビュー J S"
+          }
+        },
+        "score_fuzzy": 75.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-support-r2-42b66ef24acc79e5-1-custom",
+        "surface": "Azure Database for MySQL",
+        "reading": "アジュールデータベースフォーマイシークェル",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "agerデータベース/4/ck"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "Azure データベースフォーマットシーケル"
+          }
+        },
+        "score_fuzzy": 82.35294117647058,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": 73
+      },
+      {
+        "id": "val-support-r2-1512e97a4b84b0da-1-custom",
+        "surface": "pptx",
+        "reading": "ピーピーピーエックス",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "pppx"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "PPPX"
+          }
+        },
+        "score_fuzzy": 85.71428571428572,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-support-r2-7fc39eb9c7e0008f-1-custom",
+        "surface": "Vitest",
+        "reading": "ヴィテスト",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "リテスト"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "ビテスト"
+          }
+        },
+        "score_fuzzy": 93.33333333333333,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      }
+    ],
+    "a": [
+      {
+        "id": "val-custom-synth-val-001867",
+        "surface": "YOLOv8",
+        "reading": "ヨロエイト",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "鎧糸"
+          },
+          "qwen": {
+            "category": "判定不能",
+            "text": ""
+          }
+        },
+        "score_fuzzy": 0.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-000465",
+        "surface": "chown",
+        "reading": "チョウン",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "ちょん。う"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "ジョン。う"
+          }
+        },
+        "score_fuzzy": 50.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001860",
+        "surface": "IJCAI Oral",
+        "reading": "イジカイオーラル",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "維持会オーラル"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "意地回転"
+          }
+        },
+        "score_fuzzy": 47.61904761904761,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-001393",
+        "surface": "IJCAI",
+        "reading": "イジカイ",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "理事会"
+          },
+          "qwen": {
+            "category": "判定不能",
+            "text": ""
+          }
+        },
+        "score_fuzzy": 44.44444444444444,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      },
+      {
+        "id": "val-custom-synth-val-000498",
+        "surface": "Azure SQL Database",
+        "reading": "アズールエスキューエル",
+        "forms": {
+          "haas": {
+            "category": "漢字や別の語",
+            "text": "azorsql"
+          },
+          "qwen": {
+            "category": "漢字や別の語",
+            "text": "Azure SQL"
+          }
+        },
+        "score_fuzzy": 50.0,
+        "reading_is_alt": true,
+        "collision": null,
+        "rank_uncapped": null
+      }
+    ]
+  }
+}
