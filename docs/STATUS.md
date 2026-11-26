@@ -669,3 +669,19 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 - 3回目の録音台本：`data/user-prompts/dev-user3.md`（62件＝学習に無い用語40件、言い直し12件、短い一言10件。2回目と元の文・用語の重複なし）。録音は `tools/apple-speech/.build/release/record-prompts --manifest data/user-prompts/dev-user3.jsonl --out-dir data/dev-user3`。用語の登録ファイルは `data/dev-user3/registered.jsonl`。
 - 評価用の補助：`data/dev-user/manifest-scripted.jsonl`、`data/dev-user2/registered.jsonl`、`runs/engine-multiasr/scripts/terms.py`（作業用の場所から移した）。
 - 要確認：Shield の読み方、NAS（user-udon）への接続、漢字を読みに直す辞書の導入（「ハッシュリブ車512」のような認識結果を読みと照合するため。新しい依存になる）。
+
+## 新しい既定の追加確認（2026-11-27 09:05）
+
+アプリと同じ設定（元のHaas、数字の照合つき）で、まだ測っていなかった2つのデータを新旧の既定で比べた。各1回。
+
+| データ | 指標 | F5-sc-soup01 | F5F7-soup |
+| --- | --- | ---: | ---: |
+| 合成のテスト集合 test-synth 1,000件 | 用語 | 1328/1393（95.33%） | 1338/1393（96.05%） |
+| 同上 | CER | 2.49% | 2.29% |
+| 同上 | つなぎ言葉の残り | 14/1606 | 9/1606 |
+| 同上 | 遅延の中央値 / p90 | 0.817 / 1.327秒 | 0.817 / 1.322秒 |
+| 本人の自由発話50件（10〜30秒、正解文なし） | 検査で拒否された出力 | 0 | 0 |
+| 同上 | 遅延の中央値 / p90 | 1.207 / 1.507秒 | 1.201 / 1.501秒 |
+
+- 見送り：主ASRのヒントの強さ（11-22に比較済み）、主ASRの追加学習（残る誤りは本人の声での聞き取りで、手元の学習用音声は合成だけ。合成だけの学習は実音声を悪化させた前例がある）。
+- 重みの控え：NAS（user-udon）は認証で拒否。F5F7-soup は手元とfaculty（`~/voiceime-work-f7short/formatter-models/F5F7-soup`）の2か所にある。
