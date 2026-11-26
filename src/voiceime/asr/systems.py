@@ -95,7 +95,7 @@ MODELS: dict[str, ModelSpec] = {
     },
     **{
         f"haas-{name}-speechcpp-q8_0": ModelSpec("speechcpp", f"{LOCAL_MODEL_DIR}/haas-dialogue-gguf/Haas-{name}-Q8_0.gguf")
-        for name in ("dialogue", "half", "enc", "decjoint")
+        for name in ("dialogue", "half", "enc", "decjoint", "enc050", "enc075")
     },
     **{
         f"haas-ja-v1.0-speechcpp-{quant.lower()}": ModelSpec(
