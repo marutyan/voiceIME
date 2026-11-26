@@ -110,7 +110,10 @@ def is_valid_output(raw_text: str, formatted_text: str) -> bool:
 
     raw_length = _normalized_length(raw_text)
     formatted_length = _normalized_length(formatted_text)
+    # 短い入力では、固定の余裕（32文字）がそのまま無関係な文の通り道になる。
+    # つなぎ言葉だけの入力からプロンプトの見出しをなぞった文が出た例があるため、余裕は入力の2倍までにする。
+    allowance = min(MAX_OUTPUT_LENGTH_ALLOWANCE, raw_length * 2)
     return not (
         formatted_length < raw_length * MIN_OUTPUT_LENGTH_RATIO
-        or formatted_length > raw_length * MAX_OUTPUT_LENGTH_RATIO + MAX_OUTPUT_LENGTH_ALLOWANCE
+        or formatted_length > raw_length * MAX_OUTPUT_LENGTH_RATIO + allowance
     )

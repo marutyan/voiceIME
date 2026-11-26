@@ -239,6 +239,9 @@ def test_output_check_uses_nfkc_lengths_and_rejects_preambles_and_code_blocks():
     assert not is_valid_output("あ" * 10, " 整形結果: い")
     assert not is_valid_output("あ" * 10, "```text\nい\n```")
     assert is_valid_output("Ａ" * 10, "い" * 2)
+    # 短い入力から長い無関係な文が出た場合は拒否し、読みから表記への短い置き換えは通す。
+    assert not is_valid_output("ええと", "Qwen2.5-Omniの仮説。")
+    assert is_valid_output("クーベネティス", "Kubernetes")
 
 
 def test_output_check_rejects_new_repetition_but_allows_repetition_in_asr():
