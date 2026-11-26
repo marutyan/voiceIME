@@ -30,10 +30,7 @@ from voiceime.asr.systems import MODELS
 
 # メイン作業ツリーの既定パス（worktree内にmodels/dataが無い場合でもそのまま参照できる）。
 MAIN_REPO = Path("/Users/marutyan/PrivateDev/voiceIME")
-DEFAULT_MANIFEST = Path(
-    "/private/tmp/claude-501/-Users-marutyan-PrivateDev-voiceIME/"
-    "3732b70c-6c15-4d0c-9def-cf3935cef9e5/scratchpad/devuser-scripted-after.jsonl"
-)
+DEFAULT_MANIFEST = Path(__file__).resolve().parents[3] / "data" / "dev-user" / "manifest-scripted.jsonl"
 DEFAULT_FORMATTER = MAIN_REPO / "models/formatter/sft2-qwen3.5-0.8b-full/mlx-4bit"
 DEFAULT_GLOSSARY = MAIN_REPO / "data/text/glossary.jsonl"
 DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"

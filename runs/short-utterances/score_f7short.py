@@ -1,4 +1,4 @@
-"""F7-short（seed 0・1と2本の平均）と F5-sc-soup01 を採点し、平均どうしのCER差の95%区間を出す（CPU、faculty）。
+"""F7-short（seed 0・1と2本の平均）、F5-sc-soup01、両者を0.5ずつ平均した F5F7-soup を採点し、CER差の95%区間を出す（CPU、faculty）。
 
 既存の集合の採点と区間は F6-ref と同じ関数（score_f6ref.py の写し。score_f3.regular・custom、val-selfcorr の型ごとの数え方、
 bootstrap_f3.interval の行の復元抽出 2,000回・seed 0）。採点の前に、F6-ref の記録（scores.json の F5-sc-soup01 の全項目と、
@@ -24,17 +24,19 @@ HOME = Path.home()
 F6 = HOME / "voiceime-work-f6ref"
 F7 = HOME / "voiceime-work-f7short"
 VS = F7 / "data/val-short"
-MODELS = ("F5-sc-soup01", "F7-short-s0", "F7-short-s1", "F7-short-soup01")
+MODELS = ("F5-sc-soup01", "F7-short-s0", "F7-short-s1", "F7-short-soup01", "F5F7-soup")
 # val-short だけは比較対象の単独 seed も推論した（ばらつきの目安。結論には使わない）。
 SHORT_ONLY = ("F5-sc-s0", "F5-sc-s1")
-PAIR = ("F5-sc-soup01", "F7-short-soup01")
+# 区間を出す比較（左が基準）。主は F7-short − F5-sc。追加の依頼で、F5-sc-soup01 と F7-short-soup01 を0.5ずつ平均した
+# F5F7-soup（4本の seed の平均）を両方と比べる。
+PAIRS = (("F5-sc-soup01", "F7-short-soup01"), ("F5-sc-soup01", "F5F7-soup"), ("F7-short-soup01", "F5F7-soup"))
 EXISTING = (*S.REGULAR, "val-r2", *S.CUSTOM, "val-selfcorr", "val-selfcorr-t6")
 _original_run_path = S.run_path
 
 
 def run_path(model: str, split: str) -> Path:
     """評価出力のファイル。F7-short と val-short は F7 の作業場、それ以外は F6-ref と同じ場所。"""
-    if model.startswith("F7-") or split == "val-short":
+    if model.startswith(("F7-", "F5F7-")) or split == "val-short":
         return F7 / "evaluation" / model / "inference" / f"{'val' if split == 'val-r2' else split}.jsonl"
     return _original_run_path(model, split)
 
@@ -81,6 +83,7 @@ def score_short(model: str) -> dict:
              "cer": sum(c["edit_errors"] for c in per) / ref if ref else None,
              "exact": sum(bare(hyps[r["id"]]) == bare(r["target_text"]) for r in sel)}
         if kind.startswith("a"):
+            d["empty"] = sum(hyps[r["id"]] == "" for r in sel)
             flags = [leaked(hyps[r["id"]], r) for r in sel]
             d.update({"leaked_any": sum(f["listed"] or f["latin"] for f in flags),
                       "leaked_listed": sum(f["listed"] for f in flags),
@@ -90,7 +93,8 @@ def score_short(model: str) -> dict:
             d.update({"empty": sum(hyps[r["id"]] == "" for r in sel),
                       "empty_or_punct": sum(bare(hyps[r["id"]]) == "" for r in sel)})
         if kind == "c":
-            d.update({"terms": sum(len(r["terms"]) for r in sel),
+            d.update({"empty": sum(hyps[r["id"]] == "" for r in sel),
+                      "terms": sum(len(r["terms"]) for r in sel),
                       "terms_correct": sum(t in hyps[r["id"]] for r in sel for t in r["terms"])})
         out[kind] = d
     out["known_failure_outputs"] = [{"id": r["id"], "phrase": r["phrase"], "hyp": hyps[r["id"]]}
@@ -144,17 +148,17 @@ def main() -> None:
     reproduce(seen)
     scores = {m: S.score_model(m, seen) | {"val-short": score_short(m)} for m in MODELS}
     scores.update({m: {"val-short": score_short(m)} for m in SHORT_ONLY})
-    ref, new = PAIR
     boot = {}
-    for split in EXISTING:
-        for name, refs in S.groups(split).items():
-            boot[f"{new} - {ref}/{split}/{name}"] = interval(S.edits(ref, split, refs), S.edits(new, split, refs))
-    a = S.edits(ref, "val-selfcorr", S.groups("val-selfcorr")["all"]) + S.edits(ref, "val-selfcorr-t6", S.groups("val-selfcorr-t6")["all"])
-    b = S.edits(new, "val-selfcorr", S.groups("val-selfcorr")["all"]) + S.edits(new, "val-selfcorr-t6", S.groups("val-selfcorr-t6")["all"])
-    boot[f"{new} - {ref}/val-selfcorr-1to6/all"] = interval(a, b)
-    for name, refs in short_groups().items():
-        boot[f"{new} - {ref}/val-short/{name}"] = interval(short_edits(ref, refs), short_edits(new, refs))
-    boot[f"{new} - {ref}/val-short/b-empty-paired"] = paired_b(ref, new)
+    for ref, new in PAIRS:
+        for split in EXISTING:
+            for name, refs in S.groups(split).items():
+                boot[f"{new} - {ref}/{split}/{name}"] = interval(S.edits(ref, split, refs), S.edits(new, split, refs))
+        a = S.edits(ref, "val-selfcorr", S.groups("val-selfcorr")["all"]) + S.edits(ref, "val-selfcorr-t6", S.groups("val-selfcorr-t6")["all"])
+        b = S.edits(new, "val-selfcorr", S.groups("val-selfcorr")["all"]) + S.edits(new, "val-selfcorr-t6", S.groups("val-selfcorr-t6")["all"])
+        boot[f"{new} - {ref}/val-selfcorr-1to6/all"] = interval(a, b)
+        for name, refs in short_groups().items():
+            boot[f"{new} - {ref}/val-short/{name}"] = interval(short_edits(ref, refs), short_edits(new, refs))
+        boot[f"{new} - {ref}/val-short/b-empty-paired"] = paired_b(ref, new)
     (F7 / "evaluation").mkdir(parents=True, exist_ok=True)
     (F7 / "evaluation/scores.json").write_text(json.dumps({"scores": scores}, ensure_ascii=False, indent=1) + "\n")
     (F7 / "evaluation/bootstrap.json").write_text(json.dumps(boot, ensure_ascii=False, indent=1) + "\n")

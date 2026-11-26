@@ -135,6 +135,7 @@
      "edit_errors": 716,
      "cer": 0.6093617021276596,
      "exact": 136,
+     "empty": 0,
      "leaked_any": 75,
      "leaked_listed": 11,
      "leaked_injected": 4,
@@ -145,6 +146,7 @@
      "edit_errors": 277,
      "cer": 0.5918803418803419,
      "exact": 72,
+     "empty": 0,
      "leaked_any": 37,
      "leaked_listed": 7,
      "leaked_injected": 4,
@@ -163,6 +165,7 @@
      "edit_errors": 21,
      "cer": 0.0297029702970297,
      "exact": 64,
+     "empty": 0,
      "terms": 72,
      "terms_correct": 67
     },
@@ -171,6 +174,7 @@
      "edit_errors": 90,
      "cer": 3.9130434782608696,
      "exact": 0,
+     "empty": 0,
      "leaked_any": 8,
      "leaked_listed": 2,
      "leaked_injected": 2,
@@ -181,6 +185,7 @@
      "edit_errors": 187,
      "cer": 0.4202247191011236,
      "exact": 72,
+     "empty": 0,
      "leaked_any": 29,
      "leaked_listed": 5,
      "leaked_injected": 2,
@@ -370,6 +375,7 @@
      "edit_errors": 176,
      "cer": 0.1497872340425532,
      "exact": 181,
+     "empty": 30,
      "leaked_any": 20,
      "leaked_listed": 8,
      "leaked_injected": 1,
@@ -380,6 +386,7 @@
      "edit_errors": 103,
      "cer": 0.22008547008547008,
      "exact": 91,
+     "empty": 0,
      "leaked_any": 15,
      "leaked_listed": 4,
      "leaked_injected": 1,
@@ -398,6 +405,7 @@
      "edit_errors": 55,
      "cer": 0.07779349363507779,
      "exact": 60,
+     "empty": 0,
      "terms": 72,
      "terms_correct": 62
     },
@@ -406,6 +414,7 @@
      "edit_errors": 2,
      "cer": 0.08695652173913043,
      "exact": 8,
+     "empty": 0,
      "leaked_any": 0,
      "leaked_listed": 0,
      "leaked_injected": 0,
@@ -416,6 +425,7 @@
      "edit_errors": 101,
      "cer": 0.22696629213483147,
      "exact": 83,
+     "empty": 0,
      "leaked_any": 15,
      "leaked_listed": 4,
      "leaked_injected": 1,
@@ -605,6 +615,7 @@
      "edit_errors": 138,
      "cer": 0.1174468085106383,
      "exact": 192,
+     "empty": 37,
      "leaked_any": 21,
      "leaked_listed": 8,
      "leaked_injected": 2,
@@ -615,6 +626,7 @@
      "edit_errors": 114,
      "cer": 0.24358974358974358,
      "exact": 89,
+     "empty": 0,
      "leaked_any": 18,
      "leaked_listed": 5,
      "leaked_injected": 2,
@@ -633,6 +645,7 @@
      "edit_errors": 16,
      "cer": 0.02263083451202263,
      "exact": 66,
+     "empty": 0,
      "terms": 72,
      "terms_correct": 66
     },
@@ -641,6 +654,7 @@
      "edit_errors": 0,
      "cer": 0.0,
      "exact": 9,
+     "empty": 0,
      "leaked_any": 0,
      "leaked_listed": 0,
      "leaked_injected": 0,
@@ -651,6 +665,7 @@
      "edit_errors": 114,
      "cer": 0.25617977528089886,
      "exact": 80,
+     "empty": 0,
      "leaked_any": 18,
      "leaked_listed": 5,
      "leaked_injected": 2,
@@ -840,6 +855,7 @@
      "edit_errors": 112,
      "cer": 0.09531914893617022,
      "exact": 194,
+     "empty": 37,
      "leaked_any": 15,
      "leaked_listed": 7,
      "leaked_injected": 1,
@@ -850,6 +866,7 @@
      "edit_errors": 86,
      "cer": 0.18376068376068377,
      "exact": 92,
+     "empty": 1,
      "leaked_any": 12,
      "leaked_listed": 4,
      "leaked_injected": 1,
@@ -868,6 +885,7 @@
      "edit_errors": 17,
      "cer": 0.024045261669024046,
      "exact": 66,
+     "empty": 0,
      "terms": 72,
      "terms_correct": 68
     },
@@ -876,6 +894,7 @@
      "edit_errors": 2,
      "cer": 0.08695652173913043,
      "exact": 8,
+     "empty": 1,
      "leaked_any": 0,
      "leaked_listed": 0,
      "leaked_injected": 0,
@@ -886,6 +905,7 @@
      "edit_errors": 84,
      "cer": 0.18876404494382024,
      "exact": 84,
+     "empty": 0,
      "leaked_any": 12,
      "leaked_listed": 4,
      "leaked_injected": 1,
@@ -940,6 +960,246 @@
     ]
    }
   },
+  "F5F7-soup": {
+   "val": {
+    "terms_correct": 1356,
+    "terms": 1427,
+    "cer": 0.02620648942674622,
+    "unspoken_insertions": 53,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.0651922335090652,
+     "exact": 132
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.05435226808336739,
+     "exact": 46
+    }
+   },
+   "test-novel": {
+    "terms_correct": 427,
+    "terms": 500,
+    "cer": 0.03186605455036457,
+    "unspoken_insertions": 41,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.05421258442943477,
+     "exact": 68
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.0660377358490566,
+     "exact": 24
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1360,
+    "terms": 1432,
+    "cer": 0.022216161785684318,
+    "unspoken_insertions": 53,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.05518903831514844,
+     "exact": 135
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.028735632183908046,
+     "exact": 56
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 961,
+    "target_correct": 754,
+    "listed": 562,
+    "target_correct_listed": 535,
+    "target_correct_unlisted": 219,
+    "form:custom:rows": 819,
+    "form:custom:correct": 611,
+    "cer": 0.06324878919194495
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 21,
+    "target_correct": 21,
+    "listed": 22,
+    "target_correct_listed": 19,
+    "target_correct_unlisted": 2,
+    "cer": 0.09769933816577371
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 472,
+    "target_correct": 472,
+    "listed": 404,
+    "target_correct_listed": 396,
+    "target_correct_unlisted": 76,
+    "form:custom:rows": 500,
+    "form:custom:correct": 472,
+    "cer": 0.01751180143139942
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.014846818538884525,
+     "exact": 409,
+     "term_count_ok": 484
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.008549096238397655,
+     "exact": 93,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.0488833746898263,
+     "exact": 59,
+     "term_count_ok": 94
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.012367149758454106,
+     "exact": 79,
+     "term_count_ok": 95
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.009225488092683974,
+     "exact": 89,
+     "term_count_ok": 98
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0052,
+     "exact": 89,
+     "term_count_ok": 98
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.009619084263178146,
+     "exact": 87,
+     "term_count_ok": 98
+    }
+   },
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 170,
+     "cer": 0.14468085106382977,
+     "exact": 181,
+     "empty": 29,
+     "leaked_any": 21,
+     "leaked_listed": 6,
+     "leaked_injected": 0,
+     "leaked_latin": 18
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 119,
+     "cer": 0.25427350427350426,
+     "exact": 89,
+     "empty": 0,
+     "leaked_any": 16,
+     "leaked_listed": 3,
+     "leaked_injected": 0,
+     "leaked_latin": 16
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 28,
+     "cer": null,
+     "exact": 29,
+     "empty": 29,
+     "empty_or_punct": 29
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 23,
+     "cer": 0.03253182461103253,
+     "exact": 63,
+     "empty": 0,
+     "terms": 72,
+     "terms_correct": 67
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 2,
+     "cer": 0.08695652173913043,
+     "exact": 8,
+     "empty": 0,
+     "leaked_any": 0,
+     "leaked_listed": 0,
+     "leaked_injected": 0,
+     "leaked_latin": 0
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 117,
+     "cer": 0.26292134831460673,
+     "exact": 81,
+     "empty": 0,
+     "leaked_any": 16,
+     "leaked_listed": 3,
+     "leaked_injected": 0,
+     "leaked_latin": 16
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": "ふむ。"
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "それで。"
+     }
+    ]
+   }
+  },
   "F5-sc-s0": {
    "val-short": {
     "all": {
@@ -947,6 +1207,7 @@
      "edit_errors": 1002,
      "cer": 0.8527659574468085,
      "exact": 121,
+     "empty": 0,
      "leaked_any": 94,
      "leaked_listed": 17,
      "leaked_injected": 8,
@@ -957,6 +1218,7 @@
      "edit_errors": 427,
      "cer": 0.9123931623931624,
      "exact": 60,
+     "empty": 0,
      "leaked_any": 50,
      "leaked_listed": 11,
      "leaked_injected": 8,
@@ -975,6 +1237,7 @@
      "edit_errors": 51,
      "cer": 0.07213578500707214,
      "exact": 61,
+     "empty": 0,
      "terms": 72,
      "terms_correct": 64
     },
@@ -983,6 +1246,7 @@
      "edit_errors": 180,
      "cer": 7.826086956521739,
      "exact": 0,
+     "empty": 0,
      "leaked_any": 9,
      "leaked_listed": 2,
      "leaked_injected": 2,
@@ -993,6 +1257,7 @@
      "edit_errors": 247,
      "cer": 0.5550561797752809,
      "exact": 60,
+     "empty": 0,
      "leaked_any": 41,
      "leaked_listed": 9,
      "leaked_injected": 6,
@@ -1054,6 +1319,7 @@
      "edit_errors": 1078,
      "cer": 0.9174468085106383,
      "exact": 112,
+     "empty": 0,
      "leaked_any": 94,
      "leaked_listed": 13,
      "leaked_injected": 4,
@@ -1064,6 +1330,7 @@
      "edit_errors": 447,
      "cer": 0.9551282051282052,
      "exact": 54,
+     "empty": 0,
      "leaked_any": 58,
      "leaked_listed": 8,
      "leaked_injected": 4,
@@ -1082,6 +1349,7 @@
      "edit_errors": 66,
      "cer": 0.09335219236209336,
      "exact": 58,
+     "empty": 0,
      "terms": 72,
      "terms_correct": 61
     },
@@ -1090,6 +1358,7 @@
      "edit_errors": 170,
      "cer": 7.391304347826087,
      "exact": 0,
+     "empty": 0,
      "leaked_any": 9,
      "leaked_listed": 2,
      "leaked_injected": 2,
@@ -1100,6 +1369,7 @@
      "edit_errors": 277,
      "cer": 0.6224719101123596,
      "exact": 54,
+     "empty": 0,
      "leaked_any": 49,
      "leaked_listed": 6,
      "leaked_injected": 2,

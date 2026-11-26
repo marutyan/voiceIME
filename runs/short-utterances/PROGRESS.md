@@ -22,3 +22,7 @@
 - 11-27 06:24 推論完了 F7-short-s1（/home/maru/voiceime-work-f7short/formatter-models/F7-short-s1/best）
 - 11-27 06:25 引数の比較（F5-sc-s0 と比べ train・seed・output_dir 以外の差なし、formatter-models/args-diff.json）、重みの検査（2本の best・final とも752,393,024要素で非有限値0）、平均 F7-short-soup01 を作成（保存後の検査で非有限値0）。ジョブ46（平均の推論）をキューへ
 - 11-27 06:29 推論完了 F7-short-soup01（/home/maru/voiceime-work-f7short/formatter-models/F7-short-soup01）
+- 11-27 06:34 採点（F6-ref の記録を再現した後）：F7-short-soup01 − F5-sc-soup01 は val −0.03（−0.27〜+0.22）、val-r2 +0.04（−0.18〜+0.28）、val-custom +0.05、add-custom +0.01、val-selfcorr 型1〜6 −0.04、型4 +0.92（+0.16〜+1.79）、val-short −51.40（−73.72〜−33.33）。val-short (a) 化けた行 37→12/120、(b) 空 0→36/41、(c) 用語 67→68/72。evaluation/scores.json・bootstrap.json。図を作成
+- 11-27 06:59 追加の依頼：F5-sc-soup01 と F7-short-soup01 を0.5ずつ平均した F5F7-soup を作成（soup.py、保存後の検査で752,393,024要素・非有限値0。元の2本も非有限値0）。ジョブ47（推論）をキューへ
+- 11-27 07:03 推論完了 F5F7-soup（/home/maru/voiceime-work-f7short/formatter-models/F5F7-soup）
+- 11-27 07:05 採点（F6-ref の記録を再現した後）：F5F7-soup − F5-sc-soup01 は val −0.04（−0.24〜+0.14）、val-r2 −0.07（−0.27〜+0.11）、val-custom +0.00、add-custom +0.17（−0.02〜+0.42）、val-selfcorr 型1〜6 −0.10、型4 +0.41（−0.04〜+1.02）、val-short −46.47（−67.90〜−29.34）。val-short (a) 化けた行 37→16/120、(b) 空 0→29/41、(c) 用語 67→67/72、(a)(c) の誤った空 0行。図を更新

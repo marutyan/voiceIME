@@ -242,6 +242,9 @@ def test_output_check_uses_nfkc_lengths_and_rejects_preambles_and_code_blocks():
     # 短い入力から長い無関係な文が出た場合は拒否し、読みから表記への短い置き換えは通す。
     assert not is_valid_output("ええと", "Qwen2.5-Omniの仮説。")
     assert is_valid_output("クーベネティス", "Kubernetes")
+    # つなぎ言葉だけの短い入力は空の出力を受け入れ、長い入力の空の出力は拒否する。
+    assert is_valid_output("ええと", "")
+    assert not is_valid_output("あいうえお" * 8, "")
 
 
 def test_output_check_rejects_new_repetition_but_allows_repetition_in_asr():

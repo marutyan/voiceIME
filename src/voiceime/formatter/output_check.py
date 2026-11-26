@@ -16,6 +16,8 @@ MIN_REPEATED_SEQUENCE_COUNT = 4
 MIN_OUTPUT_LENGTH_RATIO = 0.15
 MAX_OUTPUT_LENGTH_RATIO = 1.8
 MAX_OUTPUT_LENGTH_ALLOWANCE = 32
+# 整形結果が空でも受け入れる入力の長さの上限（「えーっと、あのー」程度のつなぎ言葉だけの発話）。
+MAX_RAW_LENGTH_FOR_EMPTY_OUTPUT = 10
 
 # 整形文の前に説明ラベルが付いた失敗を検出する。
 _PREFACE_PATTERN = re.compile(
@@ -110,6 +112,9 @@ def is_valid_output(raw_text: str, formatted_text: str) -> bool:
 
     raw_length = _normalized_length(raw_text)
     formatted_length = _normalized_length(formatted_text)
+    if formatted_length == 0:
+        # つなぎ言葉だけの短い発話は、整形結果が空になるのが正しい。長い入力が空になるのは失敗として拒否する。
+        return raw_length <= MAX_RAW_LENGTH_FOR_EMPTY_OUTPUT
     # 短い入力では、固定の余裕（32文字）がそのまま無関係な文の通り道になる。
     # つなぎ言葉だけの入力からプロンプトの見出しをなぞった文が出た例があるため、余裕は入力の2倍までにする。
     allowance = min(MAX_OUTPUT_LENGTH_ALLOWANCE, raw_length * 2)

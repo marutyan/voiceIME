@@ -1,0 +1,15 @@
+{
+  "models": [
+    "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-soup01",
+    "/home/maru/voiceime-work-f7short/formatter-models/F7-short-soup01"
+  ],
+  "weight_each": 0.5,
+  "compute_dtype": "float32",
+  "saved_dtypes": [
+    "torch.float32"
+  ],
+  "tensors": 320,
+  "floating_tensors": 320,
+  "elements": 752393024,
+  "nonfinite": 0
+}
