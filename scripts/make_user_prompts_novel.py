@@ -1,4 +1,4 @@
-"""本人の録音の2回目（dev-user2）で読む台本を作る。
+"""本人の録音の2回目以降（dev-user2、dev-user3）で読む台本を作る。
 
 学習に無い用語（test-novel）と、言い直しの型ごとの文（val-selfcorr）を本人の声で測るための台本。
 読み間違いを防ぐため、用語の直後に読んでほしい読みを括弧で併記する。
@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import re
@@ -19,8 +20,7 @@ SELFCORR_PATHS = [
     ROOT / "data/user-prompts/sources/val-selfcorr.jsonl",
     ROOT / "data/user-prompts/sources/val-selfcorr-t6.jsonl",
 ]
-OUT_PATH = ROOT / "data/user-prompts/dev-user2.jsonl"
-OUT_MD_PATH = ROOT / "data/user-prompts/dev-user2.md"
+PROMPT_DIR = ROOT / "data/user-prompts"
 
 # 読み上げにかかる秒数の範囲。短すぎる文と、一息で読めない長い文を避ける。
 MIN_SECONDS, MAX_SECONDS = 4.0, 15.0
@@ -28,7 +28,11 @@ MIN_SECONDS, MAX_SECONDS = 4.0, 15.0
 NOVEL_COUNTS = {"none": 8, "self_correction": 5, "instruction_like": 3, "english_phrase": 2, "list": 2}
 # 言い直しの型ごとに選ぶ件数（型1〜6、合計12件）。
 SELFCORR_PER_TYPE = 2
-SEED = 0
+# 短い一言の確認用（dev-user3から）。読む文と期待する出力の組。つなぎ言葉だけの発話は何も出さないのが正解。
+SHORT_PROMPTS = [
+    ("はい", "はい。"), ("うん", "うん。"), ("それで", "それで。"), ("了解", "了解。"), ("ありがとう", "ありがとう。"),
+    ("次へ", "次へ。"), ("保存して", "保存して。"), ("もう一回", "もう一回。"), ("えーと", ""), ("あのー", ""),
+]
 
 # `[[表記|読み]]` の印。台本では「表記（読み）」に直す。
 TERM_MARK = re.compile(r"\[\[([^|\]]+)\|([^\]]+)\]\]")
@@ -96,23 +100,55 @@ def to_prompt(row: dict, new_id: str) -> dict:
     return prompt
 
 
+def short_prompt(index: int, name: str, spoken: str, target: str) -> dict:
+    """短い一言の台本の行を作る。"""
+    return {
+        "id": f"{name}-s{index:03d}", "source_id": f"short-{index:03d}", "spoken_text": spoken, "target_text": target,
+        "prompt_kind": "scripted", "tags": ["short"], "terms": [], "glossary": [], "fillers": 0,
+        "source": "user", "speaker": "user", "split": "test-user",
+    }
+
+
 def main() -> None:
     """台本（録音用のJSONLと、目で確かめるためのMarkdown）を書き出す。"""
-    rng = random.Random(SEED)
-    novel = pick_novel(load_jsonl(NOVEL_PATH), rng)
-    selfcorr = pick_selfcorr([r for p in SELFCORR_PATHS for r in load_jsonl(p)], rng)
-    prompts = [to_prompt(r, f"dev-user2-n{i:03d}") for i, r in enumerate(novel)]
-    prompts += [to_prompt(r, f"dev-user2-c{i:03d}") for i, r in enumerate(selfcorr)]
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with OUT_PATH.open("w", encoding="utf-8") as f:
+    parser = argparse.ArgumentParser(description="本人の録音用の台本を作る")
+    parser.add_argument("--name", default="dev-user2", help="台本の名前（idの接頭辞と出力ファイル名）")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--exclude", type=Path, nargs="*", default=[], help="以前の台本。同じ元の行と同じ未知語を選ばない")
+    parser.add_argument("--novel-scale", type=int, default=1, help="test-novelから選ぶ件数の倍率")
+    parser.add_argument("--short", action="store_true", help="短い一言の確認用の行を足す")
+    args = parser.parse_args()
+
+    used_rows = [row for path in args.exclude for row in load_jsonl(path)]
+    used_ids = {row["source_id"] for row in used_rows}
+    used_terms = {term for row in used_rows for term in row.get("novel_terms") or []}
+    rng = random.Random(args.seed)
+    novel_rows = [
+        row for row in load_jsonl(NOVEL_PATH)
+        if row["id"] not in used_ids and not set(row.get("novel_terms") or []) & used_terms
+    ]
+    for tag in NOVEL_COUNTS:
+        NOVEL_COUNTS[tag] *= args.novel_scale
+    novel = pick_novel(novel_rows, rng)
+    selfcorr = pick_selfcorr(
+        [r for p in SELFCORR_PATHS for r in load_jsonl(p) if r["id"] not in used_ids], rng
+    )
+    prompts = [to_prompt(r, f"{args.name}-n{i:03d}") for i, r in enumerate(novel)]
+    prompts += [to_prompt(r, f"{args.name}-c{i:03d}") for i, r in enumerate(selfcorr)]
+    if args.short:
+        prompts += [short_prompt(i, args.name, spoken, target) for i, (spoken, target) in enumerate(SHORT_PROMPTS)]
+    out_path = PROMPT_DIR / f"{args.name}.jsonl"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8") as f:
         for prompt in prompts:
             f.write(json.dumps(prompt, ensure_ascii=False) + "\n")
-    with OUT_MD_PATH.open("w", encoding="utf-8") as f:
-        f.write("# 本人の録音2回目の台本\n\n括弧の中は読み方です。括弧の中は読まず、用語をその読みで1回だけ読んでください。")
+    with (PROMPT_DIR / f"{args.name}.md").open("w", encoding="utf-8") as f:
+        f.write(f"# 本人の録音の台本（{args.name}）\n\n括弧の中は読み方です。括弧の中は読まず、用語をその読みで1回だけ読んでください。")
         f.write("「えーと」や言い直しは書いてあるとおりに読んでください。\n\n")
         for prompt in prompts:
-            f.write(f"## {prompt['id']}\n\n読む文：{prompt['spoken_text']}\n\n期待する出力：{prompt['target_text']}\n\n")
-    print(f"{len(prompts)}件を書き出しました: {OUT_PATH}")
+            expected = prompt["target_text"] or "（何も出力しない）"
+            f.write(f"## {prompt['id']}\n\n読む文：{prompt['spoken_text']}\n\n期待する出力：{expected}\n\n")
+    print(f"{len(prompts)}件を書き出しました: {out_path}")
 
 
 if __name__ == "__main__":
