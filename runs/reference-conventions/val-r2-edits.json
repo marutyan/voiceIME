@@ -1,0 +1,414 @@
+{
+ "説明": "val-r2 で正解文を直した行。how=rule は規則の修正結果を読んで確かめたもの、hand は手で書いたもの。new は直した正解文、terms_added は正解文に加わった用語。",
+ "edits": [
+  {
+   "id": "synth-val-000079",
+   "policy": "list",
+   "how": "rule",
+   "reason": "項目の末尾の語（とか）",
+   "new": "新しい手法の調査なんだけど、\n- Flickr30kのデータセットを使う方法とか\n- LLMを組み込む手法とか\n- 学習効率を上げるためのアプローチとか\nいくつか候補があるんだよね。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000095",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入",
+   "new": "NASのMS-COCOデータセットの学習時の数値が2.5%合わない問題を、検証用に、\n- 学習率を0.01に修正\n- データ読み込みを修正\n- ログ出力を追加",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000142",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "コンテナのイメージを小さくする。just in caseで、\n- イメージの軽量化\n- ベースイメージの変更\n- 不要なファイルの削除\nこれらをやる。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000166",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま、書き換え）",
+   "new": "Sourcetreeで、スマートフォンの設定を変更した。\n- 通知設定\n- 画面輝度\n- 言語設定\nを更新した。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000236",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入・締め",
+   "new": "Netlifyのデプロイを自動化して。やることは、\n- テストを実行する\n- ビルドする\n- CloudTrailでログを確認する\nこれでやって。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000307",
+   "policy": "list",
+   "how": "hand",
+   "reason": "導入（話していない語に書き換え）・項目の末尾の語（と）",
+   "new": "チームで、これを使うなら、\n- チャットツールと\n- タスク管理ツールと\n- ドキュメントツール\nを候補にしたいな。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000485",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま）",
+   "new": "業務では、\n- Envoy\n- チャットツール\n- カレンダー\nを使い分けています。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000599",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入・締め",
+   "new": "Core Graphicsの型エラーを、ACMの規定に従って直して。やることは、\n- 変数の型定義\n- 関数の戻り値\n- 引数の型\nこの3つを修正して。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000603",
+   "policy": "sentence",
+   "how": "hand",
+   "reason": "文ごとの言い直し：言い直されていない用語・条件（STOIの微調整用）を落とした",
+   "new": "STOIの微調整用に、既存のコードをベースに修正して。急ぎで頼むよ。",
+   "terms_added": [
+    "STOI"
+   ]
+  },
+  {
+   "id": "synth-val-000678",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "ドキュメントの整備が必要だ。finally、やることは\n- APIリファレンスの追加\n- 環境構築手順の更新\n- テストログの保存\nこれらだ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000732",
+   "policy": "sentence",
+   "how": "hand",
+   "reason": "文ごとの言い直し：言い直されていない用語（Azure Sentinel）を落とした",
+   "new": "Azure Sentinelで、POP3のログを確認するのが先でした。",
+   "terms_added": [
+    "Azure Sentinel"
+   ]
+  },
+  {
+   "id": "synth-val-000734",
+   "policy": "sentence",
+   "how": "hand",
+   "reason": "文ごとの言い直し：言い直されていない手順（tarでの解凍、App Check）を落とした",
+   "new": "社内向けの手順書を作成しました。まず、tarでファイルを解凍して、App Checkを実行する前にGuardDutyの状態を確認してください、という流れでお願いします。",
+   "terms_added": [
+    "tar",
+    "App Check"
+   ]
+  },
+  {
+   "id": "synth-val-000757",
+   "policy": "list",
+   "how": "hand",
+   "reason": "導入・締め（最後の項目に付いたまま）",
+   "new": "ライブラリの依存関係で問題が発生。原因は\n- JWT\n- Big O\n- Elixir\n- dbt\nの競合によるものだ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000772",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま）",
+   "new": "新しい製品の導入。\n- Splunkを1台\n- Mac Proを2台\n- Logicoolのデバイスを5セット\n追加する。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000850",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "コスト削減の件、IPsecの構成を見直すことで、進められると思う。削減対象は：\n- サーバー代\n- ネットワーク代\n- ストレージ代\nの3つ。on trackで行こう。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000867",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま）",
+   "new": "ログの調査結果です。\n- AppSync\n- Panorama\n- データベースのログ\nを確認しました。\nkeep it simpleにまとめます。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000919",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま）",
+   "new": "LSTMの学習が収束しない。原因として考えられるのは、\n- 学習率の設定\n- データの前処理\n- 隠れ層の数\nだ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-000986",
+   "policy": "sentence",
+   "how": "hand",
+   "reason": "文ごとの言い直し：言い直されていない条件（Android Studioのアップデートに伴い）を落とした",
+   "new": "新しい製品についてご連絡いたしました。Android Studioのアップデートに伴い、従来の連携機能が、さらに使いやすくなったという内容です。詳細はまた後ほどお送りします。",
+   "terms_added": [
+    "Android Studio"
+   ]
+  },
+  {
+   "id": "synth-val-000987",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入・締め",
+   "new": "パフォーマンス改善の件ですが、いくつかの対応を行いました。やることは、\n- Node.jsのバージョンを上げたこと\n- Turbo Modulesをゲットしたこと\n- finallyブロックの処理を見直したこと\nです。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001003",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま、これら）",
+   "new": "Strapiのバージョンを更新した。\n- 依存関係の解決\n- セキュリティの修正\n- 新しい機能の追加\nこれらを行った。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001010",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "エラーハンドリングについて、以下のツールでの動作を確認しました。\n- IntelliJ IDEA\n- Eclipse\n- CSS3\nです。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001011",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "SELUのハイパーパラメータを探索してください。\n- 学習率\n- ドロップアウト率\n- バッチサイズ\nの3つをお願いします。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001021",
+   "policy": "list",
+   "how": "rule",
+   "reason": "項目の末尾の語（と）",
+   "new": "学会の準備、大変だよね。発表スライドには、\n- MAPEの計算式と\n- 誤差のグラフ\n- 3種類の比較データ\nこれらを載せようと思ってるんだ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001029",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "CoTの実装を高速化するための変更を行った。\n- キャッシュの追加\n- 条件分岐の削減\n- メモリ割り当ての改善\nこれらを実施。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001095",
+   "policy": "list",
+   "how": "hand",
+   "reason": "導入・締め（最後の項目に付いたまま）",
+   "new": "SAM 2を用いたベースラインとの比較実験。結果として、\n- 精度向上\n- 計算コストの増加\n- 推論速度の低下\nが確認できた。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001102",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入",
+   "new": "共同研究者との打ち合わせに基づく、\n- Kerasのモデル修正\n- U-Netの構造変更\n- データセットの定義更新",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001199",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入",
+   "new": "STL-10のアノテーションについて、品質に問題がある箇所が見つかりました。具体的には、\n- ラベルのミス\n- 境界線の曖昧さ\n- 色の不整合\nこれらを修正してください。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001262",
+   "policy": "list",
+   "how": "hand",
+   "reason": "項目の末尾の語（と）",
+   "new": "バックアップと復旧の手順を確認しました。\n- Fluentdの設定の確認と\n- データの外部ストレージへの転送\n- ログの保存\nこれを使って進めます。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001271",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入・締め",
+   "new": "新しい機能の実装が完了しました。主な内容は、\n- XMLの解析機能\n- RBACによる権限管理\n- ログ出力機能の追加\nです。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001342",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（ですね→です）",
+   "new": "学習が収束しない原因は、\n- AdaGradのパラメータ設定\n- 学習率\n- データの偏り\n- ノイズ\nですね。no worries、大丈夫ですよ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001373",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入・締め",
+   "new": "CLIPを使ったハイパーパラメータの探索について、検討事項をまとめました。確認をお願いします。項目は、\n- 学習率の設定\n- バッチサイズの見直し\n- プロンプトの長さの調整\nの3点です。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001384",
+   "policy": "list",
+   "how": "rule",
+   "reason": "項目の末尾の語（と）",
+   "new": "新機能の実装について、\n- Erlangと\n- Vue.js\n- FastAPI\nこれらを使って3つの機能を追加してほしいです。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001390",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "論文の締め切りが近い。やるべきことは、\n- Mistral Largeの評価\n- Hadoopの環境構築\n- 実験データの整理\nこの3つだ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001459",
+   "policy": "list",
+   "how": "rule",
+   "reason": "項目の末尾の語（と）",
+   "new": "ハイパーパラメータの探索で、\n- DPM-Solverと\n- R2と\n- 学習率\nを試したよ。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001473",
+   "policy": "sentence",
+   "how": "hand",
+   "reason": "文ごとの言い直し：言い直されていない前置き（新機能の実装だけど）を落とした",
+   "new": "新機能の実装だけど、MATLABのコードを参考にしてZsh上で動くスクリプトを書いたよ。確認お願い。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001515",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま）",
+   "new": "GSM8Kの結果について、\n- 損失関数のグラフ\n- 精度推移の表\n- 学習ログのCSV\nを追加。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001543",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（導入の行へ移し、話していない語を追加）・項目の末尾の語（と）",
+   "new": "負荷試験の実施にあたり、\n- chownによる権限変更と\n- tarでのファイル展開\n- Panoramaの設定\n- CodePipelineの確認\nをお願いできますでしょうか。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001560",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "データの前処理と拡張について、\n- cuDNNの設定\n- データの正規化\n- データの増強\nの3つをお願いできますでしょうか。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001623",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（「30度以上で」を項目の中へ移し、話していない語を追加）",
+   "new": "PCIe Gen5の帯域監視と、\n- MACアドレスの監視\n- 温度のアラート設定\nを30度以上で追加しておいて。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001743",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "KITTIデータセットの分割方法、検討した。\n- 学習用を7割\n- 検証用を1割\n- テスト用を2割\nとする。これで進める。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001757",
+   "policy": "sentence",
+   "how": "hand",
+   "reason": "文ごとの言い直し：言い直されていない前置き（今回の発表）を落とした",
+   "new": "今回の発表、INT4量子化の結果をメインにした方が、学会の文脈には合うと思う。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001789",
+   "policy": "list",
+   "how": "hand",
+   "reason": "項目の末尾の語（とか）",
+   "new": "Instant NGPを動かそうとしたら、GPUのメモリが足りなくなっちゃって。\n- モデルの軽量化とか\n- バッチサイズの調整とか\n何か方法を教えてくれる？",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001799",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "テストが落ちている原因を調べました。原因は：\n- Jetpack Composeのレイアウト\n- mypyの型チェック\n- Haskellのコード\nこれら3つです。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001827",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "XStateを使った処理のパフォーマンスを改善したいです。具体的には、\n- 状態遷移の回数を減らすこと\n- BOMの処理を最適化すること\n- メモリの消費を抑えること\nこれをお願いします。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001834",
+   "policy": "list",
+   "how": "hand",
+   "reason": "項目の末尾の語（〜して→〜）",
+   "new": "React Nativeの開発環境を構築した。\n- Node.jsをインストールして\n- CocoaPodsをセットアップして\n- Android Studioを入れた",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001869",
+   "policy": "list",
+   "how": "rule",
+   "reason": "締め",
+   "new": "IJCAIに向けた、ベースラインとの比較実験の結果が出た。比較対象は、\n- 精度\n- スピード\n- メモリ使用量\nの3つ。結果は、まあ、まずまずかな。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001887",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま）",
+   "new": "Instant NGPの微調整については、\n- 学習率を下げるとか\n- データ拡張を増やすとか\n- PaLMの重みを固定するとか\nの、3つのパターンを試してみて。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001932",
+   "policy": "list",
+   "how": "rule",
+   "reason": "導入",
+   "new": "データの前処理について。\n- Lexを使った正規化\n- データ拡張\n- FPSの計算\nこのあたりを検討する。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001952",
+   "policy": "list",
+   "how": "hand",
+   "reason": "締め（最後の項目に付いたまま、これら）",
+   "new": "バグの調査結果。\n- 原因の特定\n- ポップ関数の挙動\n- ETLパイプラインの修正\nこれらを実施。",
+   "terms_added": []
+  },
+  {
+   "id": "synth-val-001997",
+   "policy": "list",
+   "how": "hand",
+   "reason": "項目の末尾の語（と）",
+   "new": "FabricのFragmentの設計変更。\n- テストコードの追加と\n- インターフェースの修正\n- ドキュメントの更新",
+   "terms_added": []
+  }
+ ]
+}

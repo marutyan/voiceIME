@@ -1,0 +1,21 @@
+{
+ "condition": "F6-ref",
+ "rows": 116293,
+ "changed": {
+  "rule": 1410,
+  "llm": 1152
+ },
+ "changed_total": 2562,
+ "skipped_by_term_check": {},
+ "sha256": {
+  "train.jsonl": "ea41af53574ce018307e7a1b3d979c60bde29b88c7d8b73250399f1e39d6a096",
+  "F5-sc/train.jsonl": "802bd69bdd356233e28551e3503d9af81d78ab3d178b5ca37a913c6cc161af01"
+ },
+ "linked": {
+  "augmentation.jsonl": "/home/maru/voiceime-work-wops/fix1/data/augmentation-fixed.jsonl",
+  "first-pass.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/first-pass.jsonl",
+  "formatter-glossary.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/formatter-glossary.jsonl",
+  "qwen06-hypothesis.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/qwen06-hypothesis.jsonl",
+  "segment-merge.jsonl": "/home/maru/voiceime-work-f3b/data/F3b-sub/segment-merge.jsonl"
+ }
+}

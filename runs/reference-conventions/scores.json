@@ -1,0 +1,784 @@
+{
+ "scores": {
+  "F3b-sub-soup01": {
+   "val": {
+    "terms_correct": 1356,
+    "terms": 1427,
+    "cer": 0.025742657755476375,
+    "unspoken_insertions": 49,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06339205349106339,
+     "exact": 131
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.04801798120147119,
+     "exact": 48
+    }
+   },
+   "test-novel": {
+    "terms_correct": 428,
+    "terms": 500,
+    "cer": 0.03132595193086687,
+    "unspoken_insertions": 41,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.057412015641663705,
+     "exact": 65
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06755934266585514,
+     "exact": 23
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1360,
+    "terms": 1432,
+    "cer": 0.02265670890324746,
+    "unspoken_insertions": 49,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.054427810200456735,
+     "exact": 134
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03151010701545779,
+     "exact": 53
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 941,
+    "target_correct": 735,
+    "listed": 562,
+    "target_correct_listed": 531,
+    "target_correct_unlisted": 204,
+    "form:custom:rows": 819,
+    "form:custom:correct": 594,
+    "cer": 0.06531990823349478
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 22,
+    "target_correct": 22,
+    "listed": 22,
+    "target_correct_listed": 20,
+    "target_correct_unlisted": 2,
+    "cer": 0.09643870154427986
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 481,
+    "target_correct": 481,
+    "listed": 404,
+    "target_correct_listed": 400,
+    "target_correct_unlisted": 81,
+    "form:custom:rows": 500,
+    "form:custom:correct": 481,
+    "cer": 0.015303791685701234
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.0941476826394344,
+     "exact": 168,
+     "term_count_ok": 297
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.011235955056179775,
+     "exact": 91,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.19330024813895783,
+     "exact": 11,
+     "term_count_ok": 72
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.0923671497584541,
+     "exact": 38,
+     "term_count_ok": 48
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.0836730315382965,
+     "exact": 28,
+     "term_count_ok": 78
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.09386666666666667,
+     "exact": 0,
+     "term_count_ok": 0
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.020007695267410544,
+     "exact": 80,
+     "term_count_ok": 92
+    }
+   }
+  },
+  "F4-sc-soup01": {
+   "val": {
+    "terms_correct": 1355,
+    "terms": 1427,
+    "cer": 0.02677573738694103,
+    "unspoken_insertions": 53,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06917834640606918,
+     "exact": 129
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.05435226808336739,
+     "exact": 44
+    }
+   },
+   "test-novel": {
+    "terms_correct": 428,
+    "terms": 500,
+    "cer": 0.030477219243084757,
+    "unspoken_insertions": 43,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.05172413793103448,
+     "exact": 68
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06755934266585514,
+     "exact": 24
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1358,
+    "terms": 1432,
+    "cer": 0.023663673743391792,
+    "unspoken_insertions": 53,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06165947729002791,
+     "exact": 130
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03388822829964328,
+     "exact": 52
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 947,
+    "target_correct": 742,
+    "listed": 562,
+    "target_correct_listed": 532,
+    "target_correct_unlisted": 210,
+    "form:custom:rows": 819,
+    "form:custom:correct": 598,
+    "cer": 0.06774152434361458
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 20,
+    "target_correct": 20,
+    "listed": 22,
+    "target_correct_listed": 18,
+    "target_correct_unlisted": 2,
+    "cer": 0.09895997478726758
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 480,
+    "target_correct": 480,
+    "listed": 404,
+    "target_correct_listed": 401,
+    "target_correct_unlisted": 79,
+    "form:custom:rows": 500,
+    "form:custom:correct": 480,
+    "cer": 0.014846962083142987
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.018617439120188532,
+     "exact": 406,
+     "term_count_ok": 483
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.009281875915974597,
+     "exact": 93,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.06228287841191067,
+     "exact": 59,
+     "term_count_ok": 92
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.015265700483091787,
+     "exact": 78,
+     "term_count_ok": 93
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.0167346063076593,
+     "exact": 85,
+     "term_count_ok": 99
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0037333333333333333,
+     "exact": 91,
+     "term_count_ok": 100
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.03559061177375914,
+     "exact": 84,
+     "term_count_ok": 96
+    }
+   }
+  },
+  "F5-sc-soup01": {
+   "val": {
+    "terms_correct": 1356,
+    "terms": 1427,
+    "cer": 0.02662815458244608,
+    "unspoken_insertions": 51,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06686382924006687,
+     "exact": 135
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.054556599918267265,
+     "exact": 46
+    }
+   },
+   "test-novel": {
+    "terms_correct": 424,
+    "terms": 500,
+    "cer": 0.03055437676015586,
+    "unspoken_insertions": 46,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.0526128688233203,
+     "exact": 68
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06390748630553865,
+     "exact": 24
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1360,
+    "terms": 1432,
+    "cer": 0.022929428547453216,
+    "unspoken_insertions": 51,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.05759959401167217,
+     "exact": 136
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03170828378913991,
+     "exact": 53
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 955,
+    "target_correct": 748,
+    "listed": 562,
+    "target_correct_listed": 534,
+    "target_correct_unlisted": 214,
+    "form:custom:rows": 819,
+    "form:custom:correct": 606,
+    "cer": 0.06321692582207494
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 22,
+    "target_correct": 22,
+    "listed": 22,
+    "target_correct_listed": 19,
+    "target_correct_unlisted": 3,
+    "cer": 0.10274188465174913
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 475,
+    "target_correct": 475,
+    "listed": 404,
+    "target_correct_listed": 397,
+    "target_correct_unlisted": 78,
+    "form:custom:rows": 500,
+    "form:custom:correct": 475,
+    "cer": 0.015760621288259478
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.01645718774548311,
+     "exact": 417,
+     "term_count_ok": 482
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.009281875915974597,
+     "exact": 92,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.06650124069478908,
+     "exact": 58,
+     "term_count_ok": 90
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.012560386473429951,
+     "exact": 82,
+     "term_count_ok": 95
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.005149109633125939,
+     "exact": 94,
+     "term_count_ok": 99
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0032,
+     "exact": 91,
+     "term_count_ok": 99
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.007310504040015391,
+     "exact": 89,
+     "term_count_ok": 98
+    }
+   }
+  },
+  "F6-ref-s0": {
+   "val": {
+    "terms_correct": 1338,
+    "terms": 1427,
+    "cer": 0.03086588939722966,
+    "unspoken_insertions": 56,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.07123569499807124,
+     "exact": 134
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.07110747854515734,
+     "exact": 35
+    }
+   },
+   "test-novel": {
+    "terms_correct": 413,
+    "terms": 500,
+    "cer": 0.03900312487944138,
+    "unspoken_insertions": 46,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.06736580163526484,
+     "exact": 60
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.07851491174680462,
+     "exact": 21
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1341,
+    "terms": 1432,
+    "cer": 0.02626499958043132,
+    "unspoken_insertions": 56,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06292819081451408,
+     "exact": 136
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03388822829964328,
+     "exact": 53
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 947,
+    "target_correct": 744,
+    "listed": 562,
+    "target_correct_listed": 529,
+    "target_correct_unlisted": 215,
+    "form:custom:rows": 819,
+    "form:custom:correct": 601,
+    "cer": 0.0674866173846546
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 19,
+    "target_correct": 19,
+    "listed": 22,
+    "target_correct_listed": 18,
+    "target_correct_unlisted": 1,
+    "cer": 0.1021115663410022
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 474,
+    "target_correct": 474,
+    "listed": 404,
+    "target_correct_listed": 394,
+    "target_correct_unlisted": 80,
+    "form:custom:rows": 500,
+    "form:custom:correct": 474,
+    "cer": 0.017283386630120297
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.01743912018853103,
+     "exact": 403,
+     "term_count_ok": 476
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.011235955056179775,
+     "exact": 91,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.048635235732009924,
+     "exact": 62,
+     "term_count_ok": 92
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.013719806763285025,
+     "exact": 81,
+     "term_count_ok": 93
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.01952370735893585,
+     "exact": 79,
+     "term_count_ok": 94
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.005333333333333333,
+     "exact": 90,
+     "term_count_ok": 98
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.031358214697960754,
+     "exact": 88,
+     "term_count_ok": 97
+    }
+   }
+  },
+  "F6-ref-s1": {
+   "val": {
+    "terms_correct": 1347,
+    "terms": 1427,
+    "cer": 0.030781556366089688,
+    "unspoken_insertions": 50,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.07625048219107625,
+     "exact": 127
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.06089088680016347,
+     "exact": 37
+    }
+   },
+   "test-novel": {
+    "terms_correct": 408,
+    "terms": 500,
+    "cer": 0.03834728598433702,
+    "unspoken_insertions": 40,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.060611446853892643,
+     "exact": 66
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.08064516129032258,
+     "exact": 18
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1351,
+    "terms": 1432,
+    "cer": 0.02576151716035915,
+    "unspoken_insertions": 50,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.0638162902816544,
+     "exact": 131
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.025961157352358304,
+     "exact": 56
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 943,
+    "target_correct": 739,
+    "listed": 562,
+    "target_correct_listed": 528,
+    "target_correct_unlisted": 211,
+    "form:custom:rows": 819,
+    "form:custom:correct": 596,
+    "cer": 0.06385419321947489
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 19,
+    "target_correct": 19,
+    "listed": 22,
+    "target_correct_listed": 17,
+    "target_correct_unlisted": 2,
+    "cer": 0.10400252127324298
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 473,
+    "target_correct": 473,
+    "listed": 404,
+    "target_correct_listed": 397,
+    "target_correct_unlisted": 76,
+    "form:custom:rows": 500,
+    "form:custom:correct": 473,
+    "cer": 0.015303791685701234
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.018224666142969363,
+     "exact": 397,
+     "term_count_ok": 480
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.011968734733756717,
+     "exact": 88,
+     "term_count_ok": 97
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.04516129032258064,
+     "exact": 56,
+     "term_count_ok": 94
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.011594202898550725,
+     "exact": 83,
+     "term_count_ok": 96
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.02853464921690624,
+     "exact": 80,
+     "term_count_ok": 95
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.005333333333333333,
+     "exact": 90,
+     "term_count_ok": 98
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.012120046171604464,
+     "exact": 84,
+     "term_count_ok": 96
+    }
+   }
+  },
+  "F6-ref-soup01": {
+   "val": {
+    "terms_correct": 1355,
+    "terms": 1427,
+    "cer": 0.027597984440555754,
+    "unspoken_insertions": 56,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06712099781406712,
+     "exact": 131
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.06272987331426236,
+     "exact": 37
+    }
+   },
+   "test-novel": {
+    "terms_correct": 425,
+    "terms": 500,
+    "cer": 0.03178889703329347,
+    "unspoken_insertions": 43,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.05634553857092073,
+     "exact": 65
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06664637857577602,
+     "exact": 21
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1359,
+    "terms": 1432,
+    "cer": 0.022048334312326928,
+    "unspoken_insertions": 56,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.054808424257802586,
+     "exact": 135
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.02219579865239794,
+     "exact": 62
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 951,
+    "target_correct": 744,
+    "listed": 562,
+    "target_correct_listed": 533,
+    "target_correct_unlisted": 211,
+    "form:custom:rows": 819,
+    "form:custom:correct": 598,
+    "cer": 0.0662439459597247
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 21,
+    "target_correct": 21,
+    "listed": 22,
+    "target_correct_listed": 19,
+    "target_correct_unlisted": 2,
+    "cer": 0.09706901985502679
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 474,
+    "target_correct": 474,
+    "listed": 404,
+    "target_correct_listed": 396,
+    "target_correct_unlisted": 78,
+    "form:custom:rows": 500,
+    "form:custom:correct": 474,
+    "cer": 0.015151515151515152
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.014689709347996857,
+     "exact": 412,
+     "term_count_ok": 483
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.010991695163654128,
+     "exact": 91,
+     "term_count_ok": 98
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.04516129032258064,
+     "exact": 64,
+     "term_count_ok": 93
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.008502415458937198,
+     "exact": 83,
+     "term_count_ok": 97
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.014374597725809912,
+     "exact": 86,
+     "term_count_ok": 98
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0048,
+     "exact": 88,
+     "term_count_ok": 97
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.008080030781069641,
+     "exact": 86,
+     "term_count_ok": 98
+    }
+   }
+  }
+ }
+}

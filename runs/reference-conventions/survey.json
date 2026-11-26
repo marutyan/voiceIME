@@ -1,0 +1,92 @@
+{
+ "val": {
+  "rows": 1000,
+  "list": {
+   "rows": 84,
+   "status": {
+    "ok": 32,
+    "undecidable": 26,
+    "fix": 26
+   },
+   "rule_fixable": 25,
+   "issues": {
+    "ending": 5,
+    "intro": 9,
+    "closing": 17
+   },
+   "reasons": {
+    "closing_maybe_merged": 19,
+    "marker_in_intro": 3,
+    "closing_partial": 3,
+    "closing_restart": 1,
+    "closing_moved": 1
+   },
+   "ok_with_dropped_between_items": 0
+  },
+  "sentence": {
+   "self_correction_rows": 203,
+   "rows": 48,
+   "status": {
+    "undecidable": 22,
+    "candidate": 23,
+    "fix": 1,
+    "ok": 2
+   },
+   "candidate_dropped_terms": 18,
+   "candidate_lead_dropped": 11
+  },
+  "rule_vs_read": {
+   "list/rule=fix/read=fix": 26,
+   "list/rule=ok/read=ok": 32,
+   "list/rule=undecidable/read=fix": 18,
+   "list/rule=undecidable/read=ok": 8,
+   "sentence/rule=candidate/read=fix": 6,
+   "sentence/rule=candidate/read=ok": 17,
+   "sentence/rule=fix/read=ok": 1,
+   "sentence/rule=ok/read=ok": 2,
+   "sentence/rule=undecidable/read=ok": 22
+  }
+ },
+ "train": {
+  "rows": 116293,
+  "list": {
+   "rows": 10200,
+   "status": {
+    "ok": 5275,
+    "fix": 2281,
+    "undecidable": 2644
+   },
+   "rule_fixable": 1663,
+   "issues": {
+    "ending": 851,
+    "closing": 946,
+    "ending_other": 390,
+    "intro": 610,
+    "ending_changed": 221
+   },
+   "reasons": {
+    "closing_partial": 175,
+    "closing_maybe_merged": 1393,
+    "closing_moved": 92,
+    "marker_in_intro": 443,
+    "closing_restart": 7,
+    "item_unaligned": 600,
+    "marker_in_closing": 10,
+    "items_not_contiguous": 1
+   },
+   "ok_with_dropped_between_items": 198
+  },
+  "sentence": {
+   "self_correction_rows": 28167,
+   "rows": 5672,
+   "status": {
+    "undecidable": 3105,
+    "candidate": 2497,
+    "fix": 11,
+    "ok": 59
+   },
+   "candidate_dropped_terms": 2078,
+   "candidate_lead_dropped": 1076
+  }
+ }
+}

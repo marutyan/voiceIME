@@ -1,0 +1,17 @@
+{
+ "list+sentence/not_applied": 41,
+ "list/fixed": 1152,
+ "list/judged_ok": 742,
+ "list/reject:adds_unspoken_chars": 40,
+ "list/reject:closing_merged_into_item": 61,
+ "list/reject:connective_added": 228,
+ "list/reject:hesitation_added": 28,
+ "list/reject:item_count_changed": 112,
+ "list/reject:list_still_fix": 14,
+ "list/reject:marker_added": 35,
+ "list/reject:punctuation_only_line": 15,
+ "list/reject:removes_target_content": 181,
+ "list/reject:repeat_added": 68,
+ "list/reject:term_lost": 556,
+ "sentence/not_applied": 2467
+}
