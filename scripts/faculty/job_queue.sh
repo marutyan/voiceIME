@@ -8,7 +8,8 @@
 #   スクリプトの中では CUDA_VISIBLE_DEVICES がこの常駐役により設定済み（1枚）。自分で変えない。
 #   結果は ~/voiceime-queue/done/（終了コード0）か failed/ に、ログ（.log）と使用率の要約（.util）と一緒に移る。
 #
-# 守ること：GPU0（他人が使用）は使わない。他のプロセスが載っているGPUには割り当てない（相乗りしない）。
+# 守ること：GPU0（他人が使用）は使わない。他の利用者のプロセスが載っているGPUには割り当てない。
+# 本人の別プロジェクトのプロセスだけが載り、使用率と空きメモリに余裕があるGPUには割り当ててよい。
 # 1枚に1つの処理だけを割り当てる。止めるときは ~/voiceime-queue/STOP を作る（実行中の処理は最後まで走る）。
 set -u
 Q="$HOME/voiceime-queue"
@@ -17,11 +18,34 @@ mkdir -p "$Q"/{pending,running,done,failed}
 GPUS=(1 2 3)
 declare -A JOB_PID JOB_NAME
 
+# 本人の別プロジェクトと同じGPUを使うときの上限（使用率%）と、必要な空きメモリ（MiB）。
+# 「飽和していなければ相乗りしてよい」という本人の指示を、数値に置いたもの。
+SHARE_MAX_UTIL=90
+SHARE_MIN_FREE_MIB=40000
+
 gpu_busy() {
-  # GPU上に何かの計算プロセス（他人、他の担当の直接実行を含む）があれば使用中とみなす。
-  local uuid
-  uuid=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | awk -F', ' -v g="$1" '$1==g{print $2}')
-  nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader | grep -q "$uuid"
+  # 使用中とみなす条件：他の利用者のプロセスがある、このプロジェクトのプロセスがある、
+  # または本人の別プロジェクトだけが載っていても使用率が高いか空きメモリが足りない。
+  local g=$1 uuid pids p owner util free i
+  uuid=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | awk -F', ' -v g="$g" '$1==g{print $2}')
+  pids=$(nvidia-smi --query-compute-apps=gpu_uuid,pid --format=csv,noheader | awk -F', ' -v u="$uuid" '$1==u{print $2}')
+  [ -z "$pids" ] && return 1
+  for p in $pids; do
+    owner=$(ps -o user= -p "$p" 2>/dev/null | tr -d ' ')
+    # 持ち主が分からないプロセスは他の利用者のものとして扱う。
+    [ "$owner" = "$(id -un)" ] || return 0
+    tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q voiceime && return 0
+    readlink "/proc/$p/cwd" 2>/dev/null | grep -q voiceime && return 0
+  done
+  # 使用率は揺れるので、5秒おきに3回測った最大値で判定する。
+  for i in 1 2 3; do
+    util=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits -i "$g")
+    [ "$util" -ge "$SHARE_MAX_UTIL" ] && return 0
+    sleep 5
+  done
+  free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits -i "$g")
+  [ "$free" -lt "$SHARE_MIN_FREE_MIB" ] && return 0
+  return 1
 }
 
 start_job() {
