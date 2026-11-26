@@ -1,0 +1,261 @@
+{
+ "t6": {
+  "F3b-sub-soup01": {
+   "kept_x": 1,
+   "kept_x_ids": [
+    "valsc-t6-00046"
+   ],
+   "kept_cue": 3,
+   "kept_cue_ids": [
+    "valsc-t6-00036",
+    "valsc-t6-00046",
+    "valsc-t6-00077"
+   ],
+   "largest_edits": [
+    [
+     13,
+     "valsc-t6-00088"
+    ],
+    [
+     13,
+     "valsc-t6-00046"
+    ],
+    [
+     10,
+     "valsc-t6-00045"
+    ]
+   ],
+   "total_edits": 104
+  },
+  "F4-sc-soup01": {
+   "kept_x": 0,
+   "kept_x_ids": [],
+   "kept_cue": 1,
+   "kept_cue_ids": [
+    "valsc-t6-00036"
+   ],
+   "largest_edits": [
+    [
+     135,
+     "valsc-t6-00085"
+    ],
+    [
+     10,
+     "valsc-t6-00045"
+    ],
+    [
+     8,
+     "valsc-t6-00035"
+    ]
+   ],
+   "total_edits": 185
+  },
+  "F5-sc-soup01": {
+   "kept_x": 0,
+   "kept_x_ids": [],
+   "kept_cue": 0,
+   "kept_cue_ids": [],
+   "largest_edits": [
+    [
+     10,
+     "valsc-t6-00085"
+    ],
+    [
+     8,
+     "valsc-t6-00035"
+    ],
+    [
+     3,
+     "valsc-t6-00081"
+    ]
+   ],
+   "total_edits": 38
+  }
+ },
+ "classified": [
+  {
+   "id": "synth-val-000792",
+   "class": "over_delete",
+   "F3b-sub-soup01": 2,
+   "F4-sc-soup01": 17,
+   "F5-sc-soup01": 17,
+   "hyp_F5": "PaLMの論文の方でした。急いで準備を進めております。"
+  },
+  {
+   "id": "synth-val-001465",
+   "class": "over_delete",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 12,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "ELK Stackを使って、もっとシンプルにログを収集する仕組みだけ先に作って。負荷が上がった時にちゃんとログが出るようにして。"
+  },
+  {
+   "id": "synth-val-001709",
+   "class": "term",
+   "F3b-sub-soup01": 8,
+   "F4-sc-soup01": 20,
+   "F5-sc-soup01": 9,
+   "hyp_F5": "テストが落ちる件。原因はいつかありそう。\n- まず、output_logitsの値が1.5以上になってること\n- 次に、データセットの読み込みエラー\n- 最後に、GPUのメモリ不足\nこれ、確認が必要。"
+  },
+  {
+   "id": "synth-val-001997",
+   "class": "over_delete",
+   "F3b-sub-soup01": 4,
+   "F4-sc-soup01": 13,
+   "F5-sc-soup01": 17,
+   "hyp_F5": "Pulumi Fabricの\n- テストコードの追加\n- インターフェースの修正\n- ドキュメントの更新"
+  },
+  {
+   "id": "synth-val-000388",
+   "class": "a",
+   "F3b-sub-soup01": 3,
+   "F4-sc-soup01": 11,
+   "F5-sc-soup01": 28,
+   "hyp_F5": "FastAPIを使って、Astroと連携させるコードを書いて。EMDじゃなくて、mean Average Precisionを使った計算式にして。"
+  },
+  {
+   "id": "synth-val-001373",
+   "class": "b",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 8,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "CLIPを使ったハイパーパラメータの探索について、検討事項をまとめました。確認をお願いします。\n- 学習率の設定\n- バッチサイズの見直し\n- プロンプトの長さの調整"
+  },
+  {
+   "id": "synth-val-001723",
+   "class": "rule2_conflict",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 8,
+   "F5-sc-soup01": 8,
+   "hyp_F5": "ISの評価スクリプトにバグがあるようです。VS Codeで確認したのですが、RoBERTaの入力部分に問題がありました。"
+  },
+  {
+   "id": "synth-val-000157",
+   "class": "over_delete",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 7,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "別のライブラリの更新について、ご連絡いたしました。作業に少し時間がかかりそうですが、よろしくお願いいたします。"
+  },
+  {
+   "id": "synth-val-000103",
+   "class": "a",
+   "F3b-sub-soup01": 2,
+   "F4-sc-soup01": 7,
+   "F5-sc-soup01": 2,
+   "hyp_F5": "ugrepを使って、この関数の中身をリファクタリングするんですが、やり方は、\n- もっとシンプルに整理する\n- 変数の名前を適切にする\n- 最後にテストを追加する\nで進めたいと考えています。"
+  },
+  {
+   "id": "synth-val-001697",
+   "class": "term",
+   "F3b-sub-soup01": 5,
+   "F4-sc-soup01": 10,
+   "F5-sc-soup01": 6,
+   "hyp_F5": "Twofishのドキュメント、まだ書きかけたけど後で送るね。"
+  },
+  {
+   "id": "synth-val-001914",
+   "class": "term",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 5,
+   "F5-sc-soup01": 4,
+   "hyp_F5": "Numbaを使って高速化を検討。CMakeのビルド構成も修正が必要だ。evaluateのスコア、10%向上を確認。"
+  },
+  {
+   "id": "synth-val-000142",
+   "class": "b",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 4,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "コンテナのイメージを小さくする。just in caseで、\n- イメージの軽量化\n- ベースイメージの変更\n- 不要なファイルの削除\nをやる。"
+  },
+  {
+   "id": "synth-val-000872",
+   "class": "a",
+   "F3b-sub-soup01": 1,
+   "F4-sc-soup01": 5,
+   "F5-sc-soup01": 5,
+   "hyp_F5": "データベースの移行を、やっぱりUbuntuにしようと思っているんです。移行作業が少し大変そうなんですけど、どう思いますか？"
+  },
+  {
+   "id": "synth-val-000611",
+   "class": "a",
+   "F3b-sub-soup01": 1,
+   "F4-sc-soup01": 4,
+   "F5-sc-soup01": 1,
+   "hyp_F5": "このコードをリファクタリングしたほうがいいよ。全体の構造をもっと綺麗にさ。"
+  },
+  {
+   "id": "synth-val-001743",
+   "class": "b",
+   "F3b-sub-soup01": 1,
+   "F4-sc-soup01": 4,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "KITTIデータセットの分割方法、検討した。\n- 学習用を7割\n- 検証用を1割\n- テスト用を2割\nこれで進める。"
+  },
+  {
+   "id": "synth-val-001952",
+   "class": "b",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 3,
+   "F5-sc-soup01": 11,
+   "hyp_F5": "バグの調査結果。\n- 原因の特定\n- ポップ関数の挙動\n- ETL Pipelineの修正\nこれらを実施。"
+  },
+  {
+   "id": "synth-val-001966",
+   "class": "over_delete",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 3,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "このRustのコード、3行目からのエラー処理が、ちょっと不完全な気がします。"
+  },
+  {
+   "id": "synth-val-000471",
+   "class": "over_delete",
+   "F3b-sub-soup01": 1,
+   "F4-sc-soup01": 3,
+   "F5-sc-soup01": 1,
+   "hyp_F5": "このオフセットの値、やっぱり少し大きくしたほうがいいですよね。その書き方、どうすればいいですか？"
+  },
+  {
+   "id": "synth-val-000783",
+   "class": "b",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 2,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "共同研究者との打ち合わせの件なんですけど、相談したいことがいくつかあって。\n- DSPyの使い方とか\n- Haystackの導入について\n- GELUのパラメータ設定\n- IJCAI Oralの準備について\n話せますか？"
+  },
+  {
+   "id": "synth-val-001473",
+   "class": "term",
+   "F3b-sub-soup01": 9,
+   "F4-sc-soup01": 11,
+   "F5-sc-soup01": 9,
+   "hyp_F5": "新機能の実装だけど、MATLABのコードを参考にして、zsh上で動くスクリプトを書いたよ。確認お願い。"
+  },
+  {
+   "id": "synth-val-001869",
+   "class": "filler",
+   "F3b-sub-soup01": 3,
+   "F4-sc-soup01": 5,
+   "F5-sc-soup01": 5,
+   "hyp_F5": "IJCAIに向けたベースラインとの比較実験の結果が出た。比較対象は、\n- 精度\n- スピード\n- メモリ使用量\nの3つ。結果はまずまずかな。"
+  },
+  {
+   "id": "synth-val-001085",
+   "class": "term",
+   "F3b-sub-soup01": 4,
+   "F4-sc-soup01": 5,
+   "F5-sc-soup01": 5,
+   "hyp_F5": "本番環境がやばいから、至急、直接ケースのコンテナに入って、設定を書き換えて。とにかく早くやって。"
+  },
+  {
+   "id": "synth-val-001297",
+   "class": "b",
+   "F3b-sub-soup01": 0,
+   "F4-sc-soup01": 1,
+   "F5-sc-soup01": 0,
+   "hyp_F5": "M3 Maxを使用して、Sublime Textの設定を確認したのですが、音声画面共有チャットの機能がうまく動きません。"
+  }
+ ]
+}

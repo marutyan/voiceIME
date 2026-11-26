@@ -1,0 +1,303 @@
+{
+ "train": [
+  {
+   "id": "selfcorr-t6-00001",
+   "base_id": "train-v3-049351",
+   "spoken_marked": "{えーと}、ここ、{あのー}、[[ReadOnlySpan|リードオンリースパン]]を、いや、やっぱり、[[fancy indexing|ファンシーインデックスイング]]を使ってるんですけど、{まあ}、書き方が、{その}、ちょっと複雑なので、{あの}、[[docs.rs|ドックスドットアールエス]]を読んで、もっといい方法がないか相談したいです。",
+   "target_text": "ここ、fancy indexingを使ってるんですけど、書き方がちょっと複雑なので、docs.rsを読んで、もっといい方法がないか相談したいです。",
+   "terms": [
+    "fancy indexing",
+    "docs.rs"
+   ],
+   "pair": {
+    "x": "ReadOnlySpan",
+    "t": "fancy indexing",
+    "particle": "を",
+    "cue": "いや、やっぱり",
+    "cue_t3": "あ、いや",
+    "filler_after": "",
+    "pair_id": "selfcorr-t3-00002"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00002",
+   "base_id": "train-v3-037214",
+   "spoken_marked": "{えー}、ライブラリのバージョンを更新したことで、{あの}、[[Literal|リテラル]]の、っていうか、[[cmp|シーエムピー]]の挙動が変わっている可能性があります。{えっと}、修正後のテスト結果を再度確認いただけますでしょうか。{まあ}、互換性の問題だと思うので、慎重に確認したいです。",
+   "target_text": "ライブラリのバージョンを更新したことで、cmpの挙動が変わっている可能性があります。修正後のテスト結果を再度確認いただけますでしょうか。互換性の問題だと思うので、慎重に確認したいです。",
+   "terms": [
+    "cmp"
+   ],
+   "pair": {
+    "x": "Literal",
+    "t": "cmp",
+    "particle": "の",
+    "cue": "っていうか",
+    "cue_t3": "っていうか",
+    "filler_after": "",
+    "pair_id": "selfcorr-t3-00003"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00003",
+   "base_id": "synth-train-006915",
+   "spoken_marked": "{えーと}、[[go generate|ゴージェネレート]]の、いや、{えー}、[[WidgetKit|ウィジェットキット]]の使い方、これ、ちょっと教えて。",
+   "target_text": "WidgetKitの使い方、これちょっと教えて。",
+   "terms": [
+    "WidgetKit"
+   ],
+   "pair": {
+    "x": "go generate",
+    "t": "WidgetKit",
+    "particle": "の",
+    "cue": "いや",
+    "cue_t3": "いや",
+    "filler_after": "{えー}、",
+    "pair_id": "selfcorr-t3-00004"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00004",
+   "base_id": "synth-train-015366",
+   "spoken_marked": "{あの}、{えーと}、会議ツールが、{なんか}、{その}、調子悪くて、{あー}、{えーと}、[[LLMOps|エルエルエムオプス]]の、{その}、{えーと}、[[Saga|サガ]]の、あ、違う、[[IJCAI|アイジェーシーエーアイ]]の発表、3時からのやつ、ちょっと直してくれない？[[Raspberry Pi|ラズベリーパイ]]を使って、確認してもらえますか。",
+   "target_text": "会議ツールが調子悪くて、LLMOpsのIJCAIの発表、3時からのやつ、ちょっと直してくれない？Raspberry Piを使って、確認してもらえますか。",
+   "terms": [
+    "LLMOps",
+    "IJCAI",
+    "Raspberry Pi"
+   ],
+   "pair": {
+    "x": "Saga",
+    "t": "IJCAI",
+    "particle": "の",
+    "cue": "あ、違う",
+    "cue_t3": "あ、違う",
+    "filler_after": "",
+    "pair_id": "selfcorr-t3-00005"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00005",
+   "base_id": "synth-train-006147",
+   "spoken_marked": "{うーん}、学習が全然収束しないんだよね。[[Llama-3|ラマスリー]]を使ってみたり、[[SuperGLUE|スーパーグルー]]のデータセットを試したり、[[GGUF|ジージーユーエフ]]形式にしたり、[[ELYZA-JP|エリーザジェイピー]]を、っていうか、{その}、[[Cohere Command R+|コヒアコマンドアールプラス]]を試したりしたんだけど、{あの}、全然ダメなんだ。",
+   "target_text": "学習が全然収束しないんだよね。Llama-3を使ってみたり、SuperGLUEのデータセットを試したり、GGUF形式にしたり、Cohere Command R+を試したりしたんだけど、全然ダメなんだ。",
+   "terms": [
+    "Llama-3",
+    "SuperGLUE",
+    "GGUF",
+    "Cohere Command R+"
+   ],
+   "pair": {
+    "x": "ELYZA-JP",
+    "t": "Cohere Command R+",
+    "particle": "を",
+    "cue": "っていうか",
+    "cue_t3": "っていうか",
+    "filler_after": "{その}、",
+    "pair_id": "selfcorr-t3-00006"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00006",
+   "base_id": "synth-train-033252",
+   "spoken_marked": "{えーと}、データの次元を[[GPT-2|ジーピーティーツー]]で、いや、やっぱり、[[unsqueeze|アンスクイーズ]]で調整した。",
+   "target_text": "データの次元をunsqueezeで調整した。",
+   "terms": [
+    "unsqueeze"
+   ],
+   "pair": {
+    "x": "GPT-2",
+    "t": "unsqueeze",
+    "particle": "で",
+    "cue": "いや、やっぱり",
+    "cue_t3": "訂正で",
+    "filler_after": "",
+    "pair_id": "selfcorr-t3-00008"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00007",
+   "base_id": "train-v3-037282",
+   "spoken_marked": "{えーと}、今のコードだとビルドが、ビルドが通りません。{あの}、[[context.Background|コンテキストバックグラウンド]]の、いや、[[ElementTree|エレメントツリー]]の使い方が、その、間違っているみたいです。{まあ}、環境のせいかもしれないですけど、一度確認していただけますか。",
+   "target_text": "今のコードだとビルドが通りません。ElementTreeの使い方が間違っているみたいです。環境のせいかもしれないですけど、一度確認していただけますか。",
+   "terms": [
+    "ElementTree"
+   ],
+   "pair": {
+    "x": "context.Background",
+    "t": "ElementTree",
+    "particle": "の",
+    "cue": "いや",
+    "cue_t3": "いや",
+    "filler_after": "",
+    "pair_id": "selfcorr-t3-00009"
+   }
+  },
+  {
+   "id": "selfcorr-t6-00008",
+   "base_id": "synth-train-008063",
+   "spoken_marked": "{あの}、新しいパソコン、[[Medical LLM|メディカルエルエルエム]]が、訂正で、[[L4|エルヨン]]が載ってるやつを買うことに決めたよ。今、3台、3台検討してるところで、性能的にはかなり良さそうなんだ。{えー}、予算の確認は、もう済ませてあるから大丈夫。",
+   "target_text": "新しいパソコン、L4が載ってるやつを買うことに決めたよ。今、3台検討してるところで、性能的にはかなり良さそうなんだ。予算の確認は、もう済ませてあるから大丈夫。",
+   "terms": [
+    "L4"
+   ],
+   "pair": {
+    "x": "Medical LLM",
+    "t": "L4",
+    "particle": "が",
+    "cue": "訂正で",
+    "cue_t3": "訂正で",
+    "filler_after": "",
+    "pair_id": "selfcorr-t3-00010"
+   }
+  }
+ ],
+ "val": [
+  {
+   "id": "valsc-t6-00001",
+   "base_id": "synth-val-001294",
+   "spoken_marked": "{あの}、[[Edge Cache|エッジキャッシュ]]を、いや、[[Turborepo|ターボレポ]]を用いた、[[Jetpack Compose|ジェットパックコンポーズ]]のリファクタリングについて、ご連絡いたしました。",
+   "target_text": "Turborepoを用いたJetpack Composeのリファクタリングについて、ご連絡いたしました。",
+   "terms": [
+    "Turborepo",
+    "Jetpack Compose"
+   ],
+   "pair": {
+    "x": "Edge Cache",
+    "t": "Turborepo",
+    "particle": "を",
+    "cue": "いや",
+    "cue_t3": "いや",
+    "filler_after": "",
+    "pair_id": "valsc-t3-00001"
+   }
+  },
+  {
+   "id": "valsc-t6-00002",
+   "base_id": "synth-val-001206",
+   "spoken_marked": "{あのー}、[[Attention U-Net|アテンションユーネット]]の、やっぱり、[[Azure Virtual Machines|アジュールバーチャルマシンズ]]のネットワーク設定について、確認をお願いしたいです。{えっと}、セキュリティグループのルールを変更してもらえますか？",
+   "target_text": "Azure Virtual Machinesのネットワーク設定について、確認をお願いしたいです。セキュリティグループのルールを変更してもらえますか？",
+   "terms": [
+    "Azure Virtual Machines"
+   ],
+   "pair": {
+    "x": "Attention U-Net",
+    "t": "Azure Virtual Machines",
+    "particle": "の",
+    "cue": "やっぱり",
+    "cue_t3": "っていうか",
+    "filler_after": "",
+    "pair_id": "valsc-t3-00002"
+   }
+  },
+  {
+   "id": "valsc-t6-00003",
+   "base_id": "synth-val-001335",
+   "spoken_marked": "[[YCbCr 4:2:2|ワイシービーシーアールヨンニーニー]]の、あ、違う、[[CenterNet|センターネット]]の学習、[[CenterNet|センターネット]]の、[[CenterNet|センターネット]]の学習が、{あの}、どうしても収束しない。{んー}、学習率、学習率が高いのかもしれない。{えーと}、損失関数を見直す必要がある。",
+   "target_text": "CenterNetの学習がどうしても収束しない。学習率が高いのかもしれない。損失関数を見直す必要がある。",
+   "terms": [
+    "CenterNet"
+   ],
+   "pair": {
+    "x": "YCbCr 4:2:2",
+    "t": "CenterNet",
+    "particle": "の",
+    "cue": "あ、違う",
+    "cue_t3": "あ、違う",
+    "filler_after": "",
+    "pair_id": "valsc-t3-00003"
+   }
+  },
+  {
+   "id": "valsc-t6-00004",
+   "base_id": "synth-val-001349",
+   "spoken_marked": "[[User Account Control|ユーザーアカウントコントロール]]を、訂正で、[[Cloud Pub/Sub|クラウドパブサブ]]を用いた負荷試験の結果をご報告いたします。",
+   "target_text": "Cloud Pub/Subを用いた負荷試験の結果をご報告いたします。",
+   "terms": [
+    "Cloud Pub/Sub"
+   ],
+   "pair": {
+    "x": "User Account Control",
+    "t": "Cloud Pub/Sub",
+    "particle": "を",
+    "cue": "訂正で",
+    "cue_t3": "訂正で",
+    "filler_after": "",
+    "pair_id": "valsc-t3-00004"
+   }
+  },
+  {
+   "id": "valsc-t6-00005",
+   "base_id": "synth-val-001586",
+   "spoken_marked": "{えーと}、今回の実験結果についてですが、[[KV Cache Prefill|ケーブイキャッシュプリフィル]]を、訂正で、{あのー}、[[Precision@K|プレシジョンケー]]を用いて、ベースラインとの比較を行いました。{あの}、結果は良好です。",
+   "target_text": "今回の実験結果についてですが、Precision@Kを用いて、ベースラインとの比較を行いました。結果は良好です。",
+   "terms": [
+    "Precision@K"
+   ],
+   "pair": {
+    "x": "KV Cache Prefill",
+    "t": "Precision@K",
+    "particle": "を",
+    "cue": "訂正で",
+    "cue_t3": "訂正で",
+    "filler_after": "{あのー}、",
+    "pair_id": "valsc-t3-00005"
+   }
+  },
+  {
+   "id": "valsc-t6-00006",
+   "base_id": "synth-val-001244",
+   "spoken_marked": "{えーと}、[[Merkle Tree|メルクルツリー]]じゃなくて、{えー}、[[Panorama|パノラマ]]のコスト、やっぱり下げたいよね。[[Cloud Composer|クラウドコンポーザー]]も、その、その、使いすぎてる気がする。{あの}、不要なインスタンスを、インスタンスを停止することで、コストを削減できないかな。",
+   "target_text": "Panoramaのコスト、やっぱり下げたいよね。Cloud Composerも使いすぎてる気がする。不要なインスタンスを停止することで、コストを削減できないかな。",
+   "terms": [
+    "Panorama",
+    "Cloud Composer"
+   ],
+   "pair": {
+    "x": "Merkle Tree",
+    "t": "Panorama",
+    "particle": "の",
+    "cue": "じゃなくて",
+    "cue_t3": "じゃなくて",
+    "filler_after": "{えー}、",
+    "pair_id": "valsc-t3-00008"
+   }
+  },
+  {
+   "id": "valsc-t6-00007",
+   "base_id": "synth-val-000239",
+   "spoken_marked": "{えーと}、{あの}、査読コメントへの回答、{うーん}、[[APIM|エーピーアイエム]]の、っていうか、[[Precision@K|プレシジョンケー]]の評価、評価、評価指標について、{んー}、もっと詳しく、もっと詳しく書かないとダメだ。{あー}、実験データも、その、追加する必要がある。",
+   "target_text": "査読コメントへの回答、Precision@Kの評価指標についてもっと詳しく書かないとダメだ。実験データを追加する必要がある。",
+   "terms": [
+    "Precision@K"
+   ],
+   "pair": {
+    "x": "APIM",
+    "t": "Precision@K",
+    "particle": "の",
+    "cue": "っていうか",
+    "cue_t3": "っていうか",
+    "filler_after": "",
+    "pair_id": "valsc-t3-00009"
+   }
+  },
+  {
+   "id": "valsc-t6-00008",
+   "base_id": "synth-val-001080",
+   "spoken_marked": "[[Twilio|トゥイリオ]]で試したテスト用のファイルを共有するね。[[yargs|ヤーグス]]の、ごめん、間違えた、[[GCD|ジーシーディー]]のログも一緒に入れといたから、あとで確認しておいて。",
+   "target_text": "Twilioで試したテスト用のファイルを共有するね。GCDのログも一緒に入れといたから、あとで確認しておいて。",
+   "terms": [
+    "Twilio",
+    "GCD"
+   ],
+   "pair": {
+    "x": "yargs",
+    "t": "GCD",
+    "particle": "の",
+    "cue": "ごめん、間違えた",
+    "cue_t3": "ごめん、間違えた",
+    "filler_after": "",
+    "pair_id": "valsc-t3-00010"
+   }
+  }
+ ]
+}

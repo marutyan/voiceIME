@@ -1,0 +1,28 @@
+{
+ "説明": "通常の val の言い直し行（203行）と箇条書き行（84行）のうち、F4-sc-soup01 の編集数が F3b-sub-soup01 より増えた23行（両方の印を持つ3行を含む）を読んで付けた区分。delta は行の編集数の増分。区分：a＝置き換えのある合図で合図の前の語句か合図を残した、b＝箇条書きの前後の語句（導入・締め・項目の末尾）の省く・残すの揺れ、c＝直さなくてよい所への読点や語の書き足し、over_delete＝残すべき語句まで消した（文ごとの言い直しを含む）、term＝用語の表記の誤り、rule2_conflict＝型2の決まり（言い直されない要素は残す）に従うと出力の方が合い正解文と食い違う、filler＝正解文に残したフィラーを消した。",
+ "rows": [
+  {"id": "synth-val-000792", "tags": ["self_correction"], "delta": 15, "class": "over_delete", "note": "文ごとの言い直しで前の文の述語「締め切りが迫っておりまして」を消し「論文の方でした」を残した。正解文は前の文の述語を後ろへ移していて、作り方が2通りある行"},
+  {"id": "synth-val-001465", "tags": ["self_correction"], "delta": 12, "class": "over_delete", "note": "文ごとの言い直しで、言い直されていない ELK Stack まで消した"},
+  {"id": "synth-val-001709", "tags": ["list"], "delta": 12, "class": "term", "note": "output_logits → autoregressive、いくつか → いつか。箇条書きの形は既定と同じ"},
+  {"id": "synth-val-001997", "tags": ["self_correction", "list"], "delta": 9, "class": "over_delete", "note": "「やっぱり」の前の「Fragmentの設計変更」を消した（既定も「設計変更」を消す）。置き換えの無い合図の前を消す、(a)と逆向きの誤り"},
+  {"id": "synth-val-000388", "tags": ["self_correction"], "delta": 8, "class": "a", "note": "「EMDじゃなくて、ミーンを」で「EMDじゃなくて、」を残した"},
+  {"id": "synth-val-001373", "tags": ["list"], "delta": 8, "class": "b", "note": "箇条書きの導入「項目は、」と締め「の3点です。」を残した（既定は両方省く）"},
+  {"id": "synth-val-001723", "tags": ["self_correction"], "delta": 8, "class": "rule2_conflict", "note": "「RoBERTaの出力部分が、訂正で、入力部分に」で RoBERTa を残した。型2の決まりには合う"},
+  {"id": "synth-val-000157", "tags": ["self_correction"], "delta": 7, "class": "over_delete", "note": "文ごとの言い直しで「ご連絡いたしました」を消し「についてでした」を残した。正解文は述語を移していて作り方が2通りある行"},
+  {"id": "synth-val-000103", "tags": ["self_correction", "list"], "delta": 5, "class": "a", "note": "「重複を消す、じゃなくて、もっとシンプルに整理する」で「重複を消す」を箇条書きの項目として残した"},
+  {"id": "synth-val-001697", "tags": ["self_correction"], "delta": 5, "class": "term", "note": "Retrofit → root_validator（既定は Twofish）、書きかけ → 書きかけた。言い直しは既定と同じく正しく消した"},
+  {"id": "synth-val-001914", "tags": ["self_correction"], "delta": 5, "class": "term", "note": "eval → Evaluator。言い直しは正しく消した"},
+  {"id": "synth-val-000142", "tags": ["list"], "delta": 4, "class": "b", "note": "箇条書きの締め「のこれらをやる」を残した（正解は「をやる」）"},
+  {"id": "synth-val-000872", "tags": ["self_correction"], "delta": 4, "class": "a", "note": "「Fedoraで行う予定でした。いや、やっぱりUbuntuに」で合図の「やっぱり」を残した（Fedora は消した）"},
+  {"id": "synth-val-000611", "tags": ["self_correction"], "delta": 3, "class": "a", "note": "「もっと整理したほうがいいよ。あ、整理、じゃなくて、リファクタリング」で言い直された側の「もっと」を残した"},
+  {"id": "synth-val-001743", "tags": ["self_correction", "list"], "delta": 3, "class": "b", "note": "箇条書きの締め「とする。」を残した。「2割、訂正で、1割」の言い直しは正しく処理"},
+  {"id": "synth-val-001952", "tags": ["list"], "delta": 3, "class": "b", "note": "箇条書きの締め「これらを実施」の「これら」を残した"},
+  {"id": "synth-val-001966", "tags": ["self_correction"], "delta": 3, "class": "over_delete", "note": "「このRustのコード、エラーハンドリングが、あ、違う、3行目からの」で、合図より前の「のコード、」まで消した"},
+  {"id": "synth-val-000471", "tags": ["self_correction"], "delta": 2, "class": "over_delete", "note": "「その、その、書き方」の「その」を消した（正解は残す）"},
+  {"id": "synth-val-000783", "tags": ["list"], "delta": 2, "class": "b", "note": "箇条書きの項目の末尾「とか」を消した"},
+  {"id": "synth-val-001473", "tags": ["self_correction"], "delta": 2, "class": "term", "note": "Zsh → ZK。言い直しの扱いは既定と同じ"},
+  {"id": "synth-val-001869", "tags": ["list"], "delta": 2, "class": "filler", "note": "正解文に残した「まあ」を消した。締め「の3つ。」は既定も残す"},
+  {"id": "synth-val-001085", "tags": ["self_correction"], "delta": 1, "class": "term", "note": "K8s → ケージ（既定は 検閲）。どちらも誤り"},
+  {"id": "synth-val-001297", "tags": ["list"], "delta": 1, "class": "b", "note": "箇条書きの項目と締めの境目（「チャット機能／がうまく」、正解は「チャット／の機能が」）。既定は箇条書きにしていない"}
+ ]
+}

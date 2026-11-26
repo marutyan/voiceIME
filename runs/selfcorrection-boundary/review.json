@@ -1,0 +1,16 @@
+{
+ "説明": "型6の行を最終版で読んだ記録。学習用は train-t6.jsonl（879行）から random.Random(0).sample で選んだ100行、評価用は val-t6.jsonl の100行すべて。決まり：話し言葉は元の文の用語Tの前に「X＋同じ助詞、合図、」（じゃなくては「Xじゃなくて、」）を差し込んだもので、正解文は元の文のまま（Xと合図だけを消し、それ以外はすべて残す）。",
+ "first_version": {
+  "説明": "最初の版（同じ用語の繰り返しの判定が「Tの、Tの、合図」だけ）。学習用100行・評価用100行を読んだ。",
+  "train": {"violations": 0, "mixed_with_repetition": 4, "examples": ["selfcorr-t6-00224（[ScrollTrigger]の、その、[X]の、訂正で、[ScrollTrigger]の）", "selfcorr-t6-00904", "selfcorr-t6-00409", "selfcorr-t6-00415"]},
+  "val": {"violations": 0, "mixed_with_repetition": 6, "double_yappari": 1},
+  "対応": "直前40文字に同じ用語がある位置を使わない規則と、直前20文字に「やっぱり」がある文では合図を「やっぱり」に替えない規則を足して作り直した（学習用 917→879行、評価用は対の型3が74行・補充26行）"
+ },
+ "final": {
+  "train": {"rows_read": 100, "violations": 0, "inherited_target_quirks": 1, "mixed_with_repetition": 0,
+            "notes": ["X は同じ分野の語を無作為に選ぶため、X と T の意味のつながりは弱い（例「データベースを.bash_profileに、っていうか、Auroraに」）。ほぼ全行がこの種類で、決まりには反しないので数えていない", "selfcorr-t6-00865 は元の行の正解文が「catのライブラリ、その、」を落としている（元の行から引き継いだ癖）"]},
+  "val": {"rows_read": 100, "violations": 0, "mixed_with_repetition": 0,
+          "notes": ["74行は val-selfcorr の型3と同じ元の文・同じ位置・同じ正解文（6行に1行は合図を「やっぱり」系に替えた）。26行は val-selfcorr に使っていない val の文から型3と同じ規則で位置を選んだ"]}
+ },
+ "5%を超えた型": "無し"
+}

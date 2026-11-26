@@ -1,0 +1,15 @@
+{
+  "models": [
+    "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s0/best",
+    "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s1/best"
+  ],
+  "weight_each": 0.5,
+  "compute_dtype": "float32",
+  "saved_dtypes": [
+    "torch.float32"
+  ],
+  "tensors": 320,
+  "floating_tensors": 320,
+  "elements": 752393024,
+  "nonfinite": 0
+}

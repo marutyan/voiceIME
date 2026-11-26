@@ -1,0 +1,8 @@
+{
+ "rows": 100,
+ "overlap_with_train": 0,
+ "overlap_with_val_selfcorr_spoken": 0,
+ "same_target_as_val_selfcorr_t3": 74,
+ "paired_with_val_selfcorr_t3": 74,
+ "rows_all_terms_listed": 97
+}
