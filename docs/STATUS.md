@@ -629,3 +629,11 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 - 変更：`DEFAULT_FORMATTER` を `models/formatter/f5sc-soup01/mlx-4bit` に。旧既定の重みは残してある。
 - 進行中：正解文の書き方の統一（F6-ref）。教師LLMで学習材料の正解文を直している（GPU2）。
 - 詳細：`docs/experiments/2026-11-26-selfcorrection-boundary.md`
+
+## Haas対話版（DeNA）の評価と重みの混合（2026-11-26 20:00）
+
+- `dena-ai/Haas-ja-v1.0-dialogue` を主ASRの候補として測った。そのままでは悪化（1組目 用語63→60、CER 1.97→2.92%）。既定の主ASRは元のHaasのまま。
+- encoderだけ引き継ぐと、発話のない音54件で文字を出す件数が37→8件に減る。valのCERは2.46→2.66%。λ=0.75なら2.49%・12件。切り替えの決まりは満たさないので採用していない。GGUFは `models/asr/haas-dialogue-gguf/` に残した。
+- 不具合の修正：ASRが空のとき整形モデルが無関係な文を返していた。ASRの結果に文字が無いときは整形を呼ばない（コミット 9fc4a9a）。
+- 順番待ちの判定を変更：本人の別プロジェクトだけが載り、使用率90%未満・空き40GB以上のGPUには割り当てる（コミット e7c5b6f）。
+- 記録：[docs/experiments/2026-11-26-haas-dialogue-weightmerge.md](experiments/2026-11-26-haas-dialogue-weightmerge.md)
