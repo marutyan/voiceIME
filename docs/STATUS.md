@@ -662,3 +662,10 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 - 効果（F5F7-soup、アプリと同じ設定）：2組目 用語 39→40/42（iPerf3）、初めての用語 18→19/20、CER 4.61→4.40%。1組目は変化なし（63/67、1.93%）。合成val 用語 1371→1373/1427、CER 2.47→2.46%。
 - 1組目で残る4語：chown と DDoS は本人の発音が違った語。Shield は5種類のASR（Haas、Qwen3-ASR 0.6B・1.7B、Parakeet、Whisper large-v3）がどれも「Share ID」「aid」「HareID」と聞いており、読みが「シールド」と違った可能性が高い（要確認）。SPA は2回の発話のうち2回目を Haas と Qwen が「SPM」と聞く（Parakeet と Whisper は SPA）。
 - 2組目で残る2語：P2P（Haas が「p2 b」と聞く）、hashlib.sha512（「ハッシュリブ車512」と聞き、漢字の「車」で読みの照合が切れる）。
+
+## 待ち時間の確認と3回目の録音台本（2026-11-27 08:40）
+
+- 待ち時間：数字の照合の後、1組目の中央値が 0.80→0.87秒（3回測って 0.865、0.865、0.869）。発話ごとの差の中央値は +0.003秒で、用語選択そのものは約0.1ミリ秒の増加。中央値が動いたのは、数字を含む数件の発話で用語一覧が増えて整形が0.04〜0.12秒長くなり、中央付近の順位が入れ替わったため。p90 は 1.23秒で変わらない。
+- 3回目の録音台本：`data/user-prompts/dev-user3.md`（62件＝学習に無い用語40件、言い直し12件、短い一言10件。2回目と元の文・用語の重複なし）。録音は `tools/apple-speech/.build/release/record-prompts --manifest data/user-prompts/dev-user3.jsonl --out-dir data/dev-user3`。用語の登録ファイルは `data/dev-user3/registered.jsonl`。
+- 評価用の補助：`data/dev-user/manifest-scripted.jsonl`、`data/dev-user2/registered.jsonl`、`runs/engine-multiasr/scripts/terms.py`（作業用の場所から移した）。
+- 要確認：Shield の読み方、NAS（user-udon）への接続、漢字を読みに直す辞書の導入（「ハッシュリブ車512」のような認識結果を読みと照合するため。新しい依存になる）。
