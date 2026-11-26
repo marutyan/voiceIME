@@ -52,6 +52,11 @@ _DIGIT_READINGS = {
     "0": "ゼロ", "1": "ワン", "2": "ツー", "3": "スリー", "4": "フォー",
     "5": "ファイブ", "6": "シックス", "7": "セブン", "8": "エイト", "9": "ナイン",
 }
+# 数字を日本語で1字ずつ読む形。ASRが「ゴーイチニ」を「512」と書いたときに、読みと照合するために使う。
+_JAPANESE_DIGIT_READINGS = {
+    "0": "ゼロ", "1": "イチ", "2": "ニ", "3": "サン", "4": "ヨン",
+    "5": "ゴ", "6": "ロク", "7": "ナナ", "8": "ハチ", "9": "キュウ",
+}
 _ASCII_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9]+")
 _UPPERCASE_SEQUENCE_PATTERN = re.compile(r"[A-Z]{2,}")
 
@@ -580,6 +585,21 @@ def _romanized_runs(text: str, *, spell_single_letters: bool = True) -> list[str
     return runs
 
 
+def _digit_spoken_variants(text: str) -> list[str]:
+    """算用数字を1字ずつ読み（英語読み、日本語読み）へ置き換えた文を返す。数字が無ければ空。
+
+    ASRは話された数字を算用数字で書くことがあり（「アイパーフスリー」→「アイパーフ3」）、
+    そのままではカタカナの読みと照合できないため、用語選択のときだけ読みに戻した文も調べる。
+    """
+    normalized = unicodedata.normalize("NFKC", text)
+    if not any(character in _DIGIT_READINGS for character in normalized):
+        return []
+    return [
+        "".join(readings.get(character, character) for character in normalized)
+        for readings in (_DIGIT_READINGS, _JAPANESE_DIGIT_READINGS)
+    ]
+
+
 def _selection_surface_key(text: str) -> str:
     """英字表記を小文字化し、空白・記号を除いた検索キーへそろえる。"""
     normalized = unicodedata.normalize("NFKC", text).casefold()
@@ -842,6 +862,9 @@ class GlossaryIndex:
         kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
         latin_runs = _text_runs(text, "latin")
         romanized_runs = _romanized_runs(text)
+        for variant in _digit_spoken_variants(text):
+            kana_runs = kana_runs + _text_runs(variant, "kana", ignore_long_vowel=True)
+            romanized_runs = romanized_runs + _romanized_runs(variant)
         scores: dict[int, float] = {}
         candidate_indexes = self._candidate_key_indexes(kana_runs, latin_runs, romanized_runs)
         for key_index in candidate_indexes:

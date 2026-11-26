@@ -168,6 +168,13 @@ def test_select_matches_katakana_and_latin():
     assert {e.surface for e in selected} == {"PyTorch", "Dataset", "Kubernetes"}
 
 
+def test_select_matches_reading_when_asr_writes_digits():
+    """ASRが数字を算用数字で書いても、英語読み・日本語読みの読みと照合して用語を選ぶ。"""
+    entries = [GlossaryEntry("iPerf3", ("アイパーフスリー",)), GlossaryEntry("SHA-512", ("シャゴーイチニ",))]
+    assert [e.surface for e in select_glossary("あのアイパーフ3のログ", entries)] == ["iPerf3"]
+    assert [e.surface for e in select_glossary("シャ512で計算", entries)] == ["SHA-512"]
+
+
 def test_select_does_not_convert_hiragana_text_to_katakana():
     """ひらがなで書かれた読みをカタカナ読み一致として選ばない。"""
     assert select_glossary("ぱいとーち", GLOSSARY[:1]) == []
