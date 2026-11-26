@@ -637,3 +637,11 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 - 不具合の修正：ASRが空のとき整形モデルが無関係な文を返していた。ASRの結果に文字が無いときは整形を呼ばない（コミット 9fc4a9a）。
 - 順番待ちの判定を変更：本人の別プロジェクトだけが載り、使用率90%未満・空き40GB以上のGPUには割り当てる（コミット e7c5b6f）。
 - 記録：[docs/experiments/2026-11-26-haas-dialogue-weightmerge.md](experiments/2026-11-26-haas-dialogue-weightmerge.md)
+
+## F6-ref（正解文の書き方の統一）の結果（2026-11-26 22:50）
+
+- 学習材料の箇条書き2,562行の正解文を方針に合わせて直し、seed 0・1 を学習して平均した。既定は F5-sc-soup01 のまま（切り替えない）。
+- 合成（平均どうし、F6-ref − F5-sc）：val-r2 の箇条書き行 −0.95ポイント（良い）、元の val の箇条書き行 +0.82（悪い。正解文の書き方が古いための差を含む）、val-selfcorr 型4 +0.92（悪い）、型2 −2.13（良い）。ほかは差なし。
+- 本人の録音（各1回）：1組目 用語 63→64/67、CER 1.97→2.92%（言い直しの文 3.85→10.26%。dev-user-s035 で言い直す前の文を丸ごと残した）。2組目 用語 39→41/42、CER 4.54→3.62%。
+- 切り替えない理由：合成で型4が有意に悪化し、1組目で言い直しの削除に失敗した発話がある。
+- 今後の比較は val-r2 と元の val を並べて載せる。記録：[docs/experiments/2026-11-26-reference-conventions.md](experiments/2026-11-26-reference-conventions.md)。重みは faculty の `~/voiceime-work-f6ref/formatter-models/F6-ref-soup01` と手元の `models/formatter/f6ref-soup01`。
