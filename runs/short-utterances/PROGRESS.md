@@ -1,0 +1,24 @@
+# F7-short（短い発話・つなぎ言葉だけの発話の追加）の進捗
+
+- 11-26 23:52 作業場を作成。GPU: GPU1 は別の担当のジョブ（40-formatter-r3-d-08b-drop0075）、GPU2 空き、GPU0・3 は他の利用者
+- 11-27 00:01 合成音声の生成を開始（GPU 2）
+- 11-27 00:07 ジョブ41が失敗（多言語TTSの tokenizer がオフラインで Hub へ問い合わせた）。保存済みの snapshot のパスを渡すよう写しを直して置き直す（日本語TTSの991件は生成済み、続きから）
+- 11-27 00:07 合成音声の生成を開始（GPU 2）
+- 11-27 00:11 合成音声の生成を完了（1143/1235 行、捨てた行 92）
+- 11-27 00:11 合成音声の認識を開始（GPU 2）
+- 11-27 00:13 合成音声の認識を完了（1143 行）
+- 11-27 00:16 追加行 2,289行（(a) 840・(b) 249・(c) 1,200）。F7-short 118,582行。val-short 233行（(a) 120・(b) 41・(c) 72）。検査の違反0。取り出しの監査を開始（CPU）
+- 11-27 00:17 推論完了 F5-sc-soup01（/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-soup01、val-short-only）
+- 11-27 00:18 推論完了 F5-sc-s0（/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s0/best、val-short-only）
+- 11-27 00:18 推論完了 F5-sc-s1（/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s1/best、val-short-only）
+- 11-27 00:21 取り出しの監査（全155,360件）：規則の不整合と一覧の上限違反0件。ジョブ43（F5-sc の val-short 推論）完了。ジョブ44・45（学習 seed 0・1）をキューへ
+- 11-27 00:21 学習開始 F7-short-s0（材料 F7-short、seed 0、GPU 2）
+- 11-27 00:21 訂正：00:01 の記録の「GPU1 は別の担当のジョブ」は誤り（running/ に残った11-23の終了済みジョブの記録だった）。GPU1 は本人の別プロジェクト（mva2027-detector-train、使用率約92%・使用77GB）で、同居の条件（使用率90%未満・空き40GB以上）を満たさないため、空くまで待つ。GPU2 は空き
+- 11-27 01:40 ジョブ45（学習 seed 1）が GPU3 を割り当てられ、gpu-guard.sh が何もせずに終了（01:37、GPU3 は他の利用者が使うため）。置き直す。GPU1 は本人の別プロジェクトが使用中、GPU2 は seed 0 の学習中
+- 11-27 03:20 学習完了 F7-short-s0 best step 9000・内部val loss 0.1087、最終step 9710
+- 11-27 03:24 推論完了 F7-short-s0（/home/maru/voiceime-work-f7short/formatter-models/F7-short-s0/best）
+- 11-27 03:24 学習開始 F7-short-s1（材料 F7-short、seed 1、GPU 2）
+- 11-27 06:20 学習完了 F7-short-s1 best step 9250・内部val loss 0.1070、最終step 9710
+- 11-27 06:24 推論完了 F7-short-s1（/home/maru/voiceime-work-f7short/formatter-models/F7-short-s1/best）
+- 11-27 06:25 引数の比較（F5-sc-s0 と比べ train・seed・output_dir 以外の差なし、formatter-models/args-diff.json）、重みの検査（2本の best・final とも752,393,024要素で非有限値0）、平均 F7-short-soup01 を作成（保存後の検査で非有限値0）。ジョブ46（平均の推論）をキューへ
+- 11-27 06:29 推論完了 F7-short-soup01（/home/maru/voiceime-work-f7short/formatter-models/F7-short-soup01）

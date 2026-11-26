@@ -1,0 +1,51 @@
+{
+ "added": {
+  "a_simulated": 498,
+  "a_audio_tts_failed": 230,
+  "a_real_asr": 342,
+  "a_real_asr_differs_from_phrase": 20,
+  "a_audio_qwen_not_exact": 54,
+  "a_audio_extra_words": 3,
+  "a_audio_haas_too_far": 8,
+  "b_rendered": 192,
+  "b_audio_tts_failed": 70,
+  "b_real_asr": 57,
+  "b_audio_skipped": 62,
+  "c_simulated": 1200
+ },
+ "added_by_kind": {
+  "a": 840,
+  "b": 249,
+  "c": 1200
+ },
+ "added_total": 2289,
+ "checks": {},
+ "rows": 118582,
+ "base_rows": 116293,
+ "sha256": {
+  "train.jsonl": "b09c297099d2c1fbd8d3fe02981b6eda8ba292e38a795b87e74ea115596f8c25"
+ },
+ "val_short": {
+  "a_tts_failed": 43,
+  "b_tts_failed": 12,
+  "c_tts_failed": 12,
+  "a_rows": 120,
+  "b_rows": 41,
+  "c_rows": 72
+ },
+ "val_short_overlap": {
+  "same_target_and_spoken": 5,
+  "same_target_and_haas_first": {
+   "a": 6,
+   "b": 11
+  },
+  "a_phrase_in_train": {
+   "true": 9
+  },
+  "c_term_in_train": 0
+ },
+ "tts": {
+  "rows": 1143,
+  "tts_failed": 367
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "F7-short-s0": {
+  "compared_with": "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s0/train_summary.json",
+  "differences": {
+   "output_dir": [
+    "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s0",
+    "/home/maru/voiceime-work-f7short/formatter-models/F7-short-s0"
+   ],
+   "train": [
+    "/home/maru/voiceime-work-f5sc/data/F5-sc/train.jsonl",
+    "/home/maru/voiceime-work-f7short/data/F7-short/train.jsonl"
+   ]
+  },
+  "only_allowed": true
+ },
+ "F7-short-s1": {
+  "compared_with": "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s0/train_summary.json",
+  "differences": {
+   "output_dir": [
+    "/home/maru/voiceime-work-f5sc/formatter-models/F5-sc-s0",
+    "/home/maru/voiceime-work-f7short/formatter-models/F7-short-s1"
+   ],
+   "seed": [
+    0,
+    1
+   ],
+   "train": [
+    "/home/maru/voiceime-work-f5sc/data/F5-sc/train.jsonl",
+    "/home/maru/voiceime-work-f7short/data/F7-short/train.jsonl"
+   ]
+  },
+  "only_allowed": true
+ }
+}

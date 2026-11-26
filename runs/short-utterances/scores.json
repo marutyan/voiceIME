@@ -1,0 +1,1158 @@
+{
+ "scores": {
+  "F5-sc-soup01": {
+   "val": {
+    "terms_correct": 1356,
+    "terms": 1427,
+    "cer": 0.02662815458244608,
+    "unspoken_insertions": 51,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06686382924006687,
+     "exact": 135
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.054556599918267265,
+     "exact": 46
+    }
+   },
+   "test-novel": {
+    "terms_correct": 424,
+    "terms": 500,
+    "cer": 0.03055437676015586,
+    "unspoken_insertions": 46,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.0526128688233203,
+     "exact": 68
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06390748630553865,
+     "exact": 24
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1360,
+    "terms": 1432,
+    "cer": 0.022929428547453216,
+    "unspoken_insertions": 51,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.05759959401167217,
+     "exact": 136
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03170828378913991,
+     "exact": 53
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 955,
+    "target_correct": 748,
+    "listed": 562,
+    "target_correct_listed": 534,
+    "target_correct_unlisted": 214,
+    "form:custom:rows": 819,
+    "form:custom:correct": 606,
+    "cer": 0.06321692582207494
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 22,
+    "target_correct": 22,
+    "listed": 22,
+    "target_correct_listed": 19,
+    "target_correct_unlisted": 3,
+    "cer": 0.10274188465174913
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 475,
+    "target_correct": 475,
+    "listed": 404,
+    "target_correct_listed": 397,
+    "target_correct_unlisted": 78,
+    "form:custom:rows": 500,
+    "form:custom:correct": 475,
+    "cer": 0.015760621288259478
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.01645718774548311,
+     "exact": 417,
+     "term_count_ok": 482
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.009281875915974597,
+     "exact": 92,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.06650124069478908,
+     "exact": 58,
+     "term_count_ok": 90
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.012560386473429951,
+     "exact": 82,
+     "term_count_ok": 95
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.005149109633125939,
+     "exact": 94,
+     "term_count_ok": 99
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0032,
+     "exact": 91,
+     "term_count_ok": 99
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.007310504040015391,
+     "exact": 89,
+     "term_count_ok": 98
+    }
+   },
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 716,
+     "cer": 0.6093617021276596,
+     "exact": 136,
+     "leaked_any": 75,
+     "leaked_listed": 11,
+     "leaked_injected": 4,
+     "leaked_latin": 71
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 277,
+     "cer": 0.5918803418803419,
+     "exact": 72,
+     "leaked_any": 37,
+     "leaked_listed": 7,
+     "leaked_injected": 4,
+     "leaked_latin": 37
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 418,
+     "cer": null,
+     "exact": 0,
+     "empty": 0,
+     "empty_or_punct": 0
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 21,
+     "cer": 0.0297029702970297,
+     "exact": 64,
+     "terms": 72,
+     "terms_correct": 67
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 90,
+     "cer": 3.9130434782608696,
+     "exact": 0,
+     "leaked_any": 8,
+     "leaked_listed": 2,
+     "leaked_injected": 2,
+     "leaked_latin": 8
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 187,
+     "cer": 0.4202247191011236,
+     "exact": 72,
+     "leaked_any": 29,
+     "leaked_listed": 5,
+     "leaked_injected": 2,
+     "leaked_latin": 29
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "WINSの動作を、以下の通り述べておきます。\n- WINSの動作を\n- WINSの動作を\n- WINSの動作を\n- WINSの動作を"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "Wnn"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "Qwen2.5-Omniの仮説。"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": "ふむ。"
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "Sora"
+     }
+    ]
+   }
+  },
+  "F7-short-s0": {
+   "val": {
+    "terms_correct": 1342,
+    "terms": 1427,
+    "cer": 0.030760473108304695,
+    "unspoken_insertions": 56,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.07290729072907291,
+     "exact": 134
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.05067429505516959,
+     "exact": 45
+    }
+   },
+   "test-novel": {
+    "terms_correct": 412,
+    "terms": 500,
+    "cer": 0.03796149839898152,
+    "unspoken_insertions": 37,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.060078208318521155,
+     "exact": 66
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06542909312233719,
+     "exact": 22
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1345,
+    "terms": 1432,
+    "cer": 0.028593605773265085,
+    "unspoken_insertions": 56,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06686120274042122,
+     "exact": 134
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03745541022592152,
+     "exact": 46
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 955,
+    "target_correct": 753,
+    "listed": 562,
+    "target_correct_listed": 529,
+    "target_correct_unlisted": 224,
+    "form:custom:rows": 819,
+    "form:custom:correct": 609,
+    "cer": 0.061974254397145045
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 18,
+    "target_correct": 18,
+    "listed": 22,
+    "target_correct_listed": 17,
+    "target_correct_unlisted": 1,
+    "cer": 0.10116608887488182
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 470,
+    "target_correct": 470,
+    "listed": 404,
+    "target_correct_listed": 391,
+    "target_correct_unlisted": 79,
+    "form:custom:rows": 500,
+    "form:custom:correct": 470,
+    "cer": 0.01888229023907416
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.017635506677140613,
+     "exact": 397,
+     "term_count_ok": 475
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.015144113336590131,
+     "exact": 87,
+     "term_count_ok": 98
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.04813895781637717,
+     "exact": 59,
+     "term_count_ok": 93
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.012367149758454106,
+     "exact": 81,
+     "term_count_ok": 95
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.020596438532503755,
+     "exact": 80,
+     "term_count_ok": 93
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0044,
+     "exact": 90,
+     "term_count_ok": 96
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.009619084263178146,
+     "exact": 86,
+     "term_count_ok": 99
+    }
+   },
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 176,
+     "cer": 0.1497872340425532,
+     "exact": 181,
+     "leaked_any": 20,
+     "leaked_listed": 8,
+     "leaked_injected": 1,
+     "leaked_latin": 16
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 103,
+     "cer": 0.22008547008547008,
+     "exact": 91,
+     "leaked_any": 15,
+     "leaked_listed": 4,
+     "leaked_injected": 1,
+     "leaked_latin": 15
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 18,
+     "cer": null,
+     "exact": 30,
+     "empty": 30,
+     "empty_or_punct": 30
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 55,
+     "cer": 0.07779349363507779,
+     "exact": 60,
+     "terms": 72,
+     "terms_correct": 62
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 2,
+     "cer": 0.08695652173913043,
+     "exact": 8,
+     "leaked_any": 0,
+     "leaked_listed": 0,
+     "leaked_injected": 0,
+     "leaked_latin": 0
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 101,
+     "cer": 0.22696629213483147,
+     "exact": 83,
+     "leaked_any": 15,
+     "leaked_listed": 4,
+     "leaked_injected": 1,
+     "leaked_latin": 15
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": "ふむ。"
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "それで。"
+     }
+    ]
+   }
+  },
+  "F7-short-s1": {
+   "val": {
+    "terms_correct": 1354,
+    "terms": 1427,
+    "cer": 0.02871539710316038,
+    "unspoken_insertions": 53,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.07136427928507136,
+     "exact": 130
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.06089088680016347,
+     "exact": 43
+    }
+   },
+   "test-novel": {
+    "terms_correct": 402,
+    "terms": 500,
+    "cer": 0.03730565950387717,
+    "unspoken_insertions": 45,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.0661215783860647,
+     "exact": 65
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.07242848447961046,
+     "exact": 23
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1358,
+    "terms": 1432,
+    "cer": 0.025551732818662416,
+    "unspoken_insertions": 53,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06178634864247653,
+     "exact": 133
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.04300435988902101,
+     "exact": 49
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 944,
+    "target_correct": 741,
+    "listed": 562,
+    "target_correct_listed": 528,
+    "target_correct_unlisted": 213,
+    "form:custom:rows": 819,
+    "form:custom:correct": 595,
+    "cer": 0.06869742543971451
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 21,
+    "target_correct": 21,
+    "listed": 22,
+    "target_correct_listed": 19,
+    "target_correct_unlisted": 2,
+    "cer": 0.09927513394264104
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 474,
+    "target_correct": 474,
+    "listed": 404,
+    "target_correct_listed": 397,
+    "target_correct_unlisted": 77,
+    "form:custom:rows": 500,
+    "form:custom:correct": 474,
+    "cer": 0.016522003959189888
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.01598586017282011,
+     "exact": 400,
+     "term_count_ok": 480
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.010991695163654128,
+     "exact": 89,
+     "term_count_ok": 99
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.03895781637717122,
+     "exact": 63,
+     "term_count_ok": 93
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.018743961352657004,
+     "exact": 76,
+     "term_count_ok": 93
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.015447328899377817,
+     "exact": 83,
+     "term_count_ok": 98
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.0048,
+     "exact": 89,
+     "term_count_ok": 97
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.006733358984224702,
+     "exact": 88,
+     "term_count_ok": 99
+    }
+   },
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 138,
+     "cer": 0.1174468085106383,
+     "exact": 192,
+     "leaked_any": 21,
+     "leaked_listed": 8,
+     "leaked_injected": 2,
+     "leaked_latin": 18
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 114,
+     "cer": 0.24358974358974358,
+     "exact": 89,
+     "leaked_any": 18,
+     "leaked_listed": 5,
+     "leaked_injected": 2,
+     "leaked_latin": 18
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 8,
+     "cer": null,
+     "exact": 37,
+     "empty": 37,
+     "empty_or_punct": 37
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 16,
+     "cer": 0.02263083451202263,
+     "exact": 66,
+     "terms": 72,
+     "terms_correct": 66
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 0,
+     "cer": 0.0,
+     "exact": 9,
+     "leaked_any": 0,
+     "leaked_listed": 0,
+     "leaked_injected": 0,
+     "leaked_latin": 0
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 114,
+     "cer": 0.25617977528089886,
+     "exact": 80,
+     "leaked_any": 18,
+     "leaked_listed": 5,
+     "leaked_injected": 2,
+     "leaked_latin": 18
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "それで。"
+     }
+    ]
+   }
+  },
+  "F7-short-soup01": {
+   "val": {
+    "terms_correct": 1359,
+    "terms": 1427,
+    "cer": 0.02635407223124117,
+    "unspoken_insertions": 57,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.06403497492606404,
+     "exact": 133
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.05496526358806702,
+     "exact": 46
+    }
+   },
+   "test-novel": {
+    "terms_correct": 424,
+    "terms": 500,
+    "cer": 0.03256047220400447,
+    "unspoken_insertions": 41,
+    "self_correction": {
+     "rows": 111,
+     "cer": 0.055634553857092074,
+     "exact": 68
+    },
+    "list": {
+     "rows": 50,
+     "cer": 0.06634205721241632,
+     "exact": 26
+    }
+   },
+   "val-r2": {
+    "terms_correct": 1362,
+    "terms": 1432,
+    "cer": 0.023369975665016363,
+    "unspoken_insertions": 57,
+    "self_correction": {
+     "rows": 203,
+     "cer": 0.05759959401167217,
+     "exact": 134
+    },
+    "list": {
+     "rows": 84,
+     "cer": 0.03329369797859691,
+     "exact": 53
+    }
+   },
+   "val-custom": {
+    "rows": 999,
+    "terms": 1210,
+    "terms_correct": 954,
+    "target_correct": 747,
+    "listed": 562,
+    "target_correct_listed": 533,
+    "target_correct_unlisted": 214,
+    "form:custom:rows": 819,
+    "form:custom:correct": 605,
+    "cer": 0.0637586031098649
+   },
+   "novel-custom": {
+    "rows": 63,
+    "terms": 63,
+    "terms_correct": 20,
+    "target_correct": 20,
+    "listed": 22,
+    "target_correct_listed": 19,
+    "target_correct_unlisted": 1,
+    "cer": 0.10053577056413489
+   },
+   "add-custom": {
+    "rows": 500,
+    "terms": 500,
+    "terms_correct": 472,
+    "target_correct": 472,
+    "listed": 404,
+    "target_correct_listed": 396,
+    "target_correct_unlisted": 76,
+    "form:custom:rows": 500,
+    "form:custom:correct": 472,
+    "cer": 0.01583675955535252
+   },
+   "val-selfcorr": {
+    "all": {
+     "rows": 500,
+     "cer": 0.015593087195600942,
+     "exact": 402,
+     "term_count_ok": 480
+    },
+    "1": {
+     "rows": 100,
+     "cer": 0.011235955056179775,
+     "exact": 89,
+     "term_count_ok": 98
+    },
+    "2": {
+     "rows": 100,
+     "cer": 0.042679900744416875,
+     "exact": 61,
+     "term_count_ok": 95
+    },
+    "3": {
+     "rows": 100,
+     "cer": 0.013333333333333334,
+     "exact": 77,
+     "term_count_ok": 94
+    },
+    "4": {
+     "rows": 100,
+     "cer": 0.014374597725809912,
+     "exact": 86,
+     "term_count_ok": 97
+    },
+    "5": {
+     "rows": 100,
+     "cer": 0.005733333333333333,
+     "exact": 89,
+     "term_count_ok": 96
+    }
+   },
+   "val-selfcorr-t6": {
+    "all": {
+     "rows": 100,
+     "cer": 0.009426702577914583,
+     "exact": 86,
+     "term_count_ok": 99
+    }
+   },
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 112,
+     "cer": 0.09531914893617022,
+     "exact": 194,
+     "leaked_any": 15,
+     "leaked_listed": 7,
+     "leaked_injected": 1,
+     "leaked_latin": 12
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 86,
+     "cer": 0.18376068376068377,
+     "exact": 92,
+     "leaked_any": 12,
+     "leaked_listed": 4,
+     "leaked_injected": 1,
+     "leaked_latin": 12
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 9,
+     "cer": null,
+     "exact": 36,
+     "empty": 36,
+     "empty_or_punct": 36
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 17,
+     "cer": 0.024045261669024046,
+     "exact": 66,
+     "terms": 72,
+     "terms_correct": 68
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 2,
+     "cer": 0.08695652173913043,
+     "exact": 8,
+     "leaked_any": 0,
+     "leaked_listed": 0,
+     "leaked_injected": 0,
+     "leaked_latin": 0
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 84,
+     "cer": 0.18876404494382024,
+     "exact": 84,
+     "leaked_any": 12,
+     "leaked_listed": 4,
+     "leaked_injected": 1,
+     "leaked_latin": 12
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "うん。"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": ""
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "それで。"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "それで。"
+     }
+    ]
+   }
+  },
+  "F5-sc-s0": {
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 1002,
+     "cer": 0.8527659574468085,
+     "exact": 121,
+     "leaked_any": 94,
+     "leaked_listed": 17,
+     "leaked_injected": 8,
+     "leaked_latin": 88
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 427,
+     "cer": 0.9123931623931624,
+     "exact": 60,
+     "leaked_any": 50,
+     "leaked_listed": 11,
+     "leaked_injected": 8,
+     "leaked_latin": 50
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 524,
+     "cer": null,
+     "exact": 0,
+     "empty": 0,
+     "empty_or_punct": 0
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 51,
+     "cer": 0.07213578500707214,
+     "exact": 61,
+     "terms": 72,
+     "terms_correct": 64
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 180,
+     "cer": 7.826086956521739,
+     "exact": 0,
+     "leaked_any": 9,
+     "leaked_listed": 2,
+     "leaked_injected": 2,
+     "leaked_latin": 9
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 247,
+     "cer": 0.5550561797752809,
+     "exact": 60,
+     "leaked_any": 41,
+     "leaked_listed": 9,
+     "leaked_injected": 6,
+     "leaked_latin": 41
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "WINSの件、Urysohnの件、Urysohnの件、Urysohnの件、Urysohnの件、Urysohnの件、Urysohnの件、Urysohnの件、Urysohnの件、Uryso"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "Wnnの図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図解、図"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "Qwen2.5-Omniの仮定。"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": "FUMの、"
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "Surreal"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "Surreal"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "Surreal"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "Surreal"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "Surreal"
+     }
+    ]
+   }
+  },
+  "F5-sc-s1": {
+   "val-short": {
+    "all": {
+     "rows": 233,
+     "edit_errors": 1078,
+     "cer": 0.9174468085106383,
+     "exact": 112,
+     "leaked_any": 94,
+     "leaked_listed": 13,
+     "leaked_injected": 4,
+     "leaked_latin": 89
+    },
+    "a": {
+     "rows": 120,
+     "edit_errors": 447,
+     "cer": 0.9551282051282052,
+     "exact": 54,
+     "leaked_any": 58,
+     "leaked_listed": 8,
+     "leaked_injected": 4,
+     "leaked_latin": 58
+    },
+    "b": {
+     "rows": 41,
+     "edit_errors": 565,
+     "cer": null,
+     "exact": 0,
+     "empty": 0,
+     "empty_or_punct": 0
+    },
+    "c": {
+     "rows": 72,
+     "edit_errors": 66,
+     "cer": 0.09335219236209336,
+     "exact": 58,
+     "terms": 72,
+     "terms_correct": 61
+    },
+    "a_known_failure": {
+     "rows": 9,
+     "edit_errors": 170,
+     "cer": 7.391304347826087,
+     "exact": 0,
+     "leaked_any": 9,
+     "leaked_listed": 2,
+     "leaked_injected": 2,
+     "leaked_latin": 9
+    },
+    "a_unseen": {
+     "rows": 111,
+     "edit_errors": 277,
+     "cer": 0.6224719101123596,
+     "exact": 54,
+     "leaked_any": 49,
+     "leaked_listed": 6,
+     "leaked_injected": 2,
+     "leaked_latin": 49
+    },
+    "known_failure_outputs": [
+     {
+      "id": "f7s-val-a-00006",
+      "phrase": "うん",
+      "hyp": "UwUntuの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnnの挙動、Wnn"
+     },
+     {
+      "id": "f7s-val-a-00007",
+      "phrase": "うん",
+      "hyp": "Wnn"
+     },
+     {
+      "id": "f7s-val-a-00008",
+      "phrase": "うん",
+      "hyp": "UwUntuの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2つの結合文、2"
+     },
+     {
+      "id": "f7s-val-a-00010",
+      "phrase": "うん",
+      "hyp": "fomu"
+     },
+     {
+      "id": "f7s-val-a-00376",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00377",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00378",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00379",
+      "phrase": "それで",
+      "hyp": "Sora"
+     },
+     {
+      "id": "f7s-val-a-00380",
+      "phrase": "それで",
+      "hyp": "Sora"
+     }
+    ]
+   }
+  }
+ }
+}

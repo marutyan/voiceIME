@@ -1,0 +1,132 @@
+{
+ "/home/maru/voiceime-work-f5sc/data/F5-sc/train.jsonl": {
+  "rows": 116293,
+  "has_spoken_marked": 116293,
+  "target_le20_bare": 8874,
+  "target_le10_bare": 239,
+  "target_le10_raw": 140,
+  "target_le5_bare": 4,
+  "bare_length_hist_le10": {
+   "5": 4,
+   "6": 8,
+   "7": 28,
+   "8": 27,
+   "9": 73,
+   "10": 99
+  },
+  "examples": {
+   "short10": [
+    {
+     "id": "synth-train-000032",
+     "target": "買い物、行ってきたです。",
+     "spoken": "えーと、あの、んー、えー、あー、買い物、行ってきた、です。"
+    },
+    {
+     "id": "synth-train-000780",
+     "target": "学習率の設定ミスだ。",
+     "spoken": "あー、ジーエーエヌ、ジーエーエヌのバグ、ジーエーエヌじゃなくて、学習率の設定ミスだ。"
+    },
+    {
+     "id": "synth-train-001134",
+     "target": "C4の結果、すごかった。",
+     "spoken": "あー、スウィンビーの結果、じゃなくて、シーフォーの結果、すごかった。"
+    },
+    {
+     "id": "synth-train-001622",
+     "target": "既存モデルの比較、完了。",
+     "spoken": "えー、新しいモデルのテスト。っていうか、既存モデルの比較、完了。"
+    },
+    {
+     "id": "synth-train-001668",
+     "target": "新しい機能の実装完了。",
+     "spoken": "えーと、新しい機能の、あの、実装完了。"
+    },
+    {
+     "id": "synth-train-002664",
+     "target": "接続手順書を更新した。",
+     "spoken": "あの、ラディウスの設定、じゃなくて、接続手順書を更新した。"
+    },
+    {
+     "id": "synth-train-002699",
+     "target": "デプロイを自動化した。",
+     "spoken": "あー、イェーガーの、えーと、あのー、うーん、デプロイ設定を、えーと、自動化する。ごめん、間違えた、デプロイを自動化した。"
+    },
+    {
+     "id": "synth-train-002732",
+     "target": "データの拡張を追加。",
+     "spoken": "えっと、まあ、データの拡張、データの、データの拡張を追加。"
+    },
+    {
+     "id": "synth-train-003093",
+     "target": "MCUの仕様を修正。",
+     "spoken": "えーと、エムシーユーの設定、ノーションの、ノーションのドキュメント、じゃなくて、エムシーユーの仕様を修正。"
+    },
+    {
+     "id": "synth-train-003183",
+     "target": "推論の高速化、必須。",
+     "spoken": "あの、処理の、処理の速度向上。あ、いや、推論の、推論の高速化、必須。"
+    }
+   ],
+   "filler_only": []
+  }
+ },
+ "/home/maru/voiceime-work-fr3/inputs/manifest-val-no-audio.jsonl": {
+  "rows": 1000,
+  "has_spoken_marked": 1000,
+  "target_le20_bare": 83,
+  "target_le10_bare": 3,
+  "bare_length_hist_le10": {
+   "10": 3
+  },
+  "examples": {
+   "short10": [
+    {
+     "id": "synth-val-000795",
+     "target": "エディタを使い分ける。",
+     "spoken": "あの、えーと、エディタ、エディタの、エディタを、えー、やっぱり使い分ける。"
+    },
+    {
+     "id": "synth-val-001084",
+     "target": "ACLを2つ追加した。",
+     "spoken": "あー、えーと、あの、んー、エーシーエルを、えー、2つ追加した。"
+    },
+    {
+     "id": "synth-val-001298",
+     "target": "HCLを更新しました。",
+     "spoken": "フレークエイトを、ごめん、間違えた、エイチシーエルを更新しました。"
+    }
+   ],
+   "filler_only": []
+  }
+ },
+ "/home/maru/voiceime-work-fr3/inputs/test-novel-20261122/test-novel.jsonl": {
+  "rows": 500,
+  "has_spoken_marked": 500,
+  "target_le20_bare": 15,
+  "bare_length_hist_le10": {},
+  "examples": {
+   "short10": [],
+   "filler_only": []
+  }
+ },
+ "/home/maru/voiceime-work-custom/round2/tts/val-custom/manifest.jsonl": {
+  "rows": 999,
+  "has_spoken_marked": 999,
+  "target_le20_bare": 163,
+  "bare_length_hist_le10": {},
+  "examples": {
+   "short10": [],
+   "filler_only": []
+  }
+ },
+ "/home/maru/voiceime-work-custom/round2/tts/add-custom/manifest.jsonl": {
+  "rows": 500,
+  "has_spoken_marked": 500,
+  "target_le20_bare": 114,
+  "bare_length_hist_le10": {},
+  "examples": {
+   "short10": [],
+   "filler_only": []
+  }
+ }
+}
