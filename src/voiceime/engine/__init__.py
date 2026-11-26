@@ -884,6 +884,11 @@ class RecognitionEngine:
         if session.mode == "raw" or self.formatter_kind == "none":
             formatted_text, format_ok = raw_text, True
             format_latency = 0.0
+        elif not any(char.isalnum() for char in raw_text):
+            # ASRが文字を返さなかった（無音や雑音だけの）ときは整形を呼ばない。
+            # 空の入力を渡すと、整形モデルが学習データにあった文を作って返すため。
+            formatted_text, format_ok = "", True
+            format_latency = 0.0
         else:
             format_started = time.perf_counter()
             formatted_text, format_ok = self._format_text(

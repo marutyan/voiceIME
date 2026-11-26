@@ -523,6 +523,32 @@ def test_segment_merge_rejects_known_unrelated_term_rewrites(
     assert result.text == first
 
 
+def test_empty_recognition_skips_formatter(tmp_path):
+    """ASRが文字を返さない（無音や雑音だけの）ときは、整形を呼ばずに空文字列を返す。"""
+    formatter = FakeFormatter("学習データにあった文。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=FakeTranscriber({0: "。"}),
+        formatter_kind="model",
+        formatter=formatter,
+    )
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    result = next(event for event in events if event["type"] == "result")
+    assert result["text"] == ""
+    assert result["format_ok"] is True
+    # 起動時の暖機（「音声入力」）以外では整形を呼ばない。
+    assert formatter.text_calls == ["音声入力"]
+
+
 def test_formatted_output_rejection_falls_back_to_raw_text(tmp_path):
     """前置き付きの整形文を捨て、認識結果とformat_ok=falseを返す。"""
     engine = make_engine(

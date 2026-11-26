@@ -87,6 +87,16 @@ MODELS: dict[str, ModelSpec] = {
     # speech.cppのGGUF版（sakasegawa/Haas-ja-v1.0-GGUF、commit 6b965d5）。
     "haas-ja-v1.0-mlx": ModelSpec("haas-mlx", f"{LOCAL_MODEL_DIR}/haas-ja-v1.0-mlx", option="bfloat16"),
     "haas-ja-v1.0-mlx-fp32": ModelSpec("haas-mlx", f"{LOCAL_MODEL_DIR}/haas-ja-v1.0-mlx", option="float32"),
+    # DeNAが音声対話向けに追加学習した版（dena-ai/Haas-ja-v1.0-dialogue）と、元の重みとの混合（比較実験用）。
+    "haas-ja-v1.0-dialogue-mlx": ModelSpec("haas-mlx", f"{LOCAL_MODEL_DIR}/haas-ja-v1.0-dialogue-mlx", option="bfloat16"),
+    **{
+        f"haas-merge-{name}-mlx": ModelSpec("haas-mlx", f"{LOCAL_MODEL_DIR}/haas-merge-{name}-mlx", option="bfloat16")
+        for name in ("half", "enc", "decjoint")
+    },
+    **{
+        f"haas-{name}-speechcpp-q8_0": ModelSpec("speechcpp", f"{LOCAL_MODEL_DIR}/haas-dialogue-gguf/Haas-{name}-Q8_0.gguf")
+        for name in ("dialogue", "half", "enc", "decjoint")
+    },
     **{
         f"haas-ja-v1.0-speechcpp-{quant.lower()}": ModelSpec(
             "speechcpp", f"{LOCAL_MODEL_DIR}/haas-ja-v1.0-gguf/Haas-616M-ja-v1.0-{quant}.gguf"
