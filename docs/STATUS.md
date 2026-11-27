@@ -696,3 +696,4 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 
 - 本人の回答：1組目の Shield は「シールド」と読んだ。認識の誤りとして数え続ける（1組目 63/67、発音が違った chown・DDoS を除くと 61/63）。
 - 主ASRの探索の幅：GGUFの見出しに `fastconformer.decoder.rnnt.beam_size=4` を足した複製（`runs/haas-dialogue/scripts/gguf_add_kv.py`）で試したが、出力も処理時間も変わらなかった。HaasはTDTのgreedy復号で、この設定は使われない。speech.cpp 0.11.0 では復号方法を変えられない。
+- ヒントを直接渡す試行（09:55）：Shield は `Shield=シールド` だけをヒントに渡しても（alpha 2・4、guard の有無とも）「シェアid」のまま。SPA は SPA だけをヒントに渡すと2回とも SPA になるが、実際の処理では1回目の認識に「spm」が出るため SPM もヒントに入り、2回目が SPM になる。どちらもヒントの選び方では直せない。
