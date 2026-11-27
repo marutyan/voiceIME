@@ -691,3 +691,8 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 - F5F7-soup に F6-ref-soup01 を1/3混ぜた6本の平均（`models/formatter/f567-soup`）を測った。1組目 用語 63/67・CER 2.06%（F5F7 は 1.93%）、2組目 用語 41/42（P2P を拾う）・CER 4.33%。短い一言は「うん」→「um。」に戻り、「えーと」で空を返さない。
 - 1組目の用語は増えず、短い発話への強さが薄まるため採用しない。既定は F5F7-soup のまま。
 - 1組目で残る4語（chown、DDoS、Shield、SPA）は、整形モデルの組み合わせを変えても変わらなかった。
+
+## Shield の読みの確認と beam の試行（2026-11-27 09:45）
+
+- 本人の回答：1組目の Shield は「シールド」と読んだ。認識の誤りとして数え続ける（1組目 63/67、発音が違った chown・DDoS を除くと 61/63）。
+- 主ASRの探索の幅：GGUFの見出しに `fastconformer.decoder.rnnt.beam_size=4` を足した複製（`runs/haas-dialogue/scripts/gguf_add_kv.py`）で試したが、出力も処理時間も変わらなかった。HaasはTDTのgreedy復号で、この設定は使われない。speech.cpp 0.11.0 では復号方法を変えられない。
