@@ -1051,9 +1051,13 @@ public final class AppCoordinator {
         }
         sessionState = .idle
 
+        // 整形が成功して空文字列を返した場合（つなぎ言葉だけの発話、無音や雑音）は何も貼り付けない。
+        // 認識結果へ戻すのは、整形が失敗して文が空になった場合だけにする。
         let textToPaste: String
         if !result.text.isEmpty {
             textToPaste = result.text
+        } else if result.formatOk {
+            textToPaste = ""
         } else {
             textToPaste = result.rawText ?? ""
         }

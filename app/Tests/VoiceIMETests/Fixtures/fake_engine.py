@@ -99,6 +99,21 @@ def main() -> int:
             seqs = [str(item[0]) for item in session["segments"]]
             all_exist = all(item[2] and item[3] >= 44 for item in session["segments"])
             raw_text = " ".join(f"えーと 区間{s}" for s in seqs)
+            if behavior == "empty_result":
+                # つなぎ言葉だけの発話：整形は成功し、空文字列を返す。
+                emit(
+                    {
+                        "type": "result",
+                        "session_id": sid,
+                        "raw_text": "ええと",
+                        "text": "",
+                        "format_ok": True,
+                        "asr_latency_s": 0.12,
+                        "format_latency_s": 0.0,
+                        "total_latency_s": 0.15,
+                    }
+                )
+                continue
             if behavior == "format_fallback" or mode == "raw":
                 emit(
                     {

@@ -490,6 +490,62 @@ final class AppCoordinatorTests: XCTestCase {
         await coordinator.stop()
     }
 
+    /// 整形が成功して空文字列を返したとき（つなぎ言葉だけの発話）は、認識結果「ええと」を貼り付けない。
+    func testEmptyFormattedResultDoesNotPasteRawText() async throws {
+        let engine = try makeEngineClient(behavior: "empty_result")
+        let recorder = MockAudioRecorder()
+        let board = MockPasteboardClient()
+        let target = PasteTarget(pid: 20, focusedElement: FocusedElementHandle("f" as CFString))
+        let driver = MockPasteInputDriver()
+        let notifier = MockNotifier()
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: board,
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
+            notifier: notifier,
+            tempDirectory: tempDir.appendingPathComponent("wavs-empty", isDirectory: true),
+            userDefaults: nil
+        )
+
+        let readyExp = expectation(description: "ready")
+        let returnedIdleExp = expectation(description: "returned idle after empty result")
+        var becameReady = false
+        var enteredProcessing = false
+        var finished = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && state.iconState == .processing {
+                enteredProcessing = true
+            } else if enteredProcessing && !finished && state.iconState == .idle {
+                finished = true
+                returnedIdleExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+
+        await fulfillment(of: [returnedIdleExp], timeout: 5.0)
+        XCTAssertEqual(driver.sendCommandVCallCount, 0)
+        XCTAssertNil(coordinator.uiState.lastResultText)
+
+        await coordinator.stop()
+    }
+
     func testEscapeCancelDeletesTempWavsAndSendsCancel() async throws {
         let logFile = tempDir.appendingPathComponent("cancel-engine.log")
         guard let scriptURL = Bundle.module.url(
