@@ -46,3 +46,18 @@ Artificial Analysis の英語の順位表で先頭の Fun-Realtime-ASR-preview �
 - Fun-ASR-Nano は補助ASR として Qwen3-ASR 0.6B より良くない。用語は少なく、時間は2.4倍かかる。採用しない。
 - SPA の2回目を SPM と聞くのは Haas、Qwen3-ASR、Fun-ASR-Nano に共通する。Whisper だけが SPM と聞かない。
 - 単精度にした分、8bit 版の速さは正しく測れていない可能性がある。ただし用語の数で劣るので結論は変わらない。
+
+## 追加：補助ASR を Whisper large-v3-turbo に替える
+
+ヒントなしの単体では、Whisper large-v3-turbo（8bit）が dev-user の用語を 42/67 聞き取った（Haas 28、Qwen3-ASR 24、large-v3 は 36/67）。
+そこで補助ASR だけを Whisper large-v3-turbo に替え、他は既定のまま全体の流れで測った（`--aux-asr whisper-large-v3-turbo-q8`、実行名 `auxwhisper-base`、`auxwhisper-user`）。
+
+| 補助ASR | 録音 | 用語 | CER | つなぎ言葉の残り | 時間（中央値 / p90） |
+|---|---|---|---|---|---|
+| Qwen3-ASR 0.6B（既定） | dev-user | 63/67 | 1.93% | 0/98 | 0.87 / 1.23秒 |
+| Whisper large-v3-turbo | dev-user | 63/67 | 2.62% | 0/98 | 1.23 / 1.57秒 |
+| Qwen3-ASR 0.6B（既定） | dev-user2 | 40/42 | 4.40% | 0/89 | 0.83秒 |
+| Whisper large-v3-turbo | dev-user2 | 40/42 | 5.18% | 0/89 | 1.25 / 1.40秒 |
+
+用語の数は変わらず、CER と時間が悪くなる。時間は目標の1.0秒を超える。採用しない。
+単体の聞き取りで用語が多くても、ヒントつきの2回目の聞き取りと整形を通すと差が消える。
