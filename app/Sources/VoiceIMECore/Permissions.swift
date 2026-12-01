@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import ApplicationServices
 import CoreGraphics
@@ -76,7 +77,7 @@ public struct PermissionStatus: Sendable, Equatable {
         }
         let paths = missing.map { "・システム設定 > プライバシーとセキュリティ > \($0.displayName)" }
             .joined(separator: "\n")
-        return "以下の権限が許可されていません。VoiceIME を許可してから再起動してください。\n\(paths)"
+        return "以下の権限が許可されていません。システム設定で VoiceIME を許可してください。\n\(paths)"
     }
 }
 
@@ -86,8 +87,10 @@ public protocol PermissionChecking: Sendable {
     func requestMicrophonePermissionIfNeeded() async -> Bool
     @discardableResult
     func requestScreenRecordingPermission() -> Bool
-    /// 入力監視とアクセシビリティが未許可のとき、macOSの許可ダイアログを出してシステム設定の一覧へ登録させる。
-    func requestKeyboardPermissionsIfNeeded()
+    /// 指定した必須権限をmacOSへ要求する。ユーザーによる許可の操作は待たない。
+    @MainActor func requestPermission(_ permission: RequiredPermission)
+    /// 指定した権限の設定画面を開き、ユーザーが手動で許可できるようにする。
+    @MainActor func openSettings(for permission: RequiredPermission)
 }
 
 public extension PermissionChecking {
@@ -95,8 +98,6 @@ public extension PermissionChecking {
     func requestScreenRecordingPermission() -> Bool {
         currentStatus().screenRecording
     }
-
-    func requestKeyboardPermissionsIfNeeded() {}
 }
 
 /// macOS標準APIを用いてマイク・アクセシビリティ・入力監視・画面収録の権限を確認するチェッカー。
@@ -129,16 +130,37 @@ public struct SystemPermissionChecker: PermissionChecking {
         }
     }
 
-    /// 未許可のままだと起動キーが「このアプリが前面のときだけ」しか届かず、貼り付けもできないため、起動時にOSの許可ダイアログを出す。
-    public func requestKeyboardPermissionsIfNeeded() {
-        if !CGPreflightListenEventAccess() {
-            _ = CGRequestListenEventAccess()
-        }
-        if !AXIsProcessTrusted() {
+    /// 足りない権限に対応するmacOS APIを呼び、許可を促す。
+    @MainActor
+    public func requestPermission(_ permission: RequiredPermission) {
+        switch permission {
+        case .microphone:
+            Task { _ = await requestMicrophonePermissionIfNeeded() }
+        case .accessibility:
             // 文字列キーは kAXTrustedCheckOptionPrompt と同じ値。Swift 6 の並行性検査でグローバル変数を直接参照できないため。
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
+        case .inputMonitoring:
+            _ = CGRequestListenEventAccess()
         }
+    }
+
+    /// 許可ダイアログが表示されない場合も手動で許可できるよう、該当する設定画面を開く。
+    @MainActor
+    public func openSettings(for permission: RequiredPermission) {
+        let pane: String
+        switch permission {
+        case .microphone:
+            pane = "Privacy_Microphone"
+        case .accessibility:
+            pane = "Privacy_Accessibility"
+        case .inputMonitoring:
+            pane = "Privacy_ListenEvent"
+        }
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
 
     /// 画面収録権限が未許可の場合に、システム設定への登録・許可確認を促す。

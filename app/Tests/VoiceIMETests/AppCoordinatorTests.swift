@@ -46,9 +46,11 @@ final class MockHotkeyMonitor: HotkeyMonitoring {
     var startResult = true
     var startCount = 0
     var stopCount = 0
+    var onStart: (() -> Void)?
 
     func start() -> Bool {
         startCount += 1
+        onStart?()
         return startResult
     }
 
@@ -68,13 +70,20 @@ struct MockPermissionChecker: PermissionChecking {
     func requestMicrophonePermissionIfNeeded() async -> Bool {
         status.microphone
     }
+
+    func requestPermission(_ permission: RequiredPermission) {}
+
+    func openSettings(for permission: RequiredPermission) {}
 }
 
-/// 実行中に権限状態の変化や画面収録権限リクエスト回数を検証できるテスト用チェッカー。
+/// 権限状態を切り替え、権限の要求と設定画面を開く呼び出しを記録するテスト用チェッカー。
 final class MutableMockPermissionChecker: PermissionChecking, @unchecked Sendable {
+    /// 現在の権限状態とリクエストの履歴を、テストでまとめて検証できるようにする。
     private struct State {
         var status: PermissionStatus
         var screenRecordingRequestCount: Int = 0
+        var requestedPermissions: [RequiredPermission] = []
+        var openedSettings: [RequiredPermission] = []
     }
 
     private let state: OSAllocatedUnfairLock<State>
@@ -88,6 +97,14 @@ final class MutableMockPermissionChecker: PermissionChecking, @unchecked Sendabl
         state.withLock { $0.screenRecordingRequestCount }
     }
 
+    var requestedPermissions: [RequiredPermission] {
+        state.withLock { $0.requestedPermissions }
+    }
+
+    var openedSettings: [RequiredPermission] {
+        state.withLock { $0.openedSettings }
+    }
+
     init(status: PermissionStatus) {
         self.state = OSAllocatedUnfairLock(initialState: State(status: status))
     }
@@ -98,6 +115,14 @@ final class MutableMockPermissionChecker: PermissionChecking, @unchecked Sendabl
 
     func requestMicrophonePermissionIfNeeded() async -> Bool {
         state.withLock { $0.status.microphone }
+    }
+
+    func requestPermission(_ permission: RequiredPermission) {
+        state.withLock { $0.requestedPermissions.append(permission) }
+    }
+
+    func openSettings(for permission: RequiredPermission) {
+        state.withLock { $0.openedSettings.append(permission) }
     }
 
     func requestScreenRecordingPermission() -> Bool {
@@ -403,21 +428,25 @@ final class AppCoordinatorTests: XCTestCase {
         await coordinator.stop()
     }
 
-    func testMissingPermissionsTriggerGuidanceNotificationOnStart() async throws {
+    /// 権限不足で監視できなくても、すべて許可した後に監視を再開して通知することを確かめる。
+    func testMissingPermissionsTriggerStartupGuidanceAndHotkeyRetryAfterGrant() async throws {
         let engine = try makeEngineClient(behavior: "normal")
         let notifier = MockNotifier()
+        let hotkeyMonitor = MockHotkeyMonitor()
+        hotkeyMonitor.startResult = false
+        let permissions = MutableMockPermissionChecker(
+            status: PermissionStatus(microphone: false, accessibility: false, inputMonitoring: false)
+        )
         let coordinator = AppCoordinator(
             engineClient: engine,
             audioRecorder: MockAudioRecorder(),
-            hotkeyMonitor: MockHotkeyMonitor(),
+            hotkeyMonitor: hotkeyMonitor,
             pasteController: PasteController(
                 pasteboard: MockPasteboardClient(),
                 targetProvider: MockTargetProvider(target: nil),
                 inputDriver: MockPasteInputDriver()
             ),
-            permissionChecker: MockPermissionChecker(
-                status: PermissionStatus(microphone: false, accessibility: false, inputMonitoring: false)
-            ),
+            permissionChecker: permissions,
             notifier: notifier,
             tempDirectory: tempDir.appendingPathComponent("wavs-perm", isDirectory: true),
             userDefaults: nil
@@ -430,7 +459,62 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertTrue(notifier.entries.contains(where: {
             $0.body.contains("マイク") && $0.body.contains("アクセシビリティ") && $0.body.contains("入力監視")
         }))
+        XCTAssertEqual(hotkeyMonitor.startCount, 1)
+        XCTAssertFalse(notifier.entries.contains(where: { $0.body == "準備ができました" }))
+        XCTAssertEqual(coordinator.missingRequiredPermissions, [.microphone, .accessibility, .inputMonitoring])
 
+        let started = expectation(description: "権限付与後に起動キーの監視を開始")
+        hotkeyMonitor.onStart = { started.fulfill() }
+        hotkeyMonitor.startResult = true
+        permissions.status = PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+        await fulfillment(of: [started], timeout: 5)
+        XCTAssertEqual(hotkeyMonitor.startCount, 2)
+        XCTAssertTrue(notifier.entries.contains(where: { $0.body == "準備ができました" }))
+        XCTAssertTrue(coordinator.missingRequiredPermissions.isEmpty)
+        await coordinator.stop()
+    }
+
+    /// 録音開始を試すたびに、全ての不足権限を要求して設定画面を一つだけ開くことを確かめる。
+    func testRecordingAttemptsRequestMissingPermissionsAndOpenOnlyFirstSetting() async throws {
+        let recorder = MockAudioRecorder()
+        let hotkeyMonitor = MockHotkeyMonitor()
+        let notifier = MockNotifier()
+        let permissions = MutableMockPermissionChecker(
+            status: PermissionStatus(microphone: false, accessibility: false, inputMonitoring: false)
+        )
+        let coordinator = AppCoordinator(
+            engineClient: try makeEngineClient(),
+            audioRecorder: recorder,
+            hotkeyMonitor: hotkeyMonitor,
+            permissionChecker: permissions,
+            notifier: notifier,
+            tempDirectory: tempDir,
+            userDefaults: nil
+        )
+
+        hotkeyMonitor.onAction?(.startRecording)
+        XCTAssertFalse(recorder.isStarted)
+        XCTAssertEqual(permissions.requestedPermissions, [.microphone, .accessibility, .inputMonitoring])
+        XCTAssertEqual(permissions.openedSettings, [.microphone])
+        XCTAssertEqual(
+            coordinator.uiState.overlayState,
+            .error(message: "マイク・アクセシビリティ・入力監視の許可が必要です")
+        )
+
+        hotkeyMonitor.onAction?(.toggleRecording)
+        XCTAssertFalse(recorder.isStarted)
+        XCTAssertEqual(permissions.requestedPermissions, [
+            .microphone, .accessibility, .inputMonitoring, .microphone, .accessibility, .inputMonitoring,
+        ])
+        XCTAssertEqual(permissions.openedSettings, [.microphone, .microphone])
+        XCTAssertEqual(notifier.entries.count, 2)
+
+        // メニューを選んだ時点でマイクが許可済みなら、次の優先順位の設定を開く。
+        permissions.status = PermissionStatus(microphone: true, accessibility: false, inputMonitoring: false)
+        coordinator.requestMissingRequiredPermissions()
+        XCTAssertEqual(permissions.requestedPermissions.suffix(2), [.accessibility, .inputMonitoring])
+        XCTAssertEqual(permissions.openedSettings, [.microphone, .microphone, .accessibility])
+        XCTAssertFalse(recorder.isStarted)
         await coordinator.stop()
     }
 
@@ -1558,7 +1642,7 @@ final class AppCoordinatorTests: XCTestCase {
 
         // マイク権限なしで録音開始 → エラーピル表示後に自動消去。
         coordinator.handleHotkeyAction(.startRecording)
-        XCTAssertEqual(coordinator.uiState.overlayState, .error(message: "マイク権限がありません"))
+        XCTAssertEqual(coordinator.uiState.overlayState, .error(message: "マイクの許可が必要です"))
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
 

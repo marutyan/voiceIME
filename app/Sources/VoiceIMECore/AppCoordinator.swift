@@ -287,22 +287,21 @@ public final class AppCoordinator {
         notifier.requestAuthorizationIfAvailable()
         engineClient.start()
 
+        let permissions = permissionChecker.currentStatus()
         hotkeyStarted = hotkeyMonitor.start()
-        if !hotkeyStarted {
-            scheduleHotkeyRetryIfNeeded()
-        }
+        schedulePermissionChecks(initialStatus: permissions)
 
         startupPermissionTask?.cancel()
         startupPermissionTask = Task { [weak self] in
             guard let self else { return }
             _ = await self.permissionChecker.requestMicrophonePermissionIfNeeded()
             guard !Task.isCancelled else { return }
-            self.permissionChecker.requestKeyboardPermissionsIfNeeded()
-            self.notifyMissingPermissionsIfAny()
-            self.refreshScreenRecordingPermission()
-            if !self.hotkeyStarted && self.permissionChecker.currentStatus().inputMonitoring {
-                self.hotkeyStarted = self.hotkeyMonitor.start()
+            let status = self.permissionChecker.currentStatus()
+            for permission in status.missingPermissions where permission != .microphone {
+                self.permissionChecker.requestPermission(permission)
             }
+            self.notifyMissingPermissions(using: self.permissionChecker.currentStatus())
+            self.refreshScreenRecordingPermission()
         }
     }
 
@@ -402,6 +401,16 @@ public final class AppCoordinator {
     /// メニュー操作から「録音中の表示」のオン／オフを切り替える。
     public func toggleOverlayEnabled() {
         setOverlayEnabled(!isOverlayEnabled)
+    }
+
+    /// メニューを開くたびに、現在不足している音声入力の必須権限を返す。
+    public var missingRequiredPermissions: [RequiredPermission] {
+        permissionChecker.currentStatus().missingPermissions
+    }
+
+    /// メニュー操作で不足している必須権限を要求し、システム設定へ案内する。
+    public func requestMissingRequiredPermissions() {
+        guideMissingPermissions(using: permissionChecker.currentStatus())
     }
 
     /// 画面収録の権限状態を最新化してメニュー表示へ反映する。
@@ -510,6 +519,11 @@ public final class AppCoordinator {
         guard !sessionState.isBusy else {
             return
         }
+        let permissions = permissionChecker.currentStatus()
+        guard permissions.missingPermissions.isEmpty else {
+            guideMissingPermissions(using: permissions)
+            return
+        }
         guard engineClient.isReady else {
             Self.logger.notice("エンジン準備完了前のため録音開始を無視しました。")
             switch engineClient.state {
@@ -521,7 +535,6 @@ public final class AppCoordinator {
             return
         }
 
-        let permissions = permissionChecker.currentStatus()
         let latestScreenTextStatus = resolveScreenTextStatus(hasPermission: permissions.screenRecording)
         if uiState.screenTextStatus != latestScreenTextStatus {
             updateUIState(
@@ -531,12 +544,6 @@ public final class AppCoordinator {
                 screenTextStatus: latestScreenTextStatus,
                 lastResultText: uiState.lastResultText
             )
-        }
-
-        guard permissions.microphone else {
-            applyOverlayEvent(.errorOccurred(message: "マイク権限がありません"))
-            notifier.notify(title: "VoiceIME 権限の確認", body: RequiredPermission.microphone.guidanceMessage)
-            return
         }
 
         ensureTempDirectory()
@@ -1194,22 +1201,47 @@ public final class AppCoordinator {
         return hasPermission ? .enabled : .permissionMissing
     }
 
-    private func notifyMissingPermissionsIfAny() {
-        let status = permissionChecker.currentStatus()
+    /// 渡された権限状態をもとに、システム設定で許可する場所を通知する。
+    private func notifyMissingPermissions(using status: PermissionStatus) {
         if let message = status.missingSummaryMessage() {
             notifier.notify(title: "VoiceIME 権限の確認", body: message)
         }
     }
 
-    private func scheduleHotkeyRetryIfNeeded() {
+    /// 録音開始とメニュー操作で共通の案内を出し、優先順で最初の設定画面を開く。
+    private func guideMissingPermissions(using status: PermissionStatus) {
+        let missing = status.missingPermissions
+        guard let first = missing.first else { return }
+        let names = missing.map(\.displayName).joined(separator: "・")
+        applyOverlayEvent(.errorOccurred(message: "\(names)の許可が必要です"))
+        notifyMissingPermissions(using: status)
+        for permission in missing {
+            permissionChecker.requestPermission(permission)
+        }
+        permissionChecker.openSettings(for: first)
+    }
+
+    /// 権限付与や取り消しを2秒ごとに確認し、必須権限と起動キー監視がそろった時点で知らせる。
+    private func schedulePermissionChecks(initialStatus: PermissionStatus) {
         permissionRetryTask?.cancel()
         permissionRetryTask = Task { [weak self] in
-            while let self, !Task.isCancelled, !self.hotkeyStarted {
-                try? await Task.sleep(for: .seconds(3))
-                guard !Task.isCancelled, !self.hotkeyStarted else { break }
-                if self.permissionChecker.currentStatus().inputMonitoring {
+            var hadKeyboardPermissions = initialStatus.accessibility && initialStatus.inputMonitoring
+            var wasReady = initialStatus.missingPermissions.isEmpty && self?.hotkeyStarted == true
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                guard let self, !Task.isCancelled else { return }
+                let status = self.permissionChecker.currentStatus()
+                let hasKeyboardPermissions = status.accessibility && status.inputMonitoring
+                if hasKeyboardPermissions && (!self.hotkeyStarted || !hadKeyboardPermissions) {
+                    // アクセシビリティ未許可時の監視は、許可後にイベントを消費できる監視へ張り直す。
                     self.hotkeyStarted = self.hotkeyMonitor.start()
                 }
+                let isReady = self.hotkeyStarted && status.missingPermissions.isEmpty
+                if isReady && !wasReady {
+                    self.notifier.notify(title: "VoiceIME", body: "準備ができました")
+                }
+                hadKeyboardPermissions = hasKeyboardPermissions
+                wasReady = isReady
             }
         }
     }

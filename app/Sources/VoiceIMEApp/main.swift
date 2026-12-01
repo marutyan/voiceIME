@@ -8,6 +8,12 @@ import VoiceIMECore
 final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let statusLineItem = NSMenuItem(title: "状態: 起動中...", action: nil, keyEquivalent: "")
+    /// 起動キーが届かないときにも、必須権限の設定へ進める項目。
+    private let requiredPermissionsMenuItem = NSMenuItem(
+        title: "",
+        action: #selector(requestMissingRequiredPermissions),
+        keyEquivalent: ""
+    )
     private let fnHoldMenuItem = NSMenuItem(
         title: HotkeyMode.fnHold.displayName,
         action: #selector(selectFnHoldMode),
@@ -102,8 +108,15 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         coordinator?.stopSynchronouslyForAppTermination()
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
+    /// メニューを表示する直前に権限を読み直し、不足があるときだけ設定への項目を出す。
+    func menuNeedsUpdate(_ menu: NSMenu) {
         coordinator?.refreshScreenRecordingPermission()
+        let missing = coordinator?.missingRequiredPermissions ?? []
+        requiredPermissionsMenuItem.isHidden = missing.isEmpty
+        if !missing.isEmpty {
+            let names = missing.map(\.displayName).joined(separator: "・")
+            requiredPermissionsMenuItem.title = "権限が足りません：\(names)（クリックで設定を開く）"
+        }
     }
 
     private func setupStatusItem() {
@@ -116,6 +129,9 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
         statusLineItem.isEnabled = false
         menu.addItem(statusLineItem)
+        requiredPermissionsMenuItem.target = self
+        requiredPermissionsMenuItem.isHidden = true
+        menu.addItem(requiredPermissionsMenuItem)
         menu.addItem(.separator())
 
         let hotkeyHeader = NSMenuItem(title: "起動キー", action: nil, keyEquivalent: "")
@@ -257,6 +273,11 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func requestScreenRecordingPermission() {
         coordinator?.requestScreenRecordingPermission()
+    }
+
+    /// 権限の案内を選んだ時点の不足を確認し、許可の要求と設定画面を開く処理を実行する。
+    @objc private func requestMissingRequiredPermissions() {
+        coordinator?.requestMissingRequiredPermissions()
     }
 
     @objc private func repasteLastResult() {
