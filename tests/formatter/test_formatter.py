@@ -17,12 +17,16 @@ from voiceime.formatter.glossary import (
     _interleave_rankings,
     _kana_to_romaji,
     _romanized_runs,
+    _text_runs,
     add_abbreviation_readings,
     entry_from_record,
     exclude_glossary,
     glossary_from_rows,
     load_glossary,
     load_term_list,
+    score_entry,
+    score_entry_in_text,
+    score_entry_readings,
     select_glossary,
     select_glossary_with_priority,
     select_screen_glossary,
@@ -173,6 +177,76 @@ def test_select_matches_reading_when_asr_writes_digits():
     entries = [GlossaryEntry("iPerf3", ("アイパーフスリー",)), GlossaryEntry("SHA-512", ("シャゴーイチニ",))]
     assert [e.surface for e in select_glossary("あのアイパーフ3のログ", entries)] == ["iPerf3"]
     assert [e.surface for e in select_glossary("シャ512で計算", entries)] == ["SHA-512"]
+
+
+def test_select_matches_mixed_katakana_and_latin_readings():
+    """カタカナに空白なしで隣り合う1〜6文字の英字を一字読みに開き、元の用語をそのまま返す。"""
+    light_gcn = GlossaryEntry("LightGCN", ("ライトジーシーエヌ",))
+    distractors = [
+        GlossaryEntry("LightGBM", ("ライトジービーエム",)),
+        GlossaryEntry("GCN", ("ジーシーエヌ",)),
+        GlossaryEntry("GraphSAGE", ("グラフセージ",)),
+        GlossaryEntry("HappyPath", ("ハッピーパス",)),
+        GlossaryEntry("GCNLight", ("ジーシーエヌライト",)),
+        GlossaryEntry("Ray", ("ライ",)),
+        GlossaryEntry("六文字語", ("ライトエービーシーディーイーエフ",)),
+        GlossaryEntry("jishienu", ()),
+        *GLOSSARY,
+        *[
+            GlossaryEntry(f"Term{i:02d}", (f"ターム{chr(0x30A2 + (i % 20))}{chr(0x30AB + (i % 20))}",))
+            for i in range(50)
+        ],
+    ]
+    entries = [light_gcn, *distractors]
+
+    for text in [
+        "ライトジーシーエヌの発表",
+        "ライトgcnの発表20分、訂正で15分でハッピーパスだけ話すわ",
+        "ライトGCNの発表",
+    ]:
+        selected = select_glossary(text, entries, max_entries=48)
+        assert "LightGCN" in [entry.surface for entry in selected]
+        matched = next(entry for entry in selected if entry.surface == "LightGCN")
+        assert matched == GlossaryEntry("LightGCN", ("ライトジーシーエヌ",))
+
+    # 英字がカタカナの前側にある場合と、上限6文字の境界でも読みが一致する。
+    assert "GCNLight" in [entry.surface for entry in select_glossary("gcnライトの発表", entries, max_entries=48)]
+    assert "六文字語" in [entry.surface for entry in select_glossary("ライトabcdefの", entries, max_entries=48)]
+    # 元の文での短い読み一致（Ray=ライ）が、開いた文の区間によって失われない。
+    assert "Ray" in [entry.surface for entry in select_glossary("ライgcn", entries, max_entries=48)]
+    # 開いた文は読みの照合にだけ使い、英字表記（ローマ字化した一字読み）へは照合しない。
+    assert "jishienu" not in [entry.surface for entry in select_glossary("ライトGCNの発表", entries, max_entries=48)]
+    # 単体採点（score_entry / score_entry_in_text / score_entry_readings）でも開いた読みが一致する。
+    gcn_only = GlossaryEntry("グラフ畳み込み", ("ジーシーエヌ",))
+    assert score_entry_in_text(gcn_only, "ライトGCNの発表") == 100.0
+    assert score_entry_readings(gcn_only, "ライトGCNの発表") == 100.0
+    assert score_entry(
+        gcn_only,
+        "ライトGCNの発表",
+        _text_runs("ライトGCNの発表", "kana", ignore_long_vowel=True),
+        _text_runs("ライトGCNの発表", "latin"),
+    ) == 100.0
+
+
+def test_select_does_not_expand_non_adjacent_long_or_digit_latin():
+    """カタカナと隣り合わない英字、7文字以上の英字、数字を含む区間、空白挟みは開かない。"""
+    entries = [
+        GlossaryEntry("LightGCN", ("ライトジーシーエヌ",)),
+        GlossaryEntry("GCN", ("ジーシーエヌ",)),
+        GlossaryEntry("グラフ畳み込み", ("ジーシーエヌ",)),
+        GlossaryEntry("長英字語", ("ライトエービーシーディーイーエフジー",)),
+        GlossaryEntry("数字混在語", ("ライトジーシーエヌツー",)),
+    ]
+
+    # 「GCNの発表」はカタカナに隣り合わないため開かず、従来どおり表記一致のGCNだけを返す。
+    assert [entry.surface for entry in select_glossary("GCNの発表", entries, max_entries=48)] == ["GCN"]
+    assert score_entry_readings(GlossaryEntry("グラフ畳み込み", ("ジーシーエヌ",)), "GCNの発表") == 0.0
+    # 7文字以上の英字区間は開かない。
+    assert select_glossary("ライトabcdefgの", entries, max_entries=48) == []
+    # 数字を含む英数字区間は開かず、従来どおり表記一致のGCNだけを返す。
+    assert [entry.surface for entry in select_glossary("ライトgcn2の", entries, max_entries=48)] == ["GCN"]
+    # カタカナとの間に空白がある英字区間は開かない。
+    assert [entry.surface for entry in select_glossary("ライト gcnの発表", entries, max_entries=48)] == ["GCN"]
 
 
 def test_select_does_not_convert_hiragana_text_to_katakana():

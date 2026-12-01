@@ -600,6 +600,57 @@ def _digit_spoken_variants(text: str) -> list[str]:
     ]
 
 
+# カタカナに隣接する英字を一字読みへ開く最大文字数。長い英単語を開いて誤検出を増やさないための上限。
+_ADJACENT_LATIN_MAX_LENGTH = 6
+
+
+def _expand_kana_adjacent_latin(text: str) -> str | None:
+    """カタカナに空白なしで隣り合う1〜6文字の英字区間を一字読みへ開いた文を返す。対象が無ければNone。
+
+    ASRが用語の一部だけを英字で書く場合（「ライトgcn」など）でも、読みのカタカナ区間と照合できるようにする。
+    """
+    if text.isascii():
+        return None
+    normalized = unicodedata.normalize("NFKC", text)
+    changed = False
+
+    def replace_token(match: re.Match[str]) -> str:
+        nonlocal changed
+        token = match.group(0)
+        if len(token) > _ADJACENT_LATIN_MAX_LENGTH or not token.isalpha():
+            return token
+        start, end = match.span()
+        adjacent_left = start > 0 and _is_katakana_character(normalized[start - 1])
+        adjacent_right = end < len(normalized) and _is_katakana_character(normalized[end])
+        if not (adjacent_left or adjacent_right):
+            return token
+        changed = True
+        return "".join(_ENGLISH_LETTER_READINGS[character.upper()] for character in token)
+
+    expanded = _ASCII_TOKEN_PATTERN.sub(replace_token, normalized)
+    return expanded if changed else None
+
+
+def _append_unique_runs(base: list[_TextRun], extra: Sequence[_TextRun]) -> list[_TextRun]:
+    """既存のカタカナ区間と同じ正規化文字列を省き、新しい区間だけを末尾へ足す。"""
+    seen = {run.text for run in base}
+    added: list[_TextRun] = []
+    for run in extra:
+        if run.text not in seen:
+            seen.add(run.text)
+            added.append(run)
+    return base + added if added else base
+
+
+def _reading_kana_runs(text: str) -> list[_TextRun]:
+    """読みの照合に使うカタカナ区間を、元の文と隣接英字を一字読みに開いた文から集めて返す。"""
+    runs = _text_runs(text, "kana", ignore_long_vowel=True)
+    expanded = _expand_kana_adjacent_latin(text)
+    if expanded is None:
+        return runs
+    return _append_unique_runs(runs, _text_runs(expanded, "kana", ignore_long_vowel=True))
+
+
 def _selection_surface_key(text: str) -> str:
     """英字表記を小文字化し、空白・記号を除いた検索キーへそろえる。"""
     normalized = unicodedata.normalize("NFKC", text).casefold()
@@ -859,11 +910,13 @@ class GlossaryIndex:
             return []
         if min_score is None:
             min_score = self.min_score
-        kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
+        kana_runs = _reading_kana_runs(text)
         latin_runs = _text_runs(text, "latin")
         romanized_runs = _romanized_runs(text)
         for variant in _digit_spoken_variants(text):
-            kana_runs = kana_runs + _text_runs(variant, "kana", ignore_long_vowel=True)
+            kana_runs = _append_unique_runs(
+                kana_runs, _text_runs(variant, "kana", ignore_long_vowel=True)
+            )
             romanized_runs = romanized_runs + _romanized_runs(variant)
         scores: dict[int, float] = {}
         candidate_indexes = self._candidate_key_indexes(kana_runs, latin_runs, romanized_runs)
@@ -1072,10 +1125,16 @@ def score_entry(
     latin_runs: list[_TextRun],
 ) -> float:
     """読みはカタカナ区間、英字の表記は英数字区間で照合して最高点を返す。"""
+    expanded = _expand_kana_adjacent_latin(text)
+    reading_runs = (
+        _append_unique_runs(kana_runs, _text_runs(expanded, "kana", ignore_long_vowel=True))
+        if expanded is not None
+        else kana_runs
+    )
     scores = [
         match.score
         for reading in entry.readings
-        for match in _find_matches_in_runs(reading, kana_runs, "kana", 0.0, True, True, True)
+        for match in _find_matches_in_runs(reading, reading_runs, "kana", 0.0, True, True, True)
     ]
     if entry.surface in text:
         scores.append(100.0)
@@ -1099,7 +1158,7 @@ def score_entry_in_text(entry: GlossaryEntry, text: str) -> float:
 
 def score_entry_readings(entry: GlossaryEntry, text: str) -> float:
     """surface一致を除き、用語の読みだけでASR出力との類似度を返す。"""
-    kana_runs = _text_runs(text, "kana", ignore_long_vowel=True)
+    kana_runs = _reading_kana_runs(text)
     return max(
         (
             match.score
