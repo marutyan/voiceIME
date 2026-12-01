@@ -303,6 +303,8 @@ public final class PasteController {
     private let modifierPollInterval: Duration
     private let modifierWaitTimeout: Duration
     private let restoreDelay: Duration
+    /// 貼り付けのたびに句読点の形を返す。既定は整形結果のまま。
+    private let punctuationStyle: @MainActor () -> PunctuationStyle
 
     public init(
         pasteboard: PasteboardClient = SystemPasteboardClient(),
@@ -310,7 +312,8 @@ public final class PasteController {
         inputDriver: PasteInputDriver = SystemPasteInputDriver(),
         modifierPollInterval: Duration = .milliseconds(20),
         modifierWaitTimeout: Duration = .seconds(2),
-        restoreDelay: Duration = .milliseconds(250)
+        restoreDelay: Duration = .milliseconds(250),
+        punctuationStyle: @escaping @MainActor () -> PunctuationStyle = { .asWritten }
     ) {
         self.pasteboard = pasteboard
         self.targetProvider = targetProvider
@@ -318,6 +321,7 @@ public final class PasteController {
         self.modifierPollInterval = modifierPollInterval
         self.modifierWaitTimeout = modifierWaitTimeout
         self.restoreDelay = restoreDelay
+        self.punctuationStyle = punctuationStyle
     }
 
     /// 録音開始時の宛先スナップショットを取得する。
@@ -334,7 +338,7 @@ public final class PasteController {
     /// `expectedTarget` を照合したうえで一時データとして貼り付け、外部更新が無ければ元のクリップボードを復元する。
     /// `expectedTarget` が `nil` の場合（「最後の結果をもう一度貼る」など）は現在の前面アプリへそのまま貼る。
     public func paste(text: String, expectedTarget: PasteTarget?) async -> PasteOutcome {
-        let sanitized = text.replacingOccurrences(of: "\0", with: "")
+        let sanitized = punctuationStyle().apply(to: text.replacingOccurrences(of: "\0", with: ""))
         guard !sanitized.isEmpty else {
             return .skippedEmpty
         }

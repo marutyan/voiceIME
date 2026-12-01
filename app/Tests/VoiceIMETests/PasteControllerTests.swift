@@ -382,4 +382,38 @@ final class PasteControllerTests: XCTestCase {
             board.currentSnapshot.items.first?.entries.first(where: { $0.type == "org.nspasteboard.TransientType" })
         )
     }
+
+    func testPunctuationStyleFollowsInputMethodSetting() {
+        let text = "えっと、3.5倍です。A, B．C，D"
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(0).apply(to: text), "えっと、3.5倍です。A, B。C、D")
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(1).apply(to: text), "えっと，3.5倍です。A, B。C，D")
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(2).apply(to: text), "えっと、3.5倍です．A, B．C、D")
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(3).apply(to: text), "えっと，3.5倍です．A, B．C，D")
+        // 未設定と範囲外の値では整形結果を変えない。
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(nil).apply(to: text), text)
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(9).apply(to: text), text)
+    }
+
+    func testPasteAppliesPunctuationStyle() async {
+        let board = MockPasteboardClient()
+        let target = PasteTarget(pid: 1)
+        let driver = MockPasteInputDriver()
+        var pastedText: String?
+        driver.onSendCommandV = {
+            let data = board.currentSnapshot.items.first?.entries.first(where: { $0.type == "public.utf8-plain-text" })?.data
+            pastedText = data.flatMap { String(data: $0, encoding: .utf8) }
+        }
+        let controller = PasteController(
+            pasteboard: board,
+            targetProvider: MockTargetProvider(target: target),
+            inputDriver: driver,
+            modifierPollInterval: .milliseconds(5),
+            modifierWaitTimeout: .milliseconds(100),
+            restoreDelay: .milliseconds(10),
+            punctuationStyle: { PunctuationStyle(comma: "，", period: "．") }
+        )
+
+        _ = await controller.paste(text: "確認して、直します。", expectedTarget: target)
+        XCTAssertEqual(pastedText, "確認して，直します．")
+    }
 }
