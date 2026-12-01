@@ -111,15 +111,6 @@ class _FinalizeJob:
 
 
 @dataclass(frozen=True)
-class _SpeculativeSecondPass:
-    """補助ASRを待つ間に、1回目の文だけで先行実行した2回目のヒントと結果。"""
-
-    hints: tuple[Term, ...]
-    hint_format: str
-    result: Transcription | None
-
-
-@dataclass(frozen=True)
 class MergedEdit:
     """2回目の差分区間と、採否の根拠を記録する。"""
 
@@ -1080,27 +1071,16 @@ class RecognitionEngine:
         primary_fn: Callable[[], Transcription],
         audio: np.ndarray,
         timings: dict[str, float],
-        *,
-        speculative_fn: (
-            Callable[[Transcription, dict[str, float]], _SpeculativeSecondPass | None] | None
-        ) = None,
-    ) -> tuple[Transcription, str | None, _SpeculativeSecondPass | None]:
-        """主ASRと補助ASRをスレッドで同時実行し、補助ASRの失敗時は警告のみ出して続行する。
-
-        `speculative_fn`がある場合は、主ASRの1回目に続けて同じ子スレッド内で先行の2回目も実行する。
-        """
+    ) -> tuple[Transcription, str | None]:
+        """主ASRと補助ASRをスレッドで同時実行し、補助ASRの失敗時は警告のみ出して続行する。"""
         assert self.aux_transcriber is not None
         primary_box: dict[str, object] = {}
-        primary_timings: dict[str, float] = {}
 
         def run_primary() -> None:
-            """主ASRの1回目と、必要な場合だけ先行の2回目を子スレッド内で計測する。"""
+            """主ASRの呼び出しだけを子スレッド内で計測する。"""
             try:
-                with _measure(primary_timings, "asr_first_pass"):
-                    first_pass = primary_fn()
-                primary_box["result"] = first_pass
-                if speculative_fn is not None:
-                    primary_box["speculative"] = speculative_fn(first_pass, primary_timings)
+                with _measure(timings, "asr_first_pass"):
+                    primary_box["result"] = primary_fn()
             except BaseException as error:
                 primary_box["error"] = error
 
@@ -1123,63 +1103,11 @@ class RecognitionEngine:
             )
         finally:
             thread.join()
-            for stage, elapsed in primary_timings.items():
-                timings[stage] = timings.get(stage, 0.0) + elapsed
             timings["asr_parallel"] = time.perf_counter() - parallel_started
 
         if "error" in primary_box:
             raise primary_box["error"]  # type: ignore[misc]
-        return (
-            primary_box["result"],  # type: ignore[return-value]
-            aux_text,
-            primary_box.get("speculative"),  # type: ignore[return-value]
-        )
-
-    def _run_speculative_second_pass(
-        self,
-        first_pass: Transcription,
-        audio: np.ndarray,
-        glossary: list[GlossaryEntry],
-        screen_glossary: list[GlossaryEntry] | None,
-        timings: dict[str, float],
-    ) -> _SpeculativeSecondPass | None:
-        """1回目の文だけでヒントを選び、2回目を行う条件なら先行実行した結果を返す。"""
-        if not isinstance(first_pass.text, str):
-            return None
-        try:
-            selected = _select_two_pass_hints(
-                first_pass.text,
-                first_pass.text,
-                glossary,
-                self.asr_hint_format,
-                screen_glossary,
-                two_pass_policy=self.two_pass_policy,
-                selection_index=self.glossary_index,
-            )
-        except Exception:
-            logger.warning(
-                "先行の2回目のヒント選択に失敗したため通常経路へ戻します",
-                exc_info=True,
-            )
-            return None
-        if selected is None:
-            return None
-        speculative_hints, _ = selected
-        hints_snapshot = tuple(speculative_hints)
-        speculative_result: Transcription | None = None
-        try:
-            with _measure(timings, "asr_second_pass_speculative"):
-                speculative_result = self.transcriber.transcribe(audio, speculative_hints)
-        except Exception:
-            logger.warning(
-                "先行の2回目の認識に失敗したため通常経路へ戻します",
-                exc_info=True,
-            )
-        return _SpeculativeSecondPass(
-            hints=hints_snapshot,
-            hint_format=self.asr_hint_format,
-            result=speculative_result,
-        )
+        return primary_box["result"], aux_text  # type: ignore[return-value]
 
     def _transcribe_with_hints(
         self,
@@ -1199,26 +1127,13 @@ class RecognitionEngine:
         if mode == "static":
             with _measure(timings, "asr_glossary_selection"):
                 hints = asr_hints(glossary, self.asr_hint_format)
-        speculative: _SpeculativeSecondPass | None = None
         if self.aux_transcriber is None:
             with _measure(timings, "asr_first_pass"):
                 first_pass = self.transcriber.transcribe(audio, hints)
             aux_text = None
         else:
-            speculative_fn = (
-                (
-                    lambda first, primary_timings: self._run_speculative_second_pass(
-                        first, audio, glossary, screen_glossary, primary_timings
-                    )
-                )
-                if mode == "two-pass"
-                else None
-            )
-            first_pass, aux_text, speculative = self._run_with_aux(
-                lambda: self.transcriber.transcribe(audio, hints),
-                audio,
-                timings,
-                speculative_fn=speculative_fn,
+            first_pass, aux_text = self._run_with_aux(
+                lambda: self.transcriber.transcribe(audio, hints), audio, timings
             )
         if mode != "two-pass":
             if self.aux_transcriber is not None and not isinstance(first_pass.text, str):
@@ -1239,7 +1154,6 @@ class RecognitionEngine:
             aux_text=aux_text,
             first_pass=first_pass,
             timings=timings,
-            _speculative=speculative,
         )
         selection_text = None
         if aux_text and aux_text.strip():
@@ -1324,50 +1238,6 @@ def transcribe_with_hints(
     )[1]
 
 
-def _select_two_pass_hints(
-    first_pass_text: str,
-    selection_text: str,
-    glossary: list[GlossaryEntry],
-    hint_format: str,
-    screen_glossary: list[GlossaryEntry] | None = None,
-    *,
-    two_pass_policy: str = "always",
-    selection_index: GlossaryIndex | None = None,
-) -> tuple[list[Term], list[GlossaryEntry]] | None:
-    """two-passの2回目に渡すヒントと対応する用語一覧を選ぶ。2回目を省く条件ならNoneを返す。"""
-    index = selection_index
-    if index is None and any(entry.aliases for entry in glossary):
-        index = GlossaryIndex(glossary)
-    normalized_selection, alias_entries = (
-        index.replace_aliases(selection_text) if index is not None else (selection_text, [])
-    )
-    selected_from_speech = select_glossary(
-        normalized_selection,
-        glossary,
-        selection_index=index,
-    )
-    if not alias_entries and not selected_from_speech:
-        return None
-    all_candidates = [*alias_entries, *(screen_glossary or []), *selected_from_speech]
-    hints = asr_hints(all_candidates, hint_format)
-    if not hints:
-        return None
-    entries_by_surface: dict[str, GlossaryEntry] = {}
-    for entry in all_candidates:
-        entries_by_surface.setdefault(entry.surface, entry)
-    hinted_entries = [
-        entries_by_surface[term.surface]
-        for term in hints
-        if term.surface in entries_by_surface
-    ]
-    if two_pass_policy == "reading-near" and max(
-        (score_entry_readings(entry, first_pass_text) for entry in hinted_entries),
-        default=0.0,
-    ) < DEFAULT_MIN_SCORE:
-        return None
-    return hints, hinted_entries
-
-
 def transcribe_two_pass(
     transcriber: Transcriber,
     audio: np.ndarray,
@@ -1380,7 +1250,6 @@ def transcribe_two_pass(
     first_pass: Transcription | None = None,
     *,
     timings: dict[str, float] | None = None,
-    _speculative: _SpeculativeSecondPass | None = None,
 ) -> TwoPassResult:
     """two-passの結果を返す。1回目で語を選べなければ、画面語だけでは再認識しない。
 
@@ -1402,40 +1271,54 @@ def transcribe_two_pass(
     with _measure(timings, "selection_text_merge"):
         selection_text = _merge_selection_text(first_pass.text, aux_text)
     with _measure(timings, "asr_glossary_selection"):
-        selected = _select_two_pass_hints(
-            first_pass.text,
-            selection_text,
+        index = selection_index
+        if index is None and any(entry.aliases for entry in glossary):
+            index = GlossaryIndex(glossary)
+        normalized_selection, alias_entries = (
+            index.replace_aliases(selection_text) if index is not None else (selection_text, [])
+        )
+        selected_from_speech = select_glossary(
+            normalized_selection,
             glossary,
-            hint_format,
-            screen_glossary,
-            two_pass_policy=two_pass_policy,
-            selection_index=selection_index,
+            selection_index=index,
         )
-    if selected is None:
-        if _speculative is not None and timings is not None:
-            timings["asr_second_pass_speculative_hit"] = 0.0
-        return TwoPassResult(
-            first_pass,
-            first_pass,
-            aux_text=aux_text,
-            selection_text=selection_text,
-        )
-    hints, hinted_entries = selected
+        if not alias_entries and not selected_from_speech:
+            return TwoPassResult(
+                first_pass,
+                first_pass,
+                aux_text=aux_text,
+                selection_text=selection_text,
+            )
+        all_candidates = [*alias_entries, *(screen_glossary or []), *selected_from_speech]
+        hints = asr_hints(all_candidates, hint_format)
+        if not hints:
+            return TwoPassResult(
+                first_pass,
+                first_pass,
+                aux_text=aux_text,
+                selection_text=selection_text,
+            )
+        entries_by_surface: dict[str, GlossaryEntry] = {}
+        for entry in all_candidates:
+            entries_by_surface.setdefault(entry.surface, entry)
+        hinted_entries = [
+            entries_by_surface[term.surface]
+            for term in hints
+            if term.surface in entries_by_surface
+        ]
+        if two_pass_policy == "reading-near" and max(
+            (score_entry_readings(entry, first_pass.text) for entry in hinted_entries),
+            default=0.0,
+        ) < DEFAULT_MIN_SCORE:
+            return TwoPassResult(
+                first_pass,
+                first_pass,
+                aux_text=aux_text,
+                selection_text=selection_text,
+            )
 
-    if (
-        _speculative is not None
-        and _speculative.result is not None
-        and _speculative.hint_format == hint_format
-        and _speculative.hints == tuple(hints)
-    ):
-        if timings is not None:
-            timings["asr_second_pass_speculative_hit"] = 1.0
-        second_pass = _speculative.result
-    else:
-        if _speculative is not None and timings is not None:
-            timings["asr_second_pass_speculative_hit"] = 0.0
-        with _measure(timings, "asr_second_pass"):
-            second_pass = transcriber.transcribe(audio, hints)
+    with _measure(timings, "asr_second_pass"):
+        second_pass = transcriber.transcribe(audio, hints)
     if two_pass_policy == "segment-merge":
         with _measure(timings, "asr_segment_merge"):
             merged = merge_two_pass_text(
