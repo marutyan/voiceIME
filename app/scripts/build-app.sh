@@ -2,6 +2,20 @@
 # VoiceIME のリリース実行ファイルをビルドし、メニューバー常駐用の .app バンドルへ包んで ad-hoc 署名する。
 set -euo pipefail
 
+# PNG画像の中央を正方形に切り抜き、アイコンに必要な各寸法をそろえて .icns を作る。失敗したら0以外を返す。
+make_app_icon() {
+    local source_png="$1" iconset_dir="$2" output_icns="$3" short_side size
+    short_side="$(sips -g pixelWidth -g pixelHeight "$source_png" 2>/dev/null | awk '/pixel/ {print $2}' | sort -n | head -1)"
+    [[ "$short_side" =~ ^[0-9]+$ ]] || return 1
+    sips -c "$short_side" "$short_side" "$source_png" --out "$iconset_dir/square.png" > /dev/null 2>&1 || return 1
+    for size in 16 32 128 256 512; do
+        sips -z "$size" "$size" "$iconset_dir/square.png" --out "$iconset_dir/icon_${size}x${size}.png" > /dev/null 2>&1 || return 1
+        sips -z "$((size * 2))" "$((size * 2))" "$iconset_dir/square.png" --out "$iconset_dir/icon_${size}x${size}@2x.png" > /dev/null 2>&1 || return 1
+    done
+    rm "$iconset_dir/square.png"
+    iconutil -c icns "$iconset_dir" -o "$output_icns" 2>/dev/null
+}
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REPO_ROOT="$(cd "$APP_DIR/.." && pwd)"
@@ -64,17 +78,14 @@ ICON_PLIST_ENTRY=""
 if [[ -f "$AVATAR_PNG" ]]; then
     ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
     mkdir -p "$ICONSET_DIR"
-    # 短辺に合わせて中央を正方形に切り抜いてから、アイコンに必要な各寸法へ縮小・拡大する。
-    SHORT_SIDE="$(sips -g pixelWidth -g pixelHeight "$AVATAR_PNG" | awk '/pixel/ {print $2}' | sort -n | head -1)"
-    sips -c "$SHORT_SIDE" "$SHORT_SIDE" "$AVATAR_PNG" --out "$ICONSET_DIR/square.png" > /dev/null
-    for SIZE in 16 32 128 256 512; do
-        sips -z "$SIZE" "$SIZE" "$ICONSET_DIR/square.png" --out "$ICONSET_DIR/icon_${SIZE}x${SIZE}.png" > /dev/null
-        sips -z "$((SIZE * 2))" "$((SIZE * 2))" "$ICONSET_DIR/square.png" --out "$ICONSET_DIR/icon_${SIZE}x${SIZE}@2x.png" > /dev/null
-    done
-    rm "$ICONSET_DIR/square.png"
-    iconutil -c icns "$ICONSET_DIR" -o "$RESOURCES_DIR/AppIcon.icns"
-    ICON_PLIST_ENTRY="    <key>CFBundleIconFile</key>
+    # 画像が壊れていてもアプリの組み立ては続ける。失敗したらアイコンなしにする。
+    if make_app_icon "$AVATAR_PNG" "$ICONSET_DIR" "$RESOURCES_DIR/AppIcon.icns"; then
+        ICON_PLIST_ENTRY="    <key>CFBundleIconFile</key>
     <string>AppIcon</string>"
+    else
+        echo "キャラクター画像からアイコンを作れなかったため、アイコンなしで続けます: $AVATAR_PNG" >&2
+        rm -f "$RESOURCES_DIR/AppIcon.icns"
+    fi
 fi
 
 # XML特殊文字をエスケープしてプロジェクトルートを Info.plist へ埋め込む。
