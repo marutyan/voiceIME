@@ -1104,10 +1104,12 @@ def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_format
     result = next(event for event in events if event["type"] == "result")
     # 補助ASRもwarm-up（16000サンプル）と本番区間（ヒント無し）の両方で呼ばれる。
     assert aux.calls == [(16000, None), (1, None)]
-    # 2回目のヒントに、補助仮説由来のHorovodと主ASR由来のPyTorchが入る。
+    # 1回目だけでPyTorchを先行実行したあと、補助仮説でHorovodが加わり正しいヒントでやり直す。
+    assert len(primary.calls) == 4
     assert primary.calls[0] is None
     assert primary.calls[1] is None
-    assert {term.surface for term in primary.calls[2] or []} == {"PyTorch", "Horovod"}
+    assert primary.calls[2] == [Term("PyTorch", "パイトーチ")]
+    assert {term.surface for term in primary.calls[3] or []} == {"PyTorch", "Horovod"}
     # segment-merge後（「これ」は読みが合わず維持）が整形の入力文になる。
     assert result["raw_text"] == "PyTorchでこれを使う"
     assert formatter.text_calls == ["音声入力", "PyTorchでこれを使う"]
@@ -1124,9 +1126,12 @@ def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_format
         "all_segments.asr_parallel",
         "all_segments.selection_text_merge",
         "all_segments.asr_glossary_selection",
+        "all_segments.asr_second_pass_speculative",
+        "all_segments.asr_second_pass_speculative_hit",
         "all_segments.asr_second_pass",
         "all_segments.asr_segment_merge",
     }
+    assert timings["all_segments.asr_second_pass_speculative_hit"] == 0.0
     assert {key for key in timings if key.startswith("finalize.")} == {
         "finalize.segment_join",
         "finalize.format_input_prepare",
@@ -1137,7 +1142,8 @@ def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_format
     }
     assert all(type(elapsed) in (float, int) and elapsed >= 0 for elapsed in timings.values())
     assert timings["all_segments.asr_parallel"] >= max(
-        timings["all_segments.asr_first_pass"], timings["all_segments.asr_aux"]
+        timings["all_segments.asr_first_pass"] + timings["all_segments.asr_second_pass_speculative"],
+        timings["all_segments.asr_aux"],
     )
 
 
@@ -1410,3 +1416,336 @@ def test_formatter_input_d_requires_aux_transcriber(tmp_path) -> None:
             asr_accepts_glossary=True,
             formatter_input="d",
         )
+
+
+def test_engine_speculative_second_pass_reuses_result_when_hints_match(tmp_path) -> None:
+    """補助ASRを待つ間に先行2回目を走らせ、ヒントが変わらなければ主ASRは本番2回だけで結果を再利用する。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
+    speculative_done = threading.Event()
+    aux_observed_speculative = False
+
+    class _PrimaryTranscriber:
+        """先行2回目の完了を補助ASR側へ通知する偽主ASR。"""
+
+        def __init__(self) -> None:
+            self.calls: list[list[Term] | None] = []
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.calls.append(glossary_terms)
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            if glossary_terms is None:
+                return Transcription("パイトーチで学習")
+            speculative_done.set()
+            return Transcription("PyTorchで学習")
+
+    class _SlowAuxTranscriber:
+        """先行2回目が終わるまで待ってから、同じヒントになる補助仮説を返す偽補助ASR。"""
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            nonlocal aux_observed_speculative
+            if len(audio) == 16000:
+                return Transcription("aux-warm-up")
+            aux_observed_speculative = speculative_done.wait(timeout=2.0)
+            return Transcription("PyTorchで学習")
+
+    primary = _PrimaryTranscriber()
+    formatter = FakeFormatter("PyTorchで学習。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        aux_transcriber=_SlowAuxTranscriber(),
+        formatter_input="d",
+    )
+
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    result = next(event for event in events if event["type"] == "result")
+    assert aux_observed_speculative is True
+    # warm-up 1回 + 本番2回（1回目と先行2回目）のみで、やり直しは行わない。
+    assert len(primary.calls) == 3
+    assert primary.calls == [None, None, [Term("PyTorch", "パイトーチ")]]
+    assert result["raw_text"] == "PyTorchで学習"
+    assert result["text"] == "PyTorchで学習。"
+    assert result["format_ok"] is True
+    assert formatter.text_calls[-1] == FormatterInput(
+        first_pass="パイトーチで学習",
+        combined_text="PyTorchで学習",
+        qwen_hypothesis="PyTorchで学習",
+    )
+    assert [entry.surface for entry in formatter.glossary_calls[-1]] == ["PyTorch"]
+    timings = result["timings"]
+    assert timings["all_segments.asr_second_pass_speculative"] >= 0.0
+    assert timings["all_segments.asr_second_pass_speculative_hit"] == 1.0
+    assert "all_segments.asr_second_pass" not in timings
+
+
+def test_engine_speculative_second_pass_reruns_when_hints_change(tmp_path) -> None:
+    """補助ASRの結果でヒントの内容または順序が変われば、正しいヒントで2回目をやり直す。"""
+    glossary = [
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+        GlossaryEntry("Horovod", ("ホロヴォド",), aliases=("ほろぼど",)),
+    ]
+
+    class _HintDependentTranscriber:
+        """受け取ったヒントの表記順に応じて別の結果を返す偽主ASR。"""
+
+        def __init__(self, first_text: str) -> None:
+            self.first_text = first_text
+            self.calls: list[list[Term] | None] = []
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.calls.append(glossary_terms)
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            if glossary_terms is None:
+                return Transcription(self.first_text)
+            surfaces = [term.surface for term in glossary_terms]
+            if surfaces == ["PyTorch"]:
+                return Transcription("PyTorchでこれを使う")
+            if surfaces == ["PyTorch", "Horovod"]:
+                return Transcription("PyTorchとHorovodの順")
+            if surfaces == ["Horovod", "PyTorch"]:
+                return Transcription("HorovodとPyTorchの順")
+            return Transcription("unexpected")
+
+    # (1) 補助ASRで語が増える場合：先行2回目を捨てて正しい2語ヒントでやり直す。
+    primary_added = _HintDependentTranscriber("パイトーチでこれを使う")
+    engine_added = make_engine(
+        tmp_path / "added",
+        transcriber=primary_added,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="always",
+        aux_transcriber=FakeTranscriber({0: "パイトーチでホロヴォドを使う"}),
+    )
+    events_added, _ = run_messages(
+        engine_added,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+    result_added = next(event for event in events_added if event["type"] == "result")
+    assert len(primary_added.calls) == 4
+    assert primary_added.calls == [
+        None,
+        None,
+        [Term("PyTorch", "パイトーチ")],
+        [Term("PyTorch", "パイトーチ"), Term("Horovod", "ホロヴォド")],
+    ]
+    assert result_added["raw_text"] == "PyTorchとHorovodの順"
+    assert result_added["text"] == "PyTorchとHorovodの順"
+    assert result_added["timings"]["all_segments.asr_second_pass_speculative"] >= 0.0
+    assert result_added["timings"]["all_segments.asr_second_pass_speculative_hit"] == 0.0
+    assert result_added["timings"]["all_segments.asr_second_pass"] >= 0.0
+
+    # (2) 同じ2語でも順序が変わる場合：別名一致で先頭が変わるためやり直す。
+    primary_reordered = _HintDependentTranscriber("パイトーチとホロヴォド")
+    engine_reordered = make_engine(
+        tmp_path / "reordered",
+        transcriber=primary_reordered,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="always",
+        aux_transcriber=FakeTranscriber({0: "パイトーチとほろぼど"}),
+    )
+    events_reordered, _ = run_messages(
+        engine_reordered,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+    result_reordered = next(event for event in events_reordered if event["type"] == "result")
+    assert len(primary_reordered.calls) == 4
+    assert primary_reordered.calls == [
+        None,
+        None,
+        [Term("PyTorch", "パイトーチ"), Term("Horovod", "ホロヴォド")],
+        [Term("Horovod", "ホロヴォド"), Term("PyTorch", "パイトーチ")],
+    ]
+    assert result_reordered["raw_text"] == "HorovodとPyTorchの順"
+    assert result_reordered["text"] == "HorovodとPyTorchの順"
+    assert result_reordered["timings"]["all_segments.asr_second_pass_speculative"] >= 0.0
+    assert result_reordered["timings"]["all_segments.asr_second_pass_speculative_hit"] == 0.0
+    assert result_reordered["timings"]["all_segments.asr_second_pass"] >= 0.0
+
+
+def test_engine_speculative_second_pass_exception_falls_back_with_warning(tmp_path, caplog) -> None:
+    """先行の2回目が例外を出しても警告を出して通常経路へ戻し、最終結果は今までと同じにする。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
+
+    class _SpeculativeFailingTranscriber:
+        """先行2回目（ヒント付きの初回呼び出し）だけ例外を出し、やり直しで正常に返す偽主ASR。"""
+
+        def __init__(self) -> None:
+            self.calls: list[list[Term] | None] = []
+            self.hinted_calls = 0
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.calls.append(glossary_terms)
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            if glossary_terms is None:
+                return Transcription("パイトーチで学習")
+            self.hinted_calls += 1
+            if self.hinted_calls == 1:
+                raise RuntimeError("speculative crashed")
+            return Transcription("PyTorchで学習")
+
+    primary = _SpeculativeFailingTranscriber()
+    formatter = FakeFormatter("PyTorchで学習。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        aux_transcriber=FakeTranscriber({0: "PyTorchで学習"}),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="voiceime.engine"):
+        events, _ = run_messages(
+            engine,
+            [
+                {"type": "start", "session_id": "s1"},
+                {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+                {"type": "finish", "session_id": "s1", "mode": "formatted"},
+                {"type": "shutdown"},
+            ],
+        )
+
+    result = next(event for event in events if event["type"] == "result")
+    assert not any(event["type"] == "error" for event in events)
+    assert any(record.levelno == logging.WARNING and "先行の2回目" in record.message for record in caplog.records)
+    assert len(primary.calls) == 4
+    assert primary.calls == [
+        None,
+        None,
+        [Term("PyTorch", "パイトーチ")],
+        [Term("PyTorch", "パイトーチ")],
+    ]
+    assert result["raw_text"] == "PyTorchで学習"
+    assert result["text"] == "PyTorchで学習。"
+    assert result["format_ok"] is True
+    timings = result["timings"]
+    assert timings["all_segments.asr_second_pass_speculative"] >= 0.0
+    assert timings["all_segments.asr_second_pass_speculative_hit"] == 0.0
+    assert timings["all_segments.asr_second_pass"] >= 0.0
+
+
+def test_engine_without_aux_or_when_second_pass_is_skipped_does_not_run_speculative(tmp_path) -> None:
+    """補助ASRなし、two-pass以外、2回目を省く条件では先行の2回目を実行せず呼び出し回数も変えない。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
+
+    # (1) 補助ASRなし + two-pass：主ASRは本番2回のみで先行関連のtimingsも付かない。
+    primary_no_aux = FakeTranscriber({0: ["パイトーチで学習", "PyTorchで学習"]})
+    engine_no_aux = make_engine(
+        tmp_path / "no-aux",
+        transcriber=primary_no_aux,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+    )
+    events_no_aux, _ = run_messages(
+        engine_no_aux,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+    result_no_aux = next(event for event in events_no_aux if event["type"] == "result")
+    assert len(primary_no_aux.calls) == 3
+    assert primary_no_aux.calls == [None, None, [Term("PyTorch", "パイトーチ")]]
+    assert result_no_aux["raw_text"] == "PyTorchで学習"
+    assert result_no_aux["timings"]["all_segments.asr_second_pass"] >= 0.0
+    assert "all_segments.asr_second_pass_speculative" not in result_no_aux["timings"]
+    assert "all_segments.asr_second_pass_speculative_hit" not in result_no_aux["timings"]
+
+    # (2) 補助ASRあり + static（two-pass以外）：主ASRは本番1回のみで先行の2回目を走らせない。
+    primary_static = FakeTranscriber({0: "PyTorchで学習"})
+    engine_static = make_engine(
+        tmp_path / "static",
+        transcriber=primary_static,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_mode="static",
+        asr_hint_format="surface-reading",
+        aux_transcriber=FakeTranscriber({0: "PyTorchで学習"}),
+    )
+    events_static, _ = run_messages(
+        engine_static,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+    result_static = next(event for event in events_static if event["type"] == "result")
+    assert len(primary_static.calls) == 2
+    assert primary_static.calls == [None, [Term("PyTorch", "パイトーチ")]]
+    assert result_static["raw_text"] == "PyTorchで学習"
+    assert "all_segments.asr_second_pass" not in result_static["timings"]
+    assert "all_segments.asr_second_pass_speculative" not in result_static["timings"]
+    assert "all_segments.asr_second_pass_speculative_hit" not in result_static["timings"]
+
+    # (3) 補助ASRあり + two-pass（reading-near）で読みが近くない1回目：2回目を省くため先行もしない。
+    primary_reading_near = FakeTranscriber({0: "PyTorchです"})
+    engine_reading_near = make_engine(
+        tmp_path / "reading-near",
+        transcriber=primary_reading_near,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="reading-near",
+        aux_transcriber=FakeTranscriber({0: "PyTorchです"}),
+    )
+    events_reading_near, _ = run_messages(
+        engine_reading_near,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+    result_reading_near = next(event for event in events_reading_near if event["type"] == "result")
+    assert len(primary_reading_near.calls) == 2
+    assert primary_reading_near.calls == [None, None]
+    assert result_reading_near["raw_text"] == "PyTorchです"
+    assert "all_segments.asr_second_pass" not in result_reading_near["timings"]
+    assert "all_segments.asr_second_pass_speculative" not in result_reading_near["timings"]
+    assert "all_segments.asr_second_pass_speculative_hit" not in result_reading_near["timings"]

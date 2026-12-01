@@ -47,7 +47,7 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 
 ### 段ごとの所要時間
 
-`result`の`timings`は、段の名前をキー、経過秒を値とする辞書。履歴とベンチマークのE2E出力行にも同じ辞書を記録する。
+`result`の`timings`は、段の名前をキー、経過秒（`asr_second_pass_speculative_hit`は採用可否・採用回数）を値とする辞書。履歴とベンチマークのE2E出力行にも同じ辞書を記録する。
 
 区間ごとの段には`all_segments.`（録音中に完了した区間を含む、全区間での合計）と、`last_segment.`（`finish`を受けた後に処理が完了した最後の区間の値）が付く。最後の区間が`finish`をまたいだ場合は、その区間で各段にかかった時間を全て含む。全区間が`finish`より前に完了した場合は`last_segment.`のキーを省く。実行されなかった段のキーも省く。
 
@@ -59,7 +59,9 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 | `asr_parallel` | 主・補助ASRを実行するスレッドの起動準備から、両方の処理が終わるまでの経過時間 |
 | `selection_text_merge` | 用語選択に使う主・補助ASRの文の結合 |
 | `asr_glossary_selection` | 用語の選択、ヒントの組み立て、読みの近さによる再認識の判定 |
-| `asr_second_pass` | ヒントを渡した主ASRの2回目の呼び出し |
+| `asr_second_pass_speculative` | 補助ASRを待つ間に、1回目の文だけで選んだヒントを使って主ASRスレッドで先行実行した2回目の呼び出し |
+| `asr_second_pass_speculative_hit` | 先行の2回目の結果を採用できたか（1区間あたり採用なら`1.0`、不採用なら`0.0`。`all_segments.`は先行実行した区間の採用回数の合計） |
+| `asr_second_pass` | ヒントを渡した主ASRの2回目の呼び出し。先行の2回目を採用できた区間では再実行しないため、このキーを省く |
 | `asr_segment_merge` | `segment-merge`で1回目と2回目の認識結果の差分を結合 |
 | `asr_second_pass_check` | `no-farther`で1回目と2回目の用語との一致度を計算 |
 | `formatter_selection_text` | 補助仮説がないとき、1回目だけに現れた別名を整形の用語選択へ引き継ぐ処理 |
@@ -76,7 +78,7 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 | `format_confirmed_replacements` | 整形出力への確定置換 |
 | `format_output_check` | 整形出力を採用できるかの検査 |
 
-`asr_parallel`には`asr_first_pass`と`asr_aux`の実行時間が重なって含まれる。既存の`asr_latency_s`、`format_latency_s`、`total_latency_s`は従来の計測範囲を保つ。
+`asr_parallel`には`asr_first_pass`、先行実行したときの`asr_second_pass_speculative`、`asr_aux`の実行時間が重なって含まれる。既存の`asr_latency_s`、`format_latency_s`、`total_latency_s`は従来の計測範囲を保つ。
 
 ## 設定と保存先
 
