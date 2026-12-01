@@ -47,10 +47,11 @@
   .pill.show { opacity: 1; transform: none; }
   .avatar { position: absolute; left: var(--avatar-inset); top: 3px; width: var(--avatar); height: var(--avatar); border-radius: 50%;
     overflow: hidden; }
+  .avatar { background: #fff; }
   .avatar svg { width: 100%; height: 100%; display: block; }
-  .pill.listening .avatar svg { animation: bob 1.6s ease-in-out infinite; }
-  .pill.processing .avatar svg { animation: think 0.9s ease-in-out infinite; }
-  .pill.done .avatar svg { animation: hop .36s ease-out 1; }
+  .pill.listening .avatar > * { animation: bob 1.6s ease-in-out infinite; }
+  .pill.processing .avatar > * { animation: think 0.9s ease-in-out infinite; }
+  .pill.done .avatar > * { animation: hop .36s ease-out 1; }
   @keyframes bob { 50% { transform: translateY(-1.5px); } }
   @keyframes think { 50% { transform: rotate(-6deg); } }
   @keyframes hop { 40% { transform: translateY(-5px) scale(1.06); } }
@@ -90,10 +91,10 @@
     <button class="primary" id="hold">押している間だけ話す（ここを長押し）</button>
     <button id="demo">一連の流れを自動で再生</button>
     <label>キャラクター
-      <select id="face"><option value="mochi">A もち</option><option value="drop">B しずく</option><option value="cat">C ねこ</option></select>
+      <select id="face"><option value="user">本人の画像（カエル）</option><option value="mochi">A もち</option><option value="drop">B しずく</option><option value="cat">C ねこ</option></select>
     </label>
     <label>音
-      <select id="sound"><option value="pop">1 ぽこっ（木琴風）</option><option value="bell">2 ちりん（鈴風）</option><option value="none">なし</option></select>
+      <select id="sound"><option value="bell">ちりん（鈴風、採用）</option><option value="pop">ぽこっ（木琴風）</option><option value="none">なし</option></select>
     </label>
     <label><input type="checkbox" id="light" /> 明るい背景で見る</label>
   </div>
@@ -126,6 +127,8 @@
 <script>
 // キャラクターの絵。Muse の絵は使わず、丸の中に収まる単純な形を新しく描いた。
 const FACES = {
+  // 本人が指定した画像。リポジトリには入れず、試作の隣に置いたファイルを読む。カエルが丸の中央に来るよう拡大して切り抜く。
+  user: `<img src="avatar-user.png" alt="" style="width:100%;height:100%;object-fit:cover;object-position:62% 45%;transform:scale(1.5);background:#fff;display:block" />`,
   mochi: `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#f6efe2"/><ellipse cx="20" cy="26" rx="15" ry="13" fill="#fffaf0" stroke="#e3d6bd"/><circle cx="14.5" cy="23" r="1.6" fill="#3a3530"/><circle cx="25.5" cy="23" r="1.6" fill="#3a3530"/><path d="M17.5 27.5q2.5 2 5 0" fill="none" stroke="#3a3530" stroke-width="1.2" stroke-linecap="round"/><circle cx="11.5" cy="27" r="2" fill="#f7c4b8" opacity=".8"/><circle cx="28.5" cy="27" r="2" fill="#f7c4b8" opacity=".8"/></svg>`,
   drop: `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#dff1fb"/><path d="M20 6c6 8 11 13 11 19a11 11 0 0 1-22 0c0-6 5-11 11-19z" fill="#7cc4ee" stroke="#5aa9d8"/><circle cx="16" cy="24" r="1.7" fill="#1f3a4d"/><circle cx="24" cy="24" r="1.7" fill="#1f3a4d"/><path d="M17.5 28.5q2.5 1.8 5 0" fill="none" stroke="#1f3a4d" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="15" cy="16" rx="2" ry="3" fill="#fff" opacity=".6"/></svg>`,
   cat: `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#fde9c9"/><path d="M8 14l3-8 7 5h4l7-5 3 8v10a12 10 0 0 1-24 0z" fill="#f5a94a" stroke="#d98a2b"/><circle cx="15" cy="21" r="1.7" fill="#3b2a14"/><circle cx="25" cy="21" r="1.7" fill="#3b2a14"/><path d="M20 24v1.5m0 0q-2 2-4 .5m4-.5q2 2 4 .5" fill="none" stroke="#3b2a14" stroke-width="1.1" stroke-linecap="round"/></svg>`,
