@@ -1,4 +1,4 @@
-"""用語Tを残し、直後の名詞だけを言い直す型7の学習例を作る。"""
+"""用語Tを残す言い直しを、取り消す名詞がある型7・ない型8で作る。"""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,9 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "selfcorrection-patterns"))
 from build_rules import FILLERS, MARKERS_T3, TERM, finish, key, read  # noqa: E402
+
+# 型8には取り消す名詞Aがないため、Aに直接続ける合図を使わない。
+MARKERS_T8 = [cue for cue in MARKERS_T3 if cue != "じゃなくて"]
 
 # 名詞句は「の」の直後から2〜10文字。長音・漢字の繰り返し記号と全角英数字も含む。
 HEAD = re.compile(
@@ -51,7 +54,7 @@ def collect_candidates(rows: list[dict], excluded_ids: set[str], excluded_target
 
 
 def make_row(base: dict, site: re.Match, a: str, cue: str, repeated: bool,
-             with_particle: bool, filler: str, number: int, rng: random.Random) -> dict:
+             with_particle: bool, filler: str, number: int, rng: random.Random, kind: int = 7) -> dict:
     """名詞Bの前に言い直しを差し込み、元の欄を残して派生値を更新する。"""
     marked = base["spoken_marked"]
     head = marked[site.start():site.start("noun")]
@@ -61,14 +64,14 @@ def make_row(base: dict, site: re.Match, a: str, cue: str, repeated: bool,
     pos = site.start("noun")
     new = marked[:pos] + inserted + marked[pos:]
     # 新しい用語を加えないため、finish は vocab を参照しない。辞書の外部ファイルも読まない。
-    derived = finish(base, new, base["target_text"], "7", [], base.get("split", "train"), number, None, rng)
+    derived = finish(base, new, base["target_text"], str(kind), [], base.get("split", "train"), number, None, rng)
     row = dict(base)
     row.update({field: derived[field] for field in DERIVED_FIELDS})
     row.update({
-        "id": f"sc7-{number:05d}",
+        "id": f"sc{kind}-{number:05d}",
         "base_id": base["id"],
         "tags": list(base.get("tags") or []) + ["self_correction"],
-        "selfcorr_type": 7,
+        "selfcorr_type": kind,
         "selfcorr_head": {
             "start": site.start(), "term": site[1], "a": a, "b": site["noun"],
             "tail": site["tail"], "cue": cue, "repeated": repeated,
@@ -106,13 +109,16 @@ def check_row(row: dict, base: dict) -> list[str]:
         bad.append("target_changed")
     if info["with_particle"] and (site["tail"] == "、" or info["cue"] == "じゃなくて"):
         bad.append("invalid_particle")
-    if key(info["a"]) in key(site["noun"]):
+    if row["selfcorr_type"] == 7 and key(info["a"]) in key(site["noun"]):
         bad.append("a_is_part_of_b")
+    if row["selfcorr_type"] == 8 and (info["a"] or info["with_particle"] or info["cue"] not in MARKERS_T8):
+        bad.append("invalid_type8_insertion")
     return bad
 
 
-def build(rows: list[dict], count: int, seed: int, excluded_ids: set[str], excluded_targets: set[str]) -> tuple:
-    """元の行を重複させず、同じ用語は最大5行に抑えて型7を作り、全行を検査する。"""
+def build(rows: list[dict], count: int, seed: int, excluded_ids: set[str], excluded_targets: set[str],
+          kind: int = 7) -> tuple:
+    """元の行を重複させず、同じ用語は最大5行に抑えて型7・8を作り、全行を検査する。"""
     rng = random.Random(seed)
     candidates, pool, donors, top_count = collect_candidates(rows, excluded_ids, excluded_targets)
     rng.shuffle(candidates)
@@ -125,27 +131,30 @@ def build(rows: list[dict], count: int, seed: int, excluded_ids: set[str], exclu
         for site in sites:
             if term_counts[key(site[1])] >= 5:
                 continue
-            choices = [a for a in pool if key(a) not in key(site["noun"])
-                       and donors[a] - {base["id"]}]
-            if not choices:
-                continue
-            selected.append((base, site, rng.choice(choices), rng.choice(MARKERS_T3)))
+            a = ""
+            if kind == 7:
+                choices = [a for a in pool if key(a) not in key(site["noun"])
+                           and donors[a] - {base["id"]}]
+                if not choices:
+                    continue
+                a = rng.choice(choices)
+            selected.append((base, site, a, rng.choice(MARKERS_T3 if kind == 7 else MARKERS_T8)))
             term_counts[key(site[1])] += 1
             break
         else:
             skipped["no_available_site_or_a"] += 1
 
-    # 出力全体で半分を繰り返し、約3割を助詞つき・フィラーつきにする。
+    # 半分を繰り返し、約3割をフィラーつきにする。型7だけ約3割を助詞つきにする。
     size = len(selected)
     repeated = set(rng.sample(range(size), size // 2))
     particle_sites = [i for i, (_, site, _, cue) in enumerate(selected)
-                      if site["tail"] != "、" and cue != "じゃなくて"]
+                      if kind == 7 and site["tail"] != "、" and cue != "じゃなくて"]
     with_particle = set(rng.sample(particle_sites, min(round(size * 0.3), len(particle_sites))))
     with_filler = set(rng.sample(range(size), round(size * 0.3)))
     output, failures = [], Counter()
     for i, (base, site, a, cue) in enumerate(selected):
         filler = f"{{{rng.choice(FILLERS)}}}、" if i in with_filler else ""
-        row = make_row(base, site, a, cue, i in repeated, i in with_particle, filler, len(output) + 1, rng)
+        row = make_row(base, site, a, cue, i in repeated, i in with_particle, filler, len(output) + 1, rng, kind)
         bad = check_row(row, base)
         failures.update(bad)
         if not bad:
@@ -172,6 +181,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--count", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--type", type=int, choices=(7, 8), default=7)
     parser.add_argument("--exclude", type=Path, nargs="+", action="extend", default=[])
     args = parser.parse_args()
     if args.count < 0:
@@ -185,7 +195,7 @@ def main() -> int:
                 excluded_ids.add(row["id"])
             if row.get("target_text") is not None:
                 excluded_targets.add(row["target_text"])
-    output, report = build(read(args.source), args.count, args.seed, excluded_ids, excluded_targets)
+    output, report = build(read(args.source), args.count, args.seed, excluded_ids, excluded_targets, args.type)
     if len(output) != args.count:
         print(json.dumps(report, ensure_ascii=False, indent=2))
         print("指定行数を満たせないため、出力ファイルは作成しません。", file=sys.stderr)
