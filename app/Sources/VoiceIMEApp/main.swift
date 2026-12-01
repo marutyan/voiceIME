@@ -28,6 +28,11 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         action: #selector(toggleOverlay),
         keyEquivalent: ""
     )
+    private let recordingCueMenuItem = NSMenuItem(
+        title: "開始と終了の音",
+        action: #selector(toggleRecordingCue),
+        keyEquivalent: ""
+    )
     private let screenTextMenuItem = NSMenuItem(
         title: ScreenTextStatus.enabled.menuTitle,
         action: #selector(toggleScreenText),
@@ -130,6 +135,10 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
         overlayMenuItem.target = self
         menu.addItem(overlayMenuItem)
+
+        recordingCueMenuItem.target = self
+        recordingCueMenuItem.state = RecordingCuePlayer.isEnabled(in: .standard) ? .on : .off
+        menu.addItem(recordingCueMenuItem)
 
         screenTextMenuItem.target = self
         menu.addItem(screenTextMenuItem)
@@ -234,6 +243,12 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func toggleOverlay() {
         coordinator?.toggleOverlayEnabled()
+    }
+
+    @objc private func toggleRecordingCue() {
+        let enabled = !RecordingCuePlayer.isEnabled(in: .standard)
+        RecordingCuePlayer.setEnabled(enabled, in: .standard)
+        recordingCueMenuItem.state = enabled ? .on : .off
     }
 
     @objc private func toggleScreenText() {

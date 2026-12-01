@@ -193,7 +193,7 @@ public final class AppCoordinator {
         engineClient: EngineClient,
         audioRecorder: AudioRecorderProtocol = MicrophoneAudioRecorder(),
         hotkeyMonitor: HotkeyMonitoring = CGEventTapHotkeyMonitor(),
-        pasteController: PasteController = PasteController(),
+        pasteController: PasteController = PasteController(punctuationStyle: { PunctuationStyle.systemSetting() }),
         permissionChecker: PermissionChecking = SystemPermissionChecker(),
         notifier: UserNotifying = SystemUserNotifier(),
         screenTextReader: ScreenTextReading = ScreenTextReader(),
@@ -282,6 +282,7 @@ public final class AppCoordinator {
 
     /// エンジン起動・ホットキー監視開始・権限確認を一括で開始する。
     public func start() {
+        RecordingCuePlayer.shared.prepare(defaults: userDefaults)
         ensureTempDirectory()
         notifier.requestAuthorizationIfAvailable()
         engineClient.start()
@@ -554,6 +555,7 @@ public final class AppCoordinator {
 
         let continuation = pipelineContinuation
         do {
+            RecordingCuePlayer.shared.play(.start, defaults: userDefaults)
             // 画面の撮影・文字認識で録音の立ち上がりを遅らせないよう、先にマイク録音を即座に開始する。
             try audioRecorder.start(
                 onSamples: { [weak self] samples in
@@ -622,6 +624,7 @@ public final class AppCoordinator {
         let flushedTail: [Int16]
         do {
             flushedTail = try audioRecorder.stop()
+            RecordingCuePlayer.shared.play(.end, defaults: userDefaults)
         } catch {
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle

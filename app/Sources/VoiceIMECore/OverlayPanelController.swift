@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import ImageIO
 import QuartzCore
 
 /// フォーカスとクリックを奪わずに最前面へ表示するオーバーレイ用 `NSPanel`。
@@ -16,6 +17,7 @@ public final class OverlayPanel: NSPanel {
         .ignoresCycle,
     ]
 
+    /// クリックを透過する透明なパネルを指定フレームで作る。
     public init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -44,23 +46,22 @@ public final class OverlayPanel: NSPanel {
     }
 }
 
-/// 画面下中央ピル（案A）の `NSPanel` のライフサイクル・配置・アニメーション・音量波形更新を担うコントローラ。
+/// 録音表示のパネルを前面画面の下中央へ配置し、状態とマイク音量を反映する。
 @MainActor
 public final class OverlayPanelController: NSObject {
-    private static let horizontalShadowPadding: CGFloat = 48
-    private static let topShadowPadding: CGFloat = 36
-    private static let bottomShadowPadding: CGFloat = 56
-    private static let maxPillHeightBudget: CGFloat = 84
+    private static let horizontalShadowPadding: CGFloat = 32
+    private static let topShadowPadding: CGFloat = 26
+    private static let bottomShadowPadding: CGFloat = 42
     private static let canvasSize = CGSize(
-        width: OverlayMetrics.partialRecordingWidth + horizontalShadowPadding * 2,
-        height: maxPillHeightBudget + topShadowPadding + bottomShadowPadding
+        width: OverlayMetrics.errorMaxWidth + horizontalShadowPadding * 2,
+        height: OverlayMetrics.pillSize.height + topShadowPadding + bottomShadowPadding
     )
 
     private var panel: OverlayPanel?
     private var canvasView: OverlayCanvasView?
     private var currentState: OverlayState = .hidden
-    private var isObservingScreenChanges = false
 
+    /// パネルは最初に表示するときに作り、起動直後は非表示にする。
     public override init() {
         super.init()
     }
@@ -69,88 +70,66 @@ public final class OverlayPanelController: NSObject {
         NotificationCenter.default.removeObserver(self)
     }
 
-    /// オーバーレイの表示状態を反映し、必要に応じて表示・リサイズ・フェードアウトを行う。
+    /// 状態が変わったときだけ、表示やアニメーションを更新する。
     public func update(state: OverlayState) {
+        guard state != currentState else { return }
         let previousState = currentState
         currentState = state
 
-        if case .hidden = state {
-            guard let panel, let canvasView, panel.isVisible else {
-                canvasView?.stopRecordingAnimations()
-                return
-            }
-            let useDoneFade: Bool
-            if case .done = previousState {
-                useDoneFade = true
-            } else {
-                useDoneFade = false
-            }
-            canvasView.animateHide(isDoneFade: useDoneFade) { [weak panel] in
-                panel?.orderOut(nil)
-            }
+        if state == .hidden {
+            guard let panel, let canvasView, panel.isVisible else { return }
+            canvasView.animateHide { [weak panel] in panel?.orderOut(nil) }
             return
         }
 
         let (panel, canvasView) = ensurePanel()
-        let wasVisible = panel.isVisible && previousState.isVisible
-        if !wasVisible {
+        let isAppearing = !previousState.isVisible || !panel.isVisible
+        canvasView.apply(state: state)
+        if isAppearing {
             repositionPanelOnFrontmostScreen(panel)
-        }
-        canvasView.apply(state: state, animated: wasVisible)
-        if !panel.isVisible {
-            canvasView.prepareForShowAnimation()
+            canvasView.animateShow(fromHidden: !panel.isVisible)
             panel.orderFrontRegardless()
-            canvasView.animateShow()
-        } else if !previousState.isVisible {
-            // フェードアウト途中に新しい状態が来た場合は可視状態へ即時復帰させる。
-            panel.orderFrontRegardless()
-            canvasView.animateShow()
         }
     }
 
-    /// 録音中の正規化音量レベル（0.0〜1.0）を波形バーへ反映する。
+    /// 録音中の正規化音量（0.0〜1.0）を波形表示へ渡す。
     public func updateAudioLevel(_ level: Float) {
+        guard currentState == .recording else { return }
         canvasView?.setAudioLevel(level)
     }
 
     /// アプリ終了時などにアニメーションなしで即座にパネルを閉じる。
     public func hideImmediately() {
         currentState = .hidden
-        canvasView?.stopRecordingAnimations()
+        canvasView?.hideImmediately()
         panel?.orderOut(nil)
     }
 
+    /// 影の描画余白を持ったパネルを初回だけ作り、画面構成の変化を監視する。
     private func ensurePanel() -> (OverlayPanel, OverlayCanvasView) {
-        if let panel, let canvasView {
-            return (panel, canvasView)
-        }
+        if let panel, let canvasView { return (panel, canvasView) }
         let initialRect = NSRect(origin: .zero, size: Self.canvasSize)
         let panel = OverlayPanel(contentRect: initialRect)
-        let canvas = OverlayCanvasView(
-            frame: initialRect,
-            bottomInset: Self.bottomShadowPadding
-        )
+        let canvas = OverlayCanvasView(frame: initialRect, bottomInset: Self.bottomShadowPadding)
         panel.contentView = canvas
         self.panel = panel
         self.canvasView = canvas
-
-        if !isObservingScreenChanges {
-            isObservingScreenChanges = true
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(handleScreenParametersDidChange),
-                name: NSApplication.didChangeScreenParametersNotification,
-                object: nil
-            )
-        }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenParametersDidChange),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
         return (panel, canvas)
     }
 
+    /// Dock や画面構成が変わったら表示中のパネルを置き直す。
     @objc private func handleScreenParametersDidChange() {
         guard let panel, panel.isVisible else { return }
         repositionPanelOnFrontmostScreen(panel)
     }
 
+    /// 前面のウィンドウがある画面にパネルを配置する。
     private func repositionPanelOnFrontmostScreen(_ panel: OverlayPanel) {
         let screens = NSScreen.screens
         guard !screens.isEmpty else { return }
@@ -173,6 +152,7 @@ public final class OverlayPanelController: NSObject {
         panel.setFrame(frame, display: true)
     }
 
+    /// 最前面アプリの通常ウィンドウから表示先の画面を判断するための座標を得る。
     private static func frontmostWindowCGFrame() -> CGRect? {
         guard let frontApp = NSWorkspace.shared.frontmostApplication else {
             return nil
@@ -204,21 +184,19 @@ public final class OverlayPanelController: NSObject {
     }
 }
 
-// MARK: - Canvas & Pill Views
-
-/// 影余白を含む固定サイズキャンバス内で、ピル本体を下中央アンカーで配置・アニメーションするコンテナ。
+/// カプセルの下端を固定し、影と出入りのアニメーションを描く余白を持つ。
 @MainActor
 private final class OverlayCanvasView: NSView {
     private let bottomInset: CGFloat
-    private let pillView: OverlayPillView
-    private var visibilityGeneration: UInt64 = 0
+    private let pillView = OverlayPillView(frame: .zero)
+    private var hideTask: Task<Void, Never>?
 
+    /// カプセルを中央に置くための固定サイズのキャンバスを作る。
     init(frame: NSRect, bottomInset: CGFloat) {
         self.bottomInset = bottomInset
-        self.pillView = OverlayPillView(frame: .zero)
         super.init(frame: frame)
         wantsLayer = true
-        layer?.masksToBounds = false
+        pillView.layer?.opacity = 0
         addSubview(pillView)
     }
 
@@ -227,175 +205,149 @@ private final class OverlayCanvasView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func apply(state: OverlayState, animated: Bool) {
-        visibilityGeneration &+= 1
-        pillView.apply(state: state)
-        let targetSize = pillView.preferredSize(for: state)
-        let targetFrame = OverlayPanelLayout.pillFrameInCanvas(
-            pillSize: targetSize,
+    /// エラーでカプセルの横幅が変わっても中央と下端を揃える。
+    func apply(state: OverlayState) {
+        let pillSize = pillView.apply(state: state)
+        pillView.frame = OverlayPanelLayout.pillFrameInCanvas(
+            pillSize: pillSize,
             canvasSize: bounds.size,
             bottomInset: bottomInset
         )
-
-        if animated {
-            let duration = OverlayMetrics.stateTransitionDuration
-            let timing = CAMediaTimingFunction(name: .easeInEaseOut)
-            pillView.animateShadowTransition(to: CGRect(origin: .zero, size: targetSize), duration: duration, timing: timing)
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = duration
-                context.timingFunction = timing
-                context.allowsImplicitAnimation = true
-                pillView.animator().frame = targetFrame
-            }
-        } else {
-            pillView.frame = targetFrame
-            pillView.layoutSubtreeIfNeeded()
-        }
+        pillView.layoutSubtreeIfNeeded()
     }
 
+    /// 最新のマイク音量をカプセル側の波形へ渡す。
     func setAudioLevel(_ level: Float) {
         pillView.setAudioLevel(level)
     }
 
-    func stopRecordingAnimations() {
-        pillView.stopRecordingAnimations()
+    /// カプセルを下から浮かせ、途中で非表示が取り消された場合は現在の見た目から戻す。
+    func animateShow(fromHidden: Bool) {
+        hideTask?.cancel()
+        hideTask = nil
+        animateVisibility(true, fromHidden: fromHidden)
     }
 
-    func prepareForShowAnimation() {
-        visibilityGeneration &+= 1
+    /// アニメーションを止めてカプセルを退場させ、変形が終わったらパネルを閉じる。
+    func animateHide(completion: @escaping @MainActor () -> Void) {
+        pillView.stopMotion()
+        animateVisibility(false)
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(OverlayMetrics.pillTransformDuration))
+            guard let self, !Task.isCancelled else { return }
+            self.hideTask = nil
+            completion()
+        }
+    }
+
+    /// 後から古い退場処理が発火しないようにしてカプセルを消す。
+    func hideImmediately() {
+        hideTask?.cancel()
+        hideTask = nil
+        pillView.stopMotion()
         pillView.layer?.removeAllAnimations()
-        pillView.alphaValue = 0
-        pillView.layer?.transform = Self.centeredTransform(scale: 0.94, translateY: -4, in: pillView.bounds)
+        pillView.layer?.opacity = 0
     }
 
-    func animateShow() {
-        visibilityGeneration &+= 1
-        let timing = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = OverlayMetrics.showHideAnimationDuration
-            context.timingFunction = timing
-            pillView.animator().alphaValue = 1.0
-        }
-        if let pillLayer = pillView.layer {
-            let anim = CABasicAnimation(keyPath: "transform")
-            anim.fromValue = pillLayer.presentation()?.transform ?? pillLayer.transform
-            anim.toValue = CATransform3DIdentity
-            anim.duration = OverlayMetrics.showHideAnimationDuration
-            anim.timingFunction = timing
-            pillLayer.transform = CATransform3DIdentity
-            pillLayer.add(anim, forKey: "overlayShowTransform")
-        }
-    }
+    /// 試作と同じ時間で透明度と変形を別々に補間する。
+    private func animateVisibility(_ isVisible: Bool, fromHidden: Bool = false) {
+        guard let layer = pillView.layer else { return }
+        let hiddenScale = OverlayMetrics.pillHiddenScale
+        // レイヤーの基準点にかかわらず、拡大縮小はカプセル中央を基準にする。
+        let hidden = CATransform3DMakeAffineTransform(CGAffineTransform(
+            a: hiddenScale, b: 0, c: 0, d: hiddenScale,
+            tx: (0.5 - layer.anchorPoint.x) * layer.bounds.width * (1 - hiddenScale),
+            ty: (0.5 - layer.anchorPoint.y) * layer.bounds.height * (1 - hiddenScale)
+                - OverlayMetrics.pillHiddenOffset
+        ))
+        let opacity = CABasicAnimation(keyPath: "opacity")
+        opacity.fromValue = fromHidden ? Float(0) : (layer.presentation()?.opacity ?? layer.opacity)
+        opacity.toValue = isVisible ? Float(1) : Float(0)
+        opacity.duration = OverlayMetrics.pillOpacityDuration
+        opacity.timingFunction = CAMediaTimingFunction(controlPoints: 0.25, 0.1, 0.25, 1)
 
-    func animateHide(isDoneFade: Bool, completion: @escaping @MainActor () -> Void) {
-        visibilityGeneration &+= 1
-        let expectedGen = visibilityGeneration
-        let duration = isDoneFade
-            ? OverlayMetrics.doneFadeOutDuration
-            : OverlayMetrics.showHideAnimationDuration
-        let targetScale: CGFloat = isDoneFade ? 0.90 : 0.94
-        let targetTranslateY: CGFloat = isDoneFade ? 0 : -4
-        let timing = CAMediaTimingFunction(name: .easeInEaseOut)
+        let transform = CABasicAnimation(keyPath: "transform")
+        transform.fromValue = fromHidden ? hidden : (layer.presentation()?.transform ?? layer.transform)
+        transform.toValue = isVisible ? CATransform3DIdentity : hidden
+        transform.duration = OverlayMetrics.pillTransformDuration
+        transform.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1.2)
 
-        if let pillLayer = pillView.layer {
-            let targetTransform = Self.centeredTransform(
-                scale: targetScale,
-                translateY: targetTranslateY,
-                in: pillView.bounds
-            )
-            let anim = CABasicAnimation(keyPath: "transform")
-            anim.fromValue = pillLayer.presentation()?.transform ?? pillLayer.transform
-            anim.toValue = targetTransform
-            anim.duration = duration
-            anim.timingFunction = timing
-            pillLayer.transform = targetTransform
-            pillLayer.add(anim, forKey: "overlayHideTransform")
-        }
-
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = duration
-            context.timingFunction = timing
-            pillView.animator().alphaValue = 0
-        }, completionHandler: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self, self.visibilityGeneration == expectedGen else { return }
-                self.pillView.stopRecordingAnimations()
-                self.pillView.layer?.transform = CATransform3DIdentity
-                completion()
-            }
-        })
-    }
-
-    /// `anchorPoint = (0, 0)` の NSView レイヤーに対して、ビュー中心を基準とした拡大縮小と平行移動行列を作る。
-    private static func centeredTransform(scale: CGFloat, translateY: CGFloat, in bounds: CGRect) -> CATransform3D {
-        let cx = bounds.midX
-        let cy = bounds.midY
-        var t = CATransform3DIdentity
-        t = CATransform3DTranslate(t, cx, cy + translateY, 0)
-        t = CATransform3DScale(t, scale, scale, 1)
-        t = CATransform3DTranslate(t, -cx, -cy, 0)
-        return t
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.opacity = isVisible ? 1 : 0
+        layer.transform = isVisible ? CATransform3DIdentity : hidden
+        layer.add(opacity, forKey: "visibility.opacity")
+        layer.add(transform, forKey: "visibility.transform")
+        CATransaction.commit()
     }
 }
 
-/// 試作 `.pill-a` の外観（フロストガラス・2段影・枠線・ティント）と全状態コンテンツを描画するビュー。
+/// 暗いカプセルの表面と、キャラクター、波形、エラー文を描画する。
 @MainActor
 private final class OverlayPillView: NSView {
-    private var currentState: OverlayState = .hidden
-    private var currentPalette: OverlayThemePalette = .light
-    private var lastPartialRevision: Int = -1
-
-    // 背景と2段影（内側をくり抜いて半透明ピルの濁りを防ぐ）
-    private let shadowContainerLayer = CALayer()
-    private let shadowCutoutMaskLayer = CAShapeLayer()
-    private let primaryShadowLayer = CALayer()
-    private let secondaryShadowLayer = CALayer()
-
-    private let visualEffectView = NSVisualEffectView()
-    private let surfaceOverlayView = NSView()
-    private let stateTintView = NSView()
-    private let topHighlightView = NSView()
-    private let contentClipView = NSView()
-    private var suppressImmediateShadowPathUpdate = false
-
-    // 録音中コンテンツ
-    private let recordingContainer = NSView()
-    private let partialLabel = NSTextField(wrappingLabelWithString: "")
-    private let partialDividerView = NSView()
-    private let recDotView = OverlayRecordingDotView()
-    private let waveformView = OverlayWaveformBarsView()
-    private let timerLabel = NSTextField(labelWithString: "0:00")
-
-    // 処理中コンテンツ
-    private let processingContainer = NSView()
-    private let spinnerView = OverlaySpinnerView()
-    private let processingLabel = NSTextField(labelWithString: OverlayMetrics.processingText)
-
-    // 完了コンテンツ
-    private let doneContainer = NSView()
-    private let checkmarkView = OverlayCheckmarkView()
-
-    // エラーコンテンツ
-    private let errorContainer = NSView()
-    private let errorIconView = OverlayErrorIconView()
+    private let backdrop = NSVisualEffectView()
+    private let surface = NSView()
+    private let shadowLayer = CALayer()
+    private let shadowMask = CAShapeLayer()
+    private let avatar = OverlayAvatar()
+    private let waveform = CALayer()
     private let errorLabel = NSTextField(labelWithString: "")
+    private let bars = (0..<OverlayMetrics.barCount).map { _ in CALayer() }
 
-    // 録音中のみ動かすタイマー（波形30fps・経過秒更新・partial最新語フェード）
-    private var recordingFrameTimer: Timer?
-    private var recordingStartTime: TimeInterval = 0
-    private var lastDisplayedSecond: Int = -1
-    private var targetAudioLevel: Double = 0
-    private var smoothedAudioLevel: Double = 0
-    private var lastAudioLevelTimestamp: TimeInterval = 0
-    private var partialFadeStartTime: TimeInterval?
+    private var state: OverlayState = .hidden
+    private var timer: Timer?
+    private var phase: Double = 0
+    private var audioLevel: Float = 0
+    private var audioLevelTimestamp: TimeInterval = 0
 
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
+    /// 外観に依存しない色を設定し、背後のぼかしと波形のレイヤーを組み立てる。
+    override init(frame: NSRect) {
+        super.init(frame: frame)
         wantsLayer = true
-        layer?.masksToBounds = false
-        setupSurface()
-        setupContentViews()
-        applyTheme()
+        shadowLayer.shadowColor = NSColor.black.cgColor
+        shadowLayer.shadowOpacity = OverlayMetrics.shadowOpacity
+        shadowLayer.shadowOffset = CGSize(width: 0, height: -OverlayMetrics.shadowOffset)
+        shadowLayer.shadowRadius = OverlayMetrics.shadowBlur / 2
+        shadowMask.fillRule = .evenOdd
+        shadowLayer.mask = shadowMask
+        layer?.addSublayer(shadowLayer)
+
+        let radius = OverlayMetrics.pillSize.height / 2
+        backdrop.material = .hudWindow
+        backdrop.appearance = NSAppearance(named: .darkAqua)
+        backdrop.blendingMode = .behindWindow
+        backdrop.state = .active
+        backdrop.wantsLayer = true
+        backdrop.layer?.cornerRadius = radius
+        backdrop.layer?.masksToBounds = true
+        addSubview(backdrop)
+
+        surface.wantsLayer = true
+        surface.layer?.cornerRadius = radius
+        surface.layer?.masksToBounds = true
+        surface.layer?.backgroundColor = OverlayMetrics.pillBackground.cgColor
+        surface.layer?.borderColor = OverlayMetrics.pillBorder.cgColor
+        surface.layer?.borderWidth = OverlayMetrics.borderWidth
+        surface.layer?.addSublayer(avatar.layer)
+        surface.layer?.addSublayer(waveform)
+        addSubview(surface)
+
+        for (index, bar) in bars.enumerated() {
+            bar.bounds = CGRect(x: 0, y: 0, width: OverlayMetrics.barWidth, height: OverlayMetrics.barMin)
+            bar.position = CGPoint(
+                x: OverlayMetrics.borderWidth + OverlayMetrics.barsLeft
+                    + CGFloat(index) * OverlayMetrics.barPitch + OverlayMetrics.barWidth / 2,
+                y: OverlayMetrics.pillSize.height / 2
+            )
+            bar.cornerRadius = OverlayMetrics.barWidth / 2
+            bar.backgroundColor = OverlayMetrics.barColor.cgColor
+            waveform.addSublayer(bar)
+        }
+        errorLabel.font = .systemFont(ofSize: OverlayMetrics.errorFontSize)
+        errorLabel.textColor = NSColor(srgbRed: 1, green: 105 / 255, blue: 97 / 255, alpha: 1)
+        errorLabel.lineBreakMode = .byTruncatingTail
+        surface.addSubview(errorLabel)
     }
 
     @available(*, unavailable)
@@ -403,951 +355,292 @@ private final class OverlayPillView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        applyTheme()
-    }
-
+    /// 表面、影、キャラクター、エラー文を CSS の位置に並べる。
     override func layout() {
         super.layout()
-        layoutSurfaceLayers()
-        layoutActiveContent()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shadowLayer.frame = bounds
+        shadowMask.frame = bounds
+        let radius = bounds.height / 2
+        let outline = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        let cutout = CGMutablePath()
+        // 半透明のカプセルの内側に影の塗りが重ならないよう、影は外側だけに描く。
+        cutout.addRect(bounds.insetBy(dx: -64, dy: -64))
+        cutout.addPath(outline)
+        shadowLayer.shadowPath = outline
+        shadowMask.path = cutout
+
+        backdrop.frame = bounds
+        surface.frame = bounds
+        let diameter = OverlayMetrics.avatar
+        let border = OverlayMetrics.borderWidth
+        avatar.layer.frame = CGRect(
+            x: border + OverlayMetrics.avatarInset,
+            y: bounds.height - border - OverlayMetrics.avatarTop - diameter,
+            width: diameter,
+            height: diameter
+        )
+        waveform.frame = bounds
+        let textLeft = border + OverlayMetrics.barsLeft
+        let labelHeight = errorLabel.intrinsicContentSize.height
+        errorLabel.frame = CGRect(
+            x: textLeft,
+            y: (bounds.height - labelHeight) / 2,
+            width: max(0, bounds.width - textLeft - OverlayMetrics.errorRightInset),
+            height: labelHeight
+        )
+        CATransaction.commit()
     }
 
-    func apply(state: OverlayState) {
-        let wasRecording: Bool
-        if case .recording = currentState {
-            wasRecording = true
-        } else {
-            wasRecording = false
-        }
-        currentState = state
-
-        recordingContainer.isHidden = true
-        processingContainer.isHidden = true
-        doneContainer.isHidden = true
-        errorContainer.isHidden = true
-
+    /// 状態に応じたキャラクターと波形の動きを始め、必要なカプセル寸法を返す。
+    func apply(state: OverlayState) -> CGSize {
+        self.state = state
+        avatar.animate(state: state)
+        waveform.isHidden = false
+        errorLabel.isHidden = true
         switch state {
-        case .hidden:
-            stopRecordingAnimations()
-            spinnerView.stopAnimating()
-
-        case let .recording(recordingState):
-            recordingContainer.isHidden = false
-            spinnerView.stopAnimating()
-            if !wasRecording {
-                startRecordingAnimations()
-            }
-            if recordingState.hasPartial {
-                partialLabel.isHidden = false
-                partialDividerView.isHidden = false
-                if recordingState.partialRevision != lastPartialRevision {
-                    lastPartialRevision = recordingState.partialRevision
-                    partialFadeStartTime = ProcessInfo.processInfo.systemUptime
-                }
-                updatePartialAttributedText(recordingState, latestAlphaMultiplier: partialFadeMultiplier())
-            } else {
-                partialLabel.isHidden = true
-                partialDividerView.isHidden = true
-                lastPartialRevision = -1
-                partialFadeStartTime = nil
-            }
-
+        case .recording:
+            phase = 0
+            audioLevel = 0
+            resetBars()
+            revealBars()
+            startWaveTimer()
         case .processing:
-            stopRecordingAnimations()
-            processingContainer.isHidden = false
-            spinnerView.startAnimating()
-
+            startWaveTimer()
         case .done:
-            stopRecordingAnimations()
-            spinnerView.stopAnimating()
-            doneContainer.isHidden = false
-            checkmarkView.playDrawAnimation()
-
+            stopWaveTimer()
+            setBarHeights(OverlayAudioLevel.listeningBarHeights(level: 0, phase: 0))
         case let .error(message):
-            stopRecordingAnimations()
-            spinnerView.stopAnimating()
-            errorContainer.isHidden = false
+            stopWaveTimer()
+            resetBars()
+            waveform.isHidden = true
             errorLabel.stringValue = message
+            errorLabel.isHidden = false
+            needsLayout = true
+            return OverlayPanelLayout.errorPillSize(measuredTextWidth: errorLabel.intrinsicContentSize.width)
+        case .hidden:
+            stopMotion()
         }
-
-        applyTheme()
-        needsLayout = true
+        return OverlayMetrics.pillSize
     }
 
+    /// 録音音量と受信時刻を保持し、途切れた入力を無音として扱えるようにする。
     func setAudioLevel(_ level: Float) {
-        targetAudioLevel = max(0.0, min(1.0, Double(level)))
-        lastAudioLevelTimestamp = ProcessInfo.processInfo.systemUptime
+        audioLevel = level
+        audioLevelTimestamp = ProcessInfo.processInfo.systemUptime
     }
 
-    func stopRecordingAnimations() {
-        recordingFrameTimer?.invalidate()
-        recordingFrameTimer = nil
-        recDotView.stopPulse()
-        targetAudioLevel = 0
-        smoothedAudioLevel = 0
-        partialFadeStartTime = nil
+    /// パネルを隠す間は進行中の動きと定期更新を止める。
+    func stopMotion() {
+        stopWaveTimer()
+        avatar.animate(state: .hidden)
     }
 
-    func preferredSize(for state: OverlayState) -> CGSize {
-        switch state {
-        case .hidden:
-            return OverlayMetrics.doneSize
-        case let .recording(recordingState):
-            guard recordingState.hasPartial else {
-                return OverlayMetrics.compactRecordingSize
-            }
-            let textWidth = OverlayMetrics.partialRecordingWidth - OverlayMetrics.partialHorizontalPadding * 2
-            let measuredHeight = measurePartialTextHeight(recordingState, width: textWidth)
-            return OverlayPanelLayout.partialPillSize(measuredTextHeight: measuredHeight)
-        case .processing:
-            return OverlayMetrics.processingSize
-        case .done:
-            return OverlayMetrics.doneSize
-        case let .error(message):
-            errorLabel.stringValue = message
-            let fittingWidth = errorLabel.sizeThatFits(
-                NSSize(width: CGFloat.greatestFiniteMagnitude, height: OverlayMetrics.errorHeight)
-            ).width
-            return OverlayPanelLayout.errorPillSize(measuredTextWidth: fittingWidth)
+    /// 20 本の棒を左から 12 ms ずつずらして表示する。
+    private func revealBars() {
+        let start = CACurrentMediaTime()
+        for (index, bar) in bars.enumerated() {
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 0
+            fade.toValue = 1
+            fade.duration = OverlayMetrics.barOpacityDuration
+            fade.beginTime = bar.convertTime(start, from: nil) + Double(index) * OverlayMetrics.barAppearanceStagger
+            fade.fillMode = .backwards
+            fade.timingFunction = CAMediaTimingFunction(name: .linear)
+            bar.add(fade, forKey: "appearance")
         }
     }
 
-    // MARK: - Setup
-
-    private func setupSurface() {
-        shadowContainerLayer.masksToBounds = false
-        shadowCutoutMaskLayer.fillRule = .evenOdd
-        shadowContainerLayer.mask = shadowCutoutMaskLayer
-
-        primaryShadowLayer.masksToBounds = false
-        secondaryShadowLayer.masksToBounds = false
-        shadowContainerLayer.addSublayer(primaryShadowLayer)
-        shadowContainerLayer.addSublayer(secondaryShadowLayer)
-        layer?.addSublayer(shadowContainerLayer)
-
-        visualEffectView.material = .hudWindow
-        visualEffectView.blendingMode = .behindWindow
-        visualEffectView.state = .active
-        visualEffectView.wantsLayer = true
-        visualEffectView.layer?.cornerRadius = OverlayMetrics.cornerRadius
-        visualEffectView.layer?.masksToBounds = true
-        visualEffectView.autoresizingMask = [.width, .height]
-        addSubview(visualEffectView)
-
-        surfaceOverlayView.wantsLayer = true
-        surfaceOverlayView.layer?.cornerRadius = OverlayMetrics.cornerRadius
-        surfaceOverlayView.layer?.masksToBounds = true
-        surfaceOverlayView.layer?.borderWidth = OverlayMetrics.borderWidth
-        surfaceOverlayView.autoresizingMask = [.width, .height]
-        addSubview(surfaceOverlayView)
-
-        stateTintView.wantsLayer = true
-        stateTintView.autoresizingMask = [.width, .height]
-        surfaceOverlayView.addSubview(stateTintView)
-
-        topHighlightView.wantsLayer = true
-        topHighlightView.autoresizingMask = [.width, .minYMargin]
-        surfaceOverlayView.addSubview(topHighlightView)
-
-        contentClipView.wantsLayer = true
-        contentClipView.layer?.cornerRadius = OverlayMetrics.cornerRadius
-        contentClipView.layer?.masksToBounds = true
-        contentClipView.autoresizingMask = [.width, .height]
-        addSubview(contentClipView)
-    }
-
-    private func setupContentViews() {
-        // 録音中ビュー
-        recordingContainer.wantsLayer = true
-        recordingContainer.layer?.masksToBounds = false
-        contentClipView.addSubview(recordingContainer)
-
-        partialLabel.isEditable = false
-        partialLabel.isSelectable = false
-        partialLabel.isBezeled = false
-        partialLabel.drawsBackground = false
-        partialLabel.usesSingleLineMode = false
-        partialLabel.maximumNumberOfLines = OverlayMetrics.partialMaxLines
-        partialLabel.lineBreakMode = .byWordWrapping
-        partialLabel.cell?.wraps = true
-        partialLabel.cell?.truncatesLastVisibleLine = true
-        partialLabel.preferredMaxLayoutWidth =
-            OverlayMetrics.partialRecordingWidth - OverlayMetrics.partialHorizontalPadding * 2
-        recordingContainer.addSubview(partialLabel)
-
-        partialDividerView.wantsLayer = true
-        recordingContainer.addSubview(partialDividerView)
-        recordingContainer.addSubview(recDotView)
-        recordingContainer.addSubview(waveformView)
-
-        timerLabel.isEditable = false
-        timerLabel.isSelectable = false
-        timerLabel.isBezeled = false
-        timerLabel.drawsBackground = false
-        timerLabel.alignment = .right
-        timerLabel.font = NSFont.monospacedDigitSystemFont(
-            ofSize: OverlayMetrics.timerFontSize,
-            weight: .medium
-        )
-        recordingContainer.addSubview(timerLabel)
-
-        // 処理中ビュー
-        processingContainer.wantsLayer = true
-        contentClipView.addSubview(processingContainer)
-        processingContainer.addSubview(spinnerView)
-
-        processingLabel.isEditable = false
-        processingLabel.isSelectable = false
-        processingLabel.isBezeled = false
-        processingLabel.drawsBackground = false
-        processingLabel.font = NSFont.systemFont(ofSize: OverlayMetrics.statusFontSize, weight: .medium)
-        processingLabel.maximumNumberOfLines = 1
-        processingLabel.lineBreakMode = .byTruncatingTail
-        processingContainer.addSubview(processingLabel)
-
-        // 完了ビュー
-        doneContainer.wantsLayer = true
-        contentClipView.addSubview(doneContainer)
-        doneContainer.addSubview(checkmarkView)
-
-        // エラービュー
-        errorContainer.wantsLayer = true
-        contentClipView.addSubview(errorContainer)
-        errorContainer.addSubview(errorIconView)
-
-        errorLabel.isEditable = false
-        errorLabel.isSelectable = false
-        errorLabel.isBezeled = false
-        errorLabel.drawsBackground = false
-        errorLabel.font = NSFont.systemFont(ofSize: OverlayMetrics.statusFontSize, weight: .medium)
-        errorLabel.maximumNumberOfLines = 1
-        errorLabel.lineBreakMode = .byTruncatingTail
-        errorContainer.addSubview(errorLabel)
-    }
-
-    // MARK: - Layout
-
-    func animateShadowTransition(to targetBounds: CGRect, duration: TimeInterval, timing: CAMediaTimingFunction) {
-        let newPillPath = Self.pillRoundedPath(in: targetBounds)
-        let newCutoutPath = Self.shadowCutoutPath(for: targetBounds, pillPath: newPillPath)
-
-        for shadowLayer in [primaryShadowLayer, secondaryShadowLayer] {
-            let anim = CABasicAnimation(keyPath: "shadowPath")
-            anim.fromValue = shadowLayer.presentation()?.shadowPath ?? shadowLayer.shadowPath
-            anim.toValue = newPillPath
-            anim.duration = duration
-            anim.timingFunction = timing
-            shadowLayer.shadowPath = newPillPath
-            shadowLayer.add(anim, forKey: "shadowPathResize")
-        }
-
-        let maskAnim = CABasicAnimation(keyPath: "path")
-        maskAnim.fromValue = shadowCutoutMaskLayer.presentation()?.path ?? shadowCutoutMaskLayer.path
-        maskAnim.toValue = newCutoutPath
-        maskAnim.duration = duration
-        maskAnim.timingFunction = timing
-        shadowCutoutMaskLayer.path = newCutoutPath
-        shadowCutoutMaskLayer.add(maskAnim, forKey: "maskPathResize")
-
-        suppressImmediateShadowPathUpdate = true
-    }
-
-    private static func pillRoundedPath(in rect: CGRect) -> CGPath {
-        CGPath(
-            roundedRect: rect,
-            cornerWidth: OverlayMetrics.cornerRadius,
-            cornerHeight: OverlayMetrics.cornerRadius,
-            transform: nil
-        )
-    }
-
-    private static func shadowCutoutPath(for rect: CGRect, pillPath: CGPath) -> CGPath {
-        let cutoutRect = rect.insetBy(dx: -80, dy: -80)
-        let cutoutPath = CGMutablePath()
-        cutoutPath.addRect(cutoutRect)
-        cutoutPath.addPath(pillPath)
-        return cutoutPath
-    }
-
-    private func layoutSurfaceLayers() {
+    /// 次の録音やエラーから古い波形が見えないように棒を初期化する。
+    private func resetBars() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-
-        let pillBounds = bounds
-        shadowContainerLayer.frame = pillBounds
-        shadowCutoutMaskLayer.frame = pillBounds
-        primaryShadowLayer.frame = pillBounds
-        secondaryShadowLayer.frame = pillBounds
-
-        if suppressImmediateShadowPathUpdate {
-            suppressImmediateShadowPathUpdate = false
-        } else {
-            let pillPath = Self.pillRoundedPath(in: pillBounds)
-            // 影はピル外側のみへ描き、半透明のピル背景へ影の塗りが透けないように内側をくり抜く。
-            shadowCutoutMaskLayer.path = Self.shadowCutoutPath(for: pillBounds, pillPath: pillPath)
-            primaryShadowLayer.shadowPath = pillPath
-            secondaryShadowLayer.shadowPath = pillPath
+        for bar in bars {
+            bar.removeAllAnimations()
+            bar.bounds.size.height = OverlayMetrics.barMin
         }
-
-        visualEffectView.frame = pillBounds
-        surfaceOverlayView.frame = pillBounds
-        stateTintView.frame = pillBounds
-        topHighlightView.frame = CGRect(
-            x: 0,
-            y: pillBounds.height - OverlayMetrics.topHighlightHeight,
-            width: pillBounds.width,
-            height: OverlayMetrics.topHighlightHeight
-        )
-        contentClipView.frame = pillBounds
-
         CATransaction.commit()
     }
 
-    private func layoutActiveContent() {
-        let pillBounds = bounds
-        recordingContainer.frame = pillBounds
-        processingContainer.frame = pillBounds
-        doneContainer.frame = pillBounds
-        errorContainer.frame = pillBounds
-
-        switch currentState {
-        case .hidden:
-            break
-
-        case let .recording(recordingState):
-            let hasPartial = recordingState.hasPartial
-            let horizontalPadding = hasPartial
-                ? OverlayMetrics.partialHorizontalPadding
-                : OverlayMetrics.compactHorizontalPadding
-            let rowCenterY: CGFloat = hasPartial
-                ? OverlayMetrics.partialVerticalPadding + OverlayMetrics.waveBarContainerHeight / 2.0
-                : pillBounds.height / 2.0
-
-            let dotX = horizontalPadding
-            recDotView.frame = CGRect(
-                x: dotX,
-                y: round(rowCenterY - OverlayMetrics.recDotSize / 2.0),
-                width: OverlayMetrics.recDotSize,
-                height: OverlayMetrics.recDotSize
-            )
-
-            let waveWidth = CGFloat(OverlayMetrics.waveBarCount) * OverlayMetrics.waveBarWidth
-                + CGFloat(OverlayMetrics.waveBarCount - 1) * OverlayMetrics.waveBarGap
-            let waveX = dotX + OverlayMetrics.recDotSize + OverlayMetrics.rowGap
-            waveformView.frame = CGRect(
-                x: waveX,
-                y: round(rowCenterY - OverlayMetrics.waveBarContainerHeight / 2.0),
-                width: waveWidth,
-                height: OverlayMetrics.waveBarContainerHeight
-            )
-
-            let timerFitting = timerLabel.sizeThatFits(NSSize(width: 80, height: 24))
-            let timerWidth = max(OverlayMetrics.timerMinWidth, ceil(timerFitting.width))
-            let timerHeight = ceil(timerFitting.height)
-            let timerX = pillBounds.width - horizontalPadding - timerWidth
-            timerLabel.frame = CGRect(
-                x: timerX,
-                y: round(rowCenterY - timerHeight / 2.0),
-                width: timerWidth,
-                height: timerHeight
-            )
-
-            if hasPartial {
-                let dividerY = OverlayMetrics.partialVerticalPadding
-                    + OverlayMetrics.waveBarContainerHeight
-                    + OverlayMetrics.partialSectionGap
-                let contentWidth = pillBounds.width - horizontalPadding * 2
-                partialDividerView.frame = CGRect(
-                    x: horizontalPadding,
-                    y: dividerY,
-                    width: contentWidth,
-                    height: OverlayMetrics.dividerHeight
-                )
-                let textY = dividerY + OverlayMetrics.dividerHeight + OverlayMetrics.partialDividerBottomPadding
-                let textHeight = max(0, pillBounds.height - OverlayMetrics.partialVerticalPadding - textY)
-                partialLabel.preferredMaxLayoutWidth = contentWidth
-                partialLabel.frame = CGRect(
-                    x: horizontalPadding,
-                    y: textY,
-                    width: contentWidth,
-                    height: textHeight
-                )
+    /// 試作と同じ 90 ms 周期で、録音中と整形中の波形を更新する。
+    private func startWaveTimer() {
+        guard timer == nil else { return }
+        let timer = Timer(timeInterval: OverlayMetrics.barTick, repeats: true) { [weak self] timer in
+            guard let self else {
+                timer.invalidate()
+                return
             }
-
-        case .processing:
-            let spinnerX = OverlayMetrics.compactHorizontalPadding
-            spinnerView.frame = CGRect(
-                x: spinnerX,
-                y: round((pillBounds.height - OverlayMetrics.spinnerSize) / 2.0),
-                width: OverlayMetrics.spinnerSize,
-                height: OverlayMetrics.spinnerSize
-            )
-            let labelX = spinnerX + OverlayMetrics.spinnerSize + OverlayMetrics.rowGap
-            let labelWidth = max(0, pillBounds.width - labelX - OverlayMetrics.compactHorizontalPadding)
-            let labelHeight = ceil(processingLabel.sizeThatFits(NSSize(width: labelWidth, height: 24)).height)
-            processingLabel.frame = CGRect(
-                x: labelX,
-                y: round((pillBounds.height - labelHeight) / 2.0),
-                width: labelWidth,
-                height: labelHeight
-            )
-
-        case .done:
-            checkmarkView.frame = CGRect(
-                x: round((pillBounds.width - OverlayMetrics.checkIconSize) / 2.0),
-                y: round((pillBounds.height - OverlayMetrics.checkIconSize) / 2.0),
-                width: OverlayMetrics.checkIconSize,
-                height: OverlayMetrics.checkIconSize
-            )
-
-        case .error:
-            let iconX = OverlayMetrics.compactHorizontalPadding
-            errorIconView.frame = CGRect(
-                x: iconX,
-                y: round((pillBounds.height - OverlayMetrics.errorIconSize) / 2.0),
-                width: OverlayMetrics.errorIconSize,
-                height: OverlayMetrics.errorIconSize
-            )
-            let labelX = iconX + OverlayMetrics.errorIconSize + OverlayMetrics.errorRowGap
-            let labelWidth = max(0, pillBounds.width - labelX - OverlayMetrics.compactHorizontalPadding)
-            let labelHeight = ceil(errorLabel.sizeThatFits(NSSize(width: labelWidth, height: 24)).height)
-            errorLabel.frame = CGRect(
-                x: labelX,
-                y: round((pillBounds.height - labelHeight) / 2.0),
-                width: labelWidth,
-                height: labelHeight
-            )
-        }
-    }
-
-    // MARK: - Theme
-
-    private func applyTheme() {
-        let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let palette: OverlayThemePalette = isDark ? .dark : .light
-        currentPalette = palette
-
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-
-        applyShadow(palette.primaryShadow, to: primaryShadowLayer)
-        applyShadow(palette.secondaryShadow, to: secondaryShadowLayer)
-
-        surfaceOverlayView.layer?.backgroundColor = palette.hudBackground.cgColor
-
-        switch currentState {
-        case .done:
-            stateTintView.layer?.backgroundColor = palette.sysGreenTint.cgColor
-            surfaceOverlayView.layer?.borderColor = palette.doneBorder.cgColor
-            topHighlightView.isHidden = true
-        case .error:
-            stateTintView.layer?.backgroundColor = palette.sysRedTint.cgColor
-            surfaceOverlayView.layer?.borderColor = palette.sysRedBorder.cgColor
-            topHighlightView.isHidden = true
-        case .hidden, .recording, .processing:
-            stateTintView.layer?.backgroundColor = NSColor.clear.cgColor
-            surfaceOverlayView.layer?.borderColor = palette.hudBorder.cgColor
-            topHighlightView.layer?.backgroundColor = palette.hudHighlight.cgColor
-            topHighlightView.isHidden = false
-        }
-
-        partialDividerView.layer?.backgroundColor = palette.hudDivider.cgColor
-        CATransaction.commit()
-
-        recDotView.applyPalette(palette)
-        waveformView.applyPalette(palette)
-        timerLabel.textColor = palette.hudTextMuted.nsColor
-        spinnerView.applyPalette(palette)
-        processingLabel.textColor = palette.hudText.nsColor
-        checkmarkView.applyPalette(palette)
-        errorIconView.applyPalette(palette)
-        errorLabel.textColor = palette.sysRedText.nsColor
-
-        if case let .recording(recordingState) = currentState, recordingState.hasPartial {
-            updatePartialAttributedText(recordingState, latestAlphaMultiplier: partialFadeMultiplier())
-        }
-    }
-
-    private func applyShadow(_ spec: OverlayShadowSpec, to layer: CALayer) {
-        layer.shadowColor = NSColor.black.cgColor
-        layer.shadowOpacity = Float(spec.alpha)
-        // AppKit の非反転座標では下向きの影は負の height。
-        layer.shadowOffset = CGSize(width: 0, height: -spec.offsetY)
-        layer.shadowRadius = spec.blurRadius / 2.0
-    }
-
-    // MARK: - Recording Loop & Text Formatting
-
-    private func startRecordingAnimations() {
-        recordingStartTime = ProcessInfo.processInfo.systemUptime
-        lastDisplayedSecond = 0
-        targetAudioLevel = 0
-        smoothedAudioLevel = 0
-        lastAudioLevelTimestamp = recordingStartTime
-        timerLabel.stringValue = OverlayAudioLevel.formatElapsed(seconds: 0)
-        recDotView.startPulse()
-        waveformView.update(envelope: 0, timeSeconds: 0)
-
-        recordingFrameTimer?.invalidate()
-        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.tickRecordingFrame()
-            }
+            MainActor.assumeIsolated { self.tickWaveform() }
         }
         RunLoop.main.add(timer, forMode: .common)
-        recordingFrameTimer = timer
+        self.timer = timer
     }
 
-    private func tickRecordingFrame() {
-        guard case let .recording(recordingState) = currentState else {
-            stopRecordingAnimations()
+    /// 波形を更新する必要がなくなったら定期更新を解放する。
+    private func stopWaveTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// 現在のマイク音量、または整形中の位相から次の棒の高さを求める。
+    private func tickWaveform() {
+        phase += 1
+        switch state {
+        case .recording:
+            let isRecent = ProcessInfo.processInfo.systemUptime - audioLevelTimestamp <= 0.25
+            setBarHeights(OverlayAudioLevel.listeningBarHeights(level: isRecent ? Double(audioLevel) : 0, phase: phase))
+        case .processing:
+            setBarHeights(OverlayAudioLevel.processingBarHeights(phase: phase))
+        default:
+            break
+        }
+    }
+
+    /// 直前の描画位置から次の高さまでを線形補間し、棒の中心は固定する。
+    private func setBarHeights(_ heights: [CGFloat]) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (bar, height) in zip(bars, heights) where bar.bounds.height != height {
+            let change = CABasicAnimation(keyPath: "bounds.size.height")
+            change.fromValue = bar.presentation()?.bounds.height ?? bar.bounds.height
+            change.toValue = height
+            change.duration = OverlayMetrics.barTick
+            change.timingFunction = CAMediaTimingFunction(name: .linear)
+            bar.bounds.size.height = height
+            bar.add(change, forKey: "height")
+        }
+        CATransaction.commit()
+    }
+}
+
+/// 円形の切り抜き内に画像または「A もち」を置き、状態ごとに中身だけを動かす。
+@MainActor
+private final class OverlayAvatar {
+    let layer = CALayer()
+    private let art = CALayer()
+    private var restingTransform = CATransform3DIdentity
+
+    /// アプリの対応フォルダにある画像を読み、無ければ既定の絵を組み立てる。
+    init() {
+        let diameter = OverlayMetrics.avatar
+        let square = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+        layer.cornerRadius = diameter / 2
+        layer.masksToBounds = true
+        layer.backgroundColor = NSColor.white.cgColor
+        art.frame = square
+        layer.addSublayer(art)
+
+        let url = FileManager.default.homeDirectoryForCurrentUser
+            .appending(path: "Library/Application Support/VoiceIME/avatar.png")
+        if FileManager.default.fileExists(atPath: url.path),
+           let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let image = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+            let imageLayer = CALayer()
+            imageLayer.contents = image
+            imageLayer.frame = OverlayPanelLayout.avatarImageFrame(
+                imageSize: CGSize(width: image.width, height: image.height)
+            )
+            art.backgroundColor = NSColor.white.cgColor
+            art.masksToBounds = true
+            art.addSublayer(imageLayer)
+            let scale = OverlayMetrics.avatarImageScale
+            restingTransform = CATransform3DMakeScale(scale, scale, 1)
+            art.transform = restingTransform
+        } else {
+            drawMochi(in: square)
+        }
+    }
+
+    /// 試作の bob、think、hop を円の内側に適用する。
+    func animate(state: OverlayState) {
+        art.removeAnimation(forKey: "avatarMotion")
+        let motion = CAKeyframeAnimation(keyPath: "transform")
+        let middle: CATransform3D
+        let middleTime: Double
+        let timing: CAMediaTimingFunction
+        switch state {
+        case .recording:
+            middle = CATransform3DMakeTranslation(0, 1.5, 0)
+            middleTime = 0.5
+            motion.duration = OverlayMetrics.bobDuration
+            motion.repeatCount = .infinity
+            timing = CAMediaTimingFunction(name: .easeInEaseOut)
+        case .processing:
+            middle = CATransform3DMakeRotation(.pi / 30, 0, 0, 1)
+            middleTime = 0.5
+            motion.duration = OverlayMetrics.thinkDuration
+            motion.repeatCount = .infinity
+            timing = CAMediaTimingFunction(name: .easeInEaseOut)
+        case .done:
+            middle = CATransform3DScale(CATransform3DMakeTranslation(0, 5, 0), 1.06, 1.06, 1)
+            middleTime = 0.4
+            motion.duration = OverlayMetrics.hopDuration
+            timing = CAMediaTimingFunction(name: .easeOut)
+        case .hidden, .error:
             return
         }
-        let now = ProcessInfo.processInfo.systemUptime
-        let elapsed = max(0, now - recordingStartTime)
-        let wholeSeconds = Int(elapsed)
-        if wholeSeconds != lastDisplayedSecond {
-            lastDisplayedSecond = wholeSeconds
-            timerLabel.stringValue = OverlayAudioLevel.formatElapsed(seconds: wholeSeconds)
-        }
-
-        // 音声サンプルが一定時間届いていない場合は無音へ向かって減衰させる。
-        let activeTarget = (now - lastAudioLevelTimestamp > 0.25) ? 0.0 : targetAudioLevel
-        let smoothing = activeTarget > smoothedAudioLevel ? 0.45 : 0.22
-        smoothedAudioLevel += (activeTarget - smoothedAudioLevel) * smoothing
-        if smoothedAudioLevel < 0.005 {
-            smoothedAudioLevel = 0
-        }
-        waveformView.update(envelope: smoothedAudioLevel, timeSeconds: elapsed)
-
-        if recordingState.hasPartial, partialFadeStartTime != nil {
-            let multiplier = partialFadeMultiplier()
-            updatePartialAttributedText(recordingState, latestAlphaMultiplier: multiplier)
-            if multiplier >= 1.0 {
-                partialFadeStartTime = nil
-            }
-        }
+        motion.values = [restingTransform, middle, restingTransform].map { NSValue(caTransform3D: $0) }
+        motion.keyTimes = [0, NSNumber(value: middleTime), 1]
+        motion.timingFunctions = [timing, timing]
+        art.add(motion, forKey: "avatarMotion")
     }
 
-    private func partialFadeMultiplier() -> CGFloat {
-        guard let start = partialFadeStartTime else { return 1.0 }
-        let progress = (ProcessInfo.processInfo.systemUptime - start) / OverlayMetrics.partialChunkFadeDuration
-        if progress >= 1.0 {
-            return 1.0
+    /// 試作の SVG と同じ塗り・輪郭を Core Graphics のパスで描く。
+    private func drawMochi(in square: CGRect) {
+        // SVG の左上原点から、レイヤーの左下原点に座標を変換する。
+        var flip = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: square.height)
+        art.backgroundColor = Self.color(0xf6efe2)
+        let body = CAShapeLayer()
+        body.frame = square
+        body.path = CGPath(ellipseIn: CGRect(x: 5, y: 13, width: 30, height: 26), transform: &flip)
+        body.fillColor = Self.color(0xfffaf0)
+        body.strokeColor = Self.color(0xe3d6bd)
+        art.addSublayer(body)
+
+        let details: [(x: CGFloat, y: CGFloat, radius: CGFloat, color: CGColor)] = [
+            (14.5, 23, 1.6, Self.color(0x3a3530)),
+            (25.5, 23, 1.6, Self.color(0x3a3530)),
+            (11.5, 27, 2, Self.color(0xf7c4b8, alpha: 0.8)),
+            (28.5, 27, 2, Self.color(0xf7c4b8, alpha: 0.8)),
+        ]
+        for detail in details {
+            let dot = CAShapeLayer()
+            dot.frame = square
+            dot.path = CGPath(ellipseIn: CGRect(
+                x: detail.x - detail.radius, y: detail.y - detail.radius,
+                width: detail.radius * 2, height: detail.radius * 2
+            ), transform: &flip)
+            dot.fillColor = detail.color
+            art.addSublayer(dot)
         }
-        let clamped = max(0.0, progress)
-        // 試作 `@keyframes chunkFadeIn { from { opacity: 0.25; } to { opacity: 1; } }`
-        return CGFloat(0.25 + 0.75 * clamped)
+        let curve = CGMutablePath()
+        curve.move(to: CGPoint(x: 17.5, y: 27.5), transform: flip)
+        curve.addQuadCurve(to: CGPoint(x: 22.5, y: 27.5), control: CGPoint(x: 20, y: 29.5), transform: flip)
+        let mouth = CAShapeLayer()
+        mouth.frame = square
+        mouth.path = curve
+        mouth.fillColor = nil
+        mouth.strokeColor = Self.color(0x3a3530)
+        mouth.lineWidth = 1.2
+        mouth.lineCap = .round
+        art.addSublayer(mouth)
     }
 
-    private func buildPartialAttributedString(
-        _ recordingState: OverlayRecordingState,
-        latestAlphaMultiplier: CGFloat
-    ) -> NSAttributedString {
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.minimumLineHeight = OverlayMetrics.partialLineHeight
-        paragraphStyle.maximumLineHeight = OverlayMetrics.partialLineHeight
-        paragraphStyle.lineBreakMode = .byWordWrapping
-
-        let font = NSFont.systemFont(ofSize: OverlayMetrics.partialFontSize, weight: .regular)
-        let result = NSMutableAttributedString()
-
-        if !recordingState.partialPrefix.isEmpty {
-            result.append(
-                NSAttributedString(
-                    string: recordingState.partialPrefix,
-                    attributes: [
-                        .font: font,
-                        .foregroundColor: currentPalette.hudTextMuted.nsColor,
-                        .paragraphStyle: paragraphStyle,
-                    ]
-                )
-            )
-        }
-        if !recordingState.partialLatest.isEmpty {
-            let latestColor = currentPalette.hudText.nsColor.withAlphaComponent(
-                currentPalette.hudText.alpha * latestAlphaMultiplier
-            )
-            result.append(
-                NSAttributedString(
-                    string: recordingState.partialLatest,
-                    attributes: [
-                        .font: font,
-                        .foregroundColor: latestColor,
-                        .paragraphStyle: paragraphStyle,
-                    ]
-                )
-            )
-        }
-        return result
-    }
-
-    private func updatePartialAttributedText(
-        _ recordingState: OverlayRecordingState,
-        latestAlphaMultiplier: CGFloat
-    ) {
-        partialLabel.attributedStringValue = buildPartialAttributedString(
-            recordingState,
-            latestAlphaMultiplier: latestAlphaMultiplier
-        )
-    }
-
-    private func measurePartialTextHeight(_ recordingState: OverlayRecordingState, width: CGFloat) -> CGFloat {
-        // NSTextField 自身のセル余白と最大2行制限を反映した実描画高さを測る。
-        partialLabel.preferredMaxLayoutWidth = width
-        partialLabel.attributedStringValue = buildPartialAttributedString(
-            recordingState,
-            latestAlphaMultiplier: partialFadeMultiplier()
-        )
-        let fitting = partialLabel.sizeThatFits(
-            NSSize(width: width, height: CGFloat.greatestFiniteMagnitude)
-        )
-        return ceil(fitting.height)
+    /// 試作の 16 進 RGB 色を Retina の描画にも使える sRGB 色へ変換する。
+    private static func color(_ rgb: UInt32, alpha: CGFloat = 1) -> CGColor {
+        NSColor(
+            srgbRed: CGFloat((rgb >> 16) & 0xff) / 255,
+            green: CGFloat((rgb >> 8) & 0xff) / 255,
+            blue: CGFloat(rgb & 0xff) / 255,
+            alpha: alpha
+        ).cgColor
     }
 }
-
-// MARK: - Subcomponents
-
-/// 録音中の赤い脈動ドット（直径8pt、外周に1.5s周期の脈動リング）。
-@MainActor
-private final class OverlayRecordingDotView: NSView {
-    private let dotLayer = CALayer()
-    private let pulseLayer = CAShapeLayer()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        layer?.masksToBounds = false
-
-        dotLayer.cornerRadius = OverlayMetrics.recDotSize / 2.0
-        layer?.addSublayer(dotLayer)
-
-        pulseLayer.fillColor = nil
-        pulseLayer.lineWidth = OverlayMetrics.recPulseLineWidth
-        pulseLayer.opacity = 0
-        layer?.addSublayer(pulseLayer)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layout() {
-        super.layout()
-        let size = OverlayMetrics.recDotSize
-        dotLayer.frame = CGRect(x: 0, y: 0, width: size, height: size)
-
-        let pulseDiameter = size + OverlayMetrics.recPulseInset * 2
-        pulseLayer.bounds = CGRect(x: 0, y: 0, width: pulseDiameter, height: pulseDiameter)
-        pulseLayer.position = CGPoint(x: size / 2.0, y: size / 2.0)
-        pulseLayer.path = CGPath(
-            ellipseIn: pulseLayer.bounds.insetBy(
-                dx: OverlayMetrics.recPulseLineWidth / 2.0,
-                dy: OverlayMetrics.recPulseLineWidth / 2.0
-            ),
-            transform: nil
-        )
-    }
-
-    func applyPalette(_ palette: OverlayThemePalette) {
-        dotLayer.backgroundColor = palette.sysRed.cgColor
-        pulseLayer.strokeColor = palette.sysRed.cgColor
-    }
-
-    func startPulse() {
-        pulseLayer.removeAllAnimations()
-        let scale = CABasicAnimation(keyPath: "transform.scale")
-        scale.fromValue = 0.75
-        scale.toValue = 1.7
-
-        let opacity = CABasicAnimation(keyPath: "opacity")
-        opacity.fromValue = 0.7
-        opacity.toValue = 0.0
-
-        let group = CAAnimationGroup()
-        group.animations = [scale, opacity]
-        group.duration = OverlayMetrics.recPulseDuration
-        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        group.repeatCount = .infinity
-        pulseLayer.add(group, forKey: "recPulse")
-    }
-
-    func stopPulse() {
-        pulseLayer.removeAllAnimations()
-        pulseLayer.opacity = 0
-    }
-}
-
-/// 音量に連動して高さ（4〜16pt）が変化する9本のカプセル型波形バー。
-@MainActor
-private final class OverlayWaveformBarsView: NSView {
-    private var barLayers: [CALayer] = []
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        for _ in 0 ..< OverlayMetrics.waveBarCount {
-            let bar = CALayer()
-            bar.cornerRadius = OverlayMetrics.waveBarWidth / 2.0
-            bar.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-            bar.bounds = CGRect(
-                x: 0,
-                y: 0,
-                width: OverlayMetrics.waveBarWidth,
-                height: OverlayMetrics.waveBarMinHeight
-            )
-            layer?.addSublayer(bar)
-            barLayers.append(bar)
-        }
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layout() {
-        super.layout()
-        let step = OverlayMetrics.waveBarWidth + OverlayMetrics.waveBarGap
-        let midY = bounds.height / 2.0
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for (idx, bar) in barLayers.enumerated() {
-            let centerX = CGFloat(idx) * step + OverlayMetrics.waveBarWidth / 2.0
-            bar.position = CGPoint(x: centerX, y: midY)
-        }
-        CATransaction.commit()
-    }
-
-    func applyPalette(_ palette: OverlayThemePalette) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for bar in barLayers {
-            bar.backgroundColor = palette.sysRed.cgColor
-        }
-        CATransaction.commit()
-    }
-
-    func update(envelope: Double, timeSeconds: Double) {
-        let heights = OverlayAudioLevel.barHeights(envelope: envelope, timeSeconds: timeSeconds)
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for (idx, bar) in barLayers.enumerated() where idx < heights.count {
-            bar.bounds = CGRect(
-                x: 0,
-                y: 0,
-                width: OverlayMetrics.waveBarWidth,
-                height: heights[idx]
-            )
-        }
-        CATransaction.commit()
-    }
-}
-
-/// 処理中のスピナー（直径14pt、線幅2pt、0.72秒周期で回転）。
-@MainActor
-private final class OverlaySpinnerView: NSView {
-    private let trackLayer = CAShapeLayer()
-    private let headLayer = CAShapeLayer()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-
-        trackLayer.fillColor = nil
-        trackLayer.lineWidth = OverlayMetrics.spinnerLineWidth
-        layer?.addSublayer(trackLayer)
-
-        headLayer.fillColor = nil
-        headLayer.lineWidth = OverlayMetrics.spinnerLineWidth
-        headLayer.strokeStart = 0
-        headLayer.strokeEnd = 0.25
-        layer?.addSublayer(headLayer)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layout() {
-        super.layout()
-        let size = OverlayMetrics.spinnerSize
-        let center = CGPoint(x: size / 2.0, y: size / 2.0)
-        let radius = (size - OverlayMetrics.spinnerLineWidth) / 2.0
-        let circlePath = CGMutablePath()
-        // 上端（90度）から時計回り（非反転座標で角度減少方向）へ1周する円パス。
-        circlePath.addArc(
-            center: center,
-            radius: radius,
-            startAngle: .pi / 2.0,
-            endAngle: .pi / 2.0 - .pi * 2.0,
-            clockwise: true
-        )
-
-        trackLayer.frame = CGRect(x: 0, y: 0, width: size, height: size)
-        trackLayer.path = circlePath
-
-        headLayer.bounds = CGRect(x: 0, y: 0, width: size, height: size)
-        headLayer.position = center
-        headLayer.path = circlePath
-    }
-
-    func applyPalette(_ palette: OverlayThemePalette) {
-        trackLayer.strokeColor = palette.spinnerTrack.cgColor
-        headLayer.strokeColor = palette.spinnerHead.cgColor
-    }
-
-    func startAnimating() {
-        guard headLayer.animation(forKey: "spin") == nil else { return }
-        let anim = CABasicAnimation(keyPath: "transform.rotation.z")
-        anim.fromValue = 0.0
-        anim.toValue = -Double.pi * 2.0
-        anim.duration = OverlayMetrics.spinnerRotationDuration
-        anim.repeatCount = .infinity
-        anim.timingFunction = CAMediaTimingFunction(name: .linear)
-        headLayer.add(anim, forKey: "spin")
-    }
-
-    func stopAnimating() {
-        headLayer.removeAnimation(forKey: "spin")
-    }
-}
-
-/// 完了時の緑チェックマーク（16×16pt、240msでストローク描画）。
-@MainActor
-private final class OverlayCheckmarkView: NSView {
-    private let checkLayer = CAShapeLayer()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-
-        checkLayer.fillColor = nil
-        checkLayer.lineWidth = OverlayMetrics.checkStrokeWidth
-        checkLayer.lineCap = .round
-        checkLayer.lineJoin = .round
-        layer?.addSublayer(checkLayer)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layout() {
-        super.layout()
-        checkLayer.frame = bounds
-        // 試作 SVG `viewBox="0 0 16 16" d="M3.3 8.4L6.6 11.7L12.8 4.6"` を非反転（左下原点）座標へ変換して描く。
-        let size = OverlayMetrics.checkIconSize
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 3.3, y: size - 8.4))
-        path.addLine(to: CGPoint(x: 6.6, y: size - 11.7))
-        path.addLine(to: CGPoint(x: 12.8, y: size - 4.6))
-        checkLayer.path = path
-    }
-
-    func applyPalette(_ palette: OverlayThemePalette) {
-        checkLayer.strokeColor = palette.sysGreen.cgColor
-    }
-
-    func playDrawAnimation() {
-        checkLayer.removeAllAnimations()
-        let anim = CABasicAnimation(keyPath: "strokeEnd")
-        anim.fromValue = 0.0
-        anim.toValue = 1.0
-        anim.duration = OverlayMetrics.checkDrawDuration
-        anim.timingFunction = CAMediaTimingFunction(controlPoints: 0.22, 1.0, 0.36, 1.0)
-        checkLayer.strokeEnd = 1.0
-        checkLayer.add(anim, forKey: "drawCheck")
-    }
-}
-
-/// エラー時の赤い三角警告アイコン（14×14pt、試作 SVG `errorTriangle` 準拠）。
-@MainActor
-private final class OverlayErrorIconView: NSView {
-    private let triangleLayer = CAShapeLayer()
-    private let stemLayer = CAShapeLayer()
-    private let dotLayer = CAShapeLayer()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-
-        layer?.addSublayer(triangleLayer)
-
-        stemLayer.fillColor = nil
-        stemLayer.strokeColor = NSColor.white.cgColor
-        stemLayer.lineCap = .round
-        layer?.addSublayer(stemLayer)
-
-        dotLayer.fillColor = NSColor.white.cgColor
-        layer?.addSublayer(dotLayer)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layout() {
-        super.layout()
-        let scale = OverlayMetrics.errorIconSize / 16.0
-        // SVG 左上原点（16×16）を非反転（左下原点）14×14pt へ変換する。
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            CGPoint(x: x * scale, y: (16.0 - y) * scale)
-        }
-
-        // 試作 SVG `viewBox="0 0 16 16"` の角丸三角形パスを 14×14pt へスケール。
-        let tri = CGMutablePath()
-        tri.move(to: pt(7.15, 2.45))
-        tri.addCurve(to: pt(8.85, 2.45), control1: pt(7.53, 1.78), control2: pt(8.47, 1.78))
-        tri.addLine(to: pt(14.2, 11.95))
-        tri.addCurve(to: pt(13.34, 13.45), control1: pt(14.58, 12.62), control2: pt(14.1, 13.45))
-        tri.addLine(to: pt(2.66, 13.45))
-        tri.addCurve(to: pt(1.8, 11.95), control1: pt(1.9, 13.45), control2: pt(1.42, 12.62))
-        tri.closeSubpath()
-
-        triangleLayer.frame = bounds
-        triangleLayer.path = tri
-
-        let stem = CGMutablePath()
-        stem.move(to: pt(8.0, 5.6))
-        stem.addLine(to: pt(8.0, 8.9))
-        stemLayer.frame = bounds
-        stemLayer.lineWidth = 1.5 * scale
-        stemLayer.path = stem
-
-        let dotRadius = 0.85 * scale
-        let dotCenter = pt(8.0, 11.2)
-        dotLayer.frame = bounds
-        dotLayer.path = CGPath(
-            ellipseIn: CGRect(
-                x: dotCenter.x - dotRadius,
-                y: dotCenter.y - dotRadius,
-                width: dotRadius * 2,
-                height: dotRadius * 2
-            ),
-            transform: nil
-        )
-    }
-
-    func applyPalette(_ palette: OverlayThemePalette) {
-        triangleLayer.fillColor = palette.sysRed.cgColor
-    }
-}
-
-// MARK: - Color Helpers
 
 private extension OverlayRGBAColor {
-    var nsColor: NSColor {
-        NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
-    }
-
+    /// 試作の固定色を Core Animation の描画に渡す。
     var cgColor: CGColor {
-        nsColor.cgColor
+        NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha).cgColor
     }
 }
