@@ -57,6 +57,26 @@ cp "$EXECUTABLE" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 printf 'APPL????' > "$CONTENTS_DIR/PkgInfo"
 
+# 録音表示のキャラクター画像（利用者が置いた PNG）があれば、同じ絵をアプリのアイコンにする。
+# 画像はリポジトリに入れないので、無いときはアイコンなしで組み立てる。
+AVATAR_PNG="${VOICEIME_AVATAR_PNG:-$HOME/Library/Application Support/VoiceIME/avatar.png}"
+ICON_PLIST_ENTRY=""
+if [[ -f "$AVATAR_PNG" ]]; then
+    ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
+    mkdir -p "$ICONSET_DIR"
+    # 短辺に合わせて中央を正方形に切り抜いてから、アイコンに必要な各寸法へ縮小・拡大する。
+    SHORT_SIDE="$(sips -g pixelWidth -g pixelHeight "$AVATAR_PNG" | awk '/pixel/ {print $2}' | sort -n | head -1)"
+    sips -c "$SHORT_SIDE" "$SHORT_SIDE" "$AVATAR_PNG" --out "$ICONSET_DIR/square.png" > /dev/null
+    for SIZE in 16 32 128 256 512; do
+        sips -z "$SIZE" "$SIZE" "$ICONSET_DIR/square.png" --out "$ICONSET_DIR/icon_${SIZE}x${SIZE}.png" > /dev/null
+        sips -z "$((SIZE * 2))" "$((SIZE * 2))" "$ICONSET_DIR/square.png" --out "$ICONSET_DIR/icon_${SIZE}x${SIZE}@2x.png" > /dev/null
+    done
+    rm "$ICONSET_DIR/square.png"
+    iconutil -c icns "$ICONSET_DIR" -o "$RESOURCES_DIR/AppIcon.icns"
+    ICON_PLIST_ENTRY="    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>"
+fi
+
 # XML特殊文字をエスケープしてプロジェクトルートを Info.plist へ埋め込む。
 ESCAPED_REPO_ROOT="${REPO_ROOT//&/&amp;}"
 ESCAPED_REPO_ROOT="${ESCAPED_REPO_ROOT//</&lt;}"
@@ -73,6 +93,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
     <string>${APP_NAME}</string>
     <key>CFBundleExecutable</key>
     <string>${APP_NAME}</string>
+${ICON_PLIST_ENTRY}
     <key>CFBundleIdentifier</key>
     <string>${BUNDLE_ID}</string>
     <key>CFBundleInfoDictionaryVersion</key>
