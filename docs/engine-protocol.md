@@ -45,6 +45,39 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 - `total_latency_s`：`finish`を受けてから`result`を送るまでの時間。
 - `error`：処理を続けられない場合。アプリは`raw_text`があればそれを、無ければ何も貼らずに通知する。
 
+### 段ごとの所要時間
+
+`result`の`timings`は、段の名前をキー、経過秒を値とする辞書。履歴とベンチマークのE2E出力行にも同じ辞書を記録する。
+
+区間ごとの段には`all_segments.`（録音中に完了した区間を含む、全区間での合計）と、`last_segment.`（`finish`を受けた後に処理が完了した最後の区間の値）が付く。最後の区間が`finish`をまたいだ場合は、その区間で各段にかかった時間を全て含む。全区間が`finish`より前に完了した場合は`last_segment.`のキーを省く。実行されなかった段のキーも省く。
+
+| 区間の段 | 計測する処理 |
+| --- | --- |
+| `audio_load` | 区間の音声読み込み |
+| `asr_first_pass` | 主ASRの1回目の呼び出し |
+| `asr_aux` | 補助ASRの呼び出し |
+| `asr_parallel` | 主・補助ASRを実行するスレッドの起動準備から、両方の処理が終わるまでの経過時間 |
+| `selection_text_merge` | 用語選択に使う主・補助ASRの文の結合 |
+| `asr_glossary_selection` | 用語の選択、ヒントの組み立て、読みの近さによる再認識の判定 |
+| `asr_second_pass` | ヒントを渡した主ASRの2回目の呼び出し |
+| `asr_segment_merge` | `segment-merge`で1回目と2回目の認識結果の差分を結合 |
+| `asr_second_pass_check` | `no-farther`で1回目と2回目の用語との一致度を計算 |
+| `formatter_selection_text` | 補助仮説がないとき、1回目だけに現れた別名を整形の用語選択へ引き継ぐ処理 |
+
+区間処理後の段には`finalize.`が付く。
+
+| 最終処理の段 | 計測する処理 |
+| --- | --- |
+| `segment_join` | 区間の文を`seq`順に結合し、整形入力を組み立てる処理 |
+| `format_input_prepare` | 整形入力と用語選択用の文に登録済みの別名を反映する処理 |
+| `format_glossary_selection` | 整形モデルに渡す用語の選択 |
+| `format_model` | 整形モデルの呼び出し（プロンプト作成、生成、整形器内での表記の復元を含む） |
+| `format_rules` | ルールベースの整形 |
+| `format_confirmed_replacements` | 整形出力への確定置換 |
+| `format_output_check` | 整形出力を採用できるかの検査 |
+
+`asr_parallel`には`asr_first_pass`と`asr_aux`の実行時間が重なって含まれる。既存の`asr_latency_s`、`format_latency_s`、`total_latency_s`は従来の計測範囲を保つ。
+
 ## 設定と保存先
 
 - 置き場所：`~/Library/Application Support/voiceIME/`

@@ -185,6 +185,7 @@ def main(argv: list[str] | None = None) -> None:
                         "latency_s": result["total_latency_s"],
                         "asr_latency_s": result["asr_latency_s"],
                         "format_latency_s": result["format_latency_s"],
+                        "timings": result["timings"],
                         "format_ok": result["format_ok"],
                         "raw_text": result["raw_text"],
                     }

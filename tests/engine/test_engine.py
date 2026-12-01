@@ -8,6 +8,7 @@ import logging
 import stat
 import threading
 import time
+from collections.abc import Iterable
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -123,9 +124,9 @@ def make_engine(
     )
 
 
-def run_messages(engine: RecognitionEngine, messages: list[dict]) -> tuple[list[dict], str]:
-    """JSON要求列を一括で渡し、出力イベントと生の標準出力文字列を返す。"""
-    source = io.StringIO("".join(json.dumps(message) + "\n" for message in messages))
+def run_messages(engine: RecognitionEngine, messages: Iterable[dict]) -> tuple[list[dict], str]:
+    """JSON要求列を順に渡し、出力イベントと生の標準出力文字列を返す。"""
+    source = (json.dumps(message) + "\n" for message in messages)
     output = io.StringIO()
     engine.serve(source, output)
     return [json.loads(line) for line in output.getvalue().splitlines()], output.getvalue()
@@ -191,25 +192,31 @@ def test_raw_mode_skips_formatter_and_records_history_permissions(tmp_path):
     """raw modeで整形器を呼ばず、履歴を0600で宛先名とともに追記する。"""
     formatter = FakeFormatter("must not be used")
     engine = make_engine(tmp_path, formatter_kind="model", formatter=formatter)
-    events, _ = run_messages(
-        engine,
-        [
-            {"type": "start", "session_id": "s1", "app": {"name": "Notes"}},
-            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
-            {"type": "finish", "session_id": "s1", "mode": "raw"},
-            {"type": "shutdown"},
-        ],
-    )
+
+    def requests():
+        """区間処理が済んだ後にfinishを送る。"""
+        yield {"type": "start", "session_id": "s1", "app": {"name": "Notes"}}
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+        engine._jobs.join()
+        yield {"type": "finish", "session_id": "s1", "mode": "raw"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
 
     result = next(event for event in events if event["type"] == "result")
     history_path = tmp_path / "history.jsonl"
     history = json.loads(history_path.read_text())
     assert formatter.calls == 1  # 起動時のwarm-upだけで、sessionのraw modeでは呼ばない。
     assert result["text"] == "zero"
+    assert result["asr_latency_s"] == 0
     assert result["format_latency_s"] == 0
     assert stat.S_IMODE(history_path.stat().st_mode) == 0o600
     assert history["app_name"] == "Notes"
     assert history["raw_text"] == history["text"] == "zero"
+    assert result["timings"].keys() == {
+        "all_segments.audio_load", "all_segments.asr_first_pass", "finalize.segment_join"
+    }
+    assert history["timings"] == result["timings"]
 
 
 def test_start_stores_at_most_4000_screen_characters(tmp_path):
@@ -426,6 +433,7 @@ def test_no_farther_policy_falls_back_to_first_pass():
     """2回目で候補との類似度が下がった場合、発話全体で1回目を選ぶ。"""
     glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
     asr = _ScriptedTranscriber(["パイトーチで学習", "他の話に変わりました"])
+    timings = {}
 
     first, final = transcribe_two_pass(
         asr,
@@ -433,10 +441,12 @@ def test_no_farther_policy_falls_back_to_first_pass():
         glossary,
         "surface-reading",
         two_pass_policy="no-farther",
+        timings=timings,
     )
 
     assert first.text == final.text == "パイトーチで学習"
     assert len(asr.hints) == 2
+    assert timings["asr_second_pass_check"] >= 0
 
 
 def test_reading_near_policy_skips_second_pass_for_surface_only_match():
@@ -688,10 +698,11 @@ def test_two_pass_selects_hints_from_each_segments_first_transcript_and_counts_b
     ]
     first_text = "ギットハブにプッシュしました。ロッカーを再起動します。"
     second_text = "GitHubにプッシュしました。Dockerを再起動します。"
+    last_text = "以上です。"
     started = threading.Event()
     release = threading.Event()
     transcriber = FakeTranscriber(
-        {0: [first_text, second_text]},
+        {0: [first_text, second_text], 1: last_text},
         started_event=started,
         release_event=release,
         delay_s=0.01,
@@ -708,22 +719,27 @@ def test_two_pass_selects_hints_from_each_segments_first_transcript_and_counts_b
         yield {"type": "start", "session_id": "two-pass"}
         yield {"type": "segment", "session_id": "two-pass", "seq": 0, "wav_path": "0.wav"}
         assert started.wait(timeout=1)
+        yield {"type": "segment", "session_id": "two-pass", "seq": 1, "wav_path": "1.wav"}
         yield {"type": "finish", "session_id": "two-pass", "mode": "raw"}
         release.set()
         yield {"type": "shutdown"}
 
-    output = io.StringIO()
-    engine.serve((json.dumps(message) + "\n" for message in requests()), output)
-    events = [json.loads(line) for line in output.getvalue().splitlines()]
+    events, _ = run_messages(engine, requests())
     result = next(event for event in events if event["type"] == "result")
 
-    assert result["raw_text"] == second_text
+    assert result["raw_text"] == second_text + last_text
     assert transcriber.calls == [
         None,
         None,
         [Term("GitHub", "ギットハブ"), Term("Docker", "ドッカー")],
+        None,
     ]
     assert result["asr_latency_s"] >= 0.015
+    timings = result["timings"]
+    assert timings["all_segments.asr_first_pass"] > timings["last_segment.asr_first_pass"] >= 0
+    assert timings["all_segments.asr_second_pass"] >= 0
+    assert "last_segment.asr_second_pass" not in timings
+    assert timings["last_segment.formatter_selection_text"] >= 0
 
 
 def test_static_and_none_hint_modes_control_asr_calls(tmp_path):
@@ -1100,6 +1116,29 @@ def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_format
     assert {entry.surface for entry in formatter.glossary_calls[1]} == {"PyTorch", "Horovod"}
     assert result["text"] == "PyTorchでHorovodを使う。"
     assert result["format_ok"] is True
+    timings = result["timings"]
+    assert {key for key in timings if key.startswith("all_segments.")} == {
+        "all_segments.audio_load",
+        "all_segments.asr_first_pass",
+        "all_segments.asr_aux",
+        "all_segments.asr_parallel",
+        "all_segments.selection_text_merge",
+        "all_segments.asr_glossary_selection",
+        "all_segments.asr_second_pass",
+        "all_segments.asr_segment_merge",
+    }
+    assert {key for key in timings if key.startswith("finalize.")} == {
+        "finalize.segment_join",
+        "finalize.format_input_prepare",
+        "finalize.format_glossary_selection",
+        "finalize.format_model",
+        "finalize.format_confirmed_replacements",
+        "finalize.format_output_check",
+    }
+    assert all(type(elapsed) in (float, int) and elapsed >= 0 for elapsed in timings.values())
+    assert timings["all_segments.asr_parallel"] >= max(
+        timings["all_segments.asr_first_pass"], timings["all_segments.asr_aux"]
+    )
 
 
 @pytest.mark.parametrize("use_aliases", [True, False])
