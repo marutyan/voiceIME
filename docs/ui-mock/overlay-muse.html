@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VoiceIME 録音表示の試作（Muse に合わせた案）</title>
+<style>
+  /* 寸法は Muse 14.1 の画面収録（2倍の解像度）から測った値。1 CSS px = 1 macOS pt。 */
+  :root {
+    --pill-w: 152px;        /* 表示全体の幅（実測 304px ÷ 2） */
+    --pill-h: 48px;         /* 高さ（実測 95px ÷ 2） */
+    --avatar: 40px;         /* 左の丸（実測 79px ÷ 2） */
+    --avatar-inset: 4px;
+    --bars-left: 54px;      /* 表示の左端から最初の棒まで（実測 108px ÷ 2） */
+    --bar-w: 2px;           /* 棒の幅（実測 4px ÷ 2） */
+    --bar-pitch: 4.4px;     /* 棒の間隔（実測 8.8px ÷ 2） */
+    --bar-max: 20px;        /* 棒の最大の高さ（実測 40px ÷ 2） */
+    --bar-min: 1.5px;       /* 無音のときの点（実測 3px ÷ 2） */
+    --pill-bg: rgba(33, 33, 33, 0.92);     /* 実測 #212121 */
+    --pill-border: rgba(255, 255, 255, 0.10); /* 実測 #313131〜#373737 */
+    --bar-color: rgba(255, 255, 255, 0.78);   /* 実測 #C9C9C9 */
+    --page: #111214; --panel: #1b1c1f; --text: #e9e9ec; --muted: #9a9aa3; --line: #2c2d32; --accent: #b6e36a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; font-size: 14px; line-height: 1.6; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; }
+  p { margin: 0 0 8px; color: var(--muted); }
+  .stage { position: relative; height: 420px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
+    background: #1c1c1c; }
+  .stage.light { background: #f3f3f5; }
+  .editor { position: absolute; inset: 0; padding: 28px 32px 110px; font-family: "SF Mono", Menlo, monospace; font-size: 13px;
+    color: #c8c8cc; white-space: pre-wrap; }
+  .stage.light .editor { color: #2a2a2e; }
+  .caret { display: inline-block; width: 1px; height: 15px; background: currentColor; vertical-align: -2px;
+    animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* 録音表示の本体 */
+  .pill { position: absolute; left: 50%; bottom: 57px; width: var(--pill-w); height: var(--pill-h);
+    margin-left: calc(var(--pill-w) / -2); border-radius: calc(var(--pill-h) / 2);
+    background: var(--pill-bg); border: 1px solid var(--pill-border);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35); backdrop-filter: blur(18px);
+    opacity: 0; transform: translateY(8px) scale(0.92); transition: opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.2); }
+  .pill.show { opacity: 1; transform: none; }
+  .avatar { position: absolute; left: var(--avatar-inset); top: 3px; width: var(--avatar); height: var(--avatar); border-radius: 50%;
+    overflow: hidden; }
+  .avatar svg { width: 100%; height: 100%; display: block; }
+  .pill.listening .avatar svg { animation: bob 1.6s ease-in-out infinite; }
+  .pill.processing .avatar svg { animation: think 0.9s ease-in-out infinite; }
+  .pill.done .avatar svg { animation: hop .36s ease-out 1; }
+  @keyframes bob { 50% { transform: translateY(-1.5px); } }
+  @keyframes think { 50% { transform: rotate(-6deg); } }
+  @keyframes hop { 40% { transform: translateY(-5px) scale(1.06); } }
+  .bars { position: absolute; left: var(--bars-left); top: 0; height: 100%; display: flex; align-items: center;
+    gap: calc(var(--bar-pitch) - var(--bar-w)); }
+  .bars i { width: var(--bar-w); height: var(--bar-min); border-radius: 1px; background: var(--bar-color);
+    transition: height .09s linear, opacity .12s linear; opacity: 0; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 12px 0 0; }
+  button, select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 12px; }
+  button.primary { background: var(--accent); color: #18210a; border-color: transparent; font-weight: 600; }
+  label { color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 520px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .faces { display: flex; gap: 16px; flex-wrap: wrap; }
+  .face { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+  .face svg { width: 80px; height: 80px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>録音表示の試作（Muse に合わせた案）</h1>
+  <p>配置、寸法、動き、音の鳴るタイミングを Muse 14.1 の画面収録から測って合わせた。キャラクターの絵と音は Muse のものを使わず、新しく作った。</p>
+
+  <div class="stage" id="stage">
+    <div class="editor" id="editor">Muse：<span id="typed"></span><span class="caret"></span></div>
+    <div class="pill" id="pill">
+      <div class="avatar" id="avatar"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="hold">押している間だけ話す（ここを長押し）</button>
+    <button id="demo">一連の流れを自動で再生</button>
+    <label>キャラクター
+      <select id="face"><option value="mochi">A もち</option><option value="drop">B しずく</option><option value="cat">C ねこ</option></select>
+    </label>
+    <label>音
+      <select id="sound"><option value="pop">1 ぽこっ（木琴風）</option><option value="bell">2 ちりん（鈴風）</option><option value="none">なし</option></select>
+    </label>
+    <label><input type="checkbox" id="light" /> 明るい背景で見る</label>
+  </div>
+
+  <h2>状態の流れ</h2>
+  <div class="scroll"><table>
+    <tr><th>状態</th><th>きっかけ</th><th>表示</th><th>音</th></tr>
+    <tr><td>出現</td><td>キーを押す</td><td>下から少し浮き上がって現れる。点が左から右へ順に並ぶ（約0.25秒）</td><td>開始の音（短く高い1音）</td></tr>
+    <tr><td>聞き取り中</td><td>話している間</td><td>20本の棒が声の大きさで伸び縮みする。無音のときは点に戻る</td><td>なし</td></tr>
+    <tr><td>整形中</td><td>キーを離す</td><td>棒が小さくなり、左から右へ波が流れる</td><td>終了の音（開始より低い1音）</td></tr>
+    <tr><td>完了</td><td>文字を入力し終える</td><td>キャラクターが小さく跳ねて、表示が消える</td><td>なし</td></tr>
+  </table></div>
+
+  <h2>キャラクターの候補</h2>
+  <div class="faces" id="faces"></div>
+
+  <h2>Muse から測った値</h2>
+  <div class="scroll"><table>
+    <tr><th>項目</th><th>Muse の実測</th><th>今の VoiceIME</th></tr>
+    <tr><td>表示の大きさ</td><td>152 × 48 pt、両端が丸い</td><td>124 × 32 pt、角の丸み 16 pt</td></tr>
+    <tr><td>左の丸</td><td>直径 40 pt のキャラクター</td><td>直径 8 pt の赤い点</td></tr>
+    <tr><td>波形</td><td>20本、幅 2 pt、間隔 4.4 pt、最大 20 pt。無音は 1.5 pt の点</td><td>9本、幅 2 pt、間隔 5 pt、最大 16 pt</td></tr>
+    <tr><td>文字</td><td>なし（経過時間も途中結果も出さない）</td><td>経過時間、途中結果、「整形中…」</td></tr>
+    <tr><td>色</td><td>地 #212121、縁 白10%、棒 #C9C9C9</td><td>半透明の白または黒、赤い録音の点</td></tr>
+    <tr><td>音</td><td>開始に高い1音、終了に低い1音（どちらも0.1秒未満）</td><td>なし</td></tr>
+    <tr><td>位置</td><td>画面の下寄り（下端から表示の下まで約57 pt）</td><td>Dock の上 14 pt、中央</td></tr>
+  </table></div>
+</main>
+
+<script>
+// キャラクターの絵。Muse の絵は使わず、丸の中に収まる単純な形を新しく描いた。
+const FACES = {
+  mochi: `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#f6efe2"/><ellipse cx="20" cy="26" rx="15" ry="13" fill="#fffaf0" stroke="#e3d6bd"/><circle cx="14.5" cy="23" r="1.6" fill="#3a3530"/><circle cx="25.5" cy="23" r="1.6" fill="#3a3530"/><path d="M17.5 27.5q2.5 2 5 0" fill="none" stroke="#3a3530" stroke-width="1.2" stroke-linecap="round"/><circle cx="11.5" cy="27" r="2" fill="#f7c4b8" opacity=".8"/><circle cx="28.5" cy="27" r="2" fill="#f7c4b8" opacity=".8"/></svg>`,
+  drop: `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#dff1fb"/><path d="M20 6c6 8 11 13 11 19a11 11 0 0 1-22 0c0-6 5-11 11-19z" fill="#7cc4ee" stroke="#5aa9d8"/><circle cx="16" cy="24" r="1.7" fill="#1f3a4d"/><circle cx="24" cy="24" r="1.7" fill="#1f3a4d"/><path d="M17.5 28.5q2.5 1.8 5 0" fill="none" stroke="#1f3a4d" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="15" cy="16" rx="2" ry="3" fill="#fff" opacity=".6"/></svg>`,
+  cat: `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#fde9c9"/><path d="M8 14l3-8 7 5h4l7-5 3 8v10a12 10 0 0 1-24 0z" fill="#f5a94a" stroke="#d98a2b"/><circle cx="15" cy="21" r="1.7" fill="#3b2a14"/><circle cx="25" cy="21" r="1.7" fill="#3b2a14"/><path d="M20 24v1.5m0 0q-2 2-4 .5m4-.5q2 2 4 .5" fill="none" stroke="#3b2a14" stroke-width="1.1" stroke-linecap="round"/></svg>`,
+};
+const BAR_COUNT = 20;
+const $ = (id) => document.getElementById(id);
+const pill = $("pill"), bars = $("bars"), typed = $("typed");
+for (let i = 0; i < BAR_COUNT; i++) bars.appendChild(document.createElement("i"));
+const barEls = [...bars.children];
+$("faces").innerHTML = Object.entries({ mochi: "A もち", drop: "B しずく", cat: "C ねこ" })
+  .map(([k, n]) => `<div class="face">${FACES[k]}<span>${n}</span></div>`).join("");
+const setFace = () => { $("avatar").innerHTML = FACES[$("face").value]; };
+$("face").onchange = setFace; setFace();
+$("light").onchange = (e) => $("stage").classList.toggle("light", e.target.checked);
+
+// 音。Muse の音は使わず、短い1音を合成する。開始は高く、終了は低くして区別する。
+let audio;
+function blip(kind) {
+  const set = $("sound").value;
+  if (set === "none") return;
+  audio = audio || new AudioContext();
+  const t = audio.currentTime;
+  // [周波数Hz, 開始の遅れ秒]。開始は上がる2音、終了は下がる2音。
+  const notes = set === "pop"
+    ? (kind === "start" ? [[1175, 0], [1568, 0.07]] : [[1175, 0], [880, 0.07]])
+    : (kind === "start" ? [[1760, 0], [2349, 0.06]] : [[1760, 0], [1319, 0.06]]);
+  for (const [freq, delay] of notes) {
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = set === "pop" ? "triangle" : "sine";
+    osc.frequency.value = freq;
+    const decay = set === "pop" ? 0.12 : 0.28;
+    gain.gain.setValueAtTime(0.0001, t + delay);
+    gain.gain.exponentialRampToValueAtTime(0.22, t + delay + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + delay + decay);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t + delay); osc.stop(t + delay + decay + 0.02);
+  }
+}
+
+// 状態の切り替えと波形の動き。声の大きさは試作では乱数で代用する。
+let state = "hidden", timer = null, phase = 0;
+function setState(next) {
+  state = next;
+  pill.className = "pill" + (next === "hidden" ? "" : " show " + next);
+}
+function tick() {
+  phase += 1;
+  barEls.forEach((el, i) => {
+    let h = 1.5;
+    if (state === "listening") {
+      // 話している区間と無音の区間を交互に作る。
+      const talking = Math.sin(phase / 9) > -0.55;
+      h = talking ? 6 + Math.random() * 14 * (0.6 + 0.4 * Math.sin(i * 0.9 + phase / 3)) : 1.5;
+    } else if (state === "processing") {
+      // 左から右へ流れる小さな波。
+      const wave = Math.max(0, Math.sin(i * 0.7 - phase * 0.45));
+      h = 1.5 + wave * wave * 5;
+    }
+    el.style.height = Math.max(1.5, Math.min(20, h)) + "px";
+  });
+}
+function start() {
+  if (state !== "hidden") return;
+  blip("start"); typed.textContent = ""; setState("listening");
+  // 点が左から右へ順に現れる。
+  barEls.forEach((el, i) => { el.style.opacity = 0; setTimeout(() => (el.style.opacity = 1), 12 * i); });
+  clearInterval(timer); timer = setInterval(tick, 90);
+}
+function stop() {
+  if (state !== "listening") return;
+  blip("end"); setState("processing");
+  setTimeout(() => {
+    typed.textContent = "今日はいい天気で、ハンガリアンマッチングは苦手です。";
+    setState("done");
+    setTimeout(() => { setState("hidden"); clearInterval(timer); }, 420);
+  }, 900);
+}
+const hold = $("hold");
+hold.addEventListener("pointerdown", start);
+["pointerup", "pointerleave"].forEach((e) => hold.addEventListener(e, stop));
+$("demo").onclick = () => { start(); setTimeout(stop, 3200); };
+</script>
+</body>
+</html>
