@@ -416,4 +416,97 @@ final class PasteControllerTests: XCTestCase {
         _ = await controller.paste(text: "確認して、直します。", expectedTarget: target)
         XCTAssertEqual(pastedText, "確認して，直します．")
     }
+
+    func testOnKeystrokeSentFiresAfterSendCommandVAndBeforeRestoreDelay() async {
+        let original = PasteboardSnapshot(items: [
+            PasteboardItemSnapshot(entries: [
+                PasteboardEntry(type: "public.utf8-plain-text", data: Data("元の値".utf8)),
+            ]),
+        ])
+        let board = MockPasteboardClient(initialSnapshot: original)
+        let target = PasteTarget(pid: 800, focusedElement: makeElement("field"))
+        let driver = MockPasteInputDriver()
+        var events: [String] = []
+        var clipboardTextAtCallback: String?
+
+        driver.onSendCommandV = {
+            events.append("sendCommandV")
+        }
+
+        let controller = PasteController(
+            pasteboard: board,
+            targetProvider: MockTargetProvider(target: target),
+            inputDriver: driver,
+            modifierPollInterval: .milliseconds(5),
+            modifierWaitTimeout: .milliseconds(100),
+            restoreDelay: .milliseconds(40)
+        )
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        var keystrokeInstant: ContinuousClock.Instant?
+
+        let outcome = await controller.paste(
+            text: "貼り付け計測",
+            expectedTarget: target,
+            onKeystrokeSent: {
+                keystrokeInstant = clock.now
+                events.append("onKeystrokeSent")
+                clipboardTextAtCallback = board.currentSnapshot.items.first?.entries
+                    .first(where: { $0.type == "public.utf8-plain-text" })
+                    .flatMap { String(data: $0.data, encoding: .utf8) }
+            }
+        )
+        let end = clock.now
+
+        XCTAssertEqual(outcome, .pasted(restoredClipboard: true))
+        XCTAssertEqual(events, ["sendCommandV", "onKeystrokeSent"])
+        // コールバック時点ではクリップボード復元前で、一時テキストがまだ入っていること。
+        XCTAssertEqual(clipboardTextAtCallback, "貼り付け計測")
+        // 復元後には元の値へ戻っていること。
+        XCTAssertEqual(board.currentSnapshot, original)
+
+        let unwrappedKeystroke = try? XCTUnwrap(keystrokeInstant)
+        XCTAssertNotNil(unwrappedKeystroke)
+        if let unwrappedKeystroke {
+            let toKeystroke = start.duration(to: unwrappedKeystroke)
+            let toEnd = start.duration(to: end)
+            XCTAssertGreaterThan(toEnd, toKeystroke)
+            // restoreDelay(40ms) がコールバックの後ろに入っていること。
+            XCTAssertGreaterThanOrEqual(unwrappedKeystroke.duration(to: end), .milliseconds(30))
+        }
+    }
+
+    func testOnKeystrokeSentDoesNotFireOnFallbackOrEmpty() async {
+        let board = MockPasteboardClient()
+        let expected = PasteTarget(pid: 900, focusedElement: makeElement("a"))
+        let driver = MockPasteInputDriver()
+        let targetProvider = MockTargetProvider(target: expected)
+        let controller = PasteController(
+            pasteboard: board,
+            targetProvider: targetProvider,
+            inputDriver: driver,
+            restoreDelay: .milliseconds(5)
+        )
+
+        var callCount = 0
+
+        // 空文字列はスキップされコールバックされない。
+        let emptyOutcome = await controller.paste(text: "", expectedTarget: expected, onKeystrokeSent: { callCount += 1 })
+        XCTAssertEqual(emptyOutcome, .skippedEmpty)
+        XCTAssertEqual(callCount, 0)
+
+        // 宛先不一致フォールバック時はコールバックされない。
+        targetProvider.target = PasteTarget(pid: 901, focusedElement: makeElement("b"))
+        let mismatchOutcome = await controller.paste(text: "宛先変更", expectedTarget: expected, onKeystrokeSent: { callCount += 1 })
+        XCTAssertEqual(mismatchOutcome, .copiedFallback(reason: .targetChanged))
+        XCTAssertEqual(callCount, 0)
+
+        // ⌘V送信失敗時はコールバックされない。
+        targetProvider.target = expected
+        driver.sendCommandVResult = false
+        let failedOutcome = await controller.paste(text: "送信失敗", expectedTarget: expected, onKeystrokeSent: { callCount += 1 })
+        XCTAssertEqual(failedOutcome, .copiedFallback(reason: .pasteCommandFailed))
+        XCTAssertEqual(callCount, 0)
+    }
 }

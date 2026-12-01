@@ -139,6 +139,16 @@ public final class AppCoordinator {
         var queuedCommands: [EngineCommand] = []
     }
 
+    /// 1回の音声入力セッションで収集する単調増加時刻と区間数。
+    private struct SessionTiming {
+        let sessionId: String
+        let recordingStartedAt: Duration
+        var releaseAt: Duration?
+        var stopAt: Duration?
+        var finishSentAt: Duration?
+        var segmentCount: Int = 0
+    }
+
     public private(set) var uiState: AppUIState {
         didSet {
             if uiState != oldValue {
@@ -166,6 +176,8 @@ public final class AppCoordinator {
     private let permissionChecker: PermissionChecking
     private let notifier: UserNotifying
     private let screenTextReader: ScreenTextReading
+    private let timingRecorder: AppTimingRecording
+    private let clock: MonotonicClocking
     private let screenTextTimeout: Duration
     private let segmenterConfig: SegmenterConfig
     private let tempDirectory: URL
@@ -180,6 +192,7 @@ public final class AppCoordinator {
 
     private var sessionCounter: Int = 0
     private var sessionState: SessionState = .idle
+    private var activeSessionTiming: SessionTiming?
     private var pendingStart: PendingStartState?
     /// キャンセルや異常終了後に遅れて到着したWAVを漏れなく消せるようセッション単位で追跡する。
     private var trackedWavFiles: [String: [URL]] = [:]
@@ -197,6 +210,8 @@ public final class AppCoordinator {
         permissionChecker: PermissionChecking = SystemPermissionChecker(),
         notifier: UserNotifying = SystemUserNotifier(),
         screenTextReader: ScreenTextReading = ScreenTextReader(),
+        timingRecorder: AppTimingRecording = FileAppTimingRecorder(),
+        clock: MonotonicClocking = ContinuousMonotonicClock(),
         segmenterConfig: SegmenterConfig = .default,
         tempDirectory: URL? = nil,
         userDefaults: UserDefaults? = .standard,
@@ -215,6 +230,8 @@ public final class AppCoordinator {
         self.permissionChecker = permissionChecker
         self.notifier = notifier
         self.screenTextReader = screenTextReader
+        self.timingRecorder = timingRecorder
+        self.clock = clock
         self.screenTextTimeout = screenTextTimeout
         self.segmenterConfig = segmenterConfig
         self.tempDirectory = tempDirectory
@@ -322,6 +339,7 @@ public final class AppCoordinator {
             sessionState = .idle
             applyOverlayEvent(.recordingCancelled)
         }
+        activeSessionTiming = nil
         pipelineContinuation.finish()
         pipelineConsumerTask?.cancel()
         pipelineConsumerTask = nil
@@ -347,6 +365,7 @@ public final class AppCoordinator {
             sessionState = .idle
             applyOverlayEvent(.recordingCancelled)
         }
+        activeSessionTiming = nil
         pipelineContinuation.finish()
         pipelineConsumerTask?.cancel()
         pipelineConsumerTask = nil
@@ -587,6 +606,11 @@ public final class AppCoordinator {
             return
         }
 
+        activeSessionTiming = SessionTiming(
+            sessionId: sessionId,
+            recordingStartedAt: clock.now()
+        )
+
         onAudioLevelChange?(0)
         recordOverlayEvent(.recordingStarted)
         updateUIState(
@@ -628,11 +652,15 @@ public final class AppCoordinator {
             return
         }
 
+        let releaseAt = clock.now()
         let flushedTail: [Int16]
+        let stopAt: Duration
         do {
             flushedTail = try audioRecorder.stop()
+            stopAt = clock.now()
             RecordingCuePlayer.shared.play(.end, defaults: userDefaults)
         } catch {
+            clearSessionTiming(for: sessionId)
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             onAudioLevelChange?(0)
@@ -644,6 +672,11 @@ public final class AppCoordinator {
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
             return
+        }
+
+        if activeSessionTiming?.sessionId == sessionId {
+            activeSessionTiming?.releaseAt = releaseAt
+            activeSessionTiming?.stopAt = stopAt
         }
 
         // audioQueue上で処理中の先行セグメントも受け取れるよう .finishing 状態で待機する。
@@ -700,6 +733,7 @@ public final class AppCoordinator {
         guard case let .recording(sessionId, _, pipeline) = sessionState else {
             return
         }
+        clearSessionTiming(for: sessionId)
         let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
         sessionState = .idle
         audioRecorder.cancel()
@@ -795,6 +829,7 @@ public final class AppCoordinator {
         }
 
         if let writeErrorMessage {
+            clearSessionTiming(for: sessionId)
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             if !hadPendingStart {
@@ -808,6 +843,7 @@ public final class AppCoordinator {
         }
 
         guard engineClient.isReady else {
+            clearSessionTiming(for: sessionId)
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
@@ -817,6 +853,7 @@ public final class AppCoordinator {
 
         // 発話区間が1つも確定しなかった（無音のみ等）場合は、空セッションを残さないようcancelして待機へ戻る。
         guard totalSegments > 0 else {
+            clearSessionTiming(for: sessionId)
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             if !hadPendingStart {
@@ -826,6 +863,10 @@ public final class AppCoordinator {
             recordOverlayEvent(.sessionFinishedEmpty)
             restoreIdleOrEngineState()
             return
+        }
+
+        if activeSessionTiming?.sessionId == sessionId {
+            activeSessionTiming?.segmentCount = totalSegments
         }
 
         do {
@@ -841,6 +882,7 @@ public final class AppCoordinator {
             )
             sessionState = .awaitingResult(sessionId: sessionId, target: target)
         } catch {
+            clearSessionTiming(for: sessionId)
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
@@ -857,6 +899,7 @@ public final class AppCoordinator {
             applyOverlayEvent(.errorOccurred(message: "録音エラーが発生しました"))
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         case let .finishing(activeId, _) where activeId == sessionId:
+            clearSessionTiming(for: sessionId)
             let hadPendingStart = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             if !hadPendingStart {
@@ -878,7 +921,15 @@ public final class AppCoordinator {
             pendingStart = pending
             return
         }
+        try sendCommandToEngine(command, sessionId: sessionId)
+    }
+
+    /// コマンドをエンジンへ送信し、`finish` の送信完了時刻をセッション計測へ記録する。
+    private func sendCommandToEngine(_ command: EngineCommand, sessionId: String) throws {
         try engineClient.send(command)
+        if case .finish = command, activeSessionTiming?.sessionId == sessionId {
+            activeSessionTiming?.finishSentAt = clock.now()
+        }
     }
 
     /// 非同期の画面文字読み取り完了（または時間切れ）を受けて `start` と保留中コマンドを順に送信する。
@@ -900,7 +951,7 @@ public final class AppCoordinator {
         do {
             try engineClient.send(.start(sessionId: sessionId, app: app, screenText: screenText))
             for command in pending.queuedCommands {
-                try engineClient.send(command)
+                try sendCommandToEngine(command, sessionId: sessionId)
             }
         } catch {
             handlePendingStartSendFailure(error, sessionId: sessionId)
@@ -908,6 +959,7 @@ public final class AppCoordinator {
     }
 
     private func handlePendingStartSendFailure(_ error: Error, sessionId: String) {
+        clearSessionTiming(for: sessionId)
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
             cancelRecording(sendCancelToEngine: false)
@@ -933,6 +985,7 @@ public final class AppCoordinator {
         sessionId: String,
         pipeline: RecordingPipeline
     ) {
+        clearSessionTiming(for: sessionId)
         sessionState = .idle
         audioRecorder.cancel()
         onAudioLevelChange?(0)
@@ -1053,6 +1106,7 @@ public final class AppCoordinator {
     }
 
     private func handleResultEvent(_ result: EngineResultEvent) {
+        let resultAt = clock.now()
         cleanupTempFiles(for: result.sessionId)
 
         guard case let .awaitingResult(expectedId, target) = sessionState,
@@ -1060,6 +1114,7 @@ public final class AppCoordinator {
             return
         }
         sessionState = .idle
+        let sessionTiming = takeSessionTiming(for: result.sessionId)
 
         // 整形が成功して空文字列を返した場合（つなぎ言葉だけの発話、無音や雑音）は何も貼り付けない。
         // 認識結果へ戻すのは、整形が失敗して文が空になった場合だけにする。
@@ -1083,11 +1138,22 @@ public final class AppCoordinator {
 
         Task { [weak self] in
             guard let self else { return }
+            let pasteStartAt: Duration?
+            var keystrokeSentAt: Duration?
+            let pasteEndAt: Duration?
+            let pasteOutcome: PasteOutcome
+
             if !textToPaste.isEmpty {
+                pasteStartAt = self.clock.now()
                 let outcome = await self.pasteController.paste(
                     text: textToPaste,
-                    expectedTarget: target
+                    expectedTarget: target,
+                    onKeystrokeSent: {
+                        keystrokeSentAt = self.clock.now()
+                    }
                 )
+                pasteEndAt = self.clock.now()
+                pasteOutcome = outcome
                 switch outcome {
                 case .pasted:
                     self.recordOverlayEvent(.pasteSucceeded)
@@ -1098,17 +1164,35 @@ public final class AppCoordinator {
                     self.recordOverlayEvent(.sessionFinishedEmpty)
                 }
             } else {
+                pasteStartAt = nil
+                pasteEndAt = nil
+                pasteOutcome = .skippedEmpty
                 self.recordOverlayEvent(.sessionFinishedEmpty)
             }
             self.restoreIdleOrEngineState()
+
+            // 入力を遅らせないよう、貼り付けと状態復帰がすべて終わった後に計測ログを書き出す。
+            if let sessionTiming {
+                self.recordSessionTiming(
+                    sessionTiming,
+                    resultAt: resultAt,
+                    pasteStartAt: pasteStartAt,
+                    keystrokeSentAt: keystrokeSentAt,
+                    pasteEndAt: pasteEndAt,
+                    engineTotalLatencyS: result.totalLatencyS,
+                    pasteOutcome: pasteOutcome
+                )
+            }
         }
     }
 
     private func handleErrorEvent(_ errorEvent: EngineErrorEvent) {
         if let sessionId = errorEvent.sessionId {
+            clearSessionTiming(for: sessionId)
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             cleanupTempFiles(for: sessionId)
         } else {
+            activeSessionTiming = nil
             cancelAnyPendingStart()
         }
 
@@ -1171,6 +1255,7 @@ public final class AppCoordinator {
     }
 
     private func handleEngineCrash(_ crash: EngineCrashInfo) {
+        activeSessionTiming = nil
         cancelAnyPendingStart()
         switch sessionState {
         case .recording:
@@ -1362,5 +1447,89 @@ public final class AppCoordinator {
         for url in urls {
             try? FileManager.default.removeItem(at: url)
         }
+    }
+
+    // MARK: - Timing Helpers
+
+    private func clearSessionTiming(for sessionId: String) {
+        if activeSessionTiming?.sessionId == sessionId {
+            activeSessionTiming = nil
+        }
+    }
+
+    private func takeSessionTiming(for sessionId: String) -> SessionTiming? {
+        guard let timing = activeSessionTiming, timing.sessionId == sessionId else {
+            return nil
+        }
+        activeSessionTiming = nil
+        return timing
+    }
+
+    private func recordSessionTiming(
+        _ timing: SessionTiming,
+        resultAt: Duration,
+        pasteStartAt: Duration?,
+        keystrokeSentAt: Duration?,
+        pasteEndAt: Duration?,
+        engineTotalLatencyS: Double?,
+        pasteOutcome: PasteOutcome
+    ) {
+        guard let releaseAt = timing.releaseAt,
+              let stopAt = timing.stopAt,
+              let finishSentAt = timing.finishSentAt else {
+            return
+        }
+
+        let pasteResult: TimingPasteResult
+        let pasteFallbackReason: String?
+        switch pasteOutcome {
+        case .pasted:
+            pasteResult = .pasted
+            pasteFallbackReason = nil
+        case let .copiedFallback(reason):
+            pasteResult = .copiedFallback
+            pasteFallbackReason = AppTimingRecord.fallbackReasonCode(for: reason)
+        case .skippedEmpty:
+            pasteResult = .skippedEmpty
+            pasteFallbackReason = nil
+        }
+
+        let resultToPasteStartS = pasteStartAt.map {
+            AppTimingRecord.durationSeconds(from: resultAt, to: $0)
+        }
+        let pasteToKeystrokeS: Double?
+        if let pasteStartAt, let keystrokeSentAt {
+            pasteToKeystrokeS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: keystrokeSentAt)
+        } else {
+            pasteToKeystrokeS = nil
+        }
+        let pasteS: Double?
+        if let pasteStartAt, let pasteEndAt {
+            pasteS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: pasteEndAt)
+        } else {
+            pasteS = nil
+        }
+        let releaseToKeystrokeS = keystrokeSentAt.map {
+            AppTimingRecord.durationSeconds(from: releaseAt, to: $0)
+        }
+        let sanitizedEngineLatency = engineTotalLatencyS.flatMap { $0.isFinite ? $0 : nil }
+
+        let record = AppTimingRecord(
+            timestamp: AppTimingRecord.iso8601Timestamp(),
+            sessionId: timing.sessionId,
+            releaseToStopS: AppTimingRecord.durationSeconds(from: releaseAt, to: stopAt),
+            stopToFinishSentS: AppTimingRecord.durationSeconds(from: stopAt, to: finishSentAt),
+            finishSentToResultS: AppTimingRecord.durationSeconds(from: finishSentAt, to: resultAt),
+            resultToPasteStartS: resultToPasteStartS,
+            pasteToKeystrokeS: pasteToKeystrokeS,
+            pasteS: pasteS,
+            releaseToKeystrokeS: releaseToKeystrokeS,
+            totalLatencyS: sanitizedEngineLatency,
+            recordingDurationS: AppTimingRecord.durationSeconds(from: timing.recordingStartedAt, to: releaseAt),
+            segmentCount: timing.segmentCount,
+            pasteResult: pasteResult,
+            pasteFallbackReason: pasteFallbackReason
+        )
+        timingRecorder.record(record)
     }
 }

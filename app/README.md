@@ -105,6 +105,24 @@ open build/VoiceIME.app
 
 録音の開始直前に上がる 2 音、録音の停止時に下がる 2 音が鳴ります。
 
+## 処理時間の計測ログ
+
+1 回の音声入力が終わると、貼り付けの完了後にキー解放から貼り付けまでの処理時間の内訳を `~/Library/Application Support/VoiceIME/app-timings.jsonl` へ 1 行の JSON として追記します（権限は `0600`）。書き込みに失敗してもログに残すだけで音声入力は止めません。認識した文や整形した文などの文字列は記録しません。
+
+主な記録項目は次のとおりです（時間の単位はすべて秒、`ContinuousClock` による単調増加時刻の差）。
+
+- `timestamp` / `session_id`：記録時刻（UTC の ISO 8601）とセッション ID
+- `release_to_stop_s`：起動キーの解放検知からマイク録音停止が返るまで
+- `stop_to_finish_sent_s`：録音停止から末尾区間の書き出し・送信と `finish` 送信が終わるまで
+- `finish_sent_to_result_s`：`finish` 送信から認識エンジンの `result` 受信まで
+- `result_to_paste_start_s`：`result` 受信から貼り付け処理を呼ぶまで（空結果で貼り付けを省いた場合は `null`）
+- `paste_to_keystroke_s`：貼り付け処理の呼び出しから ⌘V 送信まで（クリップボード復元待ちを含まない。退避や空結果の場合は `null`）
+- `paste_s`：貼り付け処理の呼び出しから戻るまで（修飾キー解放待ちとクリップボード復元待ちを含む。空結果の場合は `null`）
+- `release_to_keystroke_s`：解放検知から ⌘V 送信までの合計（退避や空結果の場合は `null`）
+- `total_latency_s`：認識エンジンが報告した `total_latency_s`
+- `recording_duration_s` / `segment_count`：録音の長さ（秒）と区間の数
+- `paste_result` / `paste_fallback_reason`：貼り付けの結果（`pasted` / `copied_fallback` / `skipped_empty`）と、退避時の理由
+
 ## 既知の制限
 
 - **ad-hoc 署名による権限の再登録**：`./scripts/build-app.sh` は `codesign --sign -`（ad-hoc 署名）を行います。再ビルドするとバイナリの署名ハッシュが変わるため、macOS の「アクセシビリティ」「入力監視」「マイク」「画面収録」の許可が外れた扱いになることがあります。反応しない場合は、システム設定の該当リストから `VoiceIME` を一度削除（`-`）して登録し直してください。

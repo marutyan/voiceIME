@@ -337,7 +337,12 @@ public final class PasteController {
 
     /// `expectedTarget` を照合したうえで一時データとして貼り付け、外部更新が無ければ元のクリップボードを復元する。
     /// `expectedTarget` が `nil` の場合（「最後の結果をもう一度貼る」など）は現在の前面アプリへそのまま貼る。
-    public func paste(text: String, expectedTarget: PasteTarget?) async -> PasteOutcome {
+    /// `onKeystrokeSent` を指定すると、⌘V 送信が成功した直後（クリップボード復元待ちの前）に呼ばれる。
+    public func paste(
+        text: String,
+        expectedTarget: PasteTarget?,
+        onKeystrokeSent: (@MainActor () -> Void)? = nil
+    ) async -> PasteOutcome {
         let sanitized = punctuationStyle().apply(to: text.replacingOccurrences(of: "\0", with: ""))
         guard !sanitized.isEmpty else {
             return .skippedEmpty
@@ -384,6 +389,7 @@ public final class PasteController {
             }
             return .copiedFallback(reason: .pasteCommandFailed)
         }
+        onKeystrokeSent?()
 
         // 貼り付け先アプリが非同期にペーストボードを読み終えるまで待ってから復元判定する。
         if restoreDelay > .zero {

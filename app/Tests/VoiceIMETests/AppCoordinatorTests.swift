@@ -150,6 +150,48 @@ final class MockNotifier: UserNotifying {
     }
 }
 
+/// テスト用の処理時間記録器。ファイルへ書かずメモリ上に記録を保持する。
+final class MockAppTimingRecorder: AppTimingRecording, Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: [AppTimingRecord]())
+
+    var records: [AppTimingRecord] {
+        state.withLock { $0 }
+    }
+
+    func record(_ timing: AppTimingRecord) {
+        state.withLock { $0.append(timing) }
+    }
+}
+
+/// 呼ばれるたびに指定済みの単調増加時刻を順に返すテスト用の偽の時計。
+final class ScriptedMonotonicClock: MonotonicClocking, Sendable {
+    private struct State {
+        var instants: [Duration]
+        var index: Int = 0
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(instants: [Duration]) {
+        self.state = OSAllocatedUnfairLock(initialState: State(instants: instants))
+    }
+
+    func now() -> Duration {
+        state.withLock { s in
+            guard !s.instants.isEmpty else { return .zero }
+            let current = s.instants[min(s.index, s.instants.count - 1)]
+            if s.index < s.instants.count {
+                s.index += 1
+            }
+            return current
+        }
+    }
+
+    var callCount: Int {
+        state.withLock { $0.index }
+    }
+}
+
 /// ホットキー状態機械と、`AppCoordinator`全体の録音→分割→WAV送信→貼り付け→一時ファイル削除フローを検証するテスト。
 @MainActor
 final class AppCoordinatorTests: XCTestCase {
@@ -314,6 +356,7 @@ final class AppCoordinatorTests: XCTestCase {
             pasteController: pasteController,
             permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
             notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: wavDir,
             userDefaults: nil,
             initialHotkeyMode: .fnHold,
@@ -394,6 +437,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
             notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-raw", isDirectory: true),
             userDefaults: nil,
             initialHotkeyMode: .fnHold
@@ -448,6 +492,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: permissions,
             notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-perm", isDirectory: true),
             userDefaults: nil
         )
@@ -488,6 +533,7 @@ final class AppCoordinatorTests: XCTestCase {
             hotkeyMonitor: hotkeyMonitor,
             permissionChecker: permissions,
             notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir,
             userDefaults: nil
         )
@@ -538,6 +584,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
             notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-err", isDirectory: true),
             userDefaults: nil
         )
@@ -595,6 +642,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
             notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-empty", isDirectory: true),
             userDefaults: nil
         )
@@ -666,6 +714,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
             notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: wavDir,
             userDefaults: nil
         )
@@ -724,6 +773,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: MockPermissionChecker(status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)),
             notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-repaste", isDirectory: true),
             userDefaults: nil,
             repastePreDelay: .zero
@@ -801,6 +851,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             notifier: MockNotifier(),
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-screen-ok", isDirectory: true),
             userDefaults: nil,
             screenTextTimeout: .milliseconds(300),
@@ -886,6 +937,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             notifier: MockNotifier(),
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-screen-timeout", isDirectory: true),
             userDefaults: nil,
             screenTextTimeout: .milliseconds(60),
@@ -959,6 +1011,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             notifier: MockNotifier(),
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-screen-empty", isDirectory: true),
             userDefaults: nil,
             screenTextTimeout: .milliseconds(300),
@@ -1027,6 +1080,7 @@ final class AppCoordinatorTests: XCTestCase {
             permissionChecker: permissions,
             notifier: notifier,
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-screen-noperm", isDirectory: true),
             userDefaults: nil,
             repastePreDelay: .zero
@@ -1122,6 +1176,7 @@ final class AppCoordinatorTests: XCTestCase {
             permissionChecker: permissions,
             notifier: MockNotifier(),
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-screen-off", isDirectory: true),
             userDefaults: defaults,
             repastePreDelay: .zero
@@ -1177,6 +1232,7 @@ final class AppCoordinatorTests: XCTestCase {
             permissionChecker: permissions,
             notifier: MockNotifier(),
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-screen-restored", isDirectory: true),
             userDefaults: defaults
         )
@@ -1217,6 +1273,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             notifier: MockNotifier(),
             screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: wavDir,
             userDefaults: nil,
             screenTextTimeout: .milliseconds(300)
@@ -1531,6 +1588,7 @@ final class AppCoordinatorTests: XCTestCase {
                 status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
             ),
             notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-overlay-flow", isDirectory: true),
             userDefaults: nil,
             repastePreDelay: .zero,
@@ -1616,6 +1674,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: permissions,
             notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-overlay-err", isDirectory: true),
             userDefaults: nil,
             repastePreDelay: .zero,
@@ -1679,6 +1738,7 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: permissions,
             notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-overlay-pref", isDirectory: true),
             userDefaults: defaults,
             repastePreDelay: .zero
@@ -1729,11 +1789,603 @@ final class AppCoordinatorTests: XCTestCase {
             ),
             permissionChecker: permissions,
             notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
             tempDirectory: tempDir.appendingPathComponent("wavs-overlay-restored", isDirectory: true),
             userDefaults: defaults
         )
         XCTAssertFalse(restored.isOverlayEnabled)
         XCTAssertFalse(restored.uiState.isOverlayEnabled)
         XCTAssertEqual(restored.uiState.overlayState, .hidden)
+    }
+
+    // MARK: - App Timing Log Tests
+
+    func testTimingLogWritesOneJsonlLineWithExpectedFieldsAndSumConsistencyUsingFakeClock() async throws {
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let board = MockPasteboardClient(initialSnapshot: PasteboardSnapshot(items: [
+            PasteboardItemSnapshot(entries: [PasteboardEntry(type: "public.utf8-plain-text", data: Data("元の値".utf8))]),
+        ]))
+        let target = PasteTarget(
+            pid: 6100,
+            bundleId: "com.apple.TextEdit",
+            appName: "TextEdit",
+            focusedElement: FocusedElementHandle("doc-timing" as CFString)
+        )
+        let timingLogURL = tempDir.appendingPathComponent("nested/app-timings.jsonl")
+        let fileRecorder = FileAppTimingRecorder(fileURL: timingLogURL)
+
+        // 1回の音声入力での各計測点（start, release, stop, finishSent, result, pasteStart, keystroke, pasteEnd）を固定値で与える。
+        let fakeClock = ScriptedMonotonicClock(instants: [
+            .milliseconds(1_000), // recordingStartedAt
+            .milliseconds(3_500), // releaseAt (recording_duration_s = 2.50)
+            .milliseconds(3_520), // stopAt (release_to_stop_s = 0.02)
+            .milliseconds(3_550), // finishSentAt (stop_to_finish_sent_s = 0.03)
+            .milliseconds(4_050), // resultAt (finish_sent_to_result_s = 0.50)
+            .milliseconds(4_060), // pasteStartAt (result_to_paste_start_s = 0.01)
+            .milliseconds(4_100), // keystrokeSentAt (paste_to_keystroke_s = 0.04, release_to_keystroke_s = 0.60)
+            .milliseconds(4_350), // pasteEndAt (paste_s = 0.29)
+        ])
+
+        let driver = MockPasteInputDriver()
+        var logExistedAtCommandV = false
+        driver.onSendCommandV = {
+            logExistedAtCommandV = FileManager.default.fileExists(atPath: timingLogURL.path)
+        }
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: board,
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: fileRecorder,
+            clock: fakeClock,
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-fake", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        var pcm: [Int16] = []
+        pcm.append(contentsOf: repeatElement(0, count: 15 * 320))    // 300ms校正
+        pcm.append(contentsOf: repeatElement(4000, count: 25 * 320)) // 500ms発話1
+        pcm.append(contentsOf: repeatElement(0, count: 30 * 320))    // 600ms無音 → seq 0確定
+        pcm.append(contentsOf: repeatElement(4000, count: 15 * 320)) // 300ms発話2 → finishでseq 1確定
+        recorder.feed(pcm)
+        coordinator.handleHotkeyAction(.stopRecording)
+
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        await coordinator.stop()
+
+        // ⌘V 送信時点ではまだ書き込んでおらず、貼り付け完了後に書き込まれていること。
+        XCTAssertFalse(logExistedAtCommandV)
+        XCTAssertEqual(fakeClock.callCount, 8)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: timingLogURL.path))
+
+        // ファイル権限が 0600 であること。
+        let attributes = try FileManager.default.attributesOfItem(atPath: timingLogURL.path)
+        let posixPermissions = try XCTUnwrap(attributes[.posixPermissions] as? NSNumber)
+        XCTAssertEqual(posixPermissions.intValue, 0o600)
+
+        // 1行の JSONL が書かれ、認識文や整形文が含まれていないこと。
+        let rawContent = try String(contentsOf: timingLogURL, encoding: .utf8)
+        let lines = rawContent.split(separator: "\n").map(String.init)
+        XCTAssertEqual(lines.count, 1)
+        let line = lines[0]
+        XCTAssertFalse(line.contains("整形済み"))
+        XCTAssertFalse(line.contains("えーと"))
+        XCTAssertFalse(line.contains("区間"))
+
+        let jsonObject = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+        )
+        let expectedKeys: Set<String> = [
+            "timestamp",
+            "session_id",
+            "release_to_stop_s",
+            "stop_to_finish_sent_s",
+            "finish_sent_to_result_s",
+            "result_to_paste_start_s",
+            "paste_to_keystroke_s",
+            "paste_s",
+            "release_to_keystroke_s",
+            "total_latency_s",
+            "recording_duration_s",
+            "segment_count",
+            "paste_result",
+        ]
+        XCTAssertEqual(Set(jsonObject.keys), expectedKeys)
+
+        let decoded = try JSONDecoder().decode(AppTimingRecord.self, from: Data(line.utf8))
+        XCTAssertFalse(decoded.timestamp.isEmpty)
+        XCTAssertEqual(decoded.sessionId, "s-0001")
+        XCTAssertEqual(decoded.releaseToStopS, 0.02, accuracy: 1e-9)
+        XCTAssertEqual(decoded.stopToFinishSentS, 0.03, accuracy: 1e-9)
+        XCTAssertEqual(decoded.finishSentToResultS, 0.50, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(decoded.resultToPasteStartS), 0.01, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(decoded.pasteToKeystrokeS), 0.04, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(decoded.pasteS), 0.29, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(decoded.releaseToKeystrokeS), 0.60, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(decoded.totalLatencyS), 0.31, accuracy: 1e-9)
+        XCTAssertEqual(decoded.recordingDurationS, 2.50, accuracy: 1e-9)
+        XCTAssertEqual(decoded.segmentCount, 2)
+        XCTAssertEqual(decoded.pasteResult, .pasted)
+        XCTAssertNil(decoded.pasteFallbackReason)
+
+        // すべての時間が 0 以上で、各段の和と release_to_keystroke_s が一致すること。
+        XCTAssertGreaterThanOrEqual(decoded.releaseToStopS, 0)
+        XCTAssertGreaterThanOrEqual(decoded.stopToFinishSentS, 0)
+        XCTAssertGreaterThanOrEqual(decoded.finishSentToResultS, 0)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(decoded.resultToPasteStartS), 0)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(decoded.pasteToKeystrokeS), 0)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(decoded.pasteS), try XCTUnwrap(decoded.pasteToKeystrokeS))
+        XCTAssertGreaterThanOrEqual(decoded.recordingDurationS, 0)
+
+        let sumToKeystroke = decoded.releaseToStopS
+            + decoded.stopToFinishSentS
+            + decoded.finishSentToResultS
+            + (try XCTUnwrap(decoded.resultToPasteStartS))
+            + (try XCTUnwrap(decoded.pasteToKeystrokeS))
+        XCTAssertEqual(try XCTUnwrap(decoded.releaseToKeystrokeS), sumToKeystroke, accuracy: 1e-9)
+    }
+
+    func testTimingLogWithRealClockSeparatesPasteToKeystrokeFromRestoreDelay() async throws {
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let timingRecorder = MockAppTimingRecorder()
+        let target = PasteTarget(pid: 6200, focusedElement: FocusedElementHandle("real-clock" as CFString))
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(40)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: timingRecorder,
+            clock: ContinuousMonotonicClock(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-real", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        await coordinator.stop()
+
+        XCTAssertEqual(timingRecorder.records.count, 1)
+        let record = try XCTUnwrap(timingRecorder.records.first)
+        XCTAssertGreaterThanOrEqual(record.releaseToStopS, 0)
+        XCTAssertGreaterThanOrEqual(record.stopToFinishSentS, 0)
+        XCTAssertGreaterThanOrEqual(record.finishSentToResultS, 0)
+        let resultToPaste = try XCTUnwrap(record.resultToPasteStartS)
+        let pasteToKeystroke = try XCTUnwrap(record.pasteToKeystrokeS)
+        let pasteS = try XCTUnwrap(record.pasteS)
+        let releaseToKeystroke = try XCTUnwrap(record.releaseToKeystrokeS)
+        XCTAssertGreaterThanOrEqual(resultToPaste, 0)
+        XCTAssertGreaterThanOrEqual(pasteToKeystroke, 0)
+        XCTAssertGreaterThanOrEqual(pasteS - pasteToKeystroke, 0.03)
+        XCTAssertEqual(
+            releaseToKeystroke,
+            record.releaseToStopS + record.stopToFinishSentS + record.finishSentToResultS + resultToPaste + pasteToKeystroke,
+            accuracy: 1e-9
+        )
+        XCTAssertEqual(record.segmentCount, 1)
+        XCTAssertEqual(record.pasteResult, .pasted)
+    }
+
+    func testTimingLogRecordsFallbackAndEmptyResultWithoutKeystrokeTimings() async throws {
+        // 宛先変更でクリップボードへ退避した場合の記録を検証する。
+        let fallbackEngine = try makeEngineClient(behavior: "normal")
+        let fallbackRecorder = MockAudioRecorder()
+        let fallbackLogURL = tempDir.appendingPathComponent("fallback-timings.jsonl")
+        let targetProvider = MockTargetProvider(
+            target: PasteTarget(pid: 6300, focusedElement: FocusedElementHandle("doc-a" as CFString))
+        )
+
+        let fallbackCoordinator = AppCoordinator(
+            engineClient: fallbackEngine,
+            audioRecorder: fallbackRecorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: targetProvider,
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: FileAppTimingRecorder(fileURL: fallbackLogURL),
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-fb", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let fbReadyExp = expectation(description: "fallback ready")
+        let fbDoneExp = expectation(description: "fallback done")
+        var fbReady = false
+        var fbDone = false
+        fallbackCoordinator.onUIStateChange = { state in
+            if !fbReady && state.iconState == .idle {
+                fbReady = true
+                fbReadyExp.fulfill()
+            } else if fbReady && !fbDone && state.iconState == .idle && state.lastResultText != nil {
+                fbDone = true
+                fbDoneExp.fulfill()
+            }
+        }
+
+        fallbackCoordinator.start()
+        await fulfillment(of: [fbReadyExp], timeout: 5.0)
+
+        fallbackCoordinator.handleHotkeyAction(.startRecording)
+        fallbackRecorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        targetProvider.target = PasteTarget(pid: 6301, focusedElement: FocusedElementHandle("doc-b" as CFString))
+        fallbackCoordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [fbDoneExp], timeout: 5.0)
+        await fallbackCoordinator.stop()
+
+        let fbLine = try XCTUnwrap(
+            String(contentsOf: fallbackLogURL, encoding: .utf8).split(separator: "\n").first.map(String.init)
+        )
+        let fbRecord = try JSONDecoder().decode(AppTimingRecord.self, from: Data(fbLine.utf8))
+        XCTAssertEqual(fbRecord.pasteResult, .copiedFallback)
+        XCTAssertEqual(fbRecord.pasteFallbackReason, "target_changed")
+        XCTAssertNotNil(fbRecord.resultToPasteStartS)
+        XCTAssertNotNil(fbRecord.pasteS)
+        XCTAssertNil(fbRecord.pasteToKeystrokeS)
+        XCTAssertNil(fbRecord.releaseToKeystrokeS)
+        XCTAssertTrue(fbLine.contains("\"paste_to_keystroke_s\":null"))
+        XCTAssertTrue(fbLine.contains("\"release_to_keystroke_s\":null"))
+
+        // 整形結果が空文字列（貼り付けスキップ）の場合の記録を検証する。
+        let emptyEngine = try makeEngineClient(behavior: "empty_result")
+        let emptyRecorder = MockAudioRecorder()
+        let emptyTimingRecorder = MockAppTimingRecorder()
+        let emptyCoordinator = AppCoordinator(
+            engineClient: emptyEngine,
+            audioRecorder: emptyRecorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 6302)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: emptyTimingRecorder,
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-empty", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let emptyReadyExp = expectation(description: "empty ready")
+        let emptyDoneExp = expectation(description: "empty done")
+        var emptyReady = false
+        var emptyProcessing = false
+        var emptyDone = false
+        emptyCoordinator.onUIStateChange = { state in
+            if !emptyReady && state.iconState == .idle {
+                emptyReady = true
+                emptyReadyExp.fulfill()
+            } else if emptyReady && state.iconState == .processing {
+                emptyProcessing = true
+            } else if emptyProcessing && !emptyDone && state.iconState == .idle {
+                emptyDone = true
+                emptyDoneExp.fulfill()
+            }
+        }
+
+        emptyCoordinator.start()
+        await fulfillment(of: [emptyReadyExp], timeout: 5.0)
+        emptyCoordinator.handleHotkeyAction(.startRecording)
+        emptyRecorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        emptyCoordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [emptyDoneExp], timeout: 5.0)
+        await emptyCoordinator.stop()
+
+        XCTAssertEqual(emptyTimingRecorder.records.count, 1)
+        let emptyRecord = try XCTUnwrap(emptyTimingRecorder.records.first)
+        XCTAssertEqual(emptyRecord.pasteResult, .skippedEmpty)
+        XCTAssertNil(emptyRecord.pasteFallbackReason)
+        XCTAssertNil(emptyRecord.resultToPasteStartS)
+        XCTAssertNil(emptyRecord.pasteToKeystrokeS)
+        XCTAssertNil(emptyRecord.pasteS)
+        XCTAssertNil(emptyRecord.releaseToKeystrokeS)
+        XCTAssertEqual(try XCTUnwrap(emptyRecord.totalLatencyS), 0.15, accuracy: 1e-9)
+    }
+
+    func testTimingLogReflectsPendingScreenTextWaitInStopToFinishSent() async throws {
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let timingRecorder = MockAppTimingRecorder()
+        let target = PasteTarget(pid: 6400, bundleId: "com.apple.dt.Xcode", appName: "Xcode")
+        let reader = ScreenTextReader(
+            capturer: MockWindowImageCapturer(delay: .milliseconds(35)),
+            recognizer: MockImageTextRecognizer(delay: .milliseconds(35)) { ["VoiceIME"] }
+        )
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(
+                    microphone: true,
+                    accessibility: true,
+                    inputMonitoring: true,
+                    screenRecording: true
+                )
+            ),
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            timingRecorder: timingRecorder,
+            clock: ContinuousMonotonicClock(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-screen", isDirectory: true),
+            userDefaults: nil,
+            screenTextTimeout: .milliseconds(250),
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        // 画面文字読み取り（合計約70ms）が終わる前にすぐキーを離す。
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        await coordinator.stop()
+
+        XCTAssertEqual(timingRecorder.records.count, 1)
+        let record = try XCTUnwrap(timingRecorder.records.first)
+        // finish は pendingStart 完了後に送られるため、OCR 待ちは stop_to_finish_sent_s に含まれる。
+        XCTAssertGreaterThanOrEqual(record.stopToFinishSentS, 0.04)
+        XCTAssertGreaterThanOrEqual(record.finishSentToResultS, 0)
+        let sum = record.releaseToStopS
+            + record.stopToFinishSentS
+            + record.finishSentToResultS
+            + (try XCTUnwrap(record.resultToPasteStartS))
+            + (try XCTUnwrap(record.pasteToKeystrokeS))
+        XCTAssertEqual(try XCTUnwrap(record.releaseToKeystrokeS), sum, accuracy: 1e-9)
+    }
+
+    func testTimingLogWriteFailureDoesNotInterruptPasteAndFileRecorderTightensPermissions() async throws {
+        // 親パスに通常ファイルを置いてディレクトリ作成・オープンが必ず失敗するパスを作る。
+        let blockingFile = tempDir.appendingPathComponent("not-a-directory")
+        try Data("block".utf8).write(to: blockingFile)
+        let unwritableLogURL = blockingFile.appendingPathComponent("app-timings.jsonl")
+
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let driver = MockPasteInputDriver()
+        let target = PasteTarget(pid: 6500, focusedElement: FocusedElementHandle("doc" as CFString))
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: FileAppTimingRecorder(fileURL: unwritableLogURL),
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-fail", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        await coordinator.stop()
+
+        // ログ書き込みに失敗しても貼り付けと待機復帰が通常どおり完了すること。
+        XCTAssertEqual(driver.sendCommandVCallCount, 1)
+        XCTAssertEqual(coordinator.uiState.iconState, .idle)
+
+        // 既定の保存先パスが ~/Library/Application Support/VoiceIME/app-timings.jsonl であること。
+        XCTAssertEqual(
+            FileAppTimingRecorder.defaultFileURL.path,
+            FileManager.default.homeDirectoryForCurrentUser.path
+                + "/Library/Application Support/VoiceIME/app-timings.jsonl"
+        )
+
+        // 既存ファイルの権限が 0644 でも追記時に 0600 へ締め直し、複数行が追記されること。
+        let logURL = tempDir.appendingPathComponent("tighten-timings.jsonl")
+        try Data().write(to: logURL)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: logURL.path)
+
+        let fileRecorder = FileAppTimingRecorder(fileURL: logURL)
+        let sampleRecord = AppTimingRecord(
+            timestamp: "2026-12-01T18:00:00.000Z",
+            sessionId: "s-0001",
+            releaseToStopS: 0.01,
+            stopToFinishSentS: 0.02,
+            finishSentToResultS: 0.40,
+            resultToPasteStartS: 0.005,
+            pasteToKeystrokeS: 0.015,
+            pasteS: 0.265,
+            releaseToKeystrokeS: 0.45,
+            totalLatencyS: 0.35,
+            recordingDurationS: 1.2,
+            segmentCount: 1,
+            pasteResult: .pasted
+        )
+        fileRecorder.record(sampleRecord)
+        fileRecorder.record(sampleRecord)
+
+        let attrs = try FileManager.default.attributesOfItem(atPath: logURL.path)
+        let perms = try XCTUnwrap(attrs[.posixPermissions] as? NSNumber)
+        XCTAssertEqual(perms.intValue, 0o600)
+        let lines = try String(contentsOf: logURL, encoding: .utf8).split(separator: "\n")
+        XCTAssertEqual(lines.count, 2)
+    }
+
+    func testCancelledRecordingAndRepasteDoNotWriteTimingRecords() async throws {
+        let engine = try makeEngineClient(behavior: "normal")
+        let recorder = MockAudioRecorder()
+        let timingRecorder = MockAppTimingRecorder()
+        let driver = MockPasteInputDriver()
+        let target = PasteTarget(pid: 6600, focusedElement: FocusedElementHandle("doc" as CFString))
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: target),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: timingRecorder,
+            tempDirectory: tempDir.appendingPathComponent("wavs-timing-cancel", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        // Esc 取り消しでは記録されない。
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.cancelRecording)
+        XCTAssertEqual(timingRecorder.records.count, 0)
+
+        // 1回の通常入力で1件だけ記録される。
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        XCTAssertEqual(timingRecorder.records.count, 1)
+
+        // メニューの「最後の結果をもう一度貼る」では追加記録されない。
+        coordinator.repasteLastResult()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(driver.sendCommandVCallCount, 2)
+        XCTAssertEqual(timingRecorder.records.count, 1)
+
+        await coordinator.stop()
     }
 }
