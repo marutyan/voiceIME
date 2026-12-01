@@ -69,16 +69,17 @@ def with_fillers(sentence: str, rng: random.Random) -> tuple[str, int]:
     return CLAUSE_BREAK.join(out), len(chosen)
 
 
-def make_row(sentence: str, article_id: str, split: str, number: int, rng: random.Random) -> dict:
+def make_row(sentence: str, article_id: str, split: str, number: int, rng: random.Random,
+             source: str, id_prefix: str) -> dict:
     """1文から1行を作る。正解は元の文のまま。"""
     plain = rng.random() < PLAIN_RATIO
     marked, fillers = (sentence, 0) if plain else with_fillers(sentence, rng)
     kana, mixed = render(marked)
-    prefix = "keep-train" if split == "train" else "valkeep"
+    prefix = f"{id_prefix}-train" if split == "train" else f"val{id_prefix}"
     return {
         "id": f"{prefix}-{number:05d}", "split": split, "spoken_text": kana, "spoken_text_kana": kana,
         "spoken_text_mixed": mixed, "target_text": sentence, "terms": [], "glossary": [],
-        "source": "wikipedia-ja-20231101", "domain": "general", "fillers": fillers,
+        "source": source, "domain": "general", "fillers": fillers,
         "tags": ["no_change"] if plain else [], "usecase": "general-keep", "spoken_marked": marked,
         "est_seconds": round(len(re.sub(r"[、。，．,.!?！？\s]", "", kana)) / 6.0, 1), "article_id": article_id,
     }
@@ -93,6 +94,8 @@ def main() -> None:
     parser.add_argument("--train-count", type=int, default=3000)
     parser.add_argument("--val-count", type=int, default=300)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--source", default="wikipedia-ja-20231101", help="行の source 欄に書く、元の文の出どころ")
+    parser.add_argument("--id-prefix", default="keep", help="行の id の頭。元の文の種類ごとに変えて重複を避ける")
     args = parser.parse_args()
     rng = random.Random(args.seed)
     forms = load_term_forms(args.glossary)
@@ -118,7 +121,7 @@ def main() -> None:
         raise SystemExit(f"候補が足りない: {len(unique)} < {need}")
     val, train = unique[:args.val_count], unique[args.val_count:need]
     for path, split, picked in ((args.out_train, "train", train), (args.out_val, "val-keep", val)):
-        rows = [make_row(s, a, split, n, rng) for n, (a, s) in enumerate(picked, 1)]
+        rows = [make_row(s, a, split, n, rng, args.source, args.id_prefix) for n, (a, s) in enumerate(picked, 1)]
         path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     print(json.dumps({"articles": articles, "candidate_articles": len(candidates), "unique_sentences": len(unique),
                       "sentences_dropped_for_terms": with_term, "train_rows": len(train), "val_rows": len(val),
