@@ -1,0 +1,59 @@
+{"surface": "action recognition", "readings": ["アクションレコグニション"], "group": "task"}
+{"surface": "depth completion", "readings": ["デプスコンプリーション"], "group": "task"}
+{"surface": "few-shot detection", "readings": ["フューショットディテクション"], "group": "task"}
+{"surface": "few-shot segmentation", "readings": ["フューショットセグメンテーション"], "group": "task"}
+{"surface": "image captioning", "readings": ["イメージキャプショニング"], "group": "task"}
+{"surface": "image inpainting", "readings": ["イメージインペインティング"], "group": "task"}
+{"surface": "image matting", "readings": ["イメージマッティング"], "group": "task"}
+{"surface": "image-to-image translation", "readings": ["イメージトゥーイメージトランスレーション"], "group": "task"}
+{"surface": "image-to-video", "readings": ["イメージトゥービデオ"], "group": "task"}
+{"surface": "instance segmentation", "readings": ["インスタンスセグメンテーション"], "group": "task"}
+{"surface": "inverse rendering", "readings": ["インバースレンダリング"], "group": "task"}
+{"surface": "monocular depth estimation", "readings": ["モノキュラーデプスエスティメーション"], "group": "task"}
+{"surface": "novel view synthesis", "readings": ["ノベルビューシンセシス"], "group": "task"}
+{"surface": "OOD detection", "readings": ["オーオーディーディテクション"], "group": "task"}
+{"surface": "open-set recognition", "readings": ["オープンセットレコグニション"], "group": "task"}
+{"surface": "open-vocabulary detection", "readings": ["オープンボキャブラリーディテクション"], "group": "task"}
+{"surface": "open-vocabulary segmentation", "readings": ["オープンボキャブラリーセグメンテーション"], "group": "task"}
+{"surface": "optical flow", "readings": ["オプティカルフロー"], "group": "task"}
+{"surface": "panoptic segmentation", "readings": ["パノプティックセグメンテーション", "パンオプティックセグメンテーション"], "group": "task"}
+{"surface": "phrase grounding", "readings": ["フレーズグラウンディング"], "group": "task"}
+{"surface": "referring expression comprehension", "readings": ["リファリングエクスプレッションコンプリヘンション"], "group": "task"}
+{"surface": "referring image segmentation", "readings": ["リファリングイメージセグメンテーション"], "group": "task"}
+{"surface": "scene flow", "readings": ["シーンフロー"], "group": "task"}
+{"surface": "semantic segmentation", "readings": ["セマンティックセグメンテーション"], "group": "task"}
+{"surface": "stereo matching", "readings": ["ステレオマッチング"], "group": "task"}
+{"surface": "temporal action localization", "readings": ["テンポラルアクションローカリゼーション"], "group": "task"}
+{"surface": "test-time adaptation", "readings": ["テストタイムアダプテーション"], "group": "task"}
+{"surface": "text-to-image", "readings": ["テキストトゥーイメージ"], "group": "task"}
+{"surface": "vision-language navigation", "readings": ["ビジョンランゲージナビゲーション"], "group": "task"}
+{"surface": "visual grounding", "readings": ["ビジュアルグラウンディング"], "group": "task"}
+{"surface": "visual odometry", "readings": ["ビジュアルオドメトリ", "ビジュアルオドメトリー"], "group": "task"}
+{"surface": "zero-shot detection", "readings": ["ゼロショットディテクション"], "group": "task"}
+{"surface": "ablation study", "readings": ["アブレーションスタディー", "アブレーションスタディ"], "group": "phrase"}
+{"surface": "area chair", "readings": ["エリアチェア"], "group": "phrase"}
+{"surface": "author response", "readings": ["オーサーレスポンス"], "group": "phrase"}
+{"surface": "baseline", "readings": ["ベースライン"], "group": "phrase"}
+{"surface": "camera-ready", "readings": ["カメラレディー", "カメラレディ"], "group": "phrase"}
+{"surface": "desk rejection", "readings": ["デスクリジェクション"], "group": "phrase"}
+{"surface": "domain gap", "readings": ["ドメインギャップ"], "group": "phrase"}
+{"surface": "end-to-end", "readings": ["エンドツーエンド"], "group": "phrase"}
+{"surface": "failure case", "readings": ["フェイラーケース"], "group": "phrase"}
+{"surface": "from scratch", "readings": ["フロムスクラッチ"], "group": "phrase"}
+{"surface": "future work", "readings": ["フューチャーワーク"], "group": "phrase"}
+{"surface": "in the wild", "readings": ["インザワイルド"], "group": "phrase"}
+{"surface": "main track", "readings": ["メイントラック"], "group": "phrase"}
+{"surface": "meta-review", "readings": ["メタレビュー"], "group": "phrase"}
+{"surface": "out-of-domain", "readings": ["アウトオブドメイン"], "group": "phrase"}
+{"surface": "prior work", "readings": ["プライアーワーク", "プライアワーク"], "group": "phrase"}
+{"surface": "qualitative results", "readings": ["クオリテイティブリザルツ", "クォリテイティブリザルツ"], "group": "phrase"}
+{"surface": "quantitative results", "readings": ["クオンティテイティブリザルツ", "クォンティテイティブリザルツ"], "group": "phrase"}
+{"surface": "rebuttal", "readings": ["リバッタル", "リバタル"], "group": "phrase"}
+{"surface": "related work", "readings": ["リレーテッドワーク"], "group": "phrase"}
+{"surface": "spotlight", "readings": ["スポットライト"], "group": "phrase"}
+{"surface": "state of the art", "readings": ["ステートオブジアート", "ステートオブザアート"], "group": "phrase"}
+{"surface": "strong accept", "readings": ["ストロングアクセプト"], "group": "phrase"}
+{"surface": "strong reject", "readings": ["ストロングリジェクト"], "group": "phrase"}
+{"surface": "supplementary material", "readings": ["サプリメンタリーマテリアル", "サプルメンタリーマテリアル"], "group": "phrase"}
+{"surface": "weak accept", "readings": ["ウィークアクセプト"], "group": "phrase"}
+{"surface": "weak reject", "readings": ["ウィークリジェクト"], "group": "phrase"}

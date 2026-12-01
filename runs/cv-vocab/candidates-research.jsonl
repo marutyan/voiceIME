@@ -1,0 +1,288 @@
+{"surface": "AdaIN", "readings": ["アダイン"], "group": "method"}
+{"surface": "AlexNet", "readings": ["アレックスネット"], "group": "method"}
+{"surface": "AutoAugment", "readings": ["オートオーグメント", "オートオグメント"], "group": "method"}
+{"surface": "Barlow Twins", "readings": ["バーローツインズ"], "group": "method"}
+{"surface": "BEV", "readings": ["ビーイーブイ", "ベブ"], "group": "method"}
+{"surface": "BEVFormer", "readings": ["ビーイーブイフォーマー", "ベブフォーマー"], "group": "method"}
+{"surface": "BEVFusion", "readings": ["ビーイーブイフュージョン", "ベブフュージョン"], "group": "method"}
+{"surface": "BigGAN", "readings": ["ビッグガン"], "group": "method"}
+{"surface": "BLIP-2", "readings": ["ブリップツー"], "group": "method"}
+{"surface": "ConvMixer", "readings": ["コンブミキサー"], "group": "method"}
+{"surface": "CutMix", "readings": ["カットミックス"], "group": "method"}
+{"surface": "DeepLabCut", "readings": ["ディープラボカット", "ディープラブカット"], "group": "method"}
+{"surface": "DensePose", "readings": ["デンスポーズ"], "group": "method"}
+{"surface": "DGCNN", "readings": ["ディージーシーエヌエヌ"], "group": "method"}
+{"surface": "DiT", "readings": ["ディーアイティー", "ディット"], "group": "method"}
+{"surface": "DPM-Solver++", "readings": ["ディーピーエムソルバープラスプラス"], "group": "method"}
+{"surface": "DPT", "readings": ["ディーピーティー"], "group": "method"}
+{"surface": "DreamFusion", "readings": ["ドリームフュージョン"], "group": "method"}
+{"surface": "DropPath", "readings": ["ドロップパス"], "group": "method"}
+{"surface": "EDSR", "readings": ["イーディーエスアール"], "group": "method"}
+{"surface": "EfficientDet", "readings": ["エフィシェントデット"], "group": "method"}
+{"surface": "EfficientNetV2", "readings": ["エフィシェントネットブイツー"], "group": "method"}
+{"surface": "EMA", "readings": ["イーエムエー"], "group": "method"}
+{"surface": "ESRGAN", "readings": ["イーエスアールガン"], "group": "method"}
+{"surface": "EVA-CLIP", "readings": ["エヴァクリップ", "エバクリップ"], "group": "method"}
+{"surface": "FlowNet2", "readings": ["フローネットツー"], "group": "method"}
+{"surface": "GMFlow", "readings": ["ジーエムフロー"], "group": "method"}
+{"surface": "GoogLeNet", "readings": ["グーグルネット"], "group": "method"}
+{"surface": "Hungarian matching", "readings": ["ハンガリアンマッチング"], "group": "method"}
+{"surface": "iBOT", "readings": ["アイボット"], "group": "method"}
+{"surface": "ICP", "readings": ["アイシーピー"], "group": "method"}
+{"surface": "Inception-v3", "readings": ["インセプションブイスリー"], "group": "method"}
+{"surface": "K-Net", "readings": ["ケーネット"], "group": "method"}
+{"surface": "KPConv", "readings": ["ケーピーコンブ"], "group": "method"}
+{"surface": "L-BFGS", "readings": ["エルビーエフジーエス"], "group": "method"}
+{"surface": "LightGlue", "readings": ["ライトグルー"], "group": "method"}
+{"surface": "Lite-HRNet", "readings": ["ライトエイチアールネット"], "group": "method"}
+{"surface": "LoFTR", "readings": ["ロフター", "エルオーエフティーアール"], "group": "method"}
+{"surface": "LSS", "readings": ["エルエスエス"], "group": "method"}
+{"surface": "Mask3D", "readings": ["マスクスリーディー"], "group": "method"}
+{"surface": "MaskFormer", "readings": ["マスクフォーマー"], "group": "method"}
+{"surface": "MetaFormer", "readings": ["メタフォーマー"], "group": "method"}
+{"surface": "MIM", "readings": ["エムアイエム"], "group": "method"}
+{"surface": "Mip-NeRF", "readings": ["ミップナーフ"], "group": "method"}
+{"surface": "mixup", "readings": ["ミックスアップ"], "group": "method"}
+{"surface": "MLP-Mixer", "readings": ["エムエルピーミキサー"], "group": "method"}
+{"surface": "MobileSAM", "readings": ["モバイルサム"], "group": "method"}
+{"surface": "MobileViT", "readings": ["モバイルビット", "モバイルブイアイティー"], "group": "method"}
+{"surface": "Monodepth", "readings": ["モノデプス"], "group": "method"}
+{"surface": "NeRF-W", "readings": ["ナーフダブリュー"], "group": "method"}
+{"surface": "NMS", "readings": ["エヌエムエス"], "group": "method"}
+{"surface": "OCRNet", "readings": ["オーシーアールネット"], "group": "method"}
+{"surface": "OpenCLIP", "readings": ["オープンクリップ"], "group": "method"}
+{"surface": "OpenPose", "readings": ["オープンポーズ"], "group": "method"}
+{"surface": "ORB", "readings": ["オーブ", "オーアールビー"], "group": "method"}
+{"surface": "PnP", "readings": ["ピーエヌピー"], "group": "method"}
+{"surface": "Point Transformer", "readings": ["ポイントトランスフォーマー"], "group": "method"}
+{"surface": "PointPillars", "readings": ["ポイントピラーズ"], "group": "method"}
+{"surface": "PSMNet", "readings": ["ピーエスエムネット"], "group": "method"}
+{"surface": "PSPNet", "readings": ["ピーエスピーネット"], "group": "method"}
+{"surface": "PVT", "readings": ["ピーブイティー"], "group": "method"}
+{"surface": "RAFT-Stereo", "readings": ["ラフトステレオ"], "group": "method"}
+{"surface": "RandAugment", "readings": ["ランドオーグメント", "ランドオグメント"], "group": "method"}
+{"surface": "RANSAC", "readings": ["ランサック"], "group": "method"}
+{"surface": "RCAN", "readings": ["アールシーエーエヌ"], "group": "method"}
+{"surface": "Real-ESRGAN", "readings": ["リアルイーエスアールガン"], "group": "method"}
+{"surface": "RepVGG", "readings": ["レップブイジージー"], "group": "method"}
+{"surface": "Res2Net", "readings": ["レスツーネット"], "group": "method"}
+{"surface": "ResNeXt", "readings": ["レスネクスト"], "group": "method"}
+{"surface": "RMSNorm", "readings": ["アールエムエスノーム"], "group": "method"}
+{"surface": "RoIAlign", "readings": ["アールオーアイアライン"], "group": "method"}
+{"surface": "RPN", "readings": ["アールピーエヌ"], "group": "method"}
+{"surface": "RT-DETR", "readings": ["アールティーディーイーティーアール", "アールティーデター"], "group": "method"}
+{"surface": "RTMPose", "readings": ["アールティーエムポーズ"], "group": "method"}
+{"surface": "Selective Search", "readings": ["セレクティブサーチ"], "group": "method"}
+{"surface": "SGBM", "readings": ["エスジービーエム"], "group": "method"}
+{"surface": "SIFT", "readings": ["シフト"], "group": "method"}
+{"surface": "SigLIP", "readings": ["シグリップ"], "group": "method"}
+{"surface": "SimSiam", "readings": ["シムサイアム"], "group": "method"}
+{"surface": "SIREN", "readings": ["サイレン"], "group": "method"}
+{"surface": "Soft-NMS", "readings": ["ソフトエヌエムエス"], "group": "method"}
+{"surface": "SPADE", "readings": ["スペード"], "group": "method"}
+{"surface": "SRCNN", "readings": ["エスアールシーエヌエヌ"], "group": "method"}
+{"surface": "SRGAN", "readings": ["エスアールガン"], "group": "method"}
+{"surface": "Stable Video Diffusion", "readings": ["ステーブルビデオディフュージョン"], "group": "method"}
+{"surface": "StyleGAN2", "readings": ["スタイルガンツー"], "group": "method"}
+{"surface": "StyleGAN3", "readings": ["スタイルガンスリー"], "group": "method"}
+{"surface": "SuperPoint", "readings": ["スーパーポイント"], "group": "method"}
+{"surface": "SURF", "readings": ["サーフ"], "group": "method"}
+{"surface": "SwinIR", "readings": ["スウィンアイアール", "スインアイアール"], "group": "method"}
+{"surface": "test-time augmentation", "readings": ["テストタイムオーグメンテーション", "テストタイムオグメンテーション"], "group": "method"}
+{"surface": "TimeSformer", "readings": ["タイムズフォーマー"], "group": "method"}
+{"surface": "VGG-16", "readings": ["ブイジージーシックスティーン", "ブイジージージュウロク"], "group": "method"}
+{"surface": "VideoMAE", "readings": ["ビデオエムエーイー"], "group": "method"}
+{"surface": "VoteNet", "readings": ["ボートネット", "ヴォートネット"], "group": "method"}
+{"surface": "VoxelNet", "readings": ["ボクセルネット"], "group": "method"}
+{"surface": "VQ-VAE", "readings": ["ブイキューブイエーイー"], "group": "method"}
+{"surface": "VQGAN", "readings": ["ブイキューガン"], "group": "method"}
+{"surface": "WGAN-GP", "readings": ["ダブリューガンジーピー"], "group": "method"}
+{"surface": "Wide ResNet", "readings": ["ワイドレスネット"], "group": "method"}
+{"surface": "YOLO-World", "readings": ["ヨーローワールド", "ヨロワールド"], "group": "method"}
+{"surface": "YOLOv7", "readings": ["ヨーローブイセブン", "ヨロブイセブン"], "group": "method"}
+{"surface": "action recognition", "readings": ["アクションレコグニション"], "group": "task"}
+{"surface": "depth completion", "readings": ["デプスコンプリーション"], "group": "task"}
+{"surface": "few-shot detection", "readings": ["フューショットディテクション"], "group": "task"}
+{"surface": "few-shot segmentation", "readings": ["フューショットセグメンテーション"], "group": "task"}
+{"surface": "image captioning", "readings": ["イメージキャプショニング"], "group": "task"}
+{"surface": "image inpainting", "readings": ["イメージインペインティング"], "group": "task"}
+{"surface": "image matting", "readings": ["イメージマッティング"], "group": "task"}
+{"surface": "image-to-image translation", "readings": ["イメージトゥーイメージトランスレーション"], "group": "task"}
+{"surface": "image-to-video", "readings": ["イメージトゥービデオ"], "group": "task"}
+{"surface": "instance segmentation", "readings": ["インスタンスセグメンテーション"], "group": "task"}
+{"surface": "inverse rendering", "readings": ["インバースレンダリング"], "group": "task"}
+{"surface": "monocular depth estimation", "readings": ["モノキュラーデプスエスティメーション"], "group": "task"}
+{"surface": "MOT", "readings": ["エムオーティー"], "group": "task"}
+{"surface": "novel view synthesis", "readings": ["ノベルビューシンセシス"], "group": "task"}
+{"surface": "OOD detection", "readings": ["オーオーディーディテクション"], "group": "task"}
+{"surface": "open-set recognition", "readings": ["オープンセットレコグニション"], "group": "task"}
+{"surface": "open-vocabulary detection", "readings": ["オープンボキャブラリーディテクション"], "group": "task"}
+{"surface": "open-vocabulary segmentation", "readings": ["オープンボキャブラリーセグメンテーション"], "group": "task"}
+{"surface": "optical flow", "readings": ["オプティカルフロー"], "group": "task"}
+{"surface": "panoptic segmentation", "readings": ["パノプティックセグメンテーション", "パンオプティックセグメンテーション"], "group": "task"}
+{"surface": "phrase grounding", "readings": ["フレーズグラウンディング"], "group": "task"}
+{"surface": "referring expression comprehension", "readings": ["リファリングエクスプレッションコンプリヘンション"], "group": "task"}
+{"surface": "referring image segmentation", "readings": ["リファリングイメージセグメンテーション"], "group": "task"}
+{"surface": "ReID", "readings": ["リアイディー"], "group": "task"}
+{"surface": "scene flow", "readings": ["シーンフロー"], "group": "task"}
+{"surface": "semantic segmentation", "readings": ["セマンティックセグメンテーション"], "group": "task"}
+{"surface": "SISR", "readings": ["エスアイエスアール"], "group": "task"}
+{"surface": "SOT", "readings": ["エスオーティー"], "group": "task"}
+{"surface": "stereo matching", "readings": ["ステレオマッチング"], "group": "task"}
+{"surface": "temporal action localization", "readings": ["テンポラルアクションローカリゼーション"], "group": "task"}
+{"surface": "test-time adaptation", "readings": ["テストタイムアダプテーション"], "group": "task"}
+{"surface": "text-to-image", "readings": ["テキストトゥーイメージ"], "group": "task"}
+{"surface": "UDA", "readings": ["ユーディーエー"], "group": "task"}
+{"surface": "vision-language navigation", "readings": ["ビジョンランゲージナビゲーション"], "group": "task"}
+{"surface": "visual grounding", "readings": ["ビジュアルグラウンディング"], "group": "task"}
+{"surface": "visual odometry", "readings": ["ビジュアルオドメトリ", "ビジュアルオドメトリー"], "group": "task"}
+{"surface": "VOS", "readings": ["ブイオーエス"], "group": "task"}
+{"surface": "VPR", "readings": ["ブイピーアール"], "group": "task"}
+{"surface": "VQA", "readings": ["ブイキューエー"], "group": "task"}
+{"surface": "VSR", "readings": ["ブイエスアール"], "group": "task"}
+{"surface": "zero-shot detection", "readings": ["ゼロショットディテクション"], "group": "task"}
+{"surface": "ActivityNet", "readings": ["アクティビティネット"], "group": "dataset"}
+{"surface": "BDD100K", "readings": ["ビーディーディーヒャクケー"], "group": "dataset"}
+{"surface": "BSD100", "readings": ["ビーエスディーヒャク"], "group": "dataset"}
+{"surface": "DanceTrack", "readings": ["ダンストラック"], "group": "dataset"}
+{"surface": "DAVIS", "readings": ["デイビス", "デービス"], "group": "dataset"}
+{"surface": "DF2K", "readings": ["ディーエフツーケー"], "group": "dataset"}
+{"surface": "DIV2K", "readings": ["ディーアイブイツーケー", "ディブツーケー"], "group": "dataset"}
+{"surface": "DocVQA", "readings": ["ドックブイキューエー"], "group": "dataset"}
+{"surface": "Ego4D", "readings": ["エゴフォーディー"], "group": "dataset"}
+{"surface": "EPIC-KITCHENS", "readings": ["エピックキッチンズ"], "group": "dataset"}
+{"surface": "ETH3D", "readings": ["イーティーエイチスリーディー"], "group": "dataset"}
+{"surface": "Fashion-MNIST", "readings": ["ファッションエムニスト"], "group": "dataset"}
+{"surface": "FlyingChairs", "readings": ["フライングチェアーズ"], "group": "dataset"}
+{"surface": "FlyingThings3D", "readings": ["フライングシングススリーディー"], "group": "dataset"}
+{"surface": "HD1K", "readings": ["エイチディーワンケー"], "group": "dataset"}
+{"surface": "HMDB51", "readings": ["エイチエムディービーゴジュウイチ"], "group": "dataset"}
+{"surface": "Hypersim", "readings": ["ハイパーシム"], "group": "dataset"}
+{"surface": "Kinetics-400", "readings": ["キネティクスヨンヒャク"], "group": "dataset"}
+{"surface": "KITTI 2012", "readings": ["キティニセンジュウニ"], "group": "dataset"}
+{"surface": "KITTI 2015", "readings": ["キティニセンジュウゴ"], "group": "dataset"}
+{"surface": "LVIS", "readings": ["エルビス", "エルヴィス", "エルブイアイエス"], "group": "dataset"}
+{"surface": "Manga109", "readings": ["マンガヒャクキュウ"], "group": "dataset"}
+{"surface": "MegaDepth", "readings": ["メガデプス"], "group": "dataset"}
+{"surface": "Middlebury", "readings": ["ミドルベリー"], "group": "dataset"}
+{"surface": "MOT17", "readings": ["エムオーティージュウナナ", "エムオーティーセブンティーン"], "group": "dataset"}
+{"surface": "MOT20", "readings": ["エムオーティーニジュウ", "エムオーティートゥエンティー"], "group": "dataset"}
+{"surface": "MPI Sintel", "readings": ["エムピーアイシンテル"], "group": "dataset"}
+{"surface": "NYU Depth V2", "readings": ["エヌワイユーデプスブイツー"], "group": "dataset"}
+{"surface": "Objects365", "readings": ["オブジェクツサンビャクロクジュウゴ"], "group": "dataset"}
+{"surface": "Open Images", "readings": ["オープンイメージズ"], "group": "dataset"}
+{"surface": "RefCOCO", "readings": ["レフココ"], "group": "dataset"}
+{"surface": "RefCOCO+", "readings": ["レフココプラス"], "group": "dataset"}
+{"surface": "RefCOCOg", "readings": ["レフココジー"], "group": "dataset"}
+{"surface": "ScanNet++", "readings": ["スキャンネットプラスプラス"], "group": "dataset"}
+{"surface": "Set14", "readings": ["セットフォーティーン", "セットジュウヨン"], "group": "dataset"}
+{"surface": "Set5", "readings": ["セットファイブ"], "group": "dataset"}
+{"surface": "Something-Something V2", "readings": ["サムシングサムシングブイツー"], "group": "dataset"}
+{"surface": "SportsMOT", "readings": ["スポーツエムオーティー"], "group": "dataset"}
+{"surface": "SUN RGB-D", "readings": ["サンアールジービーディー"], "group": "dataset"}
+{"surface": "TartanAir", "readings": ["タータンエア"], "group": "dataset"}
+{"surface": "TextVQA", "readings": ["テキストブイキューエー"], "group": "dataset"}
+{"surface": "UCF101", "readings": ["ユーシーエフヒャクイチ", "ユーシーエフワンオーワン"], "group": "dataset"}
+{"surface": "Urban100", "readings": ["アーバンヒャク"], "group": "dataset"}
+{"surface": "Waymo Open Dataset", "readings": ["ウェイモオープンデータセット"], "group": "dataset"}
+{"surface": "YouTube-VOS", "readings": ["ユーチューブブイオーエス"], "group": "dataset"}
+{"surface": "ADD-S", "readings": ["エーディーディーエス"], "group": "metric"}
+{"surface": "AP", "readings": ["エーピー"], "group": "metric"}
+{"surface": "AP50", "readings": ["エーピーゴジュウ", "エーピーフィフティー"], "group": "metric"}
+{"surface": "AP75", "readings": ["エーピーナナジュウゴ"], "group": "metric"}
+{"surface": "AUPRC", "readings": ["エーユーピーアールシー"], "group": "metric"}
+{"surface": "AUROC", "readings": ["エーユーアールオーシー"], "group": "metric"}
+{"surface": "Brier score", "readings": ["ブライアスコア", "ブライアースコア"], "group": "metric"}
+{"surface": "CIoU", "readings": ["シーアイオーユー"], "group": "metric"}
+{"surface": "CLIPScore", "readings": ["クリップスコア"], "group": "metric"}
+{"surface": "DIoU", "readings": ["ディーアイオーユー"], "group": "metric"}
+{"surface": "ECE", "readings": ["イーシーイー"], "group": "metric"}
+{"surface": "EPE", "readings": ["イーピーイー"], "group": "metric"}
+{"surface": "FPR", "readings": ["エフピーアール"], "group": "metric"}
+{"surface": "FPR95", "readings": ["エフピーアールキュウジュウゴ"], "group": "metric"}
+{"surface": "GIoU", "readings": ["ジーアイオーユー"], "group": "metric"}
+{"surface": "HOTA", "readings": ["ホタ", "エイチオーティーエー"], "group": "metric"}
+{"surface": "IDF1", "readings": ["アイディーエフワン"], "group": "metric"}
+{"surface": "IDSW", "readings": ["アイディーエスダブリュー"], "group": "metric"}
+{"surface": "MOTA", "readings": ["エムオーティーエー"], "group": "metric"}
+{"surface": "MOTP", "readings": ["エムオーティーピー"], "group": "metric"}
+{"surface": "MPJPE", "readings": ["エムピージェーピーイー"], "group": "metric"}
+{"surface": "MS-SSIM", "readings": ["エムエスエスエスアイエム"], "group": "metric"}
+{"surface": "OKS", "readings": ["オーケーエス"], "group": "metric"}
+{"surface": "PA-MPJPE", "readings": ["ピーエーエムピージェーピーイー"], "group": "metric"}
+{"surface": "PCK", "readings": ["ピーシーケー"], "group": "metric"}
+{"surface": "PCKh", "readings": ["ピーシーケーエイチ"], "group": "metric"}
+{"surface": "PLCC", "readings": ["ピーエルシーシー"], "group": "metric"}
+{"surface": "PQ", "readings": ["ピーキュー"], "group": "metric"}
+{"surface": "Recall@1", "readings": ["リコールアットワン"], "group": "metric"}
+{"surface": "Recall@5", "readings": ["リコールアットファイブ"], "group": "metric"}
+{"surface": "RQ", "readings": ["アールキュー"], "group": "metric"}
+{"surface": "SQ", "readings": ["エスキュー"], "group": "metric"}
+{"surface": "SROCC", "readings": ["エスアールオーシーシー"], "group": "metric"}
+{"surface": "top-1 accuracy", "readings": ["トップワンアキュラシー"], "group": "metric"}
+{"surface": "top-5 accuracy", "readings": ["トップファイブアキュラシー"], "group": "metric"}
+{"surface": "TPR", "readings": ["ティーピーアール"], "group": "metric"}
+{"surface": "VMAF", "readings": ["ブイマフ", "ブイエムエーエフ"], "group": "metric"}
+{"surface": "Adaptive Wing Loss", "readings": ["アダプティブウィングロス"], "group": "loss"}
+{"surface": "Charbonnier loss", "readings": ["シャルボニエロス"], "group": "loss"}
+{"surface": "CIoU loss", "readings": ["シーアイオーユーロス"], "group": "loss"}
+{"surface": "CTC loss", "readings": ["シーティーシーロス"], "group": "loss"}
+{"surface": "Dice loss", "readings": ["ダイスロス"], "group": "loss"}
+{"surface": "DIoU loss", "readings": ["ディーアイオーユーロス"], "group": "loss"}
+{"surface": "Distribution Focal Loss", "readings": ["ディストリビューションフォーカルロス"], "group": "loss"}
+{"surface": "GIoU loss", "readings": ["ジーアイオーユーロス"], "group": "loss"}
+{"surface": "KL divergence", "readings": ["ケーエルダイバージェンス"], "group": "loss"}
+{"surface": "L1 loss", "readings": ["エルワンロス", "エルイチロス"], "group": "loss"}
+{"surface": "L2 loss", "readings": ["エルツーロス", "エルニロス"], "group": "loss"}
+{"surface": "LPIPS loss", "readings": ["エルピーアイピーエスロス"], "group": "loss"}
+{"surface": "Quality Focal Loss", "readings": ["クオリティフォーカルロス"], "group": "loss"}
+{"surface": "Smooth L1 loss", "readings": ["スムーズエルワンロス", "スムースエルワンロス"], "group": "loss"}
+{"surface": "Tversky loss", "readings": ["トヴェルスキーロス", "トベルスキーロス"], "group": "loss"}
+{"surface": "VGG loss", "readings": ["ブイジージーロス"], "group": "loss"}
+{"surface": "Wing Loss", "readings": ["ウィングロス"], "group": "loss"}
+{"surface": "3DV", "readings": ["スリーディーブイ"], "group": "venue"}
+{"surface": "ACCV", "readings": ["エーシーシーブイ"], "group": "venue"}
+{"surface": "ACM MM", "readings": ["エーシーエムエムエム"], "group": "venue"}
+{"surface": "BMVC", "readings": ["ビーエムブイシー"], "group": "venue"}
+{"surface": "ICIP", "readings": ["アイシーアイピー"], "group": "venue"}
+{"surface": "ICME", "readings": ["アイシーエムイー"], "group": "venue"}
+{"surface": "ICPR", "readings": ["アイシーピーアール"], "group": "venue"}
+{"surface": "ICRA", "readings": ["アイクラ", "アイシーアールエー"], "group": "venue"}
+{"surface": "IJCV", "readings": ["アイジェーシーブイ"], "group": "venue"}
+{"surface": "IROS", "readings": ["アイロス"], "group": "venue"}
+{"surface": "JMLR", "readings": ["ジェーエムエルアール"], "group": "venue"}
+{"surface": "MIRU", "readings": ["ミル"], "group": "venue"}
+{"surface": "MVA", "readings": ["エムブイエー"], "group": "venue"}
+{"surface": "PRMU", "readings": ["ピーアールエムユー"], "group": "venue"}
+{"surface": "SSII", "readings": ["エスエスアイアイ"], "group": "venue"}
+{"surface": "TMLR", "readings": ["ティーエムエルアール"], "group": "venue"}
+{"surface": "TPAMI", "readings": ["ティーピーエーエムアイ"], "group": "venue"}
+{"surface": "ViEW", "readings": ["ビュー"], "group": "venue"}
+{"surface": "WACV", "readings": ["ワックブイ", "ダブリューエーシーブイ"], "group": "venue"}
+{"surface": "ablation study", "readings": ["アブレーションスタディー", "アブレーションスタディ"], "group": "phrase"}
+{"surface": "area chair", "readings": ["エリアチェア"], "group": "phrase"}
+{"surface": "author response", "readings": ["オーサーレスポンス"], "group": "phrase"}
+{"surface": "baseline", "readings": ["ベースライン"], "group": "phrase"}
+{"surface": "camera-ready", "readings": ["カメラレディー", "カメラレディ"], "group": "phrase"}
+{"surface": "desk rejection", "readings": ["デスクリジェクション"], "group": "phrase"}
+{"surface": "domain gap", "readings": ["ドメインギャップ"], "group": "phrase"}
+{"surface": "end-to-end", "readings": ["エンドツーエンド"], "group": "phrase"}
+{"surface": "failure case", "readings": ["フェイラーケース"], "group": "phrase"}
+{"surface": "from scratch", "readings": ["フロムスクラッチ"], "group": "phrase"}
+{"surface": "future work", "readings": ["フューチャーワーク"], "group": "phrase"}
+{"surface": "in the wild", "readings": ["インザワイルド"], "group": "phrase"}
+{"surface": "main track", "readings": ["メイントラック"], "group": "phrase"}
+{"surface": "meta-review", "readings": ["メタレビュー"], "group": "phrase"}
+{"surface": "out-of-domain", "readings": ["アウトオブドメイン"], "group": "phrase"}
+{"surface": "prior work", "readings": ["プライアーワーク", "プライアワーク"], "group": "phrase"}
+{"surface": "qualitative results", "readings": ["クオリテイティブリザルツ", "クォリテイティブリザルツ"], "group": "phrase"}
+{"surface": "quantitative results", "readings": ["クオンティテイティブリザルツ", "クォンティテイティブリザルツ"], "group": "phrase"}
+{"surface": "rebuttal", "readings": ["リバッタル", "リバタル"], "group": "phrase"}
+{"surface": "related work", "readings": ["リレーテッドワーク"], "group": "phrase"}
+{"surface": "spotlight", "readings": ["スポットライト"], "group": "phrase"}
+{"surface": "state of the art", "readings": ["ステートオブジアート", "ステートオブザアート"], "group": "phrase"}
+{"surface": "strong accept", "readings": ["ストロングアクセプト"], "group": "phrase"}
+{"surface": "strong reject", "readings": ["ストロングリジェクト"], "group": "phrase"}
+{"surface": "supplementary material", "readings": ["サプリメンタリーマテリアル", "サプルメンタリーマテリアル"], "group": "phrase"}
+{"surface": "weak accept", "readings": ["ウィークアクセプト"], "group": "phrase"}
+{"surface": "weak reject", "readings": ["ウィークリジェクト"], "group": "phrase"}

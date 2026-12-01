@@ -31,9 +31,11 @@ DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
 
 
 def _default_glossaries() -> list[Path]:
-    """学習用の用語集に、存在する本人用の用語集（リポジトリとアプリの置き場所）を足した一覧を返す。"""
+    """学習用の用語集に、追加の用語集と、存在する本人用の用語集（リポジトリとアプリの置き場所）を足した一覧を返す。"""
     candidates = [
         REPO_ROOT / "data" / "text" / "glossary.jsonl",
+        # 深層学習・コンピュータビジョンの研究と実装の語。学習材料には無く、用語のヒントとしてだけ使う。
+        REPO_ROOT / "data" / "text" / "glossary-cv.jsonl",
         REPO_ROOT / "data" / "user" / "glossary.jsonl",
         APP_SUPPORT_DIR / "glossary.jsonl",
     ]

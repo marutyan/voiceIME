@@ -1,0 +1,288 @@
+{"surface": "torchvision", "readings": ["トーチビジョン"], "group": "library"}
+{"surface": "TorchMetrics", "readings": ["トーチメトリクス"], "group": "library"}
+{"surface": "torchinfo", "readings": ["トーチインフォ"], "group": "library"}
+{"surface": "torchao", "readings": ["トーチエーオー"], "group": "library"}
+{"surface": "TorchScript", "readings": ["トーチスクリプト"], "group": "library"}
+{"surface": "LibTorch", "readings": ["リブトーチ"], "group": "library"}
+{"surface": "ExecuTorch", "readings": ["エグゼキュトーチ"], "group": "library"}
+{"surface": "Detectron2", "readings": ["ディテクトロンツー"], "group": "library"}
+{"surface": "MMDetection", "readings": ["エムエムディテクション"], "group": "library"}
+{"surface": "MMSegmentation", "readings": ["エムエムセグメンテーション"], "group": "library"}
+{"surface": "MMPose", "readings": ["エムエムポーズ"], "group": "library"}
+{"surface": "MMCV", "readings": ["エムエムシーブイ"], "group": "library"}
+{"surface": "MMEngine", "readings": ["エムエムエンジン"], "group": "library"}
+{"surface": "OpenMMLab", "readings": ["オープンエムエムラボ"], "group": "library"}
+{"surface": "Ultralytics", "readings": ["ウルトラリティクス"], "group": "library"}
+{"surface": "einops", "readings": ["アインオプス", "エインオプス"], "group": "library"}
+{"surface": "Albumentations", "readings": ["アルブメンテーションズ", "アルビューメンテーションズ"], "group": "library"}
+{"surface": "Kornia", "readings": ["コルニア", "コーニア"], "group": "library"}
+{"surface": "Pillow", "readings": ["ピロー"], "group": "library"}
+{"surface": "PIL", "readings": ["ピル", "ピーアイエル"], "group": "library"}
+{"surface": "scikit-image", "readings": ["サイキットイメージ"], "group": "library"}
+{"surface": "imageio", "readings": ["イメージアイオー"], "group": "library"}
+{"surface": "PyAV", "readings": ["パイエーブイ"], "group": "library"}
+{"surface": "pycocotools", "readings": ["パイココツールズ"], "group": "library"}
+{"surface": "fvcore", "readings": ["エフブイコア"], "group": "library"}
+{"surface": "OmegaConf", "readings": ["オメガコンフ"], "group": "library"}
+{"surface": "Optuna", "readings": ["オプチュナ", "オプチューナ"], "group": "library"}
+{"surface": "WebDataset", "readings": ["ウェブデータセット"], "group": "library"}
+{"surface": "FFCV", "readings": ["エフエフシーブイ"], "group": "library"}
+{"surface": "NVIDIA DALI", "readings": ["エヌビディアダリ"], "group": "library"}
+{"surface": "xFormers", "readings": ["エックスフォーマーズ"], "group": "library"}
+{"surface": "CUTLASS", "readings": ["カトラス"], "group": "library"}
+{"surface": "CuPy", "readings": ["クーパイ", "キューパイ"], "group": "library"}
+{"surface": "RAPIDS", "readings": ["ラピッズ"], "group": "library"}
+{"surface": "cuDF", "readings": ["キューディーエフ", "クーディーエフ"], "group": "library"}
+{"surface": "cuML", "readings": ["キューエムエル", "クーエムエル"], "group": "library"}
+{"surface": "ONNX Runtime", "readings": ["オンエックスランタイム", "オニキスランタイム"], "group": "library"}
+{"surface": "OpenVINO", "readings": ["オープンヴィーノ", "オープンビーノ"], "group": "library"}
+{"surface": "ncnn", "readings": ["エヌシーエヌエヌ"], "group": "library"}
+{"surface": "Open3D", "readings": ["オープンスリーディー"], "group": "library"}
+{"surface": "PyTorch3D", "readings": ["パイトーチスリーディー"], "group": "library"}
+{"surface": "nerfstudio", "readings": ["ナーフスタジオ"], "group": "library"}
+{"surface": "gsplat", "readings": ["ジースプラット"], "group": "library"}
+{"surface": "nvdiffrast", "readings": ["エヌブイディフラスト"], "group": "library"}
+{"surface": "trimesh", "readings": ["トライメッシュ"], "group": "library"}
+{"surface": "viser", "readings": ["バイザー"], "group": "library"}
+{"surface": "MONAI", "readings": ["モナイ"], "group": "library"}
+{"surface": "pydicom", "readings": ["パイダイコム"], "group": "library"}
+{"surface": "h5py", "readings": ["エイチファイブパイ"], "group": "library"}
+{"surface": "tqdm", "readings": ["ティーキューディーエム"], "group": "library"}
+{"surface": "Ray Tune", "readings": ["レイチューン"], "group": "library"}
+{"surface": "Flax", "readings": ["フラックス"], "group": "library"}
+{"surface": "Optax", "readings": ["オプタックス"], "group": "library"}
+{"surface": "MLX", "readings": ["エムエルエックス"], "group": "library"}
+{"surface": "ROCm", "readings": ["ロックエム", "ロッカム"], "group": "library"}
+{"surface": "MPS", "readings": ["エムピーエス"], "group": "library"}
+{"surface": "OpenCLIP", "readings": ["オープンクリップ"], "group": "library"}
+{"surface": "PaddleOCR", "readings": ["パドルオーシーアール"], "group": "library"}
+{"surface": "torch.no_grad", "readings": ["トーチノーグラッド", "トーチドットノーグラッド"], "group": "identifier"}
+{"surface": "torch.inference_mode", "readings": ["トーチインファレンスモード", "トーチドットインファレンスモード"], "group": "identifier"}
+{"surface": "torch.compile", "readings": ["トーチコンパイル", "トーチドットコンパイル"], "group": "identifier"}
+{"surface": "torch.autocast", "readings": ["トーチオートキャスト", "トーチドットオートキャスト"], "group": "identifier"}
+{"surface": "torch.save", "readings": ["トーチセーブ", "トーチドットセーブ"], "group": "identifier"}
+{"surface": "torch.load", "readings": ["トーチロード", "トーチドットロード"], "group": "identifier"}
+{"surface": "torch.cat", "readings": ["トーチキャット", "トーチドットキャット"], "group": "identifier"}
+{"surface": "torch.einsum", "readings": ["トーチアインサム", "トーチドットアインサム"], "group": "identifier"}
+{"surface": "torch.isnan", "readings": ["トーチイズナン", "トーチドットイズナン"], "group": "identifier"}
+{"surface": "torch.manual_seed", "readings": ["トーチマニュアルシード", "トーチドットマニュアルシード"], "group": "identifier"}
+{"surface": "torch.cuda.empty_cache", "readings": ["トーチクーダエンプティキャッシュ", "トーチドットクーダドットエンプティキャッシュ"], "group": "identifier"}
+{"surface": "torch.cuda.synchronize", "readings": ["トーチクーダシンクロナイズ", "トーチドットクーダドットシンクロナイズ"], "group": "identifier"}
+{"surface": "torch.distributed", "readings": ["トーチディストリビューテッド", "トーチドットディストリビューテッド"], "group": "identifier"}
+{"surface": "torch.nn.functional", "readings": ["トーチエヌエヌファンクショナル", "トーチドットエヌエヌドットファンクショナル"], "group": "identifier"}
+{"surface": "torch.utils.checkpoint", "readings": ["トーチユーティルズチェックポイント", "トーチドットユーティルズドットチェックポイント"], "group": "identifier"}
+{"surface": "torch.onnx.export", "readings": ["トーチオンエックスエクスポート", "トーチドットオンエックスドットエクスポート", "トーチオニキスエクスポート"], "group": "identifier"}
+{"surface": "torch.profiler", "readings": ["トーチプロファイラー", "トーチドットプロファイラー"], "group": "identifier"}
+{"surface": "nn.Conv2d", "readings": ["エヌエヌコンブツーディー", "エヌエヌドットコンブツーディー"], "group": "identifier"}
+{"surface": "nn.ConvTranspose2d", "readings": ["エヌエヌコンブトランスポーズツーディー", "エヌエヌドットコンブトランスポーズツーディー"], "group": "identifier"}
+{"surface": "nn.Linear", "readings": ["エヌエヌリニア", "エヌエヌドットリニア"], "group": "identifier"}
+{"surface": "nn.BatchNorm2d", "readings": ["エヌエヌバッチノームツーディー", "エヌエヌドットバッチノームツーディー"], "group": "identifier"}
+{"surface": "nn.LayerNorm", "readings": ["エヌエヌレイヤーノーム", "エヌエヌドットレイヤーノーム"], "group": "identifier"}
+{"surface": "nn.Dropout", "readings": ["エヌエヌドロップアウト", "エヌエヌドットドロップアウト"], "group": "identifier"}
+{"surface": "nn.Sequential", "readings": ["エヌエヌシーケンシャル", "エヌエヌドットシーケンシャル"], "group": "identifier"}
+{"surface": "nn.ModuleList", "readings": ["エヌエヌモジュールリスト", "エヌエヌドットモジュールリスト"], "group": "identifier"}
+{"surface": "nn.Parameter", "readings": ["エヌエヌパラメータ", "エヌエヌドットパラメータ", "エヌエヌパラメーター", "エヌエヌドットパラメーター"], "group": "identifier"}
+{"surface": "nn.MultiheadAttention", "readings": ["エヌエヌマルチヘッドアテンション", "エヌエヌドットマルチヘッドアテンション"], "group": "identifier"}
+{"surface": "nn.CrossEntropyLoss", "readings": ["エヌエヌクロスエントロピーロス", "エヌエヌドットクロスエントロピーロス"], "group": "identifier"}
+{"surface": "nn.BCEWithLogitsLoss", "readings": ["エヌエヌビーシーイーウィズロジッツロス", "エヌエヌドットビーシーイーウィズロジッツロス"], "group": "identifier"}
+{"surface": "nn.SmoothL1Loss", "readings": ["エヌエヌスムーズエルワンロス", "エヌエヌドットスムーズエルワンロス"], "group": "identifier"}
+{"surface": "nn.AdaptiveAvgPool2d", "readings": ["エヌエヌアダプティブアベレージプールツーディー", "エヌエヌドットアダプティブアベレージプールツーディー"], "group": "identifier"}
+{"surface": "nn.PixelShuffle", "readings": ["エヌエヌピクセルシャッフル", "エヌエヌドットピクセルシャッフル"], "group": "identifier"}
+{"surface": "F.interpolate", "readings": ["エフインターポレート", "エフドットインターポレート"], "group": "identifier"}
+{"surface": "F.grid_sample", "readings": ["エフグリッドサンプル", "エフドットグリッドサンプル"], "group": "identifier"}
+{"surface": "F.softmax", "readings": ["エフソフトマックス", "エフドットソフトマックス"], "group": "identifier"}
+{"surface": "F.cross_entropy", "readings": ["エフクロスエントロピー", "エフドットクロスエントロピー"], "group": "identifier"}
+{"surface": "F.scaled_dot_product_attention", "readings": ["エフスケールドドットプロダクトアテンション", "エフドットスケールドドットプロダクトアテンション"], "group": "identifier"}
+{"surface": "F.normalize", "readings": ["エフノーマライズ", "エフドットノーマライズ"], "group": "identifier"}
+{"surface": "load_state_dict", "readings": ["ロードステートディクト"], "group": "identifier"}
+{"surface": "register_buffer", "readings": ["レジスターバッファ", "レジスターバッファー"], "group": "identifier"}
+{"surface": "register_forward_hook", "readings": ["レジスターフォワードフック"], "group": "identifier"}
+{"surface": "GradScaler", "readings": ["グラッドスケーラー"], "group": "identifier"}
+{"surface": "DistributedDataParallel", "readings": ["ディストリビューテッドデータパラレル"], "group": "identifier"}
+{"surface": "DistributedSampler", "readings": ["ディストリビューテッドサンプラー"], "group": "identifier"}
+{"surface": "CosineAnnealingLR", "readings": ["コサインアニーリングエルアール"], "group": "identifier"}
+{"surface": "OneCycleLR", "readings": ["ワンサイクルエルアール"], "group": "identifier"}
+{"surface": "clip_grad_norm_", "readings": ["クリップグラッドノーム"], "group": "identifier"}
+{"surface": "loss.backward", "readings": ["ロスバックワード", "ロスドットバックワード"], "group": "identifier"}
+{"surface": "optimizer.step", "readings": ["オプティマイザーステップ", "オプティマイザードットステップ"], "group": "identifier"}
+{"surface": "model.eval", "readings": ["モデルエバル", "モデルドットエバル"], "group": "identifier"}
+{"surface": "model.train", "readings": ["モデルトレイン", "モデルドットトレイン"], "group": "identifier"}
+{"surface": "collate_fn", "readings": ["コレートエフエヌ", "コレートファンクション"], "group": "identifier"}
+{"surface": "num_workers", "readings": ["ナムワーカーズ", "ナンバーワーカーズ"], "group": "identifier"}
+{"surface": "pin_memory", "readings": ["ピンメモリ", "ピンメモリー"], "group": "identifier"}
+{"surface": "persistent_workers", "readings": ["パーシステントワーカーズ"], "group": "identifier"}
+{"surface": "drop_last", "readings": ["ドロップラスト"], "group": "identifier"}
+{"surface": "align_corners", "readings": ["アラインコーナーズ"], "group": "identifier"}
+{"surface": "non_blocking", "readings": ["ノンブロッキング"], "group": "identifier"}
+{"surface": "weight_decay", "readings": ["ウェイトディケイ"], "group": "identifier"}
+{"surface": "weights_only", "readings": ["ウェイツオンリー", "ウェイトオンリー"], "group": "identifier"}
+{"surface": "find_unused_parameters", "readings": ["ファインドアンユーズドパラメータズ", "ファインドアンユーズドパラメーターズ"], "group": "identifier"}
+{"surface": "contiguous", "readings": ["コンティギュアス"], "group": "identifier"}
+{"surface": "permute", "readings": ["パーミュート"], "group": "identifier"}
+{"surface": "squeeze", "readings": ["スクイーズ"], "group": "identifier"}
+{"surface": "detach", "readings": ["デタッチ", "ディタッチ"], "group": "identifier"}
+{"surface": "autograd", "readings": ["オートグラッド"], "group": "identifier"}
+{"surface": "all_reduce", "readings": ["オールリデュース"], "group": "identifier"}
+{"surface": "all_gather", "readings": ["オールギャザー"], "group": "identifier"}
+{"surface": "cudnn.benchmark", "readings": ["クーディーエヌエヌベンチマーク", "キューディーエヌエヌベンチマーク", "クーディーエヌエヌドットベンチマーク", "キューディーエヌエヌドットベンチマーク"], "group": "identifier"}
+{"surface": "allow_tf32", "readings": ["アラウティーエフサーティーツー", "アロウティーエフサーティーツー"], "group": "identifier"}
+{"surface": "channels_last", "readings": ["チャンネルズラスト", "チャネルズラスト"], "group": "identifier"}
+{"surface": "DTensor", "readings": ["ディーテンソル", "ディーテンサー"], "group": "identifier"}
+{"surface": "dtype", "readings": ["ディータイプ"], "group": "identifier"}
+{"surface": "uint8", "readings": ["ユーイントエイト", "ユーイントハチ"], "group": "identifier"}
+{"surface": "ndarray", "readings": ["エヌディーアレイ"], "group": "identifier"}
+{"surface": "NaN", "readings": ["ナン", "エヌエーエヌ"], "group": "identifier"}
+{"surface": "cv2", "readings": ["シーブイツー"], "group": "identifier"}
+{"surface": "cv2.imread", "readings": ["シーブイツーアイエムリード", "シーブイツードットアイエムリード", "シーブイツーイムリード"], "group": "identifier"}
+{"surface": "cv2.imwrite", "readings": ["シーブイツーアイエムライト", "シーブイツードットアイエムライト", "シーブイツーイムライト"], "group": "identifier"}
+{"surface": "cv2.resize", "readings": ["シーブイツーリサイズ", "シーブイツードットリサイズ"], "group": "identifier"}
+{"surface": "cv2.cvtColor", "readings": ["シーブイツーシーブイティーカラー", "シーブイツードットシーブイティーカラー", "シーブイツーコンバートカラー"], "group": "identifier"}
+{"surface": "cv2.VideoCapture", "readings": ["シーブイツービデオキャプチャ", "シーブイツードットビデオキャプチャ", "シーブイツービデオキャプチャー"], "group": "identifier"}
+{"surface": "cv2.warpAffine", "readings": ["シーブイツーワープアフィン", "シーブイツードットワープアフィン"], "group": "identifier"}
+{"surface": "torchvision.transforms", "readings": ["トーチビジョントランスフォームズ", "トーチビジョンドットトランスフォームズ"], "group": "identifier"}
+{"surface": "RandomResizedCrop", "readings": ["ランダムリサイズドクロップ"], "group": "identifier"}
+{"surface": "ColorJitter", "readings": ["カラージッター"], "group": "identifier"}
+{"surface": "ImageFolder", "readings": ["イメージフォルダー", "イメージフォルダ"], "group": "identifier"}
+{"surface": "einops.rearrange", "readings": ["アインオプスリアレンジ", "アインオプスドットリアレンジ", "エインオプスリアレンジ", "エインオプスドットリアレンジ"], "group": "identifier"}
+{"surface": "timm.create_model", "readings": ["ティムクリエイトモデル", "ティムドットクリエイトモデル"], "group": "identifier"}
+{"surface": "LightningModule", "readings": ["ライトニングモジュール"], "group": "identifier"}
+{"surface": "EMA", "readings": ["イーエムエー"], "group": "technique"}
+{"surface": "AMP", "readings": ["アンプ", "エーエムピー"], "group": "technique"}
+{"surface": "MixUp", "readings": ["ミックスアップ"], "group": "technique"}
+{"surface": "CutMix", "readings": ["カットミックス"], "group": "technique"}
+{"surface": "warmup", "readings": ["ウォームアップ", "ワームアップ"], "group": "technique"}
+{"surface": "Cutout", "readings": ["カットアウト"], "group": "technique"}
+{"surface": "RandAugment", "readings": ["ランドオーグメント"], "group": "technique"}
+{"surface": "AutoAugment", "readings": ["オートオーグメント"], "group": "technique"}
+{"surface": "TrivialAugment", "readings": ["トリビアルオーグメント"], "group": "technique"}
+{"surface": "DropPath", "readings": ["ドロップパス"], "group": "technique"}
+{"surface": "TTA", "readings": ["ティーティーエー"], "group": "technique"}
+{"surface": "NMS", "readings": ["エヌエムエス"], "group": "technique"}
+{"surface": "Soft-NMS", "readings": ["ソフトエヌエムエス"], "group": "technique"}
+{"surface": "DIoU", "readings": ["ディーアイオーユー"], "group": "technique"}
+{"surface": "GIoU", "readings": ["ジーアイオーユー"], "group": "technique"}
+{"surface": "CIoU", "readings": ["シーアイオーユー"], "group": "technique"}
+{"surface": "RoI Align", "readings": ["アールオーアイアライン", "ロイアライン"], "group": "technique"}
+{"surface": "RoI Pooling", "readings": ["アールオーアイプーリング", "ロイプーリング"], "group": "technique"}
+{"surface": "TF32", "readings": ["ティーエフサーティーツー"], "group": "technique"}
+{"surface": "QAT", "readings": ["キューエーティー"], "group": "technique"}
+{"surface": "PTQ", "readings": ["ピーティーキュー"], "group": "technique"}
+{"surface": "SmoothQuant", "readings": ["スムーズクワント", "スムーズクウォント"], "group": "technique"}
+{"surface": "SDPA", "readings": ["エスディーピーエー"], "group": "technique"}
+{"surface": "FlashAttention-2", "readings": ["フラッシュアテンションツー"], "group": "technique"}
+{"surface": "RMSNorm", "readings": ["アールエムエスノーム"], "group": "technique"}
+{"surface": "SwiGLU", "readings": ["スウィグルー", "スイグルー", "スウィグル"], "group": "technique"}
+{"surface": "QK-Norm", "readings": ["キューケーノーム"], "group": "technique"}
+{"surface": "Grad-CAM", "readings": ["グラッドカム", "グラッドキャム"], "group": "technique"}
+{"surface": "OHEM", "readings": ["オーエイチイーエム"], "group": "technique"}
+{"surface": "SWA", "readings": ["エスダブリューエー"], "group": "technique"}
+{"surface": "LLRD", "readings": ["エルエルアールディー"], "group": "technique"}
+{"surface": "L-BFGS", "readings": ["エルビーエフジーエス"], "group": "technique"}
+{"surface": "Gradient Checkpointing", "readings": ["グラディエントチェックポインティング", "グラジエントチェックポインティング"], "group": "technique"}
+{"surface": "CUDA Graph", "readings": ["クーダグラフ"], "group": "technique"}
+{"surface": "ZeRO-2", "readings": ["ゼロツー", "ジーロツー"], "group": "technique"}
+{"surface": "ZeRO-3", "readings": ["ゼロスリー", "ジーロスリー"], "group": "technique"}
+{"surface": "CFG", "readings": ["シーエフジー"], "group": "technique"}
+{"surface": "RANSAC", "readings": ["ランサック"], "group": "technique"}
+{"surface": "ICP", "readings": ["アイシーピー"], "group": "technique"}
+{"surface": "PnP", "readings": ["ピーエヌピー"], "group": "technique"}
+{"surface": "nvidia-smi", "readings": ["エヌビディアエスエムアイ", "エヌビディアスミ"], "group": "tool"}
+{"surface": "nvitop", "readings": ["エヌブイトップ"], "group": "tool"}
+{"surface": "gpustat", "readings": ["ジーピーユースタット"], "group": "tool"}
+{"surface": "nvcc", "readings": ["エヌブイシーシー"], "group": "tool"}
+{"surface": "Nsight Systems", "readings": ["エヌサイトシステムズ"], "group": "tool"}
+{"surface": "Nsight Compute", "readings": ["エヌサイトコンピュート"], "group": "tool"}
+{"surface": "nsys", "readings": ["エヌシス"], "group": "tool"}
+{"surface": "ncu", "readings": ["エヌシーユー"], "group": "tool"}
+{"surface": "trtexec", "readings": ["ティーアールティーエグゼク", "ティーアールティーエグゼック"], "group": "tool"}
+{"surface": "torchrun", "readings": ["トーチラン"], "group": "tool"}
+{"surface": "TorchInductor", "readings": ["トーチインダクター"], "group": "tool"}
+{"surface": "TorchDynamo", "readings": ["トーチダイナモ"], "group": "tool"}
+{"surface": "Netron", "readings": ["ネトロン"], "group": "tool"}
+{"surface": "onnxsim", "readings": ["オンエックスシム", "オニキスシム"], "group": "tool"}
+{"surface": "FFmpeg", "readings": ["エフエフエムペグ"], "group": "tool"}
+{"surface": "rclone", "readings": ["アールクローン"], "group": "tool"}
+{"surface": "huggingface-cli", "readings": ["ハギングフェイスシーエルアイ"], "group": "tool"}
+{"surface": "py-spy", "readings": ["パイスパイ"], "group": "tool"}
+{"surface": "cProfile", "readings": ["シープロファイル"], "group": "tool"}
+{"surface": "ipdb", "readings": ["アイピーディービー"], "group": "tool"}
+{"surface": "micromamba", "readings": ["マイクロマンバ"], "group": "tool"}
+{"surface": "Apptainer", "readings": ["アップテイナー"], "group": "tool"}
+{"surface": "sbatch", "readings": ["エスバッチ"], "group": "tool"}
+{"surface": "srun", "readings": ["エスラン"], "group": "tool"}
+{"surface": "squeue", "readings": ["エスキュー"], "group": "tool"}
+{"surface": "scancel", "readings": ["エスキャンセル"], "group": "tool"}
+{"surface": "W&B", "readings": ["ダブリューアンドビー", "ワンドビー", "ワンディービー"], "group": "tool"}
+{"surface": "ClearML", "readings": ["クリアエムエル"], "group": "tool"}
+{"surface": "FiftyOne", "readings": ["フィフティワン"], "group": "tool"}
+{"surface": "CVAT", "readings": ["シーバット", "シーブイエーティー"], "group": "tool"}
+{"surface": "Label Studio", "readings": ["ラベルスタジオ"], "group": "tool"}
+{"surface": "LabelMe", "readings": ["ラベルミー"], "group": "tool"}
+{"surface": "Roboflow", "readings": ["ロボフロー"], "group": "tool"}
+{"surface": "Rerun", "readings": ["リラン"], "group": "tool"}
+{"surface": "MeshLab", "readings": ["メッシュラボ"], "group": "tool"}
+{"surface": "ComfyUI", "readings": ["コンフィーユーアイ", "コムフィーユーアイ"], "group": "tool"}
+{"surface": "CUDA_VISIBLE_DEVICES", "readings": ["クーダビジブルデバイセズ", "クーダビジブルデバイシズ", "シーユーディーエービジブルデバイセズ"], "group": "tool"}
+{"surface": "CUDA_LAUNCH_BLOCKING", "readings": ["クーダランチブロッキング", "クーダローンチブロッキング"], "group": "tool"}
+{"surface": "NCCL_DEBUG", "readings": ["エヌシーシーエルデバッグ"], "group": "tool"}
+{"surface": "NCCL_P2P_DISABLE", "readings": ["エヌシーシーエルピーツーピーディセーブル"], "group": "tool"}
+{"surface": "PYTORCH_CUDA_ALLOC_CONF", "readings": ["パイトーチクーダアロックコンフ"], "group": "tool"}
+{"surface": "OMP_NUM_THREADS", "readings": ["オーエムピーナムスレッズ"], "group": "tool"}
+{"surface": "HF_HOME", "readings": ["エイチエフホーム"], "group": "tool"}
+{"surface": "LOCAL_RANK", "readings": ["ローカルランク"], "group": "tool"}
+{"surface": "WORLD_SIZE", "readings": ["ワールドサイズ"], "group": "tool"}
+{"surface": "MASTER_ADDR", "readings": ["マスターアドレス", "マスターアド"], "group": "tool"}
+{"surface": "T4", "readings": ["ティーフォー", "ティーヨン"], "group": "hardware"}
+{"surface": "A40", "readings": ["エーヨンジュウ", "エーフォーティ"], "group": "hardware"}
+{"surface": "RTX A6000", "readings": ["アールティーエックスエーロクセン"], "group": "hardware"}
+{"surface": "RTX 5090", "readings": ["アールティーエックスゴーゼロキュウゼロ", "アールティーエックスゴーマルキュウゼロ"], "group": "hardware"}
+{"surface": "GB200", "readings": ["ジービーニヒャク", "ジービーツーハンドレッド"], "group": "hardware"}
+{"surface": "MI300X", "readings": ["エムアイサンビャクエックス"], "group": "hardware"}
+{"surface": "DGX", "readings": ["ディージーエックス"], "group": "hardware"}
+{"surface": "Jetson Orin", "readings": ["ジェットソンオーリン", "ジェットソンオリン"], "group": "hardware"}
+{"surface": "ANE", "readings": ["エーエヌイー"], "group": "hardware"}
+{"surface": "CUDA Core", "readings": ["クーダコア"], "group": "hardware"}
+{"surface": "NVSwitch", "readings": ["エヌブイスイッチ"], "group": "hardware"}
+{"surface": "RDMA", "readings": ["アールディーエムエー"], "group": "hardware"}
+{"surface": "GPUDirect", "readings": ["ジーピーユーダイレクト"], "group": "hardware"}
+{"surface": "HBM2e", "readings": ["エイチビーエムツーイー"], "group": "hardware"}
+{"surface": "GDDR6X", "readings": ["ジーディーディーアールシックスエックス"], "group": "hardware"}
+{"surface": "GDDR7", "readings": ["ジーディーディーアールセブン"], "group": "hardware"}
+{"surface": "MIG", "readings": ["エムアイジー", "ミグ"], "group": "hardware"}
+{"surface": "SXM", "readings": ["エスエックスエム"], "group": "hardware"}
+{"surface": "NVENC", "readings": ["エヌブイエンク", "エヌブイイーエヌシー"], "group": "hardware"}
+{"surface": "NVDEC", "readings": ["エヌブイデック", "エヌブイディーイーシー"], "group": "hardware"}
+{"surface": "RealSense", "readings": ["リアルセンス"], "group": "hardware"}
+{"surface": "safetensors", "readings": ["セーフテンサーズ", "セーフテンソルズ"], "group": "format"}
+{"surface": "HDF5", "readings": ["エイチディーエフファイブ", "エイチディーエフゴ"], "group": "format"}
+{"surface": "LMDB", "readings": ["エルエムディービー"], "group": "format"}
+{"surface": "TFRecord", "readings": ["ティーエフレコード"], "group": "format"}
+{"surface": "Zarr", "readings": ["ザー"], "group": "format"}
+{"surface": "JSONL", "readings": ["ジェイソンエル"], "group": "format"}
+{"surface": "pickle", "readings": ["ピックル", "ピクル"], "group": "format"}
+{"surface": ".npy", "readings": ["ドットエヌピーワイ", "エヌピーワイ"], "group": "format"}
+{"surface": ".npz", "readings": ["ドットエヌピーゼット", "エヌピーゼット"], "group": "format"}
+{"surface": ".pth", "readings": ["ドットピーティーエイチ", "ピーティーエイチ"], "group": "format"}
+{"surface": ".ckpt", "readings": ["ドットシーケーピーティー", "シーケーピーティー"], "group": "format"}
+{"surface": "RLE", "readings": ["アールエルイー"], "group": "format"}
+{"surface": "WebP", "readings": ["ウェッピー", "ウェブピー"], "group": "format"}
+{"surface": "TIFF", "readings": ["ティフ"], "group": "format"}
+{"surface": "OpenEXR", "readings": ["オープンイーエックスアール"], "group": "format"}
+{"surface": "DICOM", "readings": ["ダイコム"], "group": "format"}
+{"surface": "NIfTI", "readings": ["ニフティ"], "group": "format"}
+{"surface": "MP4", "readings": ["エムピーフォー"], "group": "format"}
+{"surface": "H.264", "readings": ["エイチニーロクヨン", "エイチニロクヨン", "エイチドットニーロクヨン"], "group": "format"}
+{"surface": "H.265", "readings": ["エイチニーロクゴ", "エイチニロクゴ", "エイチドットニーロクゴ"], "group": "format"}
+{"surface": "PLY", "readings": ["ピーエルワイ", "プライ"], "group": "format"}
+{"surface": "PCD", "readings": ["ピーシーディー"], "group": "format"}
+{"surface": "OBJ", "readings": ["オービージェイ"], "group": "format"}
+{"surface": "glTF", "readings": ["ジーエルティーエフ"], "group": "format"}
+{"surface": "GLB", "readings": ["ジーエルビー"], "group": "format"}
+{"surface": "NCHW", "readings": ["エヌシーエイチダブリュー"], "group": "format"}
+{"surface": "NHWC", "readings": ["エヌエイチダブリューシー"], "group": "format"}
+{"surface": "RGB", "readings": ["アールジービー"], "group": "format"}
+{"surface": "BGR", "readings": ["ビージーアール"], "group": "format"}
+{"surface": "HSV", "readings": ["エイチエスブイ"], "group": "format"}
+{"surface": "YUV", "readings": ["ワイユーブイ"], "group": "format"}
+{"surface": "sRGB", "readings": ["エスアールジービー"], "group": "format"}
+{"surface": "RGB-D", "readings": ["アールジービーディー"], "group": "format"}
