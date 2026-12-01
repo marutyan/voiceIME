@@ -38,12 +38,13 @@ public struct PunctuationStyle: Sendable, Equatable {
         return fromInputMethodSetting((value as? NSNumber)?.intValue)
     }
 
-    /// 文中の日本語の読点（、，）と句点（。．）を、この形にそろえる。半角の「,」「.」は英字や数値の一部なので変えない。
+    /// 文中の「、」と「。」を、この形に置き換える。整形結果の句読点は「、。」だけなので、ほかの文字は変えない。
+    /// 全角の「，」「．」は数値や英字の区切り（１，２３４．５、A．B）にも使われ、半角の「,」「.」は英字や数値の一部なので対象にしない。
     public func apply(to text: String) -> String {
         String(text.map { character -> Character in
             switch character {
-            case "、", "，": return comma ?? character
-            case "。", "．": return period ?? character
+            case "、": return comma ?? character
+            case "。": return period ?? character
             default: return character
             }
         })

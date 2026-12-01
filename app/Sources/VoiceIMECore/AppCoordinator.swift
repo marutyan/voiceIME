@@ -467,6 +467,12 @@ public final class AppCoordinator {
         guard let text = uiState.lastResultText, !text.isEmpty else {
             return
         }
+        let permissions = permissionChecker.currentStatus()
+        guard permissions.accessibility else {
+            // 貼り付けのキー操作にはアクセシビリティの許可が要る。無ければ、ここでも要求し直す。
+            guideMissingPermissions(using: permissions)
+            return
+        }
         Task { [weak self] in
             guard let self else { return }
             // メニューが閉じてフォーカスが前面アプリへ戻るのを少し待つ。
@@ -1150,13 +1156,15 @@ public final class AppCoordinator {
                     expectedTarget: target,
                     onKeystrokeSent: {
                         keystrokeSentAt = self.clock.now()
+                        // 文字が入った時点で完了を表示する。クリップボードを戻す待ち時間（0.25秒）を表示に乗せない。
+                        self.recordOverlayEvent(.pasteSucceeded)
                     }
                 )
                 pasteEndAt = self.clock.now()
                 pasteOutcome = outcome
                 switch outcome {
                 case .pasted:
-                    self.recordOverlayEvent(.pasteSucceeded)
+                    break
                 case let .copiedFallback(reason):
                     self.recordOverlayEvent(.pasteFallback(reason))
                     self.notifier.notify(title: "VoiceIME", body: reason.userMessage)
@@ -1318,6 +1326,9 @@ public final class AppCoordinator {
                 let status = self.permissionChecker.currentStatus()
                 let hasKeyboardPermissions = status.accessibility && status.inputMonitoring
                 if hasKeyboardPermissions && (!self.hotkeyStarted || !hadKeyboardPermissions) {
+                    // 録音中に監視を張り直すと、押しているキーの状態が消えて離しても録音が止まらなくなる。
+                    // 録音や処理が終わった後の周期まで張り直しを延ばす。
+                    if self.sessionState.isBusy { continue }
                     // アクセシビリティ未許可時の監視は、許可後にイベントを消費できる監視へ張り直す。
                     self.hotkeyStarted = self.hotkeyMonitor.start()
                 }

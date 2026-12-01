@@ -384,11 +384,11 @@ final class PasteControllerTests: XCTestCase {
     }
 
     func testPunctuationStyleFollowsInputMethodSetting() {
-        let text = "えっと、3.5倍です。A, B．C，D"
-        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(0).apply(to: text), "えっと、3.5倍です。A, B。C、D")
-        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(1).apply(to: text), "えっと，3.5倍です。A, B。C，D")
-        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(2).apply(to: text), "えっと、3.5倍です．A, B．C、D")
-        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(3).apply(to: text), "えっと，3.5倍です．A, B．C，D")
+        let text = "えっと、3.5倍です。A, B．C，１，２３４．５"
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(0).apply(to: text), text)
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(1).apply(to: text), "えっと，3.5倍です。A, B．C，１，２３４．５")
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(2).apply(to: text), "えっと、3.5倍です．A, B．C，１，２３４．５")
+        XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(3).apply(to: text), "えっと，3.5倍です．A, B．C，１，２３４．５")
         // 未設定と範囲外の値では整形結果を変えない。
         XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(nil).apply(to: text), text)
         XCTAssertEqual(PunctuationStyle.fromInputMethodSetting(9).apply(to: text), text)
