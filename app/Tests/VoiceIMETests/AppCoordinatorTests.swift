@@ -1582,7 +1582,8 @@ final class AppCoordinatorTests: XCTestCase {
                 pasteboard: MockPasteboardClient(),
                 targetProvider: MockTargetProvider(target: target),
                 inputDriver: MockPasteInputDriver(),
-                restoreDelay: .milliseconds(5)
+                // クリップボードを戻す待ちを長くし、完了表示がこの待ちの終わりより前に通知されることを確かめる。
+                restoreDelay: .milliseconds(1500)
             ),
             permissionChecker: MockPermissionChecker(
                 status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
@@ -1647,7 +1648,8 @@ final class AppCoordinatorTests: XCTestCase {
 
         // 録音終了後は整形と完了の状態を経て、自動消去する。
         coordinator.handleHotkeyAction(.stopRecording)
-        await fulfillment(of: [doneVisibleExp, doneHiddenExp], timeout: 5.0)
+        await fulfillment(of: [doneVisibleExp], timeout: 1.0)
+        await fulfillment(of: [doneHiddenExp], timeout: 5.0)
         XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
 
         await coordinator.stop()

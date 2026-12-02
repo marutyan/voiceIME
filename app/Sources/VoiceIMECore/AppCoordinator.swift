@@ -1157,7 +1157,7 @@ public final class AppCoordinator {
                     onKeystrokeSent: {
                         keystrokeSentAt = self.clock.now()
                         // 文字が入った時点で完了を表示する。クリップボードを戻す待ち時間（0.25秒）を表示に乗せない。
-                        self.recordOverlayEvent(.pasteSucceeded)
+                        self.applyOverlayEvent(.pasteSucceeded)
                     }
                 )
                 pasteEndAt = self.clock.now()
