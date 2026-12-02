@@ -318,6 +318,12 @@ class FormatterDataset(torch.utils.data.Dataset):
                     )
                 else:
                     first = combined = text
+                # 実際の使用では Qwen の仮説の欄が常に付く。音声の無い行でも確率 sim_qwen_prob で、ヒント無しの加工で作った文を入れる
+                # （欄の有無が「書き換えない行」の目印にならないようにする）。乱数は1回目・結合文と別の系列。
+                if random.Random(sample_seed + 311).random() < self.args.sim_qwen_prob:
+                    qwen = simulate_asr_noise(
+                        row["spoken_marked"], random.Random(sample_seed + 313), HAAS_NOHINT, set(),
+                    )
             elif first is None:
                 first = combined = text
             asr_input = FormatterInput(
@@ -427,6 +433,8 @@ def parse_args() -> argparse.Namespace:
                    help="ヒント無しの実出力、またはヒント無し相当の加工を使う確率")
     p.add_argument("--allow-partial-asr", action="store_true",
                    help="`--train-asr-run`に結果が無い行を許し、その行は`--asr-noise-prob`の加工の対象にする")
+    p.add_argument("--sim-qwen-prob", type=float, default=0.0,
+                   help="`multiasr`で音声の無い行に、加工で作った Qwen の仮説を入れる確率")
     p.add_argument("--asr-noise-prob", type=float, default=0.0,
                    help="ASRの実出力が無い学習例の入力を`spoken_marked`からASRに似せて作る確率（残りは`--input-field`の文のまま）")
     p.add_argument("--user-punct-prob", type=float, default=0.0,
