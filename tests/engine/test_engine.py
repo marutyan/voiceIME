@@ -1575,6 +1575,10 @@ def test_speculation_with_failed_aux_is_not_reused(tmp_path) -> None:
         aux_transcriber=aux,
         formatter_kind="model",
         formatter=formatter,
+        glossary=[GlossaryEntry("PyTorch", ("パイトーチ",))],
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
         formatter_input="d",
         audio_loader=load_audio,
     )
