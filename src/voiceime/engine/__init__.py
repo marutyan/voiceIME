@@ -1076,7 +1076,9 @@ class RecognitionEngine:
             timings: dict[str, float] = {}
             with _measure(timings, "audio_load"):
                 audio = self.audio_loader(job.wav_path)
-            if speculation is not None and _audio_samples_match(speculation.audio, audio):
+            # 補助ASRが推測時だけ失敗した結果は再利用しない（確定時に補助ASRをやり直し、推測の有無で文が変わらないようにする）。
+            aux_missing = self.aux_transcriber is not None and speculation is not None and speculation.aux_text is None
+            if speculation is not None and not aux_missing and _audio_samples_match(speculation.audio, audio):
                 # 認識器へ渡す音声配列が推測時と完全一致したため、同じ認識をやり直さず再利用する。
                 transcription = speculation.transcription
                 selection_text = speculation.selection_text

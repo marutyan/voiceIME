@@ -1540,6 +1540,61 @@ def test_speculation_reused_when_samples_match_without_rerun(tmp_path) -> None:
     assert history["timings"] == spec_result["timings"]
 
 
+def test_speculation_with_failed_aux_is_not_reused(tmp_path) -> None:
+    """推測のときだけ補助ASRが失敗した場合、その結果を使わず、確定時に補助ASRをやり直す。"""
+    from voiceime.asr.base import load_audio
+
+    wav = tmp_path / "s1-0.wav"
+    _write_pcm_wav(wav, [1200] * 160 + [0] * 320)
+
+    class _Primary:
+        """常に同じ文を返す偽の主ASR。"""
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            return Transcription("本文")
+
+    class _AuxFailingOnce:
+        """起動時の準備の後、最初の1回だけ失敗する偽の補助ASR。"""
+
+        def __init__(self) -> None:
+            self.real_calls = 0
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            self.real_calls += 1
+            if self.real_calls == 1:
+                raise RuntimeError("一時的な失敗")
+            return Transcription("本文です")
+
+    aux = _AuxFailingOnce()
+    formatter = FakeFormatter("本文。")
+    engine = make_engine(
+        tmp_path / "spec",
+        transcriber=_Primary(),
+        aux_transcriber=aux,
+        formatter_kind="model",
+        formatter=formatter,
+        formatter_input="d",
+        audio_loader=load_audio,
+    )
+
+    def requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": str(wav)}
+        engine._jobs.join()
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(wav)}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+    # 補助ASRは推測で1回失敗し、確定時にもう1回呼ばれて成功する。整形へは補助の文が渡る。
+    assert aux.real_calls == 2
+    assert result["timings"].get("finalize.speculation_reused") is not True
+    assert formatter.text_calls[-1].qwen_hypothesis == "本文です"
+
+
 def test_speculation_discarded_when_speech_resumes_and_output_matches_baseline(tmp_path) -> None:
     """発話再開や末尾1サンプルの違いで音声が変わった場合、推測結果を捨てて推測なしと同じ結果を返す。"""
     audio_map = {
