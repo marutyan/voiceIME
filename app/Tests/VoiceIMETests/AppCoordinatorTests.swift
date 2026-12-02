@@ -213,7 +213,8 @@ final class AppCoordinatorTests: XCTestCase {
 
     private func makeEngineClient(
         behavior: String = "normal",
-        logFile: URL? = nil
+        logFile: URL? = nil,
+        wavDigestFile: URL? = nil
     ) throws -> EngineClient {
         guard let scriptURL = Bundle.module.url(
             forResource: "fake_engine",
@@ -227,6 +228,9 @@ final class AppCoordinatorTests: XCTestCase {
         env["FAKE_ENGINE_BEHAVIOR"] = behavior
         if let logFile {
             env["FAKE_ENGINE_LOG_FILE"] = logFile.path
+        }
+        if let wavDigestFile {
+            env["FAKE_ENGINE_WAV_DIGEST_FILE"] = wavDigestFile.path
         }
         let config = EngineLaunchConfig(
             executableURL: URL(fileURLWithPath: "/usr/bin/python3"),
@@ -2389,5 +2393,175 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(timingRecorder.records.count, 1)
 
         await coordinator.stop()
+    }
+
+    // MARK: - Speculative Tail Recognition Tests
+
+    func testSpeculationSentOnceAt250msSilenceResentAfterSpeechResumesAndMatchesFinalWav() async throws {
+        let logFile = tempDir.appendingPathComponent("spec-flow.log")
+        let digestFile = tempDir.appendingPathComponent("spec-digests.log")
+        let wavDir = tempDir.appendingPathComponent("wavs-spec-flow", isDirectory: true)
+        let engine = try makeEngineClient(
+            behavior: "normal",
+            logFile: logFile,
+            wavDigestFile: digestFile
+        )
+        let recorder = MockAudioRecorder()
+        let driver = MockPasteInputDriver()
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 8100)),
+                inputDriver: driver,
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
+            tempDirectory: wavDir,
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+
+        // 1) 300ms校正 + 400ms発話 + 240ms無音（250ms未満なのでまだ送られない）
+        var chunk1: [Int16] = []
+        chunk1.append(contentsOf: repeatElement(0, count: 15 * 320))
+        chunk1.append(contentsOf: repeatElement(4000, count: 20 * 320))
+        chunk1.append(contentsOf: repeatElement(0, count: 12 * 320))
+        recorder.feed(chunk1)
+        try await Task.sleep(for: .milliseconds(40))
+
+        // 2) +20ms無音（累計260ms）→ 1回目の推測が1回だけ送られる
+        recorder.feed([Int16](repeating: 0, count: 1 * 320))
+        try await Task.sleep(for: .milliseconds(40))
+
+        // 3) +140ms無音（累計400ms）→ 同じ無音区間なので追加送信されない
+        recorder.feed([Int16](repeating: 0, count: 7 * 320))
+        try await Task.sleep(for: .milliseconds(40))
+
+        // 4) 発話再開（300ms）+ 240ms無音 → まだ2回目は送られない
+        var chunk4: [Int16] = []
+        chunk4.append(contentsOf: repeatElement(4000, count: 15 * 320))
+        chunk4.append(contentsOf: repeatElement(0, count: 12 * 320))
+        recorder.feed(chunk4)
+        try await Task.sleep(for: .milliseconds(40))
+
+        // 5) +20ms無音（累計260ms）→ 2回目の推測が送られる
+        recorder.feed([Int16](repeating: 0, count: 1 * 320))
+        try await Task.sleep(for: .milliseconds(40))
+
+        // 6) +100ms無音（累計360ms）でキー解放 → 確定segmentとfinishを送る
+        recorder.feed([Int16](repeating: 0, count: 5 * 320))
+        try await Task.sleep(for: .milliseconds(40))
+        coordinator.handleHotkeyAction(.stopRecording)
+
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        XCTAssertEqual(coordinator.uiState.lastResultText, "整形済み(0):wav_ok=true")
+        XCTAssertEqual(driver.sendCommandVCallCount, 1)
+
+        // 推測用WAVも含めて一時ファイルがすべて削除されていること。
+        let remaining = (try? FileManager.default.contentsOfDirectory(atPath: wavDir.path)) ?? []
+        XCTAssertTrue(remaining.isEmpty, "一時WAVが残っています: \(remaining)")
+
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["start", "speculate", "speculate", "segment", "finish", "shutdown"])
+        XCTAssertEqual(messages[1]["seq"] as? Int, 0)
+        XCTAssertEqual(messages[2]["seq"] as? Int, 0)
+        XCTAssertEqual(messages[3]["seq"] as? Int, 0)
+
+        // 2回目の推測WAVと確定segmentのWAVはバイト単位で完全一致し、発話再開前の1回目とは異なること。
+        let digests = try parseLoggedMessages(at: digestFile)
+        XCTAssertEqual(digests.count, 3)
+        let firstSpecHash = try XCTUnwrap(digests[0]["sha256"] as? String)
+        let secondSpecHash = try XCTUnwrap(digests[1]["sha256"] as? String)
+        let finalSegmentHash = try XCTUnwrap(digests[2]["sha256"] as? String)
+        XCTAssertNotEqual(firstSpecHash, secondSpecHash)
+        XCTAssertEqual(secondSpecHash, finalSegmentHash)
+    }
+
+    func testSpeculationDisabledSkipsSpeculateCommand() async throws {
+        let logFile = tempDir.appendingPathComponent("spec-disabled.log")
+        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 8101)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
+            speculationEnabled: false,
+            tempDirectory: tempDir.appendingPathComponent("wavs-spec-disabled", isDirectory: true),
+            userDefaults: nil,
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        var pcm: [Int16] = []
+        pcm.append(contentsOf: repeatElement(0, count: 15 * 320))    // 300ms校正
+        pcm.append(contentsOf: repeatElement(4000, count: 20 * 320)) // 400ms発話
+        pcm.append(contentsOf: repeatElement(0, count: 15 * 320))    // 300ms無音
+        recorder.feed(pcm)
+        try await Task.sleep(for: .milliseconds(40))
+        coordinator.handleHotkeyAction(.stopRecording)
+
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
     }
 }

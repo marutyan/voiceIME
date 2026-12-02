@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -23,6 +24,7 @@ def append_log(log_path: str | None, line: str) -> None:
 
 def main() -> int:
     log_path = os.environ.get("FAKE_ENGINE_LOG_FILE")
+    digest_path = os.environ.get("FAKE_ENGINE_WAV_DIGEST_FILE")
     crash_marker = os.environ.get("FAKE_ENGINE_CRASH_ONCE_MARKER")
     if crash_marker:
         marker_path = Path(crash_marker)
@@ -52,12 +54,28 @@ def main() -> int:
                 "screen_text": msg.get("screen_text"),
                 "segments": [],
             }
+        elif msg_type == "speculate":
+            sid = msg["session_id"]
+            seq = msg["seq"]
+            wav_path = msg["wav_path"]
+            if digest_path and os.path.isfile(wav_path):
+                digest = hashlib.sha256(Path(wav_path).read_bytes()).hexdigest()
+                append_log(
+                    digest_path,
+                    json.dumps({"type": "speculate", "session_id": sid, "seq": seq, "sha256": digest}),
+                )
         elif msg_type == "segment":
             sid = msg["session_id"]
             seq = msg["seq"]
             wav_path = msg["wav_path"]
             exists = os.path.isfile(wav_path)
             size = os.path.getsize(wav_path) if exists else -1
+            if digest_path and exists:
+                digest = hashlib.sha256(Path(wav_path).read_bytes()).hexdigest()
+                append_log(
+                    digest_path,
+                    json.dumps({"type": "segment", "session_id": sid, "seq": seq, "sha256": digest}),
+                )
             if sid in sessions:
                 sessions[sid]["segments"].append((seq, wav_path, exists, size))
                 emit({"type": "partial", "session_id": sid, "seq": seq, "text": f"区間{seq}"})

@@ -6,12 +6,12 @@ import json
 import logging
 import math
 import os
-import queue
 import re
 import sys
 import threading
 import time
 import unicodedata
+from collections import deque
 from contextlib import contextmanager, redirect_stdout
 from dataclasses import dataclass, field, replace
 from difflib import SequenceMatcher
@@ -92,15 +92,49 @@ class _Session:
     mode: str | None = None
     cancelled: bool = False
     finalizing: bool = False
+    # 区間番号ごとの最新推測世代。発話再開後に古い推測が完了しても捨てるために使う。
+    speculation_generations: dict[int, int] = field(default_factory=dict)
+    # 完了済みで未消費の推測結果。確定区間と音声サンプル列が完全一致したときだけ再利用する。
+    speculations: dict[int, _SpeculationResult] = field(default_factory=dict)
+    # セッション中に1件以上speculate要求を受けたか。未使用時はtimingsへ余計なキーを出さない。
+    speculation_requested: bool = False
+    # 確定区間で推測結果を再利用したか、および前倒しできた見込み秒数。
+    speculation_reused: bool = False
+    speculation_saved_s: float = 0.0
 
 
 @dataclass(frozen=True)
 class _SegmentJob:
-    """ASR workerへ渡す区間と、それを所有するセッション。"""
+    """ASR workerへ渡す確定区間と、それを所有するセッション。"""
 
     session: _Session
     seq: int
     wav_path: Path
+    received_at: float = field(default_factory=time.perf_counter)
+
+
+@dataclass(frozen=True)
+class _SpeculateJob:
+    """開いている区間の認識を先に始めるための推測要求。"""
+
+    session: _Session
+    seq: int
+    wav_path: Path
+    generation: int
+
+
+@dataclass
+class _SpeculationResult:
+    """推測認識の出力と、再利用時の完全一致照合に使う音声サンプル列を保持する。"""
+
+    audio: np.ndarray
+    transcription: Transcription
+    selection_text: str | None
+    first_text: str | None
+    aux_text: str | None
+    timings: dict[str, float]
+    started_at: float
+    finished_at: float
 
 
 @dataclass(frozen=True)
@@ -108,6 +142,96 @@ class _FinalizeJob:
     """区間の無いセッションをworker側で整形・出力する要求。"""
 
     session: _Session
+
+
+class _JobQueue:
+    """通常ジョブを推測ジョブより常に優先して取り出すスレッド安全なジョブキュー。
+
+    MacのGPU競合を避けるため単一workerへジョブを供給し、推測ジョブは同一の(session_id, seq)に
+    つき待機中の最新1件だけを保持して古い推測を捨てる。
+    """
+
+    def __init__(self) -> None:
+        self._condition = threading.Condition()
+        self._normal: deque[_SegmentJob | _FinalizeJob | None] = deque()
+        self._speculations: dict[tuple[str, int], _SpeculateJob] = {}
+        self._unfinished = 0
+
+    def put(self, job: _SegmentJob | _FinalizeJob | None) -> None:
+        """確定区間・finish・終了番兵を通常キューへ積む。"""
+        with self._condition:
+            self._normal.append(job)
+            self._unfinished += 1
+            self._condition.notify()
+
+    def put_speculation(self, job: _SpeculateJob) -> None:
+        """推測ジョブを積む。同じ区間の待機中推測があれば置き換えて捨てる。"""
+        key = (job.session.session_id, job.seq)
+        with self._condition:
+            existed = key in self._speculations
+            if existed:
+                del self._speculations[key]
+            else:
+                self._unfinished += 1
+            self._speculations[key] = job
+            self._condition.notify()
+
+    def drop_speculation(self, session_id: str, seq: int | None = None) -> None:
+        """不要になった待機中の推測ジョブを取り除き、未完了カウントを減らす。"""
+        with self._condition:
+            removed = 0
+            if seq is not None:
+                if self._speculations.pop((session_id, seq), None) is not None:
+                    removed = 1
+            else:
+                keys = [key for key in self._speculations if key[0] == session_id]
+                for key in keys:
+                    del self._speculations[key]
+                removed = len(keys)
+            if removed:
+                self._unfinished -= removed
+                if self._unfinished < 0:
+                    raise ValueError("未完了ジョブ数が負になった")
+                if self._unfinished == 0:
+                    self._condition.notify_all()
+
+    def get(self) -> _SegmentJob | _FinalizeJob | _SpeculateJob | None:
+        """次のジョブを取り出す。通常キューが空のときだけ推測ジョブを返す。"""
+        with self._condition:
+            while not self._normal and not self._speculations:
+                self._condition.wait()
+            if self._normal:
+                return self._normal.popleft()
+            first_key = next(iter(self._speculations))
+            return self._speculations.pop(first_key)
+
+    def task_done(self) -> None:
+        """取り出したジョブ1件の完了を通知する。"""
+        with self._condition:
+            self._unfinished -= 1
+            if self._unfinished < 0:
+                raise ValueError("task_doneの呼び出し回数が投入数を超えた")
+            if self._unfinished == 0:
+                self._condition.notify_all()
+
+    def join(self) -> None:
+        """投入済みおよび実行中の全ジョブが完了するまで待機する。"""
+        with self._condition:
+            while self._unfinished > 0:
+                self._condition.wait()
+
+
+def _audio_samples_match(expected: np.ndarray, actual: np.ndarray) -> bool:
+    """推測時と確定時で認識器へ渡す音声サンプル列が完全に一致するかを返す。
+
+    末尾の無音余白（trailingSilenceMs）や発話再開の差で出力が変わらないよう、
+    dtype・shape・全要素の一致（NaNは不一致）を再利用の必須条件とする。
+    """
+    return (
+        expected.shape == actual.shape
+        and expected.dtype == actual.dtype
+        and bool(np.array_equal(expected, actual))
+    )
 
 
 @dataclass(frozen=True)
@@ -560,6 +684,7 @@ class RecognitionEngine:
         formatter_max_glossary: int = DEFAULT_MAX_ENTRIES,
         glossary_min_score: float = DEFAULT_MIN_SCORE,
         fuzzy_alt_readings: bool = False,
+        enable_speculation: bool = True,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -601,11 +726,13 @@ class RecognitionEngine:
             raise ValueError(f"formatter_max_glossaryは1以上: {formatter_max_glossary}")
         # 整形LLMへ渡す用語一覧の上限件数。
         self.formatter_max_glossary = formatter_max_glossary
+        # 発話後の短い無音で届く推測認識を有効にするか。
+        self.enable_speculation = enable_speculation
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
         self._output_lock = threading.Lock()
         self._history_lock = threading.Lock()
-        self._jobs: queue.Queue[_SegmentJob | _FinalizeJob | None] = queue.Queue()
+        self._jobs = _JobQueue()
         self._worker: threading.Thread | None = None
         self._transcriber_closed = False
         self._output: TextIO | None = None
@@ -672,6 +799,8 @@ class RecognitionEngine:
             self._start_session(message)
         elif message_type == "segment":
             self._enqueue_segment(message)
+        elif message_type == "speculate":
+            self._enqueue_speculation(message)
         elif message_type == "finish":
             self._finish_session(message)
         elif message_type == "cancel":
@@ -688,6 +817,8 @@ class RecognitionEngine:
             for session_id, session in list(self._sessions.items()):
                 if session.finish_at is None:
                     session.cancelled = True
+                    session.speculations.clear()
+                    self._jobs.drop_speculation(session_id)
                     del self._sessions[session_id]
         if self._worker is not None:
             self._jobs.join()
@@ -722,6 +853,8 @@ class RecognitionEngine:
             previous = self._sessions.get(session_id)
             if previous is not None:
                 previous.cancelled = True
+                previous.speculations.clear()
+                self._jobs.drop_speculation(session_id)
             self._sessions[session_id] = _Session(
                 session_id,
                 app_name,
@@ -759,7 +892,47 @@ class RecognitionEngine:
             session.seen_seq.add(seq)
             session.pending += 1
             session.asr_done_at = None
-            self._jobs.put(_SegmentJob(session, seq, Path(wav_path)))
+            # 同じ区間の未開始推測は不要なので取り除き、確定区間を優先して処理する。
+            self._jobs.drop_speculation(session_id, seq)
+            self._jobs.put(_SegmentJob(session, seq, Path(wav_path), received_at=time.perf_counter()))
+
+    def _enqueue_speculation(self, message: dict) -> None:
+        """開いている区間の推測認識要求を最新の1件だけ登録する。
+
+        推測は遅延短縮のための補助処理であり、無効化時や完了・確定済みの区間に対する遅着要求は
+        エラーを返さず静かに捨てる。
+        """
+        if not self.enable_speculation:
+            return
+        session_id = message.get("session_id")
+        if not isinstance(session_id, str) or not session_id:
+            return
+        seq = message.get("seq")
+        wav_path = message.get("wav_path")
+        if (
+            isinstance(seq, bool)
+            or not isinstance(seq, int)
+            or seq < 0
+            or not isinstance(wav_path, str)
+            or not wav_path.strip()
+        ):
+            logger.warning("不正なspeculate要求を無視しました: session=%s seq=%r", session_id, seq)
+            return
+        with self._state_lock:
+            session = self._sessions.get(session_id)
+            if (
+                session is None
+                or session.cancelled
+                or session.finish_at is not None
+                or seq in session.seen_seq
+            ):
+                return
+            session.speculation_requested = True
+            generation = session.speculation_generations.get(seq, 0) + 1
+            session.speculation_generations[seq] = generation
+            # 発話再開後の新しい推測が届いたら、同じ区間の古い完了済み推測は即座に捨てる。
+            session.speculations.pop(seq, None)
+            self._jobs.put_speculation(_SpeculateJob(session, seq, Path(wav_path), generation))
 
     def _finish_session(self, message: dict) -> None:
         """終了時刻とmodeを保存し、全区間が終わった時点で結果作成を予約する。"""
@@ -783,6 +956,9 @@ class RecognitionEngine:
                 return
             session.finish_at = time.perf_counter()
             session.mode = mode
+            # 未開始の推測ジョブは確定済み要求より後に実行する意味がないため破棄する。
+            # 既に走行中の推測は完了後に直後の確定segmentで再利用できるよう世代を維持する。
+            self._jobs.drop_speculation(session_id)
             if session.pending == 0:
                 session.finalizing = True
                 should_finalize = True
@@ -797,6 +973,8 @@ class RecognitionEngine:
             return
         with self._state_lock:
             session.cancelled = True
+            session.speculations.clear()
+            self._jobs.drop_speculation(session_id)
             if self._sessions.get(session_id) is session:
                 del self._sessions[session_id]
 
@@ -814,7 +992,7 @@ class RecognitionEngine:
         return session
 
     def _work(self) -> None:
-        """区間を到着順に認識し、完了区間とセッション結果を排他して出力する。"""
+        """通常区間を優先して認識し、空き時間に推測認識を進め、完了結果を排他して出力する。"""
         while True:
             job = self._jobs.get()
             try:
@@ -823,17 +1001,26 @@ class RecognitionEngine:
                 if isinstance(job, _FinalizeJob):
                     self._finalize_session(job.session)
                     continue
+                if isinstance(job, _SpeculateJob):
+                    self._transcribe_speculation(job)
+                    continue
                 self._transcribe_segment(job)
             finally:
                 self._jobs.task_done()
 
-    def _transcribe_segment(self, job: _SegmentJob) -> None:
-        """WAV区間を読み取って認識し、seqに対応するpartialと結果を記録する。"""
+    def _transcribe_speculation(self, job: _SpeculateJob) -> None:
+        """推測用WAVを先に認識し、確定前の最新世代であれば再利用候補として保存する。"""
         session = job.session
         with self._state_lock:
-            if session.cancelled or self._sessions.get(session.session_id) is not session:
-                session.pending -= 1
+            if (
+                session.cancelled
+                or self._sessions.get(session.session_id) is not session
+                or session.finish_at is not None
+                or job.seq in session.seen_seq
+                or session.speculation_generations.get(job.seq) != job.generation
+            ):
                 return
+        started_at = time.perf_counter()
         try:
             timings: dict[str, float] = {}
             with _measure(timings, "audio_load"):
@@ -844,12 +1031,80 @@ class RecognitionEngine:
                 )
             if not isinstance(transcription.text, str):
                 raise TypeError("ASRの結果textは文字列ではない")
+        except Exception:
+            # 推測認識の失敗はセッションを止めず、確定区間の通常認識で処理させる。
+            logger.warning(
+                "推測認識に失敗したため結果を破棄します: session=%s seq=%d",
+                session.session_id,
+                job.seq,
+                exc_info=True,
+            )
+            return
+        finished_at = time.perf_counter()
+        with self._state_lock:
+            # 走行中に確定segmentが到着しても未実行なら（job.seq not in session.texts）、
+            # 直後の_transcribe_segmentで再利用できるよう結果を保存する。
+            if (
+                session.cancelled
+                or self._sessions.get(session.session_id) is not session
+                or job.seq in session.texts
+                or session.speculation_generations.get(job.seq) != job.generation
+            ):
+                return
+            session.speculations[job.seq] = _SpeculationResult(
+                audio=audio,
+                transcription=transcription,
+                selection_text=selection_text,
+                first_text=first_text,
+                aux_text=aux_text,
+                timings=timings,
+                started_at=started_at,
+                finished_at=finished_at,
+            )
+
+    def _transcribe_segment(self, job: _SegmentJob) -> None:
+        """WAV区間を読み取って認識し、seqに対応するpartialと結果を記録する。"""
+        session = job.session
+        with self._state_lock:
+            if session.cancelled or self._sessions.get(session.session_id) is not session:
+                session.pending -= 1
+                return
+            speculation = session.speculations.pop(job.seq, None)
+        reused_speculation = False
+        speculation_saved_s = 0.0
+        try:
+            timings: dict[str, float] = {}
+            with _measure(timings, "audio_load"):
+                audio = self.audio_loader(job.wav_path)
+            if speculation is not None and _audio_samples_match(speculation.audio, audio):
+                # 認識器へ渡す音声配列が推測時と完全一致したため、同じ認識をやり直さず再利用する。
+                transcription = speculation.transcription
+                selection_text = speculation.selection_text
+                first_text = speculation.first_text
+                aux_text = speculation.aux_text
+                for stage, elapsed in speculation.timings.items():
+                    if stage != "audio_load":
+                        timings[stage] = timings.get(stage, 0.0) + elapsed
+                reused_speculation = True
+                # 推測開始から確定区間到着（または推測完了）までの前倒し秒数を見込み節約時間とする。
+                speculation_saved_s = max(
+                    0.0, min(speculation.finished_at, job.received_at) - speculation.started_at
+                )
+            else:
+                with redirect_stdout(sys.stderr):
+                    transcription, selection_text, first_text, aux_text = self._transcribe_with_hints(
+                        audio, session.glossary, session.screen_glossary, timings=timings
+                    )
+                if not isinstance(transcription.text, str):
+                    raise TypeError("ASRの結果textは文字列ではない")
         except Exception as error:
             logger.exception("区間認識に失敗しました: session=%s seq=%d", session.session_id, job.seq)
             with self._state_lock:
                 session.pending -= 1
                 if not session.cancelled and self._sessions.get(session.session_id) is session:
                     session.cancelled = True
+                    session.speculations.clear()
+                    self._jobs.drop_speculation(session.session_id)
                     del self._sessions[session.session_id]
                     self._write_event(
                         {"type": "error", "session_id": session.session_id, "message": str(error)}
@@ -868,6 +1123,9 @@ class RecognitionEngine:
                 session.first_texts[job.seq] = first_text
             if aux_text is not None:
                 session.aux_texts[job.seq] = aux_text
+            if reused_speculation:
+                session.speculation_reused = True
+                session.speculation_saved_s += speculation_saved_s
             if session.pending == 0:
                 session.asr_done_at = time.perf_counter()
                 if session.finish_at is not None:
@@ -933,6 +1191,18 @@ class RecognitionEngine:
         with self._state_lock:
             if session.cancelled or self._sessions.get(session.session_id) is not session:
                 return
+            timings_payload: dict[str, float | bool] = {
+                f"{prefix}.{stage}": elapsed
+                for prefix, stages in (
+                    ("last_segment", session.last_segment_timings),
+                    ("all_segments", session.segment_timing_totals),
+                    ("finalize", finalize_timings),
+                )
+                for stage, elapsed in stages.items()
+            }
+            if session.speculation_requested:
+                timings_payload["finalize.speculation_reused"] = session.speculation_reused
+                timings_payload["finalize.speculation_saved_s"] = session.speculation_saved_s
             event = {
                 "type": "result",
                 "session_id": session.session_id,
@@ -942,15 +1212,7 @@ class RecognitionEngine:
                 "asr_latency_s": asr_latency,
                 "format_latency_s": format_latency,
                 "total_latency_s": max(0.0, time.perf_counter() - finish_at),
-                "timings": {
-                    f"{prefix}.{stage}": elapsed
-                    for prefix, stages in (
-                        ("last_segment", session.last_segment_timings),
-                        ("all_segments", session.segment_timing_totals),
-                        ("finalize", finalize_timings),
-                    )
-                    for stage, elapsed in stages.items()
-                },
+                "timings": timings_payload,
             }
             try:
                 self._append_history(
@@ -1194,6 +1456,8 @@ class RecognitionEngine:
         """
         with self._state_lock:
             session.cancelled = True
+            session.speculations.clear()
+            self._jobs.drop_speculation(session.session_id)
             if self._sessions.get(session.session_id) is session:
                 del self._sessions[session.session_id]
             self._write_event({"type": "error", "session_id": session.session_id, "message": message})

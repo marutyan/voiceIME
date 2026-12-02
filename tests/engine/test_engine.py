@@ -101,6 +101,8 @@ def make_engine(
     formatter_max_glossary: int = DEFAULT_MAX_ENTRIES,
     glossary_min_score: float = DEFAULT_MIN_SCORE,
     fuzzy_alt_readings: bool = False,
+    audio_loader=None,
+    enable_speculation: bool = True,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -114,13 +116,14 @@ def make_engine(
         asr_accepts_glossary=asr_accepts_glossary,
         asr_hint_mode=asr_hint_mode,
         asr_hint_format=asr_hint_format,
-        audio_loader=lambda path: np.array([int(path.stem)], dtype=np.float32),
+        audio_loader=audio_loader or (lambda path: np.array([int(path.stem)], dtype=np.float32)),
         two_pass_policy=two_pass_policy,
         aux_transcriber=aux_transcriber,
         formatter_input=formatter_input,
         formatter_max_glossary=formatter_max_glossary,
         glossary_min_score=glossary_min_score,
         fuzzy_alt_readings=fuzzy_alt_readings,
+        enable_speculation=enable_speculation,
     )
 
 
@@ -1410,3 +1413,460 @@ def test_formatter_input_d_requires_aux_transcriber(tmp_path) -> None:
             asr_accepts_glossary=True,
             formatter_input="d",
         )
+
+
+def _write_pcm_wav(path: Path, samples: list[int]) -> None:
+    """16kHzモノラル16bit PCMのWAVファイルをテスト用に書き出す。"""
+    import struct
+    import wave
+
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+
+
+def test_speculation_reused_when_samples_match_without_rerun(tmp_path) -> None:
+    """推測後に発話が無く離した場合、同じ音声で認識器を2回呼ばず結果が推測なしと完全一致する。"""
+    from voiceime.asr.base import load_audio
+
+    glossary = [
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    pcm_samples = [1200] * 160 + [0] * 320
+    spec_wav = tmp_path / "s1-0-spec-1.wav"
+    final_wav = tmp_path / "s1-0.wav"
+    _write_pcm_wav(spec_wav, pcm_samples)
+    _write_pcm_wav(final_wav, pcm_samples)
+
+    class _CountingTranscriber:
+        """呼び出し回数と音声長を記録し、ヒントの有無で1回目と2回目の文を返す偽ASR。"""
+
+        def __init__(self, first_text: str, second_text: str, delay_s: float = 0.0) -> None:
+            self.first_text = first_text
+            self.second_text = second_text
+            self.delay_s = delay_s
+            self.calls: list[tuple[int, list[Term] | None]] = []
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.calls.append((len(audio), glossary_terms))
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            if self.delay_s:
+                time.sleep(self.delay_s)
+            return Transcription(self.first_text if glossary_terms is None else self.second_text)
+
+    # 基準：推測なし
+    base_primary = _CountingTranscriber("パイトーチでホロヴォドを使う", "PyTorchでHorovodを使う")
+    base_aux = _CountingTranscriber("PyTorchでHorovodを使う", "PyTorchでHorovodを使う")
+    base_formatter = FakeFormatter("PyTorchでHorovodを使う。")
+    base_engine = make_engine(
+        tmp_path / "base",
+        transcriber=base_primary,
+        aux_transcriber=base_aux,
+        formatter_kind="model",
+        formatter=base_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        formatter_input="d",
+        audio_loader=load_audio,
+    )
+    base_events, _ = run_messages(
+        base_engine,
+        [
+            {"type": "start", "session_id": "s1", "screen_text": "PyTorch"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(final_wav)},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    # 比較対象：同一サンプル列の推測を先に実行して完了させ、その後確定segmentとfinishを送る
+    spec_primary = _CountingTranscriber("パイトーチでホロヴォドを使う", "PyTorchでHorovodを使う", delay_s=0.02)
+    spec_aux = _CountingTranscriber("PyTorchでHorovodを使う", "PyTorchでHorovodを使う", delay_s=0.02)
+    spec_formatter = FakeFormatter("PyTorchでHorovodを使う。")
+    spec_engine = make_engine(
+        tmp_path / "spec",
+        transcriber=spec_primary,
+        aux_transcriber=spec_aux,
+        formatter_kind="model",
+        formatter=spec_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        formatter_input="d",
+        audio_loader=load_audio,
+    )
+
+    def spec_requests():
+        yield {"type": "start", "session_id": "s1", "screen_text": "PyTorch"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": str(spec_wav)}
+        spec_engine._jobs.join()
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(final_wav)}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    spec_events, _ = run_messages(spec_engine, spec_requests())
+
+    base_result = next(event for event in base_events if event["type"] == "result")
+    spec_result = next(event for event in spec_events if event["type"] == "result")
+    base_partials = [event for event in base_events if event["type"] == "partial"]
+    spec_partials = [event for event in spec_events if event["type"] == "partial"]
+
+    assert spec_partials == base_partials == [
+        {"type": "partial", "session_id": "s1", "seq": 0, "text": "PyTorchでHorovodを使う"}
+    ]
+    assert spec_result["raw_text"] == base_result["raw_text"] == "PyTorchでHorovodを使う"
+    assert spec_result["text"] == base_result["text"] == "PyTorchでHorovodを使う。"
+    assert spec_result["format_ok"] is True
+    # 主ASR・補助ASR・整形器いずれも推測なしと同じ回数しか呼ばれない（二重認識しない）。
+    assert len(spec_primary.calls) == len(base_primary.calls) == 3
+    assert len(spec_aux.calls) == len(base_aux.calls) == 2
+    assert spec_formatter.text_calls == base_formatter.text_calls
+    assert [[e.surface for e in g] for g in spec_formatter.glossary_calls] == [
+        [e.surface for e in g] for g in base_formatter.glossary_calls
+    ]
+    # 推測ありのみtimingsへ再利用フラグと見込み節約秒数が記録され、推測なしは後方互換で省かれる。
+    assert "finalize.speculation_reused" not in base_result["timings"]
+    assert "finalize.speculation_saved_s" not in base_result["timings"]
+    assert spec_result["timings"]["finalize.speculation_reused"] is True
+    assert spec_result["timings"]["finalize.speculation_saved_s"] >= 0.015
+    history = json.loads((tmp_path / "spec" / "history.jsonl").read_text(encoding="utf-8"))
+    assert history["timings"] == spec_result["timings"]
+
+
+def test_speculation_discarded_when_speech_resumes_and_output_matches_baseline(tmp_path) -> None:
+    """発話再開や末尾1サンプルの違いで音声が変わった場合、推測結果を捨てて推測なしと同じ結果を返す。"""
+    audio_map = {
+        "spec.wav": np.array([1.0, 2.0], dtype=np.float32),
+        "final_resumed.wav": np.array([1.0, 2.0, 3.0], dtype=np.float32),
+        "spec_trim.wav": np.array([1.0, 2.0, 0.0], dtype=np.float32),
+    }
+
+    class _ArrayKeyTranscriber:
+        """音声配列の長さに対応した文を返し、呼び出された音声配列の履歴を記録する偽ASR。"""
+
+        def __init__(self, texts_by_len: dict[int, str]) -> None:
+            self.texts_by_len = texts_by_len
+            self.seen_lengths: list[int] = []
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            self.seen_lengths.append(len(audio))
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            return Transcription(self.texts_by_len[len(audio)])
+
+    glossary = [
+        GlossaryEntry("Alpha", ("アルファ",)),
+        GlossaryEntry("Beta", ("ベータ",)),
+    ]
+    base_primary = _ArrayKeyTranscriber({3: "ベータを使う"})
+    base_aux = _ArrayKeyTranscriber({3: "Betaを使う"})
+    base_formatter = FakeFormatter("Betaを使う。")
+    base_engine = make_engine(
+        tmp_path / "base",
+        transcriber=base_primary,
+        aux_transcriber=base_aux,
+        formatter_kind="model",
+        formatter=base_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        formatter_input="d",
+        audio_loader=lambda path: audio_map[path.name],
+    )
+    base_events, _ = run_messages(
+        base_engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "final_resumed.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    spec_primary = _ArrayKeyTranscriber({2: "アルファだけ", 3: "ベータを使う"})
+    spec_aux = _ArrayKeyTranscriber({2: "Alphaだけ", 3: "Betaを使う"})
+    spec_formatter = FakeFormatter("Betaを使う。")
+    spec_engine = make_engine(
+        tmp_path / "spec",
+        transcriber=spec_primary,
+        aux_transcriber=spec_aux,
+        formatter_kind="model",
+        formatter=spec_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        formatter_input="d",
+        audio_loader=lambda path: audio_map[path.name],
+    )
+
+    def resumed_requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec.wav"}
+        spec_engine._jobs.join()
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "final_resumed.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        # 要素数が同じでも末尾1要素の値が違う場合は再利用しないことも確認する。
+        yield {"type": "start", "session_id": "s2"}
+        yield {"type": "speculate", "session_id": "s2", "seq": 0, "wav_path": "spec_trim.wav"}
+        spec_engine._jobs.join()
+        yield {"type": "segment", "session_id": "s2", "seq": 0, "wav_path": "final_resumed.wav"}
+        yield {"type": "finish", "session_id": "s2", "mode": "raw"}
+        yield {"type": "shutdown"}
+
+    spec_events, _ = run_messages(spec_engine, resumed_requests())
+
+    base_result = next(event for event in base_events if event["type"] == "result")
+    spec_result_s1 = next(
+        event for event in spec_events if event["type"] == "result" and event["session_id"] == "s1"
+    )
+    spec_result_s2 = next(
+        event for event in spec_events if event["type"] == "result" and event["session_id"] == "s2"
+    )
+
+    # 捨てた推測（Alpha）は一切出力・整形入力・用語選択へ混ざらない。
+    assert spec_result_s1["raw_text"] == base_result["raw_text"] == "ベータを使う"
+    assert spec_result_s1["text"] == base_result["text"] == "Betaを使う。"
+    assert spec_formatter.text_calls == base_formatter.text_calls
+    assert [[e.surface for e in g] for g in spec_formatter.glossary_calls] == [
+        [e.surface for e in g] for g in base_formatter.glossary_calls
+    ]
+    assert spec_result_s1["timings"]["finalize.speculation_reused"] is False
+    assert spec_result_s1["timings"]["finalize.speculation_saved_s"] == 0.0
+    assert spec_result_s2["timings"]["finalize.speculation_reused"] is False
+    assert spec_result_s2["timings"]["finalize.speculation_saved_s"] == 0.0
+
+
+def test_in_flight_speculation_is_awaited_and_reused_when_finish_arrives(tmp_path) -> None:
+    """推測の認識が走行中にsegmentとfinishが来た場合、完了を待って再利用し再認識しない。"""
+    started = threading.Event()
+    release = threading.Event()
+    audio_samples = np.array([0.0, 0.25, -0.25], dtype=np.float32)
+
+    class _BlockingTranscriber:
+        """本番の認識開始をstartedで通知し、releaseが立つまで走行中状態を維持する偽ASR。"""
+
+        def __init__(self) -> None:
+            self.run_count = 0
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            self.run_count += 1
+            started.set()
+            assert release.wait(timeout=2.0)
+            return Transcription("走行中から再利用")
+
+    transcriber = _BlockingTranscriber()
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        formatter_kind="none",
+        audio_loader=lambda _path: audio_samples.copy(),
+    )
+
+    def requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec.wav"}
+        assert started.wait(timeout=2.0)
+        # 推測認識が走行中に、確定segmentとfinishを続けて投入する。
+        time.sleep(0.02)
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "final.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "raw"}
+        time.sleep(0.02)
+        release.set()
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+
+    assert transcriber.run_count == 1
+    assert result["raw_text"] == "走行中から再利用"
+    assert result["text"] == "走行中から再利用"
+    assert result["timings"]["finalize.speculation_reused"] is True
+    assert result["timings"]["finalize.speculation_saved_s"] >= 0.015
+
+
+def test_normal_segment_has_priority_over_speculation_and_replaces_stale_speculation(tmp_path) -> None:
+    """通常区間を推測より優先して処理し、同一区間の待機中の古い推測は新しい推測で上書き破棄する。"""
+    seg0_started = threading.Event()
+    seg0_release = threading.Event()
+    order: list[int] = []
+    audio_map = {
+        "seg0.wav": np.array([0.0], dtype=np.float32),
+        "seg1.wav": np.array([1.0], dtype=np.float32),
+        "spec2_old.wav": np.array([20.0], dtype=np.float32),
+        "spec2_new.wav": np.array([21.0], dtype=np.float32),
+        "seg2.wav": np.array([21.0], dtype=np.float32),
+    }
+    texts = {0: "区間0", 1: "区間1", 20: "古い推測2", 21: "新しい区間2"}
+
+    class _OrderedTranscriber:
+        """認識された音声IDの順番を記録し、ID=0だけ外部イベントで進行を止める偽ASR。"""
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            audio_id = int(audio[0])
+            order.append(audio_id)
+            if audio_id == 0:
+                seg0_started.set()
+                assert seg0_release.wait(timeout=2.0)
+            return Transcription(texts[audio_id])
+
+    engine = make_engine(
+        tmp_path,
+        transcriber=_OrderedTranscriber(),
+        audio_loader=lambda path: audio_map[path.name],
+    )
+
+    def requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "seg0.wav"}
+        assert seg0_started.wait(timeout=2.0)
+        # seg0走行中に、seq=2の古い推測→新しい推測→通常区間seg1の順で投入する。
+        yield {"type": "speculate", "session_id": "s1", "seq": 2, "wav_path": "spec2_old.wav"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 2, "wav_path": "spec2_new.wav"}
+        yield {"type": "segment", "session_id": "s1", "seq": 1, "wav_path": "seg1.wav"}
+        seg0_release.set()
+        engine._jobs.join()
+        # spec2_newが完了した後に、同じ音声の確定seg2とfinishを送る。
+        yield {"type": "segment", "session_id": "s1", "seq": 2, "wav_path": "seg2.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "raw"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+
+    # 処理順：seg0 → 優先されたseg1 → 最新推測spec2_new のみ。古い推測20は実行されず、seg2も再認識されない。
+    assert order == [0, 1, 21]
+    assert result["raw_text"] == "区間0区間1新しい区間2"
+    assert result["timings"]["finalize.speculation_reused"] is True
+
+
+def test_speculation_error_does_not_fail_session_and_disable_flag_skips_speculation(
+    tmp_path, monkeypatch
+) -> None:
+    """推測時の失敗はセッションへ波及せず、推測無効フラグではspeculateを無視する。"""
+    from voiceime.engine import __main__ as engine_main
+
+    glossary_path = tmp_path / "glossary.jsonl"
+    glossary_path.write_text('{"surface": "PyTorch", "readings": ["パイトーチ"]}\n', encoding="utf-8")
+    history_path = tmp_path / "history.jsonl"
+
+    # CLI引数は既定で推測有効、--no-speculateで無効になる。
+    monkeypatch.setattr(
+        "sys.argv",
+        ["voiceime.engine", "--glossary", str(glossary_path), "--history", str(history_path)],
+    )
+    assert engine_main._arguments().speculate is True
+    monkeypatch.setattr(
+        "sys.argv",
+        ["voiceime.engine", "--no-speculate", "--glossary", str(glossary_path), "--history", str(history_path)],
+    )
+    assert engine_main._arguments().speculate is False
+
+    # 1) 推測用の音声読み込みで例外が起きても、確定segmentで正常に結果が返る。
+    def flaky_loader(path: Path) -> np.ndarray:
+        if path.name == "broken_spec.wav":
+            raise OSError("推測WAVを読めない")
+        return np.array([0], dtype=np.float32)
+
+    error_engine = make_engine(
+        tmp_path / "err",
+        transcriber=FakeTranscriber({0: "正常に認識"}),
+        audio_loader=flaky_loader,
+    )
+
+    def error_requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "broken_spec.wav"}
+        error_engine._jobs.join()
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "raw"}
+        yield {"type": "shutdown"}
+
+    err_events, _ = run_messages(error_engine, error_requests())
+    assert [event for event in err_events if event["type"] == "error"] == []
+    err_result = next(event for event in err_events if event["type"] == "result")
+    assert err_result["raw_text"] == "正常に認識"
+    assert err_result["timings"]["finalize.speculation_reused"] is False
+
+    # 2) enable_speculation=False では speculate を受けても認識を走らせず、timingsも従来どおり。
+    disabled_transcriber = FakeTranscriber({0: "無効時は通常のみ"})
+    disabled_engine = make_engine(
+        tmp_path / "disabled",
+        transcriber=disabled_transcriber,
+        audio_loader=lambda _path: np.array([0], dtype=np.float32),
+        enable_speculation=False,
+    )
+    disabled_events, _ = run_messages(
+        disabled_engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec.wav"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "raw"},
+            {"type": "shutdown"},
+        ],
+    )
+    disabled_result = next(event for event in disabled_events if event["type"] == "result")
+    assert disabled_result["raw_text"] == "無効時は通常のみ"
+    assert len(disabled_transcriber.calls) == 2  # warm-up + 確定segmentのみ
+    assert "finalize.speculation_reused" not in disabled_result["timings"]
+    assert "finalize.speculation_saved_s" not in disabled_result["timings"]
+
+
+def test_newer_speculation_invalidates_in_flight_older_speculation(tmp_path) -> None:
+    """走行中の古い推測の間に同じ区間の新しい推測が届いた場合、古い結果を捨てて新しい推測を使う。"""
+    old_started = threading.Event()
+    old_release = threading.Event()
+    seen_ids: list[int] = []
+    audio_map = {
+        "spec_old.wav": np.array([1.0], dtype=np.float32),
+        "spec_new.wav": np.array([2.0], dtype=np.float32),
+        "final.wav": np.array([2.0], dtype=np.float32),
+    }
+
+    class _TwoGenerationTranscriber:
+        """ID=1の走行中に外部から新世代を投入できるようにし、呼び出し履歴を記録する偽ASR。"""
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            audio_id = int(audio[0])
+            seen_ids.append(audio_id)
+            if audio_id == 1:
+                old_started.set()
+                assert old_release.wait(timeout=2.0)
+                return Transcription("古い推測")
+            return Transcription("新しい推測")
+
+    engine = make_engine(
+        tmp_path,
+        transcriber=_TwoGenerationTranscriber(),
+        audio_loader=lambda path: audio_map[path.name],
+    )
+
+    def requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec_old.wav"}
+        assert old_started.wait(timeout=2.0)
+        # 古い推測が走行中に、発話再開後の新しい推測が届く。
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec_new.wav"}
+        old_release.set()
+        engine._jobs.join()
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "final.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "raw"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+
+    assert seen_ids == [1, 2]
+    assert result["raw_text"] == "新しい推測"
+    assert result["timings"]["finalize.speculation_reused"] is True

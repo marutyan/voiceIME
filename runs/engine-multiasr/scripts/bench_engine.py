@@ -60,9 +60,14 @@ def _run_utterance(
     session_id: str,
     wav_path: Path,
     stderr_path: Path,
+    speculate_lead_ms: float | None = None,
 ) -> dict:
-    """1発話（start→segment→finish）を送り、resultイベントを返す。"""
+    """1発話（start→必要ならspeculate→segment→finish）を送り、resultイベントを返す。"""
     _send(proc, {"type": "start", "session_id": session_id})
+    if speculate_lead_ms is not None:
+        _send(proc, {"type": "speculate", "session_id": session_id, "seq": 0, "wav_path": str(wav_path)})
+        if speculate_lead_ms > 0:
+            time.sleep(speculate_lead_ms / 1000.0)
     _send(proc, {"type": "segment", "session_id": session_id, "seq": 0, "wav_path": str(wav_path)})
     _send(proc, {"type": "finish", "session_id": session_id, "mode": "formatted"})
     while True:
@@ -89,6 +94,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default=None, help="出力ファイルとsystem名に使うラベル")
+    parser.add_argument(
+        "--speculate-lead-ms",
+        type=float,
+        default=None,
+        help="segment送信の何ms前に同じWAVでspeculateを送るか（省略時は推測を送らない）",
+    )
     return parser.parse_args(argv)
 
 
@@ -139,6 +150,7 @@ def main(argv: list[str] | None = None) -> None:
         "formatter": args.formatter,
         "glossary": [str(path) for path in args.glossary],
         "warmup": args.warmup,
+        "speculate_lead_ms": args.speculate_lead_ms,
         "git_commit": git_commit(),
         "machine": platform.platform(),
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -175,7 +187,13 @@ def main(argv: list[str] | None = None) -> None:
             for record in records:
                 wav_path = manifest_dir / record["audio_path"]
                 utterance_loads.append({"id": record["id"], **sample_load()})
-                result = _run_utterance(proc, record["id"], wav_path, stderr_path)
+                result = _run_utterance(
+                    proc,
+                    record["id"],
+                    wav_path,
+                    stderr_path,
+                    speculate_lead_ms=args.speculate_lead_ms,
+                )
                 e2e_rows.append(
                     {
                         "id": record["id"],

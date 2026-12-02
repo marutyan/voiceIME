@@ -10,6 +10,8 @@ public struct SegmenterConfig: Sendable, Equatable {
     public let calibrationDurationMs: Int
     /// 無音が連続して区間を確定するまでの時間（ms）。
     public let silenceCloseMs: Int
+    /// 開いている区間の認識を推測実行で先に始めるまでの無音時間（ms）。0以下で無効。
+    public let speculationSilenceMs: Int
     /// 1区間の最大長（ms）。達したら直近の最も静かな位置で分割する。
     public let maxIntervalMs: Int
     /// 上限分割時に最も静かなフレームを探す直近の探索幅（ms）。
@@ -34,6 +36,7 @@ public struct SegmenterConfig: Sendable, Equatable {
         frameDurationMs: Int = 20,
         calibrationDurationMs: Int = 300,
         silenceCloseMs: Int = 600,
+        speculationSilenceMs: Int = 250,
         maxIntervalMs: Int = 20_000,
         cutSearchWindowMs: Int = 5_000,
         trailingSilenceMs: Int = 200,
@@ -48,6 +51,7 @@ public struct SegmenterConfig: Sendable, Equatable {
         self.frameDurationMs = frameDurationMs
         self.calibrationDurationMs = calibrationDurationMs
         self.silenceCloseMs = silenceCloseMs
+        self.speculationSilenceMs = speculationSilenceMs
         self.maxIntervalMs = maxIntervalMs
         self.cutSearchWindowMs = cutSearchWindowMs
         self.trailingSilenceMs = trailingSilenceMs
@@ -74,6 +78,12 @@ public struct SegmenterConfig: Sendable, Equatable {
     /// 無音で閉じる連続フレーム数。
     public var silenceCloseFrames: Int {
         max(1, silenceCloseMs / frameDurationMs)
+    }
+
+    /// 推測認識を開始する連続無音フレーム数（`frameDurationMs` の境界へ切り上げ）。
+    public var speculationSilenceFrames: Int {
+        guard speculationSilenceMs > 0 else { return 0 }
+        return (speculationSilenceMs + frameDurationMs - 1) / frameDurationMs
     }
 
     /// 1区間の最大フレーム数。
@@ -105,6 +115,19 @@ public struct AudioSegment: Sendable, Equatable {
         self.samples = samples
         self.startFrame = startFrame
         self.endFrame = endFrame
+    }
+}
+
+/// 音声入力の追加で得られた確定区間一覧と、短い無音で発火した推測認識用スナップショット。
+public struct AudioSegmenterUpdate: Sendable, Equatable {
+    /// この入力で確定した通常区間。
+    public let closedSegments: [AudioSegment]
+    /// 発話後の短い無音で開いている区間から切り出した推測用スナップショット（未発火なら `nil`）。
+    public let speculation: AudioSegment?
+
+    public init(closedSegments: [AudioSegment], speculation: AudioSegment?) {
+        self.closedSegments = closedSegments
+        self.speculation = speculation
     }
 }
 
@@ -144,6 +167,8 @@ public struct AudioSegmenter: Sendable {
     /// 開いている区間内で最後に発話と判定されたフレームまでのフレーム数。
     private var lastSpeechFrameCount: Int = 0
     private var silenceRunFrames: Int = 0
+    /// 現在の無音継続区間に対して推測スナップショットを既に発行したか。発話再開時にリセットする。
+    private var speculatedForCurrentPause: Bool = false
 
     public init(config: SegmenterConfig = .default) {
         self.config = config
@@ -164,6 +189,18 @@ public struct AudioSegmenter: Sendable {
 
     /// 新しいPCMサンプル列を入力し、この呼び出しで確定した区間をすべて返す。
     public mutating func push(samples: [Int16]) -> [AudioSegment] {
+        pushClosed(samples: samples)
+    }
+
+    /// 新しいPCMサンプル列を入力し、確定区間と必要に応じた推測認識用スナップショットを返す。
+    public mutating func pushWithSpeculation(samples: [Int16]) -> AudioSegmenterUpdate {
+        let closed = pushClosed(samples: samples)
+        let speculation = takeSpeculationSnapshotIfReady()
+        return AudioSegmenterUpdate(closedSegments: closed, speculation: speculation)
+    }
+
+    /// PCMサンプル列をフレーム単位で処理し、確定した通常区間だけを返す内部実装。
+    private mutating func pushClosed(samples: [Int16]) -> [AudioSegment] {
         guard !samples.isEmpty else { return [] }
         let frameSize = config.frameSamples
         var combined: [Int16]
@@ -193,6 +230,18 @@ public struct AudioSegmenter: Sendable {
 
     /// テストや音量シミュレーション向けに、各フレームのRMS列を与えて区間判定を行う。
     public mutating func pushFrameLevels(_ rmsLevels: [Float]) -> [AudioSegment] {
+        pushClosedFrameLevels(rmsLevels)
+    }
+
+    /// テストや音量シミュレーション向けに、各フレームのRMS列から確定区間と推測スナップショットを返す。
+    public mutating func pushFrameLevelsWithSpeculation(_ rmsLevels: [Float]) -> AudioSegmenterUpdate {
+        let closed = pushClosedFrameLevels(rmsLevels)
+        let speculation = takeSpeculationSnapshotIfReady()
+        return AudioSegmenterUpdate(closedSegments: closed, speculation: speculation)
+    }
+
+    /// フレームごとのRMS列を順に評価し、確定した通常区間だけを返す内部実装。
+    private mutating func pushClosedFrameLevels(_ rmsLevels: [Float]) -> [AudioSegment] {
         let frameSize = config.frameSamples
         var closed: [AudioSegment] = []
         for level in rmsLevels {
@@ -204,7 +253,7 @@ public struct AudioSegmenter: Sendable {
         return closed
     }
 
-    /// 録音終了時に呼び出し、未確定の発話区間が残っていれば端数サンプルごと返して状態を初期化する。
+    /// 録音終了時に呼び出し、未確定の発話区間が残っていれば返して状態を初期化する。
     public mutating func finish() -> AudioSegment? {
         var pendingClosed: [AudioSegment] = []
         if !isCalibrated {
@@ -222,14 +271,23 @@ public struct AudioSegmenter: Sendable {
         lookahead.removeAll(keepingCapacity: false)
 
         if !openSamples.isEmpty {
-            if !leftover.isEmpty {
-                openSamples.append(contentsOf: leftover)
+            let hasTrailingSpeechRemainder = !leftover.isEmpty && Self.rms(of: leftover) >= threshold
+            let segment: AudioSegment
+            if !hasTrailingSpeechRemainder && silenceRunFrames >= max(1, config.trailingSilenceFrames) {
+                // 最後の発話から trailingSilenceMs（既定200ms）以上無音が続き、端数にも発話が無い。
+                // 無音クローズおよび推測スナップショットと同じ余白長にそろえることで、
+                // 推測実行の有無で認識に渡すサンプル列が変わらず、発話再開なしなら完全一致して再利用できる。
+                segment = makeTrimmedOpenSegment()
+            } else {
+                if !leftover.isEmpty {
+                    openSamples.append(contentsOf: leftover)
+                }
+                segment = AudioSegment(
+                    samples: openSamples,
+                    startFrame: openStartFrame,
+                    endFrame: openStartFrame + openFrameCount
+                )
             }
-            let segment = AudioSegment(
-                samples: openSamples,
-                startFrame: openStartFrame,
-                endFrame: openStartFrame + openFrameCount
-            )
             resetOpenSegment()
             return segment
         }
@@ -337,6 +395,7 @@ public struct AudioSegmenter: Sendable {
         }
         lastSpeechFrameCount = openFrameCount
         silenceRunFrames = 0
+        speculatedForCurrentPause = false
         lookahead.removeAll(keepingCapacity: true)
     }
 
@@ -353,6 +412,7 @@ public struct AudioSegmenter: Sendable {
         if isSpeech {
             lastSpeechFrameCount = openFrameCount
             silenceRunFrames = 0
+            speculatedForCurrentPause = false
             return nil
         }
 
@@ -363,15 +423,35 @@ public struct AudioSegmenter: Sendable {
         return nil
     }
 
-    /// 最後の発話の後ろに一定の余白だけ残して区間を閉じ、それ以降の無音は破棄する。
-    private mutating func closeAfterSilence() -> AudioSegment {
+    /// 開いている区間の最後の発話＋末尾余白（`trailingSilenceFrames`）を切り出す。
+    private func makeTrimmedOpenSegment() -> AudioSegment {
         let keepFrames = min(lastSpeechFrameCount + config.trailingSilenceFrames, openFrameCount)
         let keepSampleCount = min(keepFrames * config.frameSamples, openSamples.count)
-        let segment = AudioSegment(
+        return AudioSegment(
             samples: Array(openSamples[0 ..< keepSampleCount]),
             startFrame: openStartFrame,
             endFrame: openStartFrame + keepFrames
         )
+    }
+
+    /// 発話後の短い無音（既定250ms）に達していれば、現在の無音区間につき1回だけ推測スナップショットを返す。
+    private mutating func takeSpeculationSnapshotIfReady() -> AudioSegment? {
+        let triggerFrames = config.speculationSilenceFrames
+        guard !openSamples.isEmpty,
+              triggerFrames > 0,
+              triggerFrames < config.silenceCloseFrames,
+              !speculatedForCurrentPause,
+              silenceRunFrames >= triggerFrames
+        else {
+            return nil
+        }
+        speculatedForCurrentPause = true
+        return makeTrimmedOpenSegment()
+    }
+
+    /// 最後の発話の後ろに一定の余白だけ残して区間を閉じ、それ以降の無音は破棄する。
+    private mutating func closeAfterSilence() -> AudioSegment {
+        let segment = makeTrimmedOpenSegment()
         resetOpenSegment()
         return segment
     }
@@ -414,6 +494,7 @@ public struct AudioSegmenter: Sendable {
         openFrameCount = totalFrames - cutFrames
         lastSpeechFrameCount = openFrameCount
         silenceRunFrames = 0
+        speculatedForCurrentPause = false
         return emitted
     }
 
@@ -424,5 +505,6 @@ public struct AudioSegmenter: Sendable {
         openFrameCount = 0
         lastSpeechFrameCount = 0
         silenceRunFrames = 0
+        speculatedForCurrentPause = false
     }
 }

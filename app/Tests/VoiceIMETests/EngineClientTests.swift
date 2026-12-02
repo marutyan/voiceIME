@@ -66,6 +66,15 @@ final class EngineClientTests: XCTestCase {
         XCTAssertEqual(segObj["seq"] as? Int, 0)
         XCTAssertEqual(segObj["wav_path"] as? String, "/tmp/voiceime/s-0001-0.wav")
 
+        let specData = try EngineProtocolCodec.encodeLine(
+            .speculate(sessionId: "s-0001", seq: 0, wavPath: "/tmp/voiceime/s-0001-0-spec-1.wav")
+        )
+        let specObj = try XCTUnwrap(JSONSerialization.jsonObject(with: specData) as? [String: Any])
+        XCTAssertEqual(specObj["type"] as? String, "speculate")
+        XCTAssertEqual(specObj["session_id"] as? String, "s-0001")
+        XCTAssertEqual(specObj["seq"] as? Int, 0)
+        XCTAssertEqual(specObj["wav_path"] as? String, "/tmp/voiceime/s-0001-0-spec-1.wav")
+
         let finishData = try EngineProtocolCodec.encodeLine(.finish(sessionId: "s-0001", mode: .formatted))
         let finishObj = try XCTUnwrap(JSONSerialization.jsonObject(with: finishData) as? [String: Any])
         XCTAssertEqual(finishObj["type"] as? String, "finish")

@@ -169,6 +169,99 @@ final class AudioSegmenterTests: XCTestCase {
         XCTAssertEqual(readUInt32LE(wav, offset: 40), 10)    // 5 * 2
     }
 
+    func testSpeculationFiresOnceAt250msSilenceAndAgainAfterSpeechResumes() throws {
+        var segmenter = AudioSegmenter()
+        // 冒頭300ms校正（15フレーム）＋500ms発話（25フレーム）
+        var intro: [Float] = []
+        intro.append(contentsOf: repeatElement(0.0, count: 15))
+        intro.append(contentsOf: repeatElement(0.10, count: 25))
+        let introUpdate = segmenter.pushFrameLevelsWithSpeculation(intro)
+        XCTAssertTrue(introUpdate.closedSegments.isEmpty)
+        XCTAssertNil(introUpdate.speculation)
+
+        // 240ms無音（12フレーム）：既定250ms未満なので推測は発火しない。
+        let belowThreshold = segmenter.pushFrameLevelsWithSpeculation([Float](repeating: 0.0, count: 12))
+        XCTAssertTrue(belowThreshold.closedSegments.isEmpty)
+        XCTAssertNil(belowThreshold.speculation)
+
+        // +20ms無音（累計260ms = 13フレーム）：250msに達した時点で1回だけ発火する。
+        let firstTrigger = segmenter.pushFrameLevelsWithSpeculation([0.0])
+        XCTAssertTrue(firstTrigger.closedSegments.isEmpty)
+        let firstSpec = try XCTUnwrap(firstTrigger.speculation)
+        // フレーム15〜39が発話、末尾余白200ms（10フレーム）を足した15..<50（35フレーム）。
+        XCTAssertEqual(firstSpec.startFrame, 15)
+        XCTAssertEqual(firstSpec.endFrame, 50)
+        XCTAssertEqual(firstSpec.samples.count, 35 * 320)
+
+        // さらに140ms無音（累計400ms）が続いても、同じ無音区間では2回目は発火しない。
+        let continuedSilence = segmenter.pushFrameLevelsWithSpeculation([Float](repeating: 0.0, count: 7))
+        XCTAssertTrue(continuedSilence.closedSegments.isEmpty)
+        XCTAssertNil(continuedSilence.speculation)
+
+        // 発話が再開（200ms = 10フレーム）すると次の無音で再び推測できる状態へ戻る。
+        let resumedSpeech = segmenter.pushFrameLevelsWithSpeculation([Float](repeating: 0.10, count: 10))
+        XCTAssertTrue(resumedSpeech.closedSegments.isEmpty)
+        XCTAssertNil(resumedSpeech.speculation)
+
+        // 再開後の240ms無音では未発火、さらに20ms無音（累計260ms）で再び1回だけ発火する。
+        let secondBelow = segmenter.pushFrameLevelsWithSpeculation([Float](repeating: 0.0, count: 12))
+        XCTAssertNil(secondBelow.speculation)
+        let secondTrigger = segmenter.pushFrameLevelsWithSpeculation([0.0])
+        XCTAssertTrue(secondTrigger.closedSegments.isEmpty)
+        let secondSpec = try XCTUnwrap(secondTrigger.speculation)
+        // 1回目(25発話) + 20無音 + 10発話 = 55フレーム + 余白10フレーム = 65フレーム（15..<80）。
+        XCTAssertEqual(secondSpec.startFrame, 15)
+        XCTAssertEqual(secondSpec.endFrame, 80)
+        XCTAssertEqual(secondSpec.samples.count, 65 * 320)
+        XCTAssertNotEqual(firstSpec.samples, secondSpec.samples)
+    }
+
+    func testSpeculationSnapshotMatchesFinalSegmentSamplesOnFinishAndSilenceClose() throws {
+        // 1) 250ms無音で推測発火後、400ms無音＋無音の端数サンプルの時点でfinishした場合：
+        //    末尾余白200msで揃うため、推測スナップショットと確定セグメントのサンプル列が完全一致する。
+        var segFinish = AudioSegmenter()
+        var speechAndPause: [Int16] = []
+        speechAndPause.append(contentsOf: repeatElement(0, count: 15 * 320))    // 300ms校正
+        speechAndPause.append(contentsOf: repeatElement(4000, count: 25 * 320)) // 500ms発話
+        speechAndPause.append(contentsOf: repeatElement(0, count: 13 * 320))    // 260ms無音
+        let specUpdate = segFinish.pushWithSpeculation(samples: speechAndPause)
+        let specForFinish = try XCTUnwrap(specUpdate.speculation)
+
+        let extraSilence = [Int16](repeating: 0, count: 7 * 320 + 111) // +140ms無音 + 端数111サンプル（無音）
+        let extraUpdate = segFinish.pushWithSpeculation(samples: extraSilence)
+        XCTAssertTrue(extraUpdate.closedSegments.isEmpty)
+        XCTAssertNil(extraUpdate.speculation)
+        let finishedSegment = try XCTUnwrap(segFinish.finish())
+        XCTAssertEqual(finishedSegment.samples, specForFinish.samples)
+        XCTAssertEqual(finishedSegment.startFrame, 15)
+        XCTAssertEqual(finishedSegment.endFrame, 50)
+
+        // 推測を使わない通常経路（push + finish）でも確定サンプル列が完全一致する。
+        var segPlain = AudioSegmenter()
+        XCTAssertTrue(segPlain.push(samples: speechAndPause).isEmpty)
+        XCTAssertTrue(segPlain.push(samples: extraSilence).isEmpty)
+        let plainFinished = try XCTUnwrap(segPlain.finish())
+        XCTAssertEqual(plainFinished.samples, finishedSegment.samples)
+
+        // 2) 250ms無音で推測発火後、そのまま600ms無音に達して通常クローズした場合もサンプル列が完全一致する。
+        var segClose = AudioSegmenter()
+        let specClose = try XCTUnwrap(segClose.pushWithSpeculation(samples: speechAndPause).speculation)
+        let remainingTo600ms = [Int16](repeating: 0, count: 17 * 320) // 計30フレーム = 600ms
+        let closedUpdate = segClose.pushWithSpeculation(samples: remainingTo600ms)
+        XCTAssertEqual(closedUpdate.closedSegments.count, 1)
+        XCTAssertNil(closedUpdate.speculation)
+        XCTAssertEqual(closedUpdate.closedSegments[0].samples, specClose.samples)
+
+        // 3) 推測後に端数サンプルで発話が再開してfinishした場合は切り捨てず保持し、推測と一致しない。
+        var segTrailingSpeech = AudioSegmenter()
+        let specBeforeTail = try XCTUnwrap(segTrailingSpeech.pushWithSpeculation(samples: speechAndPause).speculation)
+        let trailingSpeechRemainder = [Int16](repeating: 5000, count: 120) // 1フレーム未満だが発話音量
+        XCTAssertTrue(segTrailingSpeech.pushWithSpeculation(samples: trailingSpeechRemainder).closedSegments.isEmpty)
+        let tailSegment = try XCTUnwrap(segTrailingSpeech.finish())
+        XCTAssertEqual(tailSegment.samples.count, (25 + 13) * 320 + 120)
+        XCTAssertNotEqual(tailSegment.samples, specBeforeTail.samples)
+    }
+
     private func readUInt16LE(_ data: Data, offset: Int) -> UInt16 {
         UInt16(data[offset]) | (UInt16(data[offset + 1]) << 8)
     }

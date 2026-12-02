@@ -59,6 +59,8 @@ public enum EngineScreenText {
 public enum EngineCommand: Sendable, Equatable {
     case start(sessionId: String, app: TargetAppInfo, screenText: String? = nil)
     case segment(sessionId: String, seq: Int, wavPath: String)
+    /// 発話後の短い無音時点で開いている区間の認識を先に始めるための推測要求。
+    case speculate(sessionId: String, seq: Int, wavPath: String)
     case finish(sessionId: String, mode: FormatMode)
     case cancel(sessionId: String)
     case shutdown
@@ -87,6 +89,11 @@ extension EngineCommand: Encodable {
             }
         case let .segment(sessionId, seq, wavPath):
             try container.encode("segment", forKey: .type)
+            try container.encode(sessionId, forKey: .sessionId)
+            try container.encode(seq, forKey: .seq)
+            try container.encode(wavPath, forKey: .wavPath)
+        case let .speculate(sessionId, seq, wavPath):
+            try container.encode("speculate", forKey: .type)
             try container.encode(sessionId, forKey: .sessionId)
             try container.encode(seq, forKey: .seq)
             try container.encode(wavPath, forKey: .wavPath)

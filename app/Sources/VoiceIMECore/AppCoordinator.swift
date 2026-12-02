@@ -68,6 +68,7 @@ public struct AppUIState: Sendable, Equatable {
 /// 音声パイプラインからメインアクターへ厳密なFIFO順で届けるイベント。
 private enum AudioPipelineEvent: Sendable {
     case segment(sessionId: String, seq: Int, url: URL)
+    case speculation(sessionId: String, seq: Int, url: URL)
     case runtimeError(sessionId: String, message: String)
     case finished(
         sessionId: String,
@@ -82,14 +83,22 @@ private enum AudioPipelineEvent: Sendable {
 private final class RecordingPipeline: @unchecked Sendable {
     let sessionId: String
     let tempDirectory: URL
+    let speculationEnabled: Bool
     var segmenter: AudioSegmenter
     var nextSeq: Int = 0
+    var speculationCounter: Int = 0
     var wavFiles: [URL] = []
     var isCancelled: Bool = false
 
-    init(sessionId: String, tempDirectory: URL, config: SegmenterConfig) {
+    init(
+        sessionId: String,
+        tempDirectory: URL,
+        config: SegmenterConfig,
+        speculationEnabled: Bool
+    ) {
         self.sessionId = sessionId
         self.tempDirectory = tempDirectory
+        self.speculationEnabled = speculationEnabled
         self.segmenter = AudioSegmenter(config: config)
     }
 
@@ -97,6 +106,17 @@ private final class RecordingPipeline: @unchecked Sendable {
         let seq = nextSeq
         nextSeq += 1
         let filename = "\(sessionId)-\(seq).wav"
+        let url = tempDirectory.appendingPathComponent(filename)
+        try WavWriter.write(samples: segment.samples, to: url)
+        wavFiles.append(url)
+        return (seq, url)
+    }
+
+    /// 開いている現在区間（`nextSeq`）の推測用WAVを一時ディレクトリへ書き出し、削除対象へ登録する。
+    func writeSpeculation(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
+        let seq = nextSeq
+        speculationCounter += 1
+        let filename = "\(sessionId)-\(seq)-spec-\(speculationCounter).wav"
         let url = tempDirectory.appendingPathComponent(filename)
         try WavWriter.write(samples: segment.samples, to: url)
         wavFiles.append(url)
@@ -180,6 +200,7 @@ public final class AppCoordinator {
     private let clock: MonotonicClocking
     private let screenTextTimeout: Duration
     private let segmenterConfig: SegmenterConfig
+    private let speculationEnabled: Bool
     private let tempDirectory: URL
     private let userDefaults: UserDefaults?
     private let repastePreDelay: Duration
@@ -213,6 +234,7 @@ public final class AppCoordinator {
         timingRecorder: AppTimingRecording = FileAppTimingRecorder(),
         clock: MonotonicClocking = ContinuousMonotonicClock(),
         segmenterConfig: SegmenterConfig = .default,
+        speculationEnabled: Bool = true,
         tempDirectory: URL? = nil,
         userDefaults: UserDefaults? = .standard,
         initialHotkeyMode: HotkeyMode? = nil,
@@ -234,6 +256,7 @@ public final class AppCoordinator {
         self.clock = clock
         self.screenTextTimeout = screenTextTimeout
         self.segmenterConfig = segmenterConfig
+        self.speculationEnabled = speculationEnabled
         self.tempDirectory = tempDirectory
             ?? FileManager.default.temporaryDirectory.appendingPathComponent("voiceime", isDirectory: true)
         self.userDefaults = userDefaults
@@ -525,6 +548,8 @@ public final class AppCoordinator {
         switch event {
         case let .segment(sessionId, seq, url):
             sendSegmentIfActive(sessionId: sessionId, seq: seq, url: url)
+        case let .speculation(sessionId, seq, url):
+            sendSpeculationIfActive(sessionId: sessionId, seq: seq, url: url)
         case let .runtimeError(sessionId, message):
             handleRecorderRuntimeError(message, sessionId: sessionId)
         case let .finished(sessionId, finalSegments, totalSegments, allWavFiles, writeErrorMessage):
@@ -580,7 +605,8 @@ public final class AppCoordinator {
         let pipeline = RecordingPipeline(
             sessionId: sessionId,
             tempDirectory: tempDirectory,
-            config: segmenterConfig
+            config: segmenterConfig,
+            speculationEnabled: speculationEnabled
         )
         sessionState = .recording(sessionId: sessionId, target: target, pipeline: pipeline)
         trackedWavFiles[sessionId] = []
@@ -772,8 +798,16 @@ public final class AppCoordinator {
 
         audioQueue.async {
             guard !pipeline.isCancelled else { return }
-            let closedSegments = pipeline.segmenter.push(samples: samples)
-            guard !closedSegments.isEmpty else { return }
+            let closedSegments: [AudioSegment]
+            let speculation: AudioSegment?
+            if pipeline.speculationEnabled {
+                let update = pipeline.segmenter.pushWithSpeculation(samples: samples)
+                closedSegments = update.closedSegments
+                speculation = update.speculation
+            } else {
+                closedSegments = pipeline.segmenter.push(samples: samples)
+                speculation = nil
+            }
 
             for segment in closedSegments {
                 guard !pipeline.isCancelled else { return }
@@ -793,6 +827,41 @@ public final class AppCoordinator {
                     return
                 }
             }
+
+            if let speculation, !pipeline.isCancelled {
+                do {
+                    let written = try pipeline.writeSpeculation(speculation)
+                    continuation.yield(
+                        .speculation(sessionId: pipeline.sessionId, seq: written.seq, url: written.url)
+                    )
+                } catch {
+                    // 推測用WAVの書き出し失敗では録音を中断せず、確定時の通常認識に委ねる。
+                    Self.logger.warning(
+                        "推測用WAVファイルの書き出しをスキップしました: \(error.localizedDescription, privacy: .public)"
+                    )
+                }
+            }
+        }
+    }
+
+    /// 録音中の同一セッションであれば推測認識要求をエンジンへ送り、終了済みなら送信せず一時ファイルを削除する。
+    private func sendSpeculationIfActive(sessionId: String, seq: Int, url: URL) {
+        guard case let .recording(activeId, _, _) = sessionState, activeId == sessionId else {
+            // 既に録音停止（finishing以降）または別セッションなら送信せず即座に一時ファイルを片付ける。
+            deleteFiles([url])
+            return
+        }
+        trackedWavFiles[sessionId, default: []].append(url)
+        do {
+            try sendOrEnqueueForSession(
+                .speculate(sessionId: sessionId, seq: seq, wavPath: url.path),
+                sessionId: sessionId
+            )
+        } catch {
+            // 推測送信の失敗だけでは録音を中断せず、後続の確定segment・finishに委ねる。
+            Self.logger.warning(
+                "推測認識要求の送信をスキップしました: \(error.localizedDescription, privacy: .public)"
+            )
         }
     }
 
