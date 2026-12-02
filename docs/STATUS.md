@@ -711,7 +711,7 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 
 ## 2026-12-01〜12-02 のまとめ（04:20）
 
-**既定の構成（12-02 04:15 から）**：主ASR Haas-ja（Q8_0）、補助ASR Qwen3-ASR 0.6B 8bit、整形 **F578-w10**（F5F7-soup 9：F8-head-soup01 1。`models/formatter/f578-w10/mlx-4bit`）、用語一覧の上限48、用語集は `data/text/glossary.jsonl`・`data/text/glossary-cv.jsonl`（深層学習・CVの488語）・`data/user/glossary.jsonl`。
+**既定の構成（12-02 15時台から）**：主ASR Haas-ja（Q8_0）、補助ASR Qwen3-ASR 0.6B 8bit、整形 **F10-keep-soup01**（一般の話題で書き換えない例を足した学習2本の平均。`models/formatter/f10-keep-soup01/mlx-4bit`。直前の既定は F578-w10。経緯は `docs/experiments/2026-12-02-f10-keep.md`）、用語一覧の上限48、用語集は `data/text/glossary.jsonl`・`data/text/glossary-cv.jsonl`（深層学習・CVの488語）・`data/user/glossary.jsonl`。
 
 **本人の録音3組の成績（既定 F578-w10）**
 
