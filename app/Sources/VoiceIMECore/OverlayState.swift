@@ -285,6 +285,17 @@ public enum OverlayPanelLayout {
         }
     }
 
+    /// 表示先の画面を決める手がかりにしてよいウィンドウかを返す。
+    /// 透明なウィンドウや細い帯のウィンドウ（例：Slack が別の画面の上端に置く透明な 2560×32 の帯）は、
+    /// 利用者が見ているウィンドウではないので除く。これを手がかりにすると、録音表示が別の画面へ飛ぶ。
+    public static func isScreenHintWindow(bounds: CGRect, alpha: Double?) -> Bool {
+        if let alpha, alpha < 0.01 { return false }
+        return bounds.width >= minimumHintWindowSide && bounds.height >= minimumHintWindowSide
+    }
+
+    /// 手がかりにするウィンドウの幅と高さの下限（pt）。通常のアプリのウィンドウはこれより大きい。
+    static let minimumHintWindowSide: CGFloat = 100
+
     /// 前面アプリのウィンドウ（CoreGraphics 左上原点座標）、`NSScreen.main`、マウス位置の優先順で表示対象スクリーンを選ぶ。
     public static func selectScreenIndex(
         screens: [ScreenGeometry],

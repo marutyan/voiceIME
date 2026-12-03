@@ -1376,6 +1376,15 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(OverlayPanelLayout.errorPillSize(measuredTextWidth: 300), CGSize(width: 248, height: 48))
     }
 
+    func testOverlayScreenHintSkipsInvisibleAndStripWindows() {
+        // 透明な帯（実際に Slack が別の画面の上端に置いていたもの）は手がかりにしない。
+        XCTAssertFalse(OverlayPanelLayout.isScreenHintWindow(bounds: CGRect(x: -2607, y: -1050, width: 2560, height: 32), alpha: 0))
+        XCTAssertFalse(OverlayPanelLayout.isScreenHintWindow(bounds: CGRect(x: 0, y: 0, width: 2560, height: 32), alpha: 1))
+        XCTAssertFalse(OverlayPanelLayout.isScreenHintWindow(bounds: CGRect(x: 0, y: 0, width: 800, height: 600), alpha: 0))
+        XCTAssertTrue(OverlayPanelLayout.isScreenHintWindow(bounds: CGRect(x: 0, y: 39, width: 1800, height: 1130), alpha: 1))
+        XCTAssertTrue(OverlayPanelLayout.isScreenHintWindow(bounds: CGRect(x: 0, y: 39, width: 740, height: 949), alpha: nil))
+    }
+
     func testOverlayAvatarImageUsesCSSCoverPosition() {
         let wide = OverlayPanelLayout.avatarImageFrame(imageSize: CGSize(width: 200, height: 100))
         XCTAssertEqual(wide, CGRect(x: -24.8, y: 0, width: 80, height: 40))

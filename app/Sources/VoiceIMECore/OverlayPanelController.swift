@@ -89,6 +89,9 @@ public final class OverlayPanelController: NSObject {
             repositionPanelOnFrontmostScreen(panel)
             canvasView.animateShow(fromHidden: !panel.isVisible)
             panel.orderFrontRegardless()
+        } else if state == .recording {
+            // 前回の完了表示が消えきる前に次の録音を始めた場合も、今の前面のウィンドウがある画面へ置き直す。
+            repositionPanelOnFrontmostScreen(panel)
         }
     }
 
@@ -174,8 +177,10 @@ public final class OverlayPanelController: NSObject {
                   layer == 0,
                   let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
                   let rect = CGRect(dictionaryRepresentation: boundsDict),
-                  rect.width > 0,
-                  rect.height > 0 else {
+                  OverlayPanelLayout.isScreenHintWindow(
+                      bounds: rect,
+                      alpha: (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue
+                  ) else {
                 continue
             }
             return rect
