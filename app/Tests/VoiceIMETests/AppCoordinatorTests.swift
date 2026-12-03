@@ -913,7 +913,10 @@ final class AppCoordinatorTests: XCTestCase {
         let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
         let recorder = MockAudioRecorder()
         let driver = MockPasteInputDriver()
-        let target = PasteTarget(pid: 600, bundleId: "com.apple.Preview", appName: "Preview")
+        let target = PasteTarget(
+            pid: 600, bundleId: "com.apple.Preview", appName: "Preview",
+            focusedElement: FocusedElementHandle("doc" as CFString)
+        )
 
         let capturer = MockWindowImageCapturer()
         let recognizer = MockImageTextRecognizer(blockingSleepSeconds: 1.0) {
@@ -1570,11 +1573,11 @@ final class AppCoordinatorTests: XCTestCase {
         sm.apply(.setEnabled(true))
         XCTAssertEqual(sm.displayState, .recording)
 
-        // 入力先変更フォールバックは短いエラー文言になり、engineReady では消えない。
+        // クリップボードへの退避は短い文言で表示され、engineReady では消えない。
         sm.apply(.pasteFallback(.targetChanged))
-        XCTAssertEqual(sm.displayState, .error(message: "入力先変更：コピーしました"))
+        XCTAssertEqual(sm.displayState, .error(message: "コピー済み"))
         sm.apply(.engineReady)
-        XCTAssertEqual(sm.displayState, .error(message: "入力先変更：コピーしました"))
+        XCTAssertEqual(sm.displayState, .error(message: "コピー済み"))
 
         // エンジン接続エラーは engineReady で自動解除される。
         sm.apply(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
@@ -1586,7 +1589,10 @@ final class AppCoordinatorTests: XCTestCase {
     func testCoordinatorOverlayLifecycleAudioLevelAndDoneAutoHide() async throws {
         let engine = try makeEngineClient(behavior: "normal")
         let recorder = MockAudioRecorder()
-        let target = PasteTarget(pid: 3100, bundleId: "com.apple.TextEdit", appName: "TextEdit")
+        let target = PasteTarget(
+            pid: 3100, bundleId: "com.apple.TextEdit", appName: "TextEdit",
+            focusedElement: FocusedElementHandle("doc" as CFString)
+        )
         let coordinator = AppCoordinator(
             engineClient: engine,
             audioRecorder: recorder,
@@ -1705,7 +1711,7 @@ final class AppCoordinatorTests: XCTestCase {
             if !becameReady && state.iconState == .idle {
                 becameReady = true
                 readyExp.fulfill()
-            } else if becameReady && !sawTargetErr && state.overlayState == .error(message: "入力先変更：コピーしました") {
+            } else if becameReady && !sawTargetErr && state.overlayState == .error(message: "コピー済み") {
                 sawTargetErr = true
                 targetErrExp.fulfill()
             }
@@ -2171,7 +2177,10 @@ final class AppCoordinatorTests: XCTestCase {
         let engine = try makeEngineClient(behavior: "normal")
         let recorder = MockAudioRecorder()
         let timingRecorder = MockAppTimingRecorder()
-        let target = PasteTarget(pid: 6400, bundleId: "com.apple.dt.Xcode", appName: "Xcode")
+        let target = PasteTarget(
+            pid: 6400, bundleId: "com.apple.dt.Xcode", appName: "Xcode",
+            focusedElement: FocusedElementHandle("editor" as CFString)
+        )
         let reader = ScreenTextReader(
             capturer: MockWindowImageCapturer(delay: .milliseconds(35)),
             recognizer: MockImageTextRecognizer(delay: .milliseconds(35)) { ["VoiceIME"] }
@@ -2423,7 +2432,9 @@ final class AppCoordinatorTests: XCTestCase {
             hotkeyMonitor: MockHotkeyMonitor(),
             pasteController: PasteController(
                 pasteboard: MockPasteboardClient(),
-                targetProvider: MockTargetProvider(target: PasteTarget(pid: 8100)),
+                targetProvider: MockTargetProvider(
+                    target: PasteTarget(pid: 8100, focusedElement: FocusedElementHandle("doc" as CFString))
+                ),
                 inputDriver: driver,
                 restoreDelay: .milliseconds(5)
             ),

@@ -16,23 +16,26 @@ public final class FocusedElementHandle: @unchecked Sendable, Equatable {
     }
 }
 
-/// 録音開始時点の入力先（前面アプリのPIDとアクセシビリティのフォーカス要素）。
+/// 入力先のアプリとフォーカス要素。録音開始時だけ直接入力に使うカーソル位置を記録する。
 public struct PasteTarget: Sendable, Equatable {
     public let pid: pid_t
     public let bundleId: String?
     public let appName: String?
     public let focusedElement: FocusedElementHandle?
+    public let insertionPoint: Int?
 
     public init(
         pid: pid_t,
         bundleId: String? = nil,
         appName: String? = nil,
-        focusedElement: FocusedElementHandle? = nil
+        focusedElement: FocusedElementHandle? = nil,
+        insertionPoint: Int? = nil
     ) {
         self.pid = pid
         self.bundleId = bundleId
         self.appName = appName
         self.focusedElement = focusedElement
+        self.insertionPoint = insertionPoint
     }
 
     /// 認識エンジンの `start` メッセージへ渡すアプリ情報を組み立てる。
@@ -40,9 +43,9 @@ public struct PasteTarget: Sendable, Equatable {
         TargetAppInfo(bundleId: bundleId ?? "", name: appName ?? "")
     }
 
-    /// PIDとフォーカス中のUI要素が一致するか判定する。両方とも要素取得不可の場合はPID一致で同一とみなす。
+    /// 同じアプリの中で別の欄へ移った場合を区別するため、PIDと取得済みのフォーカス要素を照合する。
     public func matches(_ other: PasteTarget) -> Bool {
-        pid == other.pid && focusedElement == other.focusedElement
+        focusedElement != nil && pid == other.pid && focusedElement == other.focusedElement
     }
 }
 
@@ -160,10 +163,12 @@ public final class SystemPasteboardClient: PasteboardClient {
     }
 }
 
-/// 現在の前面アプリとフォーカス要素を取得する抽象インターフェース。
+/// 前面の入力先を照合し、対応するアプリでは元の入力欄へ直接入力する。
 @MainActor
 public protocol TargetProviding: AnyObject {
     func currentTarget() -> PasteTarget?
+    func captureTarget() -> PasteTarget?
+    func insertText(_ text: String, into target: PasteTarget) -> Bool
 }
 
 /// `NSWorkspace` と `AXUIElement` を使って現在の入力先を取得する実装。
@@ -171,7 +176,40 @@ public protocol TargetProviding: AnyObject {
 public final class SystemTargetProvider: TargetProviding {
     public init() {}
 
+    /// 貼り付け直前の照合ではカーソル位置を取得しない。
     public func currentTarget() -> PasteTarget? {
+        target(captureInsertionPoint: false)
+    }
+
+    /// 録音開始時の入力欄と、後で直接入力するためのカーソル位置を取得する。
+    public func captureTarget() -> PasteTarget? {
+        target(captureInsertionPoint: true)
+    }
+
+    /// 元の欄が同じカーソル位置で直接入力を受け付けるときだけ、選択テキスト属性に書き込む。
+    public func insertText(_ text: String, into target: PasteTarget) -> Bool {
+        guard let expectedPoint = target.insertionPoint,
+              let rawValue = target.focusedElement?.rawValue,
+              CFGetTypeID(rawValue) == AXUIElementGetTypeID() else {
+            return false
+        }
+        let element = rawValue as! AXUIElement
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success, pid == target.pid else {
+            return false
+        }
+        let attribute = kAXSelectedTextAttribute as CFString
+        var settable: DarwinBoolean = false
+        guard AXUIElementIsAttributeSettable(element, attribute, &settable) == .success,
+              settable.boolValue,
+              insertionPoint(in: element) == expectedPoint else {
+            return false
+        }
+        return AXUIElementSetAttributeValue(element, attribute, text as CFString) == .success
+    }
+
+    /// 前面アプリとそのフォーカス要素から、照合に使う入力先を組み立てる。
+    private func target(captureInsertionPoint: Bool) -> PasteTarget? {
         guard let app = NSWorkspace.shared.frontmostApplication else {
             return nil
         }
@@ -180,7 +218,7 @@ public final class SystemTargetProvider: TargetProviding {
             return nil
         }
 
-        // アプリによってはAXFocusedUIElementを返さないため、失敗時はnilとしてPID一致で照合する。
+        // アプリによってはフォーカス要素を返さない。アプリ名は認識の参考に残し、入力欄は不明として扱う。
         let axApp = AXUIElementCreateApplication(pid)
         var focusedValue: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(
@@ -188,19 +226,46 @@ public final class SystemTargetProvider: TargetProviding {
             kAXFocusedUIElementAttribute as CFString,
             &focusedValue
         )
-        let focusedHandle: FocusedElementHandle?
-        if status == .success, let focusedValue {
-            focusedHandle = FocusedElementHandle(focusedValue)
-        } else {
-            focusedHandle = nil
+        let focusedHandle = status == .success ? focusedValue.map(FocusedElementHandle.init) : nil
+        var point: Int?
+        if captureInsertionPoint, let focusedValue, CFGetTypeID(focusedValue) == AXUIElementGetTypeID() {
+            point = insertionPoint(in: focusedValue as! AXUIElement)
+        }
+        // AXの問い合わせ中に前面アプリが変わった場合、古いフォーカスを現在の入力先として返さない。
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            return nil
         }
 
         return PasteTarget(
             pid: pid,
             bundleId: app.bundleIdentifier,
             appName: app.localizedName,
-            focusedElement: focusedHandle
+            focusedElement: focusedHandle,
+            insertionPoint: point
         )
+    }
+
+    /// 編集欄の選択範囲からカーソル位置だけを読む。直接入力で既存の文を置き換えないため、選択中や保護された欄は除く。
+    private func insertionPoint(in element: AXUIElement) -> Int? {
+        // 録音開始時の待ちを増やさないよう、必要な属性をまとめて問い合わせる。
+        let attributes = [
+            kAXRoleAttribute, kAXSubroleAttribute, NSAccessibility.Attribute.containsProtectedContent.rawValue,
+            kAXSelectedTextRangeAttribute,
+        ] as CFArray
+        var copiedValues: CFArray?
+        guard AXUIElementCopyMultipleAttributeValues(element, attributes, [], &copiedValues) == .success,
+              let values = copiedValues as? [AnyObject], values.count == 4,
+              let role = values[0] as? String, role == kAXTextAreaRole || role == kAXTextFieldRole,
+              (values[1] as? String) != kAXSecureTextFieldSubrole,
+              (values[2] as? Bool) != true,
+              CFGetTypeID(values[3]) == AXValueGetTypeID() else {
+            return nil
+        }
+        var range = CFRange()
+        guard AXValueGetValue(values[3] as! AXValue, .cfRange, &range), range.length == 0, range.location >= 0 else {
+            return nil
+        }
+        return range.location
     }
 }
 
@@ -208,7 +273,7 @@ public final class SystemTargetProvider: TargetProviding {
 @MainActor
 public protocol PasteInputDriver: AnyObject {
     func areModifiersPressed() -> Bool
-    func sendCommandV() -> Bool
+    func sendCommandV(to pid: pid_t?) -> Bool
 }
 
 /// CoreGraphicsイベントAPIで修飾キー確認と⌘V送信を行う標準実装。
@@ -230,7 +295,8 @@ public final class SystemPasteInputDriver: PasteInputDriver {
         return !flags.intersection(watched).isEmpty
     }
 
-    public func sendCommandV() -> Bool {
+    /// 自動入力では確認済みのアプリだけへ送り、手動の再貼り付けでは通常のキー操作として送る。
+    public func sendCommandV(to pid: pid_t?) -> Bool {
         // アクセシビリティ権限が無い場合、CGEvent.postはエラーを返さず黙って捨てられるため事前に確認する。
         guard AXIsProcessTrusted() else {
             return false
@@ -241,8 +307,13 @@ public final class SystemPasteInputDriver: PasteInputDriver {
         }
         keyDown.flags = .maskCommand
         keyUp.flags = .maskCommand
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
+        if let pid {
+            keyDown.postToPid(pid)
+            keyUp.postToPid(pid)
+        } else {
+            keyDown.post(tap: .cghidEventTap)
+            keyUp.post(tap: .cghidEventTap)
+        }
         return true
     }
 }
@@ -258,7 +329,7 @@ public enum PasteFallbackReason: Sendable, Equatable {
     public var userMessage: String {
         switch self {
         case .targetChanged:
-            return "入力先またはフォーカスが変わったため貼り付けを中止し、結果をクリップボードへコピーしました。"
+            return "結果をクリップボードに保存しました。"
         case .modifiersTimeout:
             return "修飾キーが押されたままだったため貼り付けを中止し、結果をクリップボードへコピーしました。"
         case .clipboardOverwrittenBeforePaste:
@@ -274,7 +345,7 @@ public enum PasteFallbackReason: Sendable, Equatable {
     public var overlayMessage: String {
         switch self {
         case .targetChanged:
-            return "入力先変更：コピーしました"
+            return "コピー済み"
         case .modifiersTimeout:
             return "修飾キー押下中：コピーしました"
         case .clipboardOverwrittenBeforePaste:
@@ -291,6 +362,7 @@ public enum PasteFallbackReason: Sendable, Equatable {
 public enum PasteOutcome: Sendable, Equatable {
     case skippedEmpty
     case pasted(restoredClipboard: Bool)
+    case insertedDirectly
     case copiedFallback(reason: PasteFallbackReason)
 }
 
@@ -326,7 +398,7 @@ public final class PasteController {
 
     /// 録音開始時の宛先スナップショットを取得する。
     public func captureTarget() -> PasteTarget? {
-        targetProvider.currentTarget()
+        targetProvider.captureTarget()
     }
 
     /// 文字列をクリップボードへ通常コピーする。
@@ -335,12 +407,13 @@ public final class PasteController {
         pasteboard.writePlainText(text)
     }
 
-    /// `expectedTarget` を照合したうえで一時データとして貼り付け、外部更新が無ければ元のクリップボードを復元する。
-    /// `expectedTarget` が `nil` の場合（「最後の結果をもう一度貼る」など）は現在の前面アプリへそのまま貼る。
+    /// `expectedTarget` が前面にあれば⌘Vで貼り付け、異なれば元の入力欄へ直接入力を試す。
+    /// 明示的な「最後の結果をもう一度貼る」操作は `useCurrentTarget` を指定する。
     /// `onKeystrokeSent` を指定すると、⌘V 送信が成功した直後（クリップボード復元待ちの前）に呼ばれる。
     public func paste(
         text: String,
         expectedTarget: PasteTarget?,
+        useCurrentTarget: Bool = false,
         onKeystrokeSent: (@MainActor () -> Void)? = nil
     ) async -> PasteOutcome {
         let sanitized = punctuationStyle().apply(to: text.replacingOccurrences(of: "\0", with: ""))
@@ -348,9 +421,12 @@ public final class PasteController {
             return .skippedEmpty
         }
 
+        if expectedTarget == nil && !useCurrentTarget {
+            return copyAfterTargetChange(sanitized)
+        }
+
         if let expectedTarget, !isCurrentTargetMatching(expectedTarget) {
-            pasteboard.writePlainText(sanitized)
-            return .copiedFallback(reason: .targetChanged)
+            return insertOrCopy(sanitized, into: expectedTarget)
         }
 
         // 修飾キーが押されたままだと⌘Vが別ショートカットへ化けるため、離されるまで待機する。
@@ -361,8 +437,7 @@ public final class PasteController {
         }
 
         if let expectedTarget, !isCurrentTargetMatching(expectedTarget) {
-            pasteboard.writePlainText(sanitized)
-            return .copiedFallback(reason: .targetChanged)
+            return insertOrCopy(sanitized, into: expectedTarget)
         }
 
         let previousSnapshot = pasteboard.snapshot()
@@ -373,17 +448,23 @@ public final class PasteController {
         let changeCountOurs = pasteboard.changeCount
 
         if let expectedTarget, !isCurrentTargetMatching(expectedTarget) {
-            if pasteboard.changeCount == changeCountOurs {
-                pasteboard.writePlainText(sanitized)
+            if targetProvider.insertText(sanitized, into: expectedTarget) {
+                if pasteboard.changeCount == changeCountOurs {
+                    pasteboard.restore(previousSnapshot)
+                }
+                return .insertedDirectly
             }
-            return .copiedFallback(reason: .targetChanged)
+            guard pasteboard.changeCount == changeCountOurs else {
+                return .copiedFallback(reason: .clipboardOverwrittenBeforePaste)
+            }
+            return copyAfterTargetChange(sanitized)
         }
 
         if pasteboard.changeCount != changeCountOurs {
             return .copiedFallback(reason: .clipboardOverwrittenBeforePaste)
         }
 
-        guard inputDriver.sendCommandV() else {
+        guard inputDriver.sendCommandV(to: expectedTarget?.pid) else {
             if pasteboard.changeCount == changeCountOurs {
                 pasteboard.writePlainText(sanitized)
             }
@@ -405,6 +486,20 @@ public final class PasteController {
         return .pasted(restoredClipboard: false)
     }
 
+    /// 元の入力欄に直接書けない場合に、手動で貼れるよう結果をコピーする。
+    private func insertOrCopy(_ text: String, into target: PasteTarget) -> PasteOutcome {
+        if targetProvider.insertText(text, into: target) {
+            return .insertedDirectly
+        }
+        return copyAfterTargetChange(text)
+    }
+
+    /// コピーが成功した場合だけ、結果が保存されたことを通知する。
+    private func copyAfterTargetChange(_ text: String) -> PasteOutcome {
+        .copiedFallback(reason: pasteboard.writePlainText(text) ? .targetChanged : .clipboardWriteFailed)
+    }
+
+    /// 前面で通常の貼り付けを続けられるか確認する。
     private func isCurrentTargetMatching(_ expected: PasteTarget) -> Bool {
         guard let current = targetProvider.currentTarget() else {
             return false

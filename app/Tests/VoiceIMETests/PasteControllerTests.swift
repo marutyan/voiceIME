@@ -71,6 +71,7 @@ final class MockPasteboardClient: PasteboardClient {
 final class MockTargetProvider: TargetProviding {
     var target: PasteTarget?
     var onQuery: ((Int) -> Void)?
+    var onInsert: ((String, PasteTarget) -> Bool)?
     private var queryCount = 0
 
     init(target: PasteTarget?) {
@@ -82,6 +83,14 @@ final class MockTargetProvider: TargetProviding {
         onQuery?(queryCount)
         return target
     }
+
+    func captureTarget() -> PasteTarget? {
+        currentTarget()
+    }
+
+    func insertText(_ text: String, into target: PasteTarget) -> Bool {
+        onInsert?(text, target) ?? false
+    }
 }
 
 /// テスト用の修飾キー・⌘Vドライバ。
@@ -91,6 +100,7 @@ final class MockPasteInputDriver: PasteInputDriver {
     var defaultModifiersPressed = false
     var sendCommandVResult = true
     var sendCommandVCallCount = 0
+    var commandVTargetPID: pid_t?
     var onSendCommandV: (() -> Void)?
 
     func areModifiersPressed() -> Bool {
@@ -100,8 +110,9 @@ final class MockPasteInputDriver: PasteInputDriver {
         return defaultModifiersPressed
     }
 
-    func sendCommandV() -> Bool {
+    func sendCommandV(to pid: pid_t?) -> Bool {
         sendCommandVCallCount += 1
+        commandVTargetPID = pid
         onSendCommandV?()
         return sendCommandVResult
     }
@@ -147,6 +158,7 @@ final class PasteControllerTests: XCTestCase {
         let outcome = await controller.paste(text: "PyTorchのDataLoaderで", expectedTarget: target)
         XCTAssertEqual(outcome, .pasted(restoredClipboard: true))
         XCTAssertEqual(driver.sendCommandVCallCount, 1)
+        XCTAssertEqual(driver.commandVTargetPID, target.pid)
 
         // ⌘V送信時のペーストボードに文字列と一時データ印の両方が入っていること。
         let pastedEntries = snapshotDuringPaste?.items.first?.entries ?? []
@@ -240,6 +252,7 @@ final class PasteControllerTests: XCTestCase {
 
         let outcome = await controller.paste(text: "別欄へは貼らない文", expectedTarget: startTarget)
         XCTAssertEqual(outcome, .copiedFallback(reason: .targetChanged))
+        XCTAssertEqual(PasteFallbackReason.targetChanged.overlayMessage, "コピー済み")
         XCTAssertEqual(driver.sendCommandVCallCount, 0)
         // 元の内容へ戻さず、認識結果がクリップボードに残ること。
         XCTAssertEqual(
@@ -248,15 +261,85 @@ final class PasteControllerTests: XCTestCase {
         )
     }
 
+    /// 他のアプリが前面でも、元の欄へ直接入るなら⌘Vもクリップボードも使わない。
+    func testTargetMismatchInsertsIntoOriginalFieldWithoutPasting() async {
+        let original = PasteTarget(pid: 100, focusedElement: makeElement("元の欄"), insertionPoint: 9)
+        let other = PasteTarget(pid: 101, focusedElement: makeElement("別アプリの欄"))
+        let targetProvider = MockTargetProvider(target: original)
+        let board = MockPasteboardClient()
+        let driver = MockPasteInputDriver()
+        let controller = PasteController(pasteboard: board, targetProvider: targetProvider, inputDriver: driver)
+        let captured = controller.captureTarget()
+        targetProvider.target = other
+        var insertedCount = 0
+        targetProvider.onInsert = { text, target in
+            XCTAssertEqual(text, "音声入力")
+            XCTAssertEqual(target, original)
+            insertedCount += 1
+            return true
+        }
+
+        let outcome = await controller.paste(text: "音声入力", expectedTarget: captured, onKeystrokeSent: {
+            XCTFail("直接入力で⌘Vの送信を通知した")
+        })
+
+        XCTAssertEqual(outcome, .insertedDirectly)
+        XCTAssertEqual(insertedCount, 1)
+        XCTAssertEqual(targetProvider.target, other)
+        XCTAssertEqual(driver.sendCommandVCallCount, 0)
+        XCTAssertTrue(board.writtenSnapshotsHistory.isEmpty)
+    }
+
+    /// 一時コピーの直後に入力先が変わっても、直接入力できたら元のクリップボードを戻す。
+    func testLateTargetMismatchRestoresClipboardAfterDirectInsertion() async {
+        let board = MockPasteboardClient()
+        board.simulateExternalCopy(text: "元のコピー")
+        let previous = board.currentSnapshot
+        let original = PasteTarget(pid: 100, focusedElement: makeElement("元の欄"), insertionPoint: 0)
+        let targetProvider = MockTargetProvider(target: original)
+        let driver = MockPasteInputDriver()
+        let controller = PasteController(pasteboard: board, targetProvider: targetProvider, inputDriver: driver)
+        board.onWriteTransient = {
+            targetProvider.target = PasteTarget(pid: 100, focusedElement: self.makeElement("別の欄"))
+        }
+        targetProvider.onInsert = { _, target in
+            XCTAssertEqual(target, original)
+            return true
+        }
+
+        let outcome = await controller.paste(text: "音声入力", expectedTarget: original)
+
+        XCTAssertEqual(outcome, .insertedDirectly)
+        XCTAssertEqual(board.currentSnapshot, previous)
+        XCTAssertEqual(driver.sendCommandVCallCount, 0)
+    }
+
     func testTargetMatchingHandlesNilFocusedElementsCorrectly() {
         let a = PasteTarget(pid: 500, focusedElement: nil)
         let b = PasteTarget(pid: 500, focusedElement: nil)
         let c = PasteTarget(pid: 500, focusedElement: makeElement("input"))
         let d = PasteTarget(pid: 501, focusedElement: nil)
 
-        XCTAssertTrue(a.matches(b))
+        XCTAssertFalse(a.matches(b))
         XCTAssertFalse(a.matches(c))
         XCTAssertFalse(a.matches(d))
+    }
+
+    /// 録音時の欄が不明なら、アプリが同じ場合も結果をコピーする。
+    func testUnknownRecordingFieldCopiesInsteadOfPasting() async {
+        let unknownField = PasteTarget(pid: 500)
+        let board = MockPasteboardClient()
+        let driver = MockPasteInputDriver()
+        let controller = PasteController(
+            pasteboard: board, targetProvider: MockTargetProvider(target: unknownField), inputDriver: driver
+        )
+
+        for expected in [nil, unknownField] {
+            let outcome = await controller.paste(text: "音声入力", expectedTarget: expected)
+            XCTAssertEqual(outcome, .copiedFallback(reason: .targetChanged))
+            XCTAssertEqual(board.currentSnapshot.items.first?.entries.first?.data, Data("音声入力".utf8))
+        }
+        XCTAssertEqual(driver.sendCommandVCallCount, 0)
     }
 
     func testWaitsWhileModifiersArePressedThenPastesOnceReleased() async {
@@ -396,7 +479,7 @@ final class PasteControllerTests: XCTestCase {
 
     func testPasteAppliesPunctuationStyle() async {
         let board = MockPasteboardClient()
-        let target = PasteTarget(pid: 1)
+        let target = PasteTarget(pid: 1, focusedElement: makeElement("doc"))
         let driver = MockPasteInputDriver()
         var pastedText: String?
         driver.onSendCommandV = {

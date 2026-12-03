@@ -502,9 +502,9 @@ public final class AppCoordinator {
             if self.repastePreDelay > .zero {
                 try? await Task.sleep(for: self.repastePreDelay)
             }
-            let outcome = await self.pasteController.paste(text: text, expectedTarget: nil)
+            let outcome = await self.pasteController.paste(text: text, expectedTarget: nil, useCurrentTarget: true)
             switch outcome {
-            case .pasted:
+            case .pasted, .insertedDirectly:
                 self.applyOverlayEvent(.pasteSucceeded)
             case let .copiedFallback(reason):
                 self.applyOverlayEvent(.pasteFallback(reason))
@@ -1234,6 +1234,8 @@ public final class AppCoordinator {
                 switch outcome {
                 case .pasted:
                     break
+                case .insertedDirectly:
+                    self.applyOverlayEvent(.pasteSucceeded)
                 case let .copiedFallback(reason):
                     self.recordOverlayEvent(.pasteFallback(reason))
                     self.notifier.notify(title: "VoiceIME", body: reason.userMessage)
@@ -1563,7 +1565,7 @@ public final class AppCoordinator {
         let pasteResult: TimingPasteResult
         let pasteFallbackReason: String?
         switch pasteOutcome {
-        case .pasted:
+        case .pasted, .insertedDirectly:
             pasteResult = .pasted
             pasteFallbackReason = nil
         case let .copiedFallback(reason):
