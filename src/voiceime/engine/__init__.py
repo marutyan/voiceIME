@@ -1058,29 +1058,35 @@ class RecognitionEngine:
                 self._jobs.task_done()
 
     def _prewarm(self, job: _PrewarmJob) -> None:
-        """主ASR・補助ASR・整形器に短い入力を1回ずつ通し、追い出されたモデルのメモリを読み戻す。
-
-        結果は捨てる。起動時の warm_up と同じ入力を使うので、整形器の前置きのキャッシュの状態も
-        起動直後と同じになり、後続の出力は変わらない。通常・推測のジョブが届いたら、その段の後で打ち切る
-        （そのジョブが同じモデルを使うので、残りの読み戻しは要らない）。失敗は警告だけにする。
-        """
+        """二つのASRを同時に読み戻し、実音声を処理する前に整形器まで準備する余裕があるかを確認する。"""
+        session = job.session
+        if not self._can_prewarm(session):
+            return
+        # 起動時と同じ無音を使う。補助ASRと整形器は通常の認識と同じスレッド上で直列に動かす。
         audio = np.zeros(16000, dtype=np.float32)
-        stages: list[tuple[str, Callable[[], object]]] = [("asr_first_pass", lambda: self.transcriber.transcribe(audio, None))]
-        if self.aux_transcriber is not None:
-            stages.append(("asr_aux", lambda: self.aux_transcriber.transcribe(audio, None)))
-        if self.formatter_kind == "model":
-            stages.append(("format_model", lambda: self.formatter.format("音声入力", [])))
-        timings: dict[str, float] = {}
-        for stage, run in stages:
-            # 区間の処理が先に済み、録音がもう終わっている場合も読み戻しは要らない（結果は出し終えている）。
-            if self._jobs.has_waiting() or job.session.finish_at is not None:
-                break
+        with redirect_stdout(sys.stderr):
             try:
-                with redirect_stdout(sys.stderr), _measure(timings, stage):
-                    run()
+                if self.aux_transcriber is None:
+                    with _measure(session.prewarm_timings, "asr_first_pass"):
+                        self.transcriber.transcribe(audio, None)
+                else:
+                    self._run_with_aux(
+                        lambda: self.transcriber.transcribe(audio, None), audio, session.prewarm_timings
+                    )
             except Exception:
-                logger.warning("読み戻し（%s）に失敗しました", stage, exc_info=True)
-        job.session.prewarm_timings.update(timings)
+                logger.warning("主ASRの読み戻しに失敗しました", exc_info=True)
+
+            if self.formatter_kind == "model" and self._can_prewarm(session):
+                try:
+                    with _measure(session.prewarm_timings, "format_model"):
+                        self.formatter.format("音声入力", [])
+                except Exception:
+                    logger.warning("整形モデルの読み戻しに失敗しました", exc_info=True)
+
+    def _can_prewarm(self, session: _Session) -> bool:
+        """次の読み戻しより音声の処理を優先し、既に終了・取消された録音では追加の推論を始めない。"""
+        with self._state_lock:
+            return not session.cancelled and session.finish_at is None and not self._jobs.has_waiting()
 
     def _transcribe_speculation(self, job: _SpeculateJob) -> None:
         """推測用WAVを先に認識し、確定前の最新世代であれば再利用候補として保存する。"""

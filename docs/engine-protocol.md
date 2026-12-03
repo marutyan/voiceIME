@@ -78,6 +78,8 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 
 `asr_parallel`には`asr_first_pass`と`asr_aux`の実行時間が重なって含まれる。既存の`asr_latency_s`、`format_latency_s`、`total_latency_s`は従来の計測範囲を保つ。
 
+アイドル後の録音開始時にモデルの読み戻しを実行した場合は、段の名前に`prewarm.`が付く。補助ASRを使う構成では二つのASRを並列で読み戻すため、`prewarm.asr_parallel`は両方が終わるまでの時間を示す。音声の処理が待っている場合、整形器の読み戻しは省く。
+
 ## 設定と保存先
 
 - 置き場所：`~/Library/Application Support/voiceIME/`

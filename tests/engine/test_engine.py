@@ -1971,6 +1971,7 @@ def _prewarm_run(tmp_path: Path, idle_s: float, *, enable: bool = True, fail_war
     def requests():
         now[0] += idle_s
         yield {"type": "start", "session_id": "s1"}
+        engine._jobs.join()
         yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
         yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
         yield {"type": "shutdown"}
@@ -1985,13 +1986,13 @@ def test_prewarm_runs_only_after_idle_and_keeps_output(tmp_path) -> None:
     warm, w_primary, w_aux, w_formatter = _prewarm_run(tmp_path / "idle", 61.0)
     cold, c_primary, c_aux, c_formatter = _prewarm_run(tmp_path / "busy", 59.0)
     off, o_primary, _, _ = _prewarm_run(tmp_path / "off", 61.0, enable=False)
-    # 起動時のwarm-upで1回、読み戻しで1回。読み戻しより先に区間が届いた場合は、その段で打ち切られることがある。
-    assert w_primary.warm_calls in (1, 2) and c_primary.warm_calls == 1 and o_primary.warm_calls == 1
-    assert c_aux.warm_calls == 1
+    # 起動時に加えて、アイドル後だけ各モデルの読み戻しが1回ある。
+    assert (w_primary.warm_calls, w_aux.warm_calls, w_formatter.calls) == (2, 2, 3)
+    assert (c_primary.warm_calls, c_aux.warm_calls, c_formatter.calls) == (1, 1, 2)
+    assert o_primary.warm_calls == 1
     assert (warm["raw_text"], warm["text"]) == (cold["raw_text"], cold["text"]) == (off["raw_text"], off["text"])
     prewarm_keys = {key for key in warm["timings"] if key.startswith("prewarm.")}
-    assert prewarm_keys <= {"prewarm.asr_first_pass", "prewarm.asr_aux", "prewarm.format_model"}
-    assert (w_primary.warm_calls == 2) == bool(prewarm_keys)
+    assert prewarm_keys == {"prewarm.asr_first_pass", "prewarm.asr_aux", "prewarm.asr_parallel", "prewarm.format_model"}
     assert not any(key.startswith("prewarm.") for key in cold["timings"])
     assert not any(key.startswith("prewarm.") for key in off["timings"])
 
@@ -2001,6 +2002,58 @@ def test_prewarm_failure_does_not_affect_session(tmp_path) -> None:
     result, _, _, _ = _prewarm_run(tmp_path, 120.0, fail_warm=True)
     assert result["raw_text"] == "パイトーチ"
     assert result["text"] == "PyTorch。"
+
+
+def test_idle_prewarm_runs_asrs_together_and_skips_formatter_when_audio_arrives(tmp_path) -> None:
+    """両ASRの準備が同時に進み、短い発話が届いたら整形器を実音声の結果にだけ使う。"""
+    now = [0.0]
+    primary_started = threading.Event()
+    auxiliary_started = threading.Event()
+    release = threading.Event()
+
+    class BlockingWarmTranscriber(_WarmCountingTranscriber):
+        """アイドル後の準備だけ停止し、どのモデルが動き始めたかを知らせる。"""
+
+        def __init__(self, text: str, started: threading.Event) -> None:
+            super().__init__({0: text})
+            self.started = started
+
+        def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
+            """準備は両モデルが始まって実音声を投入できるまで待つ。"""
+            result = super().transcribe(audio, glossary)
+            if len(audio) == 16000 and self.warm_calls == 2:
+                self.started.set()
+                assert release.wait(timeout=5.0)
+            return result
+
+    formatter = FakeFormatter("PyTorch。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=BlockingWarmTranscriber("パイトーチ", primary_started),
+        aux_transcriber=BlockingWarmTranscriber("PyTorch", auxiliary_started),
+        formatter_kind="model",
+        formatter=formatter,
+        formatter_input="d",
+        clock=lambda: now[0],
+    )
+
+    def requests():
+        now[0] += 61.0
+        yield {"type": "start", "session_id": "s1"}
+        try:
+            assert primary_started.wait(timeout=2.0)
+            assert auxiliary_started.wait(timeout=2.0)
+            yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+            yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        finally:
+            release.set()
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == "パイトーチ" and result["text"] == "PyTorch。"
+    assert result["timings"]["prewarm.asr_parallel"] > 0
+    assert "prewarm.format_model" not in result["timings"]
+    assert formatter.calls == 2
 
 
 def test_job_queue_serves_prewarm_last_and_reports_waiting() -> None:
