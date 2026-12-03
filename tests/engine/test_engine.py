@@ -103,6 +103,8 @@ def make_engine(
     fuzzy_alt_readings: bool = False,
     audio_loader=None,
     enable_speculation: bool = True,
+    enable_prewarm: bool = True,
+    clock=None,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -124,6 +126,8 @@ def make_engine(
         glossary_min_score=glossary_min_score,
         fuzzy_alt_readings=fuzzy_alt_readings,
         enable_speculation=enable_speculation,
+        enable_prewarm=enable_prewarm,
+        **({} if clock is None else {"clock": clock}),
     )
 
 
@@ -1929,3 +1933,104 @@ def test_newer_speculation_invalidates_in_flight_older_speculation(tmp_path) -> 
     assert seen_ids == [1, 2]
     assert result["raw_text"] == "新しい推測"
     assert result["timings"]["finalize.speculation_reused"] is True
+
+
+class _WarmCountingTranscriber(FakeTranscriber):
+    """1秒の無音（起動時のwarm-upと読み戻し）での呼び出し回数を数える偽ASR。"""
+
+    def __init__(self, *args, fail_warm: bool = False, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.warm_calls = 0
+        self.fail_warm = fail_warm
+
+    def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
+        if len(audio) == 16000:
+            self.warm_calls += 1
+            if self.fail_warm and self.warm_calls > 1:
+                raise RuntimeError("読み戻しの失敗")
+        return super().transcribe(audio, glossary)
+
+
+def _prewarm_run(tmp_path: Path, idle_s: float, *, enable: bool = True, fail_warm: bool = False):
+    """起動のwarm-upの後に時計を idle_s 進めて1回録音し、(結果, 主ASR, 補助ASR, 整形器) を返す。"""
+    now = [0.0]
+    primary = _WarmCountingTranscriber({0: "パイトーチ"}, fail_warm=fail_warm)
+    aux = _WarmCountingTranscriber({0: "PyTorch"})
+    formatter = FakeFormatter("PyTorch。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        aux_transcriber=aux,
+        formatter_kind="model",
+        formatter=formatter,
+        formatter_input="d",
+        enable_prewarm=enable,
+        clock=lambda: now[0],
+    )
+
+    def requests():
+        now[0] += idle_s
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+    return result, primary, aux, formatter
+
+
+def test_prewarm_runs_only_after_idle_and_keeps_output(tmp_path) -> None:
+    """前回の使用から60秒以上たった録音開始でだけ各モデルを1回ずつ読み戻し、結果の文は変えない。"""
+    warm, w_primary, w_aux, w_formatter = _prewarm_run(tmp_path / "idle", 61.0)
+    cold, c_primary, c_aux, c_formatter = _prewarm_run(tmp_path / "busy", 59.0)
+    off, o_primary, _, _ = _prewarm_run(tmp_path / "off", 61.0, enable=False)
+    # 起動時のwarm-upで1回、読み戻しで1回。読み戻しより先に区間が届いた場合は、その段で打ち切られることがある。
+    assert w_primary.warm_calls in (1, 2) and c_primary.warm_calls == 1 and o_primary.warm_calls == 1
+    assert c_aux.warm_calls == 1
+    assert (warm["raw_text"], warm["text"]) == (cold["raw_text"], cold["text"]) == (off["raw_text"], off["text"])
+    prewarm_keys = {key for key in warm["timings"] if key.startswith("prewarm.")}
+    assert prewarm_keys <= {"prewarm.asr_first_pass", "prewarm.asr_aux", "prewarm.format_model"}
+    assert (w_primary.warm_calls == 2) == bool(prewarm_keys)
+    assert not any(key.startswith("prewarm.") for key in cold["timings"])
+    assert not any(key.startswith("prewarm.") for key in off["timings"])
+
+
+def test_prewarm_failure_does_not_affect_session(tmp_path) -> None:
+    """読み戻しが失敗しても、セッションの結果は普段どおり返る。"""
+    result, _, _, _ = _prewarm_run(tmp_path, 120.0, fail_warm=True)
+    assert result["raw_text"] == "パイトーチ"
+    assert result["text"] == "PyTorch。"
+
+
+def test_job_queue_serves_prewarm_last_and_reports_waiting() -> None:
+    """読み戻しは通常・推測のジョブより後に取り出され、待ち中のジョブがあれば打ち切りの合図を返す。"""
+    from voiceime.engine import _JobQueue, _PrewarmJob, _Session, _SegmentJob, _SpeculateJob
+
+    queue = _JobQueue()
+    session = _Session("s1", None, [])
+    prewarm = _PrewarmJob(session)
+    segment = _SegmentJob(session, 0, Path("0.wav"))
+    speculation = _SpeculateJob(session, 1, Path("1.wav"), 1)
+    queue.put_prewarm(prewarm)
+    assert queue.has_waiting() is False
+    queue.put_speculation(speculation)
+    queue.put(segment)
+    assert queue.has_waiting() is True
+    assert [queue.get(), queue.get(), queue.get()] == [segment, speculation, prewarm]
+    for _ in range(3):
+        queue.task_done()
+    queue.join()
+
+
+def test_prewarm_stops_when_a_real_job_is_waiting(tmp_path) -> None:
+    """読み戻しの各段の前に通常のジョブが待っていれば、残りのモデルを読み戻さない。"""
+    from voiceime.engine import _PrewarmJob, _SegmentJob
+
+    primary = _WarmCountingTranscriber({0: "zero"})
+    engine = make_engine(tmp_path, transcriber=primary)
+    session = engine._sessions.setdefault("s1", __import__("voiceime.engine", fromlist=["_Session"])._Session("s1", None, []))
+    engine._jobs.put(_SegmentJob(session, 0, Path("0.wav")))
+    engine._prewarm(_PrewarmJob(session))
+    assert primary.warm_calls == 0
+    assert session.prewarm_timings == {}

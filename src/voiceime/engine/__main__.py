@@ -123,6 +123,12 @@ def _arguments() -> argparse.Namespace:
         default=True,
         help="発話後の短い無音で届く推測認識（speculate）を先に実行する（--no-speculateで無効）",
     )
+    parser.add_argument(
+        "--prewarm",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="しばらく使わなかった後の録音開始で、モデルのメモリを先に読み戻す（--no-prewarmで無効）",
+    )
     args = parser.parse_args()
     if args.aux_asr == "none":
         # 補助ASRが無いと3入力の形式は作れないので、採否後の1文だけを渡す形式へ戻す。
@@ -185,6 +191,7 @@ def main() -> None:
             glossary_min_score=args.glossary_min_score,
             fuzzy_alt_readings=args.glossary_fuzzy_alt_readings,
             enable_speculation=args.speculate,
+            enable_prewarm=args.prewarm,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:

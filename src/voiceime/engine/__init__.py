@@ -47,6 +47,9 @@ ASR_GLOSSARY_MAX_TERMS = 16
 ASR_GLOSSARY_MAX_CHARS = 240
 # startで受け取る画面文字列を、プロトコルの最大4,000字に切り詰める。
 SCREEN_TEXT_MAX_CHARS = 4000
+# 前回のモデル使用からこの秒数以上たった録音開始で、モデルのメモリを読み戻す。macOS は使っていない間に
+# モデルのメモリを圧縮・スワップへ追い出し、読み戻しに数秒かかる（20時間置いた後の1回目で全段が約10倍遅くなった）。
+PREWARM_IDLE_S = 60.0
 # two-passの再認識結果の選び方。既定のalwaysは従来の出力を保つ。
 TWO_PASS_POLICIES = ("always", "reading-near", "no-farther", "segment-merge")
 # 区間の元文字列と候補語の読みを比べる正規化Levenshtein類似度の下限。
@@ -101,6 +104,8 @@ class _Session:
     # 確定区間で推測結果を再利用したか、および前倒しできた見込み秒数。
     speculation_reused: bool = False
     speculation_saved_s: float = 0.0
+    # このセッションの開始時に走った読み戻し（prewarm）の段ごとの秒数。走らなかった回は空のまま。
+    prewarm_timings: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -138,6 +143,13 @@ class _SpeculationResult:
 
 
 @dataclass(frozen=True)
+class _PrewarmJob:
+    """しばらく使わなかった後の録音開始で、追い出されたモデルのメモリを先に読み戻す要求。"""
+
+    session: _Session
+
+
+@dataclass(frozen=True)
 class _FinalizeJob:
     """区間の無いセッションをworker側で整形・出力する要求。"""
 
@@ -155,6 +167,8 @@ class _JobQueue:
         self._condition = threading.Condition()
         self._normal: deque[_SegmentJob | _FinalizeJob | None] = deque()
         self._speculations: dict[tuple[str, int], _SpeculateJob] = {}
+        # 読み戻しは通常・推測のどちらも無いときだけ取り出す。待機中は最新1件だけを持つ。
+        self._prewarm: _PrewarmJob | None = None
         self._unfinished = 0
 
     def put(self, job: _SegmentJob | _FinalizeJob | None) -> None:
@@ -176,6 +190,19 @@ class _JobQueue:
             self._speculations[key] = job
             self._condition.notify()
 
+    def put_prewarm(self, job: _PrewarmJob) -> None:
+        """読み戻しジョブを積む。待機中の読み戻しがあれば置き換える。"""
+        with self._condition:
+            if self._prewarm is None:
+                self._unfinished += 1
+            self._prewarm = job
+            self._condition.notify()
+
+    def has_waiting(self) -> bool:
+        """読み戻し以外に取り出し待ちのジョブがあるかを返す（読み戻しを途中で打ち切る判断に使う）。"""
+        with self._condition:
+            return bool(self._normal or self._speculations)
+
     def drop_speculation(self, session_id: str, seq: int | None = None) -> None:
         """不要になった待機中の推測ジョブを取り除き、未完了カウントを減らす。"""
         with self._condition:
@@ -195,15 +222,18 @@ class _JobQueue:
                 if self._unfinished == 0:
                     self._condition.notify_all()
 
-    def get(self) -> _SegmentJob | _FinalizeJob | _SpeculateJob | None:
-        """次のジョブを取り出す。通常キューが空のときだけ推測ジョブを返す。"""
+    def get(self) -> _SegmentJob | _FinalizeJob | _SpeculateJob | _PrewarmJob | None:
+        """次のジョブを取り出す。通常、推測、読み戻しの順に優先する。"""
         with self._condition:
-            while not self._normal and not self._speculations:
+            while not self._normal and not self._speculations and self._prewarm is None:
                 self._condition.wait()
             if self._normal:
                 return self._normal.popleft()
-            first_key = next(iter(self._speculations))
-            return self._speculations.pop(first_key)
+            if self._speculations:
+                first_key = next(iter(self._speculations))
+                return self._speculations.pop(first_key)
+            job, self._prewarm = self._prewarm, None
+            return job
 
     def task_done(self) -> None:
         """取り出したジョブ1件の完了を通知する。"""
@@ -685,6 +715,8 @@ class RecognitionEngine:
         glossary_min_score: float = DEFAULT_MIN_SCORE,
         fuzzy_alt_readings: bool = False,
         enable_speculation: bool = True,
+        enable_prewarm: bool = True,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -728,6 +760,11 @@ class RecognitionEngine:
         self.formatter_max_glossary = formatter_max_glossary
         # 発話後の短い無音で届く推測認識を有効にするか。
         self.enable_speculation = enable_speculation
+        # しばらく使わなかった後の録音開始で、モデルのメモリを先に読み戻すか。
+        self.enable_prewarm = enable_prewarm
+        self._clock = clock
+        # 最後にモデルを使った時刻（clockの値）。起動時のwarm-upとジョブの完了で更新する。
+        self._last_model_use = clock()
         self._sessions: dict[str, _Session] = {}
         self._state_lock = threading.RLock()
         self._output_lock = threading.Lock()
@@ -768,6 +805,7 @@ class RecognitionEngine:
                 format_with_rules("音声入力", self.glossary)
             elif self.formatter_kind == "model":
                 self.formatter.format("音声入力", [])
+        self._last_model_use = self._clock()
 
     def serve(self, source: Iterable[str], output: TextIO) -> None:
         """warm-up後にreadyを返し、入力を処理してworkerの結果をすべて出力する。"""
@@ -855,13 +893,19 @@ class RecognitionEngine:
                 previous.cancelled = True
                 previous.speculations.clear()
                 self._jobs.drop_speculation(session_id)
-            self._sessions[session_id] = _Session(
+            session = self._sessions[session_id] = _Session(
                 session_id,
                 app_name,
                 self.glossary,
                 screen_text=screen_text,
                 screen_glossary=screen_glossary,
             )
+            # 前回のモデル使用から PREWARM_IDLE_S 以上たっていれば、話している間に読み戻しを済ませる。
+            # 時刻をここで進め、続けて start が来ても読み戻しを重ねて積まない。
+            now = self._clock()
+            if self.enable_prewarm and now - self._last_model_use >= PREWARM_IDLE_S:
+                self._last_model_use = now
+                self._jobs.put_prewarm(_PrewarmJob(session))
 
     def _enqueue_segment(self, message: dict) -> None:
         """区間をセッションへ登録し、ASR workerへ順次送る。"""
@@ -1004,9 +1048,39 @@ class RecognitionEngine:
                 if isinstance(job, _SpeculateJob):
                     self._transcribe_speculation(job)
                     continue
+                if isinstance(job, _PrewarmJob):
+                    self._prewarm(job)
+                    continue
                 self._transcribe_segment(job)
             finally:
+                if job is not None:
+                    self._last_model_use = self._clock()
                 self._jobs.task_done()
+
+    def _prewarm(self, job: _PrewarmJob) -> None:
+        """主ASR・補助ASR・整形器に短い入力を1回ずつ通し、追い出されたモデルのメモリを読み戻す。
+
+        結果は捨てる。起動時の warm_up と同じ入力を使うので、整形器の前置きのキャッシュの状態も
+        起動直後と同じになり、後続の出力は変わらない。通常・推測のジョブが届いたら、その段の後で打ち切る
+        （そのジョブが同じモデルを使うので、残りの読み戻しは要らない）。失敗は警告だけにする。
+        """
+        audio = np.zeros(16000, dtype=np.float32)
+        stages: list[tuple[str, Callable[[], object]]] = [("asr_first_pass", lambda: self.transcriber.transcribe(audio, None))]
+        if self.aux_transcriber is not None:
+            stages.append(("asr_aux", lambda: self.aux_transcriber.transcribe(audio, None)))
+        if self.formatter_kind == "model":
+            stages.append(("format_model", lambda: self.formatter.format("音声入力", [])))
+        timings: dict[str, float] = {}
+        for stage, run in stages:
+            # 区間の処理が先に済み、録音がもう終わっている場合も読み戻しは要らない（結果は出し終えている）。
+            if self._jobs.has_waiting() or job.session.finish_at is not None:
+                break
+            try:
+                with redirect_stdout(sys.stderr), _measure(timings, stage):
+                    run()
+            except Exception:
+                logger.warning("読み戻し（%s）に失敗しました", stage, exc_info=True)
+        job.session.prewarm_timings.update(timings)
 
     def _transcribe_speculation(self, job: _SpeculateJob) -> None:
         """推測用WAVを先に認識し、確定前の最新世代であれば再利用候補として保存する。"""
@@ -1202,6 +1276,8 @@ class RecognitionEngine:
                 )
                 for stage, elapsed in stages.items()
             }
+            for stage, elapsed in session.prewarm_timings.items():
+                timings_payload[f"prewarm.{stage}"] = elapsed
             if session.speculation_requested:
                 timings_payload["finalize.speculation_reused"] = session.speculation_reused
                 timings_payload["finalize.speculation_saved_s"] = session.speculation_saved_s
