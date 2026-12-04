@@ -49,6 +49,7 @@ CodexとAntigravityはそれぞれ0/2から2/2、Qwen3は0/2から1/2になっ�
 
 ## 計算機と現在地
 
-- `ssh cvlab-michiru` は `michiru` ユーザーで接続できる。指定の `/home/michiru/marutani15/MVA2027` は書き込み可能で、確認時の空きは9.3 GB。RTX 3090が4枚あり、GPU 0は他ユーザーが使用中、GPU 1〜3に計算プロセスはなかった。
+- `ssh cvlab-michiru` は `michiru` ユーザーで接続できる。指定の `/home/michiru/marutani15/MVA2027` は書き込み可能。最初の環境確認ではRTX 3090が4枚あり、GPU 0は他ユーザーが使用中、GPU 1〜3に計算プロセスはなかった。
+- ディスク拡張後、Macから `/home/michiru/marutani15/MVA2027/voiceIME` へ直接転送した。現行の学習用重みは `models/formatter/f1011-w33/hf/`、共通の辞書と学習・評価テキストは `data/text/`、合成音声72件とその正解は `data/personal-ai-vocabulary/pilot/`。本人の録音やアプリ履歴は転送対象に含めていない。上記のディレクトリを起点に `sha256sum --strict -c transfer-checks/mac-source.sha256` で転送した89ファイルを照合できる。確認時は全件一致し、転送後の空き容量は659 GBだった。
 - GPUを使わない環境確認を一回限りのユーザータイマー `voiceime-preflight-aEk3kf` で実行し、正常終了を確認した。ログは指定ディレクトリ内の `voiceime-preflight-aEk3kf/preflight.log`。既存の `machinelearning-images:ca-updated` はPython 3.9.7、PyTorch 1.13.1で、Transformersなどの学習依存が入っていない。既存の学習キューは未確認。GPUジョブおよび学習の投入は未実施。
 - Qwenなどの候補選択を改善できるかを先に調べる。整形の追加学習は候補があっても落とす例に絞って検討し、学習環境と新しいデータ条件を確認する。最初の学習案は空いているGPU1枚で1本。
