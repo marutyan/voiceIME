@@ -1,6 +1,6 @@
 # 普段のAI・深層学習・CV用語に合わせる評価と学習の案
 
-状態は初回の実験投入前まで準備完了。学習と正式評価は未実行。投入条件は末尾を参照。
+初回の学習をmichiruのGPU 3に投入済み。正式評価は未実行。学習条件と実行記録は末尾を参照。
 
 ## 現行の評価で分かる範囲
 
@@ -77,15 +77,18 @@ CodexとAntigravityはそれぞれ0/2から2/2、Qwen3は0/2から1/2になっ�
 
 michiruの作業先は `/home/michiru/marutani15/MVA2027/voiceIME/personal-tuning-v1`。Python 3.12.12、PyTorch 2.11.0+cu128、Transformers 5.23.0、Accelerate 1.16.0を専用の仮想環境に用意した。Macから送った基盤モデルと学習・開発データがSHA-256で一致。現地のCPU上で全712行のトークン化と、基盤モデルによる開発用1件の損失計算を確認した（学習最大572、開発最大417トークン）。ログは `logs/setup.log` と `logs/preflight.log`。
 
-承認後、michiruで次を実行する。投入時に空きGPUを再確認し、先に利用者がいるGPUへ割り当てない。実行中に他の利用者が来た場合は自分の学習プロセスのみ止め、空きを待つ。試行ごとに別の出力先を使う。
+承認を受け、2026-12-04 19:59 JSTにmichiruで次を実行した。GPU 3に使用中のプロセスがないことを確認して開始した。実行中に他の利用者が来た場合は自分の学習プロセスのみ止め、同じGPUが空くのを待つ。試行ごとに別の出力先を使う。
 
 ```bash
 work=/home/michiru/marutani15/MVA2027/voiceIME/personal-tuning-v1
 systemd-run --user --unit=voiceime-personal-v1 \
-  --property=RuntimeMaxSec=14h --property=TimeoutStopSec=25s \
+  --property=RuntimeMaxSec=14h --property=TimeoutStopSec=25s --property=UMask=0077 \
+  --property="WorkingDirectory=$work" \
   --property="StandardOutput=append:$work/logs/queue.log" \
   --property="StandardError=append:$work/logs/queue.log" \
-  /usr/bin/python3 -B "$work/code/runs/personal-ai-vocabulary/job.py" run "$work"
+  /usr/bin/python3 -B "$work/code/runs/personal-ai-vocabulary/job.py" run "$work" --gpu 3
 ```
+
+初回の学習ログは `logs/train-20261204T105930260743.log`、出力先は `outputs/20261204T105930260743/`。キューのログは `logs/queue.log`。
 
 手元のMacでは `runs/personal-ai-vocabulary/` の台本生成、認識記録、データ組み立て、採点を使用した。正式評価の台本と音声は `data/personal-ai-vocabulary/michiru-v1/test-scripted.jsonl` と `test-audio/`。各条件の出力は既存の `runs/engine-multiasr/scripts/bench_engine.py`（入力形式 `d`、補助ASR `qwen3-asr-0.6b-8bit`、候補上限48、同じ4bit化手順）で生成し、`runs/personal-ai-vocabulary/score.py` で採点する。

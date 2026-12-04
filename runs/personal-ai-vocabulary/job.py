@@ -86,12 +86,12 @@ def stop(proc: subprocess.Popen) -> None:
         proc.wait()
 
 
-def train_on_free_gpu(root: Path) -> int:
+def train_on_free_gpu(root: Path, indices: tuple[int, ...]) -> int:
     """空きを再確認して1枚で学習する。他の所有者が現れたら停止し、順番待ちに戻る。"""
     queue_deadline = time.monotonic() + QUEUE_TIMEOUT
     remaining = TRAIN_TIMEOUT
     while time.monotonic() < queue_deadline and remaining > 0:
-        for index in (3, 2, 1, 0):
+        for index in indices:
             with (root / "queue" / f"gpu-{index}.lock").open("a") as lock:
                 try:
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -137,6 +137,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("check", "run"))
     parser.add_argument("root", type=Path)
+    parser.add_argument("--gpu", type=int, choices=range(4), help="指定したGPUだけが空くのを待つ")
     args = parser.parse_args()
     root = args.root.resolve()
     command = train_command(root, root / "outputs" / "unused")
@@ -148,9 +149,10 @@ def main() -> None:
                        cwd=root, env=environment(root), check=True)
         return
     os.umask(0o077)
+    indices = (args.gpu,) if args.gpu is not None else (3, 2, 1, 0)
     with (root / "queue" / "experiment.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        raise SystemExit(train_on_free_gpu(root))
+        raise SystemExit(train_on_free_gpu(root, indices))
 
 
 if __name__ == "__main__":
