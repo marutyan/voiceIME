@@ -57,6 +57,8 @@ public enum EngineScreenText {
 
 /// アプリから認識エンジンへ標準入力で送る1行JSONメッセージ。
 public enum EngineCommand: Sendable, Equatable {
+    /// 復帰時に、録音を伴わず認識・整形モデルの読み戻しを求める。
+    case prewarm
     case start(sessionId: String, app: TargetAppInfo, screenText: String? = nil)
     case segment(sessionId: String, seq: Int, wavPath: String)
     /// 発話後の短い無音時点で開いている区間の認識を先に始めるための推測要求。
@@ -80,6 +82,8 @@ extension EngineCommand: Encodable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         switch self {
+        case .prewarm:
+            try container.encode("prewarm", forKey: .type)
         case let .start(sessionId, app, screenText):
             try container.encode("start", forKey: .type)
             try container.encode(sessionId, forKey: .sessionId)
@@ -114,10 +118,18 @@ extension EngineCommand: Encodable {
 public struct EngineReadyEvent: Codable, Sendable, Equatable {
     public let asr: String?
     public let formatter: String?
+    public let supportsPrewarm: Bool?
 
-    public init(asr: String? = nil, formatter: String? = nil) {
+    private enum CodingKeys: String, CodingKey {
+        case asr
+        case formatter
+        case supportsPrewarm = "supports_prewarm"
+    }
+
+    public init(asr: String? = nil, formatter: String? = nil, supportsPrewarm: Bool? = nil) {
         self.asr = asr
         self.formatter = formatter
+        self.supportsPrewarm = supportsPrewarm
     }
 }
 

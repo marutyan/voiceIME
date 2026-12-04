@@ -127,7 +127,7 @@ def _arguments() -> argparse.Namespace:
         "--prewarm",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="しばらく使わなかった後の録音開始で、モデルのメモリを先に読み戻す（--no-prewarmで無効）",
+        help="しばらく使わなかった後の復帰または録音開始で、モデルのメモリを読み戻す（--no-prewarmで無効）",
     )
     args = parser.parse_args()
     if args.aux_asr == "none":

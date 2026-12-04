@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import XCTest
 import os
@@ -413,6 +414,60 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertTrue(remaining.isEmpty, "一時WAVが残っています: \(remaining)")
 
         await coordinator.stop()
+    }
+
+    /// Mac本体と画面の復帰を受け、エンジンが録音待機中のときだけ読み戻しを依頼する。
+    func testWakeRequestsModelPrewarmOnlyWhileEngineIsReadyAndIdle() async throws {
+        try await verifyWakeRequests(engineBehavior: "normal", expectedCount: 2)
+        try await verifyWakeRequests(engineBehavior: "legacy_ready", expectedCount: 0)
+    }
+
+    /// 復帰時の読み戻しに対応するエンジンと旧版の両方で、録音の前後に届く通知を試す。
+    private func verifyWakeRequests(engineBehavior: String, expectedCount: Int) async throws {
+        let logFile = tempDir.appendingPathComponent("wake-\(engineBehavior).log")
+        let recorder = MockAudioRecorder()
+        let coordinator = AppCoordinator(
+            engineClient: try makeEngineClient(behavior: engineBehavior, logFile: logFile),
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: MockNotifier(),
+            timingRecorder: MockAppTimingRecorder(),
+            tempDirectory: tempDir.appendingPathComponent("wake-wavs", isDirectory: true),
+            userDefaults: nil
+        )
+        let ready = expectation(description: "engine ready")
+        var becameReady = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady, state.iconState == .idle, state.statusText == "待機中" {
+                becameReady = true
+                ready.fulfill()
+            }
+        }
+
+        let workspace = NSWorkspace.shared
+        let notifications = workspace.notificationCenter
+        coordinator.start()
+        notifications.post(name: NSWorkspace.didWakeNotification, object: workspace)
+        await fulfillment(of: [ready], timeout: 5)
+        coordinator.onUIStateChange = nil
+
+        notifications.post(name: NSWorkspace.didWakeNotification, object: workspace)
+        notifications.post(name: NSWorkspace.screensDidWakeNotification, object: workspace)
+        XCTAssertFalse(recorder.isStarted)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertTrue(recorder.isStarted)
+        notifications.post(name: NSWorkspace.didWakeNotification, object: workspace)
+        await coordinator.stop()
+        notifications.post(name: NSWorkspace.screensDidWakeNotification, object: workspace)
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let prewarmRequests = messages.filter { $0["type"] as? String == "prewarm" }
+        XCTAssertEqual(prewarmRequests.count, expectedCount)
+        XCTAssertTrue(prewarmRequests.allSatisfy { $0.count == 1 })
     }
 
     func testEngineErrorWithRawTextPastesRawTextAndNotifies() async throws {

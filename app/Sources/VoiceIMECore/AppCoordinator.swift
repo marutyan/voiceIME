@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import os
 
@@ -220,6 +221,7 @@ public final class AppCoordinator {
     private var hotkeyStarted = false
     private var permissionRetryTask: Task<Void, Never>?
     private var startupPermissionTask: Task<Void, Never>?
+    private var wakeObservers: [NSObjectProtocol] = []
     private var overlayStateMachine: OverlayStateMachine
     private var overlayAutoHideTask: Task<Void, Never>?
 
@@ -326,6 +328,7 @@ public final class AppCoordinator {
         ensureTempDirectory()
         notifier.requestAuthorizationIfAvailable()
         engineClient.start()
+        startWakeObservation()
 
         let permissions = permissionChecker.currentStatus()
         hotkeyStarted = hotkeyMonitor.start()
@@ -347,6 +350,7 @@ public final class AppCoordinator {
 
     /// ホットキー監視と認識エンジンを安全に停止し、残っている一時ファイルを消す。
     public func stop() async {
+        stopWakeObservation()
         startupPermissionTask?.cancel()
         startupPermissionTask = nil
         permissionRetryTask?.cancel()
@@ -373,6 +377,7 @@ public final class AppCoordinator {
 
     /// `NSApplicationDelegate.applicationWillTerminate` から呼ぶ同期停止処理。
     public func stopSynchronouslyForAppTermination() {
+        stopWakeObservation()
         startupPermissionTask?.cancel()
         startupPermissionTask = nil
         permissionRetryTask?.cancel()
@@ -395,6 +400,39 @@ public final class AppCoordinator {
 
         cleanupAllTempFiles()
         engineClient.stopSynchronouslyForAppTermination()
+    }
+
+    /// Mac本体と画面の復帰を受け、録音前にモデルの読み戻しを依頼する。
+    private func startWakeObservation() {
+        guard wakeObservers.isEmpty else { return }
+        let workspace = NSWorkspace.shared
+        wakeObservers = [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification].map { name in
+            workspace.notificationCenter.addObserver(forName: name, object: workspace, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.prepareModelsAfterWake()
+                }
+            }
+        }
+    }
+
+    /// アプリの停止後に復帰通知を受け取らないよう、監視を解除する。
+    private func stopWakeObservation() {
+        let center = NSWorkspace.shared.notificationCenter
+        for observer in wakeObservers {
+            center.removeObserver(observer)
+        }
+        wakeObservers.removeAll()
+    }
+
+    /// 対応を通知した待機中のエンジンにだけ先読みを求め、直近の実行との重複判定はエンジンに任せる。
+    private func prepareModelsAfterWake() {
+        guard case let .ready(info) = engineClient.state, info.supportsPrewarm == true,
+              !sessionState.isBusy else { return }
+        do {
+            try engineClient.send(.prewarm)
+        } catch {
+            Self.logger.debug("復帰後のモデル読み戻しを送れませんでした")
+        }
     }
 
     /// 起動キー方式を切り替えて設定を保存する。

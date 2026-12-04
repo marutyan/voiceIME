@@ -35,7 +35,10 @@ def main() -> int:
             return 42
 
     behavior = os.environ.get("FAKE_ENGINE_BEHAVIOR", "normal")
-    emit({"type": "ready", "asr": "fake-asr-v1", "formatter": "fake-fmt-v1"})
+    ready = {"type": "ready", "asr": "fake-asr-v1", "formatter": "fake-fmt-v1"}
+    if behavior != "legacy_ready":
+        ready["supports_prewarm"] = True
+    emit(ready)
 
     sessions: dict[str, dict] = {}
 

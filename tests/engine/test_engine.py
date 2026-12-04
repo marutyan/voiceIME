@@ -154,7 +154,7 @@ def test_ready_precedes_buffered_requests_and_segments_join_by_seq(tmp_path):
         ],
     )
 
-    assert events[0] == {"type": "ready", "asr": "fake-asr", "formatter": "none"}
+    assert events[0] == {"type": "ready", "asr": "fake-asr", "formatter": "none", "supports_prewarm": True}
     result = next(event for event in events if event["type"] == "result")
     assert result["raw_text"] == "zeroone"
     assert result["text"] == "zeroone"
@@ -2004,6 +2004,50 @@ def test_prewarm_failure_does_not_affect_session(tmp_path) -> None:
     assert result["text"] == "PyTorch。"
 
 
+@pytest.mark.parametrize("enable", [True, False])
+def test_wake_prewarm_only_runs_once_after_idle_and_before_recording(tmp_path, enable) -> None:
+    """復帰の要求が続いても録音前に一度だけ準備し、録音や履歴を作らない。"""
+    now = [0.0]
+    primary = _WarmCountingTranscriber({0: "パイトーチ"})
+    auxiliary = _WarmCountingTranscriber({0: "PyTorch"})
+    formatter = FakeFormatter("PyTorch。")
+    engine = make_engine(
+        tmp_path, transcriber=primary, aux_transcriber=auxiliary,
+        formatter_kind="model", formatter=formatter, formatter_input="d",
+        enable_prewarm=enable, clock=lambda: now[0],
+    )
+
+    def requests():
+        now[0] = 59.0
+        yield {"type": "prewarm"}
+        engine._jobs.join()
+        assert primary.warm_calls == 1
+
+        now[0] = 61.0
+        yield {"type": "prewarm"}
+        yield {"type": "prewarm"}
+        engine._jobs.join()
+        assert primary.warm_calls == auxiliary.warm_calls == 1 + enable
+        assert formatter.calls == 1 + enable
+        assert not engine._sessions
+        assert engine.history_path.stat().st_size == 0
+
+        yield {"type": "start", "session_id": "s1"}
+        now[0] += 61.0
+        yield {"type": "prewarm"}
+        engine._jobs.join()
+        assert primary.warm_calls == 1 + enable
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    assert [event["type"] for event in events] == ["ready", "partial", "result"]
+    assert events[0]["supports_prewarm"] is enable
+    assert events[-1]["raw_text"] == "パイトーチ" and events[-1]["text"] == "PyTorch。"
+    assert not any(key.startswith("prewarm.") for key in events[-1]["timings"])
+
+
 def test_idle_prewarm_runs_asrs_together_and_skips_formatter_when_audio_arrives(tmp_path) -> None:
     """両ASRの準備が同時に進み、短い発話が届いたら整形器を実音声の結果にだけ使う。"""
     now = [0.0]
@@ -2084,6 +2128,7 @@ def test_prewarm_stops_when_a_real_job_is_waiting(tmp_path) -> None:
     engine = make_engine(tmp_path, transcriber=primary)
     session = engine._sessions.setdefault("s1", __import__("voiceime.engine", fromlist=["_Session"])._Session("s1", None, []))
     engine._jobs.put(_SegmentJob(session, 0, Path("0.wav")))
+    engine._prewarm(_PrewarmJob(None))
     engine._prewarm(_PrewarmJob(session))
     assert primary.warm_calls == 0
     assert session.prewarm_timings == {}

@@ -47,7 +47,7 @@ ASR_GLOSSARY_MAX_TERMS = 16
 ASR_GLOSSARY_MAX_CHARS = 240
 # startで受け取る画面文字列を、プロトコルの最大4,000字に切り詰める。
 SCREEN_TEXT_MAX_CHARS = 4000
-# 前回のモデル使用からこの秒数以上たった録音開始で、モデルのメモリを読み戻す。macOS は使っていない間に
+# 前回のモデル使用からこの秒数以上たった復帰時または録音開始時に、モデルのメモリを読み戻す。macOS は使っていない間に
 # モデルのメモリを圧縮・スワップへ追い出し、読み戻しに数秒かかる（20時間置いた後の1回目で全段が約10倍遅くなった）。
 PREWARM_IDLE_S = 60.0
 # two-passの再認識結果の選び方。既定のalwaysは従来の出力を保つ。
@@ -55,6 +55,13 @@ TWO_PASS_POLICIES = ("always", "reading-near", "no-farther", "segment-merge")
 # 区間の元文字列と候補語の読みを比べる正規化Levenshtein類似度の下限。
 # valで0.60〜0.80を整形まで通して比べ、CERが最も低い0.80を選んだ（docs/experiments/2026-11-22-segment-merge.md）。
 SEGMENT_MERGE_MIN_READING_SIMILARITY = 0.80
+
+
+def _idle_clock() -> float:
+    """macOSではスリープ中の時間も含め、前回モデルを使ってからの経過を測る。"""
+    if sys.platform == "darwin":
+        return time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
+    return time.monotonic()
 
 
 @contextmanager
@@ -144,9 +151,9 @@ class _SpeculationResult:
 
 @dataclass(frozen=True)
 class _PrewarmJob:
-    """しばらく使わなかった後の録音開始で、追い出されたモデルのメモリを先に読み戻す要求。"""
+    """休止後にモデルを読み戻す要求。復帰通知からの要求には録音セッションがない。"""
 
-    session: _Session
+    session: _Session | None
 
 
 @dataclass(frozen=True)
@@ -716,7 +723,7 @@ class RecognitionEngine:
         fuzzy_alt_readings: bool = False,
         enable_speculation: bool = True,
         enable_prewarm: bool = True,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = _idle_clock,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -771,6 +778,7 @@ class RecognitionEngine:
         self._history_lock = threading.Lock()
         self._jobs = _JobQueue()
         self._worker: threading.Thread | None = None
+        self._closing = False
         self._transcriber_closed = False
         self._output: TextIO | None = None
         self._prepare_history()
@@ -812,7 +820,10 @@ class RecognitionEngine:
         self._output = output
         try:
             self.warm_up()
-            self._write_event({"type": "ready", "asr": self.asr_name, "formatter": self.formatter_name})
+            self._write_event({
+                "type": "ready", "asr": self.asr_name, "formatter": self.formatter_name,
+                "supports_prewarm": self.enable_prewarm,
+            })
             self._worker = threading.Thread(target=self._work, name="voiceime-asr", daemon=True)
             self._worker.start()
             for line in source:
@@ -835,6 +846,8 @@ class RecognitionEngine:
         message_type = message.get("type")
         if message_type == "start":
             self._start_session(message)
+        elif message_type == "prewarm":
+            self._request_prewarm()
         elif message_type == "segment":
             self._enqueue_segment(message)
         elif message_type == "speculate":
@@ -852,6 +865,7 @@ class RecognitionEngine:
     def close(self) -> None:
         """未完了セッションを破棄し、finish済みの要求を完了してworkerを閉じる。"""
         with self._state_lock:
+            self._closing = True
             for session_id, session in list(self._sessions.items()):
                 if session.finish_at is None:
                     session.cancelled = True
@@ -900,10 +914,16 @@ class RecognitionEngine:
                 screen_text=screen_text,
                 screen_glossary=screen_glossary,
             )
-            # 前回のモデル使用から PREWARM_IDLE_S 以上たっていれば、話している間に読み戻しを済ませる。
-            # 時刻をここで進め、続けて start が来ても読み戻しを重ねて積まない。
+            self._request_prewarm(session)
+
+    def _request_prewarm(self, session: _Session | None = None) -> None:
+        """最後のモデル使用から間が空いていれば、次の音声入力に備えて読み戻しを一つだけ積む。"""
+        with self._state_lock:
+            if not self.enable_prewarm or self._closing or (session is None and self._sessions):
+                return
             now = self._clock()
-            if self.enable_prewarm and now - self._last_model_use >= PREWARM_IDLE_S:
+            if now - self._last_model_use >= PREWARM_IDLE_S:
+                # 復帰通知と録音開始が続いても、同じ読み戻しを重ねない。
                 self._last_model_use = now
                 self._jobs.put_prewarm(_PrewarmJob(session))
 
@@ -1054,7 +1074,8 @@ class RecognitionEngine:
                 self._transcribe_segment(job)
             finally:
                 if job is not None:
-                    self._last_model_use = self._clock()
+                    with self._state_lock:
+                        self._last_model_use = self._clock()
                 self._jobs.task_done()
 
     def _prewarm(self, job: _PrewarmJob) -> None:
@@ -1062,31 +1083,37 @@ class RecognitionEngine:
         session = job.session
         if not self._can_prewarm(session):
             return
+        timings = session.prewarm_timings if session is not None else {}
+        started_at = time.perf_counter()
         # 起動時と同じ無音を使う。補助ASRと整形器は通常の認識と同じスレッド上で直列に動かす。
         audio = np.zeros(16000, dtype=np.float32)
         with redirect_stdout(sys.stderr):
             try:
                 if self.aux_transcriber is None:
-                    with _measure(session.prewarm_timings, "asr_first_pass"):
+                    with _measure(timings, "asr_first_pass"):
                         self.transcriber.transcribe(audio, None)
                 else:
                     self._run_with_aux(
-                        lambda: self.transcriber.transcribe(audio, None), audio, session.prewarm_timings
+                        lambda: self.transcriber.transcribe(audio, None), audio, timings
                     )
             except Exception:
                 logger.warning("主ASRの読み戻しに失敗しました", exc_info=True)
 
             if self.formatter_kind == "model" and self._can_prewarm(session):
                 try:
-                    with _measure(session.prewarm_timings, "format_model"):
+                    with _measure(timings, "format_model"):
                         self.formatter.format("音声入力", [])
                 except Exception:
                     logger.warning("整形モデルの読み戻しに失敗しました", exc_info=True)
+        if session is None:
+            logger.info("復帰後のモデル読み戻しにかかった時間 %.3f秒", time.perf_counter() - started_at)
 
-    def _can_prewarm(self, session: _Session) -> bool:
+    def _can_prewarm(self, session: _Session | None) -> bool:
         """次の読み戻しより音声の処理を優先し、既に終了・取消された録音では追加の推論を始めない。"""
         with self._state_lock:
-            return not session.cancelled and session.finish_at is None and not self._jobs.has_waiting()
+            if self._closing or self._jobs.has_waiting():
+                return False
+            return session is None or (not session.cancelled and session.finish_at is None)
 
     def _transcribe_speculation(self, job: _SpeculateJob) -> None:
         """推測用WAVを先に認識し、確定前の最新世代であれば再利用候補として保存する。"""

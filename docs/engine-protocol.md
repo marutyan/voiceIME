@@ -18,6 +18,7 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 ## アプリからエンジンへ
 
 ```json
+{"type": "prewarm"}
 {"type": "start", "session_id": "s-0001", "app": {"bundle_id": "com.apple.dt.Xcode", "name": "Xcode"}}
 {"type": "segment", "session_id": "s-0001", "seq": 0, "wav_path": "/tmp/voiceime/s-0001-0.wav"}
 {"type": "finish", "session_id": "s-0001", "mode": "formatted"}
@@ -25,6 +26,7 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 {"type": "shutdown"}
 ```
 
+- `prewarm`：Mac本体または画面のスリープ復帰時に、アプリが待機中なら送る。最後のモデル使用から60秒以上たっていれば、認識と整形のモデルを読み戻す。音声やセッションIDは送らず、エンジンからの応答や履歴も作らない。復帰通知が重なっても読み戻しは一度だけ行う。
 - `start`：録音を始めた時点で送る。エンジンはこれを受けて、整形用LLMの準備（KVキャッシュの用意など）を始めてよい。任意の欄`screen_text`（文字列、最大4,000字）に、録音開始時に前面ウィンドウを文字認識した結果を入れる。エンジンはこれを用語のヒントに使う（用語集の`surface`が画面に現れた語を優先してASRへ渡し、整形LLMへの参考にも加える）。画面の文字は履歴に保存しない。
 - `segment`：区間を確定するたびに送る。`seq`は0から連番。エンジンは受け取った区間から順に認識を進める。
 - `finish`：キーを離した時点で、最後の区間を送った直後に送る。`mode`は`formatted`（整形する）か`raw`（整形せず認識結果だけ返す）。
@@ -33,13 +35,13 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 ## エンジンからアプリへ
 
 ```json
-{"type": "ready", "asr": "haas-ja-v1.0-q8_0", "formatter": "qwen3.5-0.8b-ft-4bit"}
+{"type": "ready", "asr": "haas-ja-v1.0-q8_0", "formatter": "qwen3.5-0.8b-ft-4bit", "supports_prewarm": true}
 {"type": "partial", "session_id": "s-0001", "seq": 0, "text": "えーと パイトーチの"}
 {"type": "result", "session_id": "s-0001", "raw_text": "えーと パイトーチのデータローダーで", "text": "PyTorchのDataLoaderで", "format_ok": true, "asr_latency_s": 0.12, "format_latency_s": 0.18, "total_latency_s": 0.31}
 {"type": "error", "session_id": "s-0001", "message": "..."}
 ```
 
-- `ready`：モデルの読み込みとwarm-upを終えた時点で一度だけ送る。アプリはこれを受けるまで録音を受け付けない。
+- `ready`：モデルの読み込みとwarm-upを終えた時点で一度だけ送る。アプリはこれを受けるまで録音を受け付けない。`supports_prewarm`が`true`のときだけ、アプリは復帰時に`prewarm`を送る。
 - `partial`：区間ごとの認識結果（表示用、任意）。
 - `result`：`finish`の後に一度だけ送る。`text`は貼り付ける文。整形に失敗した場合や出力の検査に落ちた場合は、`format_ok`を`false`にし、`text`には`raw_text`を入れる。
 - `total_latency_s`：`finish`を受けてから`result`を送るまでの時間。
