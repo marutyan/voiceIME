@@ -218,19 +218,17 @@ public final class SystemTargetProvider: TargetProviding {
             return nil
         }
 
-        // アプリによってはフォーカス要素を返さない。アプリ名は認識の参考に残し、入力欄は不明として扱う。
         let axApp = AXUIElementCreateApplication(pid)
-        var focusedValue: CFTypeRef?
-        let status = AXUIElementCopyAttributeValue(
-            axApp,
-            kAXFocusedUIElementAttribute as CFString,
-            &focusedValue
-        )
-        let focusedHandle = status == .success ? focusedValue.map(FocusedElementHandle.init) : nil
-        var point: Int?
-        if captureInsertionPoint, let focusedValue, CFGetTypeID(focusedValue) == AXUIElementGetTypeID() {
-            point = insertionPoint(in: focusedValue as! AXUIElement)
+        let system = AXUIElementCreateSystemWide()
+        var focused = focusedElement(in: axApp, ownedBy: pid) ?? focusedElement(in: system, ownedBy: pid)
+        if focused == nil, captureInsertionPoint, app.bundleIdentifier == "com.google.Chrome" {
+            // Chromeはアプリの役割を読むと、必要に応じてWebコンテンツのアクセシビリティを有効にする。
+            var role: CFTypeRef?
+            if AXUIElementCopyAttributeValue(axApp, kAXRoleAttribute as CFString, &role) == .success {
+                focused = focusedElement(in: axApp, ownedBy: pid) ?? focusedElement(in: system, ownedBy: pid)
+            }
         }
+        let point = captureInsertionPoint ? focused.flatMap { insertionPoint(in: $0) } : nil
         // AXの問い合わせ中に前面アプリが変わった場合、古いフォーカスを現在の入力先として返さない。
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
             return nil
@@ -240,9 +238,24 @@ public final class SystemTargetProvider: TargetProviding {
             pid: pid,
             bundleId: app.bundleIdentifier,
             appName: app.localizedName,
-            focusedElement: focusedHandle,
+            focusedElement: focused.map(FocusedElementHandle.init),
             insertionPoint: point
         )
+    }
+
+    /// 実際のフォーカス要素を取得する。他のアプリの要素や要素以外の値を入力先に使わない。
+    private func focusedElement(in source: AXUIElement, ownedBy expectedPID: pid_t) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(source, kAXFocusedUIElementAttribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else {
+            return nil
+        }
+        let element = value as! AXUIElement
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success, pid == expectedPID else {
+            return nil
+        }
+        return element
     }
 
     /// 編集欄の選択範囲からカーソル位置だけを読む。直接入力で既存の文を置き換えないため、選択中や保護された欄は除く。
