@@ -1,6 +1,6 @@
 # 普段のAI・深層学習・CV用語に合わせる評価と学習の案
 
-状態は予備評価完了。正式評価の条件と追加学習の投入は、予備評価の結果を踏まえて確認する。
+状態は初回の実験投入前まで準備完了。学習と正式評価は未実行。投入条件は末尾を参照。
 
 ## 現行の評価で分かる範囲
 
@@ -58,4 +58,34 @@ CodexとAntigravityはそれぞれ0/2から2/2、Qwen3は0/2から1/2になっ�
 - `ssh cvlab-michiru` は `michiru` ユーザーで接続できる。指定の `/home/michiru/marutani15/MVA2027` は書き込み可能。最初の環境確認ではRTX 3090が4枚あり、GPU 0は他ユーザーが使用中、GPU 1〜3に計算プロセスはなかった。
 - ディスク拡張後、Macから `/home/michiru/marutani15/MVA2027/voiceIME` へ直接転送した。現行の学習用重みは `models/formatter/f1011-w33/hf/`、共通の辞書と学習・評価テキストは `data/text/`、合成音声72件とその正解は `data/personal-ai-vocabulary/pilot/`。本人の録音やアプリ履歴は転送対象に含めていない。上記のディレクトリを起点に `sha256sum --strict -c transfer-checks/mac-source.sha256` で転送した89ファイルを照合できる。確認時は全件一致し、転送後の空き容量は659 GBだった。
 - GPUを使わない環境確認を一回限りのユーザータイマー `voiceime-preflight-aEk3kf` で実行し、正常終了を確認した。ログは指定ディレクトリ内の `voiceime-preflight-aEk3kf/preflight.log`。既存の `machinelearning-images:ca-updated` はPython 3.9.7、PyTorch 1.13.1で、Transformersなどの学習依存が入っていない。既存の学習キューは未確認。GPUジョブおよび学習の投入は未実施。
-- Qwenなどの候補選択の改善と、頻用語に絞った辞書・例文の準備が次の作業。最初の学習案はmichiruの空いているGPU1枚で1本。
+
+## 初回の投入条件
+
+仮説は、頻用語に絞った辞書と整形学習で、候補に入った研究用語の表記を改善しつつ、一般会話の誤挿入を抑えられること。対象は36語で、AI製品・モデル、深層学習、CVから12語ずつ。Qwenは本人の読みが未確認なので、想定した読みを複数入れた。
+
+| 分割 | 件数と入力 |
+| --- | --- |
+| 学習 | 598件。新規音声の認識結果219件、既存の一般会話の認識結果360件、辞書内の語だけを含む既存の合成テキスト19件 |
+| 開発 | 114件。学習と別の文型・音声で作った74件、既存の一般会話の認識結果40件 |
+| 最終評価 | Macに置いた新規の合成音声330件。優先3群で108件ずつ、近音・一般会話6件。別に、既存の一般会話150件と本人録音で回帰を確認 |
+
+学習と開発に使う新規音声は、実際のHaas-jaとQwen3-ASRに通した。旧一般文は保存済みの認識結果を使い、整形候補だけを36語の辞書から選び直した。今回の辞書外にある英字語や関数名を含む教師文は採用しない。3分割で正規化後の正解文に重複がないことを確認した。本人録音はMacでの確認に限る。
+
+学習はVoiceIME向けに学習する前の `Qwen/Qwen3.5-0.8B`（revision `2fc06364715b967f1860aea9cf38778875588b17`）から、既存の学習器で整形モデルの全パラメータを更新する。seed 0、2 epoch、実効バッチ16、学習率1e-5、最大1,024トークン、整形用語上限48。25 stepごとに開発集合の損失を計算し、最小のcheckpointを選ぶ。最初の1本のGPU使用はRTX 3090を1枚、累計最大2時間。GPU上の所要時間とピークVRAMは未測定。初回はPyTorchの標準実装を使い、CPUの事前確認では高速化カーネルが未導入の警告が出た。
+
+現行版、辞書だけ変更した版、学習版を同じ音声で比較する。主指標は各群の正しい表記の割合とその等重み平均。現行比で平均3ポイント以上の改善、各群で現行水準以上、一般会話での誤挿入を増やさないことを採用の目安とする。言い直し・文字誤り率の変化と実例も併記する。本人の優先語を含む新規録音については未準備。
+
+michiruの作業先は `/home/michiru/marutani15/MVA2027/voiceIME/personal-tuning-v1`。Python 3.12.12、PyTorch 2.11.0+cu128、Transformers 5.23.0、Accelerate 1.16.0を専用の仮想環境に用意した。Macから送った基盤モデルと学習・開発データがSHA-256で一致。現地のCPU上で全712行のトークン化と、基盤モデルによる開発用1件の損失計算を確認した（学習最大572、開発最大417トークン）。ログは `logs/setup.log` と `logs/preflight.log`。
+
+承認後、michiruで次を実行する。投入時に空きGPUを再確認し、先に利用者がいるGPUへ割り当てない。実行中に他の利用者が来た場合は自分の学習プロセスのみ止め、空きを待つ。試行ごとに別の出力先を使う。
+
+```bash
+work=/home/michiru/marutani15/MVA2027/voiceIME/personal-tuning-v1
+systemd-run --user --unit=voiceime-personal-v1 \
+  --property=RuntimeMaxSec=14h --property=TimeoutStopSec=25s \
+  --property="StandardOutput=append:$work/logs/queue.log" \
+  --property="StandardError=append:$work/logs/queue.log" \
+  /usr/bin/python3 -B "$work/code/runs/personal-ai-vocabulary/job.py" run "$work"
+```
+
+手元のMacでは `runs/personal-ai-vocabulary/` の台本生成、認識記録、データ組み立て、採点を使用した。正式評価の台本と音声は `data/personal-ai-vocabulary/michiru-v1/test-scripted.jsonl` と `test-audio/`。各条件の出力は既存の `runs/engine-multiasr/scripts/bench_engine.py`（入力形式 `d`、補助ASR `qwen3-asr-0.6b-8bit`、候補上限48、同じ4bit化手順）で生成し、`runs/personal-ai-vocabulary/score.py` で採点する。

@@ -1,0 +1,36 @@
+ai	Claude	クロード
+ai	Claude Code	クロードコード
+ai	Codex	コーデックス	コデックス
+ai	Antigravity	アンチグラビティ	アンティグラビティ
+ai	ChatGPT	チャットジーピーティー
+ai	Qwen	クウェン	クエン	キューウェン
+ai	Qwen3	クウェンスリー	クエンスリー	キューウェンスリー	クウェンサン
+ai	Gemini	ジェミニ
+ai	Gemma	ジェマ
+ai	Llama	ラマ
+ai	DeepSeek	ディープシーク
+ai	OpenAI	オープンエーアイ
+dl	Transformer	トランスフォーマー
+dl	Attention	アテンション
+dl	MoE	エムオーイー
+dl	LoRA	ローラ	ロラ
+dl	RMSNorm	アールエムエスノーム	アールエムエスノルム
+dl	PyTorch	パイトーチ
+dl	Fine-tuning	ファインチューニング
+dl	事前学習	ジゼンガクシュウ
+dl	蒸留	ジョウリュウ
+dl	量子化	リョウシカ
+dl	学習率	ガクシュウリツ
+dl	勾配	コウバイ
+cv	DETR	デトル	デトアール
+cv	DINO	ディーノ	ダイノ
+cv	YOLO	ヨロ	ヨーロー
+cv	SAM	サム
+cv	ViT	ヴィット	ブイアイティー
+cv	ResNet	レズネット	レスネット
+cv	FPN	エフピーエヌ
+cv	IoU	アイオーユー
+cv	mAP	エムエーピー	マップ
+cv	NMS	エヌエムエス
+cv	セグメンテーション	セグメンテーション
+cv	物体検出	ブッタイケンシュツ
