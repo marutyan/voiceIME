@@ -14,6 +14,7 @@ import unicodedata
 from collections import deque
 from contextlib import contextmanager, redirect_stdout
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, TextIO
@@ -22,6 +23,18 @@ import numpy as np
 from rapidfuzz.distance import Levenshtein
 
 from voiceime.asr.base import Term, Transcriber, Transcription, load_audio
+from voiceime.engine.corrections import (
+    CORRECTIONS_AUDIO_DIR_NAME,
+    CORRECTIONS_FILE_NAME,
+    USER_GLOSSARY_FILE_NAME,
+    append_private_jsonl,
+    build_correction_record,
+    concatenate_wavs,
+    correction_audio_name,
+    parse_glossary_additions,
+    prepare_private_dir,
+    suggest_glossary_additions,
+)
 from voiceime.formatter.glossary import (
     DEFAULT_MAX_ENTRIES,
     DEFAULT_MIN_SCORE,
@@ -113,6 +126,27 @@ class _Session:
     speculation_saved_s: float = 0.0
     # このセッションの開始時に走った読み戻し（prewarm）の段ごとの秒数。走らなかった回は空のまま。
     prewarm_timings: dict[str, float] = field(default_factory=dict)
+    # 区間番号ごとに受け取った一時WAVのパス。直前の発話の訂正で音声を保存するために覚えておく。
+    wav_paths: dict[int, Path] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _LastUtterance:
+    """resultを送った最後の発話の認識の詳細。直前の出力の訂正（Quick Fix）で記録に書くために保持する。"""
+
+    session_id: str
+    raw_text: str
+    first_pass_text: str
+    # 補助ASRを使わない構成、または全区間で補助ASRが失敗した場合はNone。
+    aux_text: str | None
+    # 整形に渡した候補語の表記（`select_glossary_with_priority`が返した順）。整形しなかった場合は空。
+    candidates: tuple[str, ...]
+    text: str
+    format_ok: bool
+    app_name: str | None
+    screen_text: str
+    # 区間WAVのパス（seqの順）。
+    wav_paths: tuple[Path, ...]
 
 
 @dataclass(frozen=True)
@@ -724,11 +758,17 @@ class RecognitionEngine:
         enable_speculation: bool = True,
         enable_prewarm: bool = True,
         clock: Callable[[], float] = _idle_clock,
+        glossary_files: Iterable[str | Path] = (),
+        glossary_loader: Callable[[], tuple[list[GlossaryEntry], list[Path]]] | None = None,
+        user_data_dir: str | Path | None = None,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
         履歴はセッション処理の前に本人だけが読める権限で準備する。
         `glossary_min_score`と`fuzzy_alt_readings`は用語選択の規則で、整形の一覧とASRのヒントの両方に効く。
+        `glossary_files`は読み込んでいる辞書ファイルの一覧、`glossary_loader`は起動時と同じ方法で辞書を読み直し
+        辞書とファイルの一覧を返す関数、`user_data_dir`は訂正の記録・音声・本人用の辞書の保存先（`data/user/`）。
+        保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
         """
         if formatter_kind not in {"rules", "none", "model"}:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
@@ -781,6 +821,13 @@ class RecognitionEngine:
         self._closing = False
         self._transcriber_closed = False
         self._output: TextIO | None = None
+        # 直前の出力の訂正に使う設定と状態。直前の発話はresultを送るたびに置き換える。
+        self.glossary_files = [Path(path) for path in glossary_files]
+        self.glossary_loader = glossary_loader
+        self.user_data_dir = Path(user_data_dir) if user_data_dir is not None else None
+        self._last_utterance: _LastUtterance | None = None
+        # 訂正の記録・音声・辞書への書き込みと辞書の読み直しを1件ずつ行うためのロック。
+        self._corrections_lock = threading.Lock()
         self._prepare_history()
 
     def _prepare_history(self) -> None:
@@ -856,6 +903,8 @@ class RecognitionEngine:
             self._finish_session(message)
         elif message_type == "cancel":
             self._cancel_session(message)
+        elif message_type in {"correction_draft", "correction_commit"}:
+            self._handle_correction(message)
         elif message_type == "shutdown":
             return True
         else:
@@ -954,6 +1003,7 @@ class RecognitionEngine:
                 self._write_session_error(session, f"seqが重複している: {seq}")
                 return
             session.seen_seq.add(seq)
+            session.wav_paths[seq] = Path(wav_path)
             session.pending += 1
             session.asr_done_at = None
             # 同じ区間の未開始推測は不要なので取り除き、確定区間を優先して処理する。
@@ -1041,6 +1091,148 @@ class RecognitionEngine:
             self._jobs.drop_speculation(session_id)
             if self._sessions.get(session_id) is session:
                 del self._sessions[session_id]
+
+    def _handle_correction(self, message: dict) -> None:
+        """直前の出力の訂正の命令（correction_draft、correction_commit）を処理し、応答かerrorを返す。
+
+        要求の不備や保存中の例外ではエンジンを止めず、`request_id`を付けたerrorを返す。
+        """
+        request_id = message.get("request_id")
+        session_id = message.get("session_id")
+        try:
+            if not isinstance(request_id, str) or not request_id:
+                raise ValueError("訂正の要求にはrequest_idが必要")
+            last = self._last_utterance_for(session_id)
+            corrected_text = message.get("corrected_text")
+            if not isinstance(corrected_text, str) or not corrected_text.strip():
+                raise ValueError("直した文（corrected_text）が空")
+            if message["type"] == "correction_draft":
+                with self._state_lock:
+                    known_surfaces = [entry.surface for entry in self.glossary]
+                event = {
+                    "type": "correction_draft",
+                    "request_id": request_id,
+                    "session_id": last.session_id,
+                    "suggestions": suggest_glossary_additions(last.text, corrected_text, known_surfaces),
+                }
+            else:
+                additions = parse_glossary_additions(message.get("glossary_additions", []))
+                event = self._commit_correction(request_id, last, corrected_text, additions)
+        except Exception as error:
+            if not isinstance(error, ValueError):
+                logger.exception("訂正の命令を処理できませんでした")
+            event = {"type": "error", "message": str(error)}
+            if isinstance(request_id, str):
+                event["request_id"] = request_id
+            if isinstance(session_id, str):
+                event["session_id"] = session_id
+        self._write_event(event)
+
+    def _last_utterance_for(self, session_id: object) -> _LastUtterance:
+        """訂正の対象が直前の発話であることを確かめて返す。違う場合は理由を書いたValueErrorを出す。"""
+        with self._state_lock:
+            last = self._last_utterance
+        if last is None:
+            raise ValueError("訂正できる直前の発話が無い")
+        if session_id != last.session_id:
+            raise ValueError(f"session_idが直前の発話（{last.session_id}）と違う: {session_id!r}")
+        return last
+
+    def _commit_correction(
+        self,
+        request_id: str,
+        last: _LastUtterance,
+        corrected_text: str,
+        additions: list[dict],
+    ) -> dict:
+        """訂正の記録・音声・辞書への追記を保存し、辞書に足した語があれば読み直して応答を返す。
+
+        音声は保存できなければnullにして記録は残す。記録は最後に書き、記録があれば辞書にも足してあるようにする。
+        """
+        if self.user_data_dir is None:
+            raise ValueError("訂正の保存先が設定されていない")
+        timestamp = datetime.now().astimezone()
+        record_path = self.user_data_dir / CORRECTIONS_FILE_NAME
+        with self._corrections_lock:
+            prepare_private_dir(self.user_data_dir)
+            audio_path: Path | None = self.user_data_dir / CORRECTIONS_AUDIO_DIR_NAME / correction_audio_name(
+                timestamp, last.session_id
+            )
+            try:
+                prepare_private_dir(audio_path.parent)
+                concatenate_wavs(last.wav_paths, audio_path)
+            except (OSError, ValueError, EOFError):
+                logger.warning("訂正の音声を保存できませんでした: session=%s", last.session_id, exc_info=True)
+                audio_path = None
+            if additions:
+                append_private_jsonl(self.user_data_dir / USER_GLOSSARY_FILE_NAME, additions)
+            with self._state_lock:
+                glossary_files = list(self.glossary_files)
+            append_private_jsonl(
+                record_path,
+                [
+                    build_correction_record(
+                        timestamp=timestamp,
+                        session_id=last.session_id,
+                        audio_path=(
+                            audio_path.relative_to(self.user_data_dir).as_posix() if audio_path else None
+                        ),
+                        asr_primary=last.raw_text,
+                        asr_primary_first_pass=last.first_pass_text,
+                        asr_aux=last.aux_text,
+                        candidates=last.candidates,
+                        screen_text=last.screen_text,
+                        model_output=last.text,
+                        user_corrected=corrected_text,
+                        format_ok=last.format_ok,
+                        added_to_glossary=additions,
+                        app_name=last.app_name,
+                        formatter=self.formatter_name,
+                        glossary_files=glossary_files,
+                    )
+                ],
+            )
+            reloaded = bool(additions) and self._reload_glossary([item["surface"] for item in additions])
+        return {
+            "type": "correction_saved",
+            "request_id": request_id,
+            "session_id": last.session_id,
+            "record_path": str(record_path),
+            "audio_path": str(audio_path) if audio_path else None,
+            "glossary_added": additions,
+            "glossary_reloaded": reloaded,
+        }
+
+    def _reload_glossary(self, added_surfaces: list[str]) -> bool:
+        """起動時と同じ方法で辞書を読み直し、辞書から作る状態をまとめて差し替える。失敗したら古い辞書のまま続ける。
+
+        索引の作成はロックの外で行い、差し替えだけをロックの下で行う。処理中の発話は開始時の辞書のまま終わる。
+        """
+        if self.glossary_loader is None:
+            logger.warning("辞書を読み直す設定が無いため、追加した語は次の起動から使います")
+            return False
+        try:
+            glossary, glossary_files = self.glossary_loader()
+            # 選び方の規則（あいまい照合、しきい値）は起動時の索引から引き継ぐ。
+            glossary_index = GlossaryIndex(
+                glossary,
+                fuzzy_alt_readings=self.glossary_index.fuzzy_alt_readings,
+                min_score=self.glossary_index.min_score,
+            )
+        except Exception:
+            logger.exception("辞書を読み直せないため、古い辞書のまま続けます")
+            return False
+        missing = set(added_surfaces) - {entry.surface for entry in glossary}
+        if missing:
+            logger.warning(
+                "読み直した辞書に追加した語がありません（辞書ファイルの一覧か除外の設定を確認）: %s",
+                sorted(missing),
+            )
+        with self._state_lock:
+            self.glossary = glossary
+            self.glossary_index = glossary_index
+            self.glossary_files = [Path(path) for path in glossary_files]
+        return True
 
     def _session_for_message(self, session_id: object) -> _Session | None:
         """session_idを確認し、現在処理中のセッションを返す。"""
@@ -1275,6 +1467,8 @@ class RecognitionEngine:
                 formatter_input = self._formatter_input(session, ordered_seqs, raw_text)
             asr_done_at = session.asr_done_at or time.perf_counter()
 
+        # 整形に渡した候補語。整形を呼ばなかった場合は空のまま、直前の発話の記録に使う。
+        selected_candidates: list[GlossaryEntry] = []
         if session.mode == "raw" or self.formatter_kind == "none":
             formatted_text, format_ok = raw_text, True
             format_latency = 0.0
@@ -1293,6 +1487,7 @@ class RecognitionEngine:
                 selection_text=glossary_selection_text,
                 formatter_input=formatter_input,
                 timings=finalize_timings,
+                selected_out=selected_candidates,
             )
             format_latency = time.perf_counter() - format_started
         asr_latency = max(0.0, asr_done_at - finish_at)
@@ -1346,6 +1541,25 @@ class RecognitionEngine:
                     {"type": "error", "session_id": session.session_id, "message": f"履歴を書けない: {error}"}
                 )
                 return
+            self._last_utterance = _LastUtterance(
+                session_id=session.session_id,
+                raw_text=raw_text,
+                # 1回目の文が無い区間（再認識しなかった区間）は、最終の文が1回目の文と同じ。
+                first_pass_text="".join(
+                    session.first_texts.get(seq, session.texts[seq]) for seq in ordered_seqs
+                ),
+                aux_text=(
+                    "".join(session.aux_texts.get(seq, "") for seq in ordered_seqs)
+                    if session.aux_texts
+                    else None
+                ),
+                candidates=tuple(entry.surface for entry in selected_candidates),
+                text=formatted_text,
+                format_ok=format_ok,
+                app_name=session.app_name,
+                screen_text=session.screen_text,
+                wav_paths=tuple(session.wav_paths[seq] for seq in sorted(session.wav_paths)),
+            )
             self._write_event(event)
             del self._sessions[session.session_id]
 
@@ -1375,8 +1589,12 @@ class RecognitionEngine:
         formatter_input: FormatterInput | None = None,
         *,
         timings: dict[str, float],
+        selected_out: list[GlossaryEntry] | None = None,
     ) -> tuple[str, bool]:
-        """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。"""
+        """raw modeまたは無効な整形結果を原文へ戻し、有効な文にだけ確定置換を行う。
+
+        `selected_out`を渡すと、整形モデルへ渡した候補語をその順で書き足す（直前の発話の記録に使う）。
+        """
         if mode == "raw" or self.formatter_kind == "none":
             return raw_text, True
         try:
@@ -1417,6 +1635,8 @@ class RecognitionEngine:
                             selection_index=self.glossary_index,
                             alias_entries=list(alias_entries.values()),
                         )
+                    if selected_out is not None:
+                        selected_out.extend(selected)
                     with _measure(timings, "format_model"):
                         result = self.formatter.format(
                             format_text if formatter_input is None else formatter_input, selected
@@ -1536,7 +1756,7 @@ class RecognitionEngine:
                 if self.glossary_index.replace_aliases(first_pass.text)[1]:
                     # 補助仮説がなくても、1回目だけに現れた別名を整形の用語選択へ引き継ぐ。
                     selection_text = _merge_selection_text(first_pass.text, result.final.text)
-        return result.final, selection_text, first_pass.text if self.aux_transcriber else None, aux_text
+        return result.final, selection_text, first_pass.text, aux_text
 
     def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
         """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
@@ -1544,21 +1764,8 @@ class RecognitionEngine:
 
     def _append_history(self, row: dict) -> None:
         """JSONL履歴を0600のまま追記する。"""
-        line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8")
         with self._history_lock:
-            descriptor = os.open(
-                self.history_path,
-                os.O_WRONLY | os.O_CREAT | os.O_APPEND,
-                0o600,
-            )
-            try:
-                os.fchmod(descriptor, 0o600)
-                remaining = memoryview(line)
-                while remaining:
-                    written = os.write(descriptor, remaining)
-                    remaining = remaining[written:]
-            finally:
-                os.close(descriptor)
+            append_private_jsonl(self.history_path, [row])
 
     def _write_session_error(self, session: _Session, message: str) -> None:
         """壊れた要求の対象セッションを破棄してerrorを返す。
