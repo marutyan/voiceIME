@@ -105,6 +105,9 @@ def make_engine(
     enable_speculation: bool = True,
     enable_prewarm: bool = True,
     clock=None,
+    glossary_files: Iterable[Path] = (),
+    glossary_loader=None,
+    user_data_dir: Path | None = None,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -128,6 +131,9 @@ def make_engine(
         enable_speculation=enable_speculation,
         enable_prewarm=enable_prewarm,
         **({} if clock is None else {"clock": clock}),
+        glossary_files=glossary_files,
+        glossary_loader=glossary_loader,
+        user_data_dir=user_data_dir,
     )
 
 
@@ -2132,3 +2138,237 @@ def test_prewarm_stops_when_a_real_job_is_waiting(tmp_path) -> None:
     engine._prewarm(_PrewarmJob(session))
     assert primary.warm_calls == 0
     assert session.prewarm_timings == {}
+
+
+def test_correction_suggestions_follow_diff_rules() -> None:
+    """直す前と後の差分から、英字を含む直しだけを辞書の候補にし、読みはカタカナの元の部分から取る。"""
+    from voiceime.engine.corrections import suggest_glossary_additions
+
+    # カタカナ→英字：読みに元のカタカナを入れる。
+    assert suggest_glossary_additions("クイズで書き起こした", "Qwenで書き起こした", []) == [
+        {"surface": "Qwen", "readings": ["クイズ"], "in_glossary": False}
+    ]
+    # 英字の語の途中だけの変更：語全体を表記にし、元が英字なので読みは空。辞書にあればin_glossary。
+    assert suggest_glossary_additions("Qwemで書き起こした", "Qwenで書き起こした", ["Qwen"]) == [
+        {"surface": "Qwen", "readings": [], "in_glossary": True}
+    ]
+    # 箇所ごとに候補を作る。長音を含むカタカナも読みにする。
+    assert suggest_glossary_additions("パイトーチとクイズ", "PyTorchとQwen", []) == [
+        {"surface": "PyTorch", "readings": ["パイトーチ"], "in_glossary": False},
+        {"surface": "Qwen", "readings": ["クイズ"], "in_glossary": False},
+    ]
+    # 英字を含まない変更と、変更なしは候補にしない。
+    assert suggest_glossary_additions("確認しておいて", "確かめておいて", []) == []
+    assert suggest_glossary_additions("Qwenで確認", "Qwenで確認", []) == []
+
+
+def _correction_engine(tmp_path: Path) -> tuple[RecognitionEngine, FakeFormatter, Path, list[Path]]:
+    """訂正の試験用に、two-passと補助ASRと整形を通す偽のエンジンと、辞書の読み直し・保存先を組み立てる。"""
+    base_glossary = tmp_path / "base.jsonl"
+    base_glossary.write_text(
+        json.dumps({"surface": "PyTorch", "readings": ["パイトーチ"]}, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    user_dir = tmp_path / "user"
+
+    def load() -> tuple[list[GlossaryEntry], list[Path]]:
+        """起動時の既定の一覧と同じく、存在する本人用の辞書を後ろに足して読む。"""
+        paths = [base_glossary, *([user_dir / "glossary.jsonl"] if (user_dir / "glossary.jsonl").exists() else [])]
+        return load_glossary(*paths), paths
+
+    glossary, files = load()
+    wav_dir = tmp_path / "wav"
+    wav_dir.mkdir()
+    wav_paths = [wav_dir / "0.wav", wav_dir / "1.wav"]
+    _write_pcm_wav(wav_paths[0], [1] * 100)
+    _write_pcm_wav(wav_paths[1], [2] * 50)
+    formatter = FakeFormatter("PyTorchでクイズを試す。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=FakeTranscriber({0: ["パイトーチでクイズを", "PyTorchでクイズを"], 1: "試す"}),
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        aux_transcriber=FakeTranscriber({0: "パイトーチでQwenを", 1: "試す"}),
+        glossary_files=files,
+        glossary_loader=load,
+        user_data_dir=user_dir,
+    )
+    return engine, formatter, user_dir, wav_paths
+
+
+def _utterance_then(engine: RecognitionEngine, wav_paths: list[Path], corrections: list[dict]):
+    """1回の発話のresultを受け取った後に、訂正の命令を送る要求列を作る。"""
+    yield {"type": "start", "session_id": "s-0007", "app": {"name": "Slack"}, "screen_text": "画面の文字"}
+    for seq, wav_path in enumerate(wav_paths):
+        yield {"type": "segment", "session_id": "s-0007", "seq": seq, "wav_path": str(wav_path)}
+    yield {"type": "finish", "session_id": "s-0007", "mode": "formatted"}
+    engine._jobs.join()
+    yield from corrections
+    yield {"type": "shutdown"}
+
+
+def test_correction_commit_saves_record_audio_glossary_and_reloads(tmp_path) -> None:
+    """correction_draftで候補を返し、correction_commitで記録・連結した音声・辞書を保存して辞書を読み直す。"""
+    from voiceime.formatter.glossary import select_glossary
+
+    engine, formatter, user_dir, wav_paths = _correction_engine(tmp_path)
+    corrected = "PyTorchでQwenを試す。"
+    additions = [{"surface": "Qwen", "readings": ["クイズ"]}]
+    events, _ = run_messages(
+        engine,
+        _utterance_then(engine, wav_paths, [
+            {"type": "correction_draft", "request_id": "q-0001", "session_id": "s-0007", "corrected_text": corrected},
+            {
+                "type": "correction_commit",
+                "request_id": "q-0002",
+                "session_id": "s-0007",
+                "corrected_text": corrected,
+                "glossary_additions": additions,
+            },
+        ]),
+    )
+
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == "PyTorchでクイズを試す"
+    draft = next(event for event in events if event["type"] == "correction_draft")
+    assert draft == {
+        "type": "correction_draft",
+        "request_id": "q-0001",
+        "session_id": "s-0007",
+        "suggestions": [{"surface": "Qwen", "readings": ["クイズ"], "in_glossary": False}],
+    }
+    saved = next(event for event in events if event["type"] == "correction_saved")
+    record_path = user_dir / "corrections.jsonl"
+    assert saved["request_id"] == "q-0002" and saved["session_id"] == "s-0007"
+    assert saved["record_path"] == str(record_path)
+    assert saved["glossary_added"] == additions
+    assert saved["glossary_reloaded"] is True
+
+    # 記録の行：項目と値。
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    audio_path = Path(saved["audio_path"])
+    assert audio_path.parent == user_dir / "corrections_audio"
+    assert audio_path.name.endswith("-s-0007.wav")
+    assert record["audio_path"] == f"corrections_audio/{audio_path.name}"
+    # ISO 8601で、ローカル時刻のオフセットが付く。
+    from datetime import datetime
+
+    assert datetime.fromisoformat(record["timestamp"]).utcoffset() is not None
+    assert {key: value for key, value in record.items() if key not in {"timestamp", "audio_path"}} == {
+        "session_id": "s-0007",
+        "asr_primary": "PyTorchでクイズを試す",
+        "asr_primary_first_pass": "パイトーチでクイズを試す",
+        "asr_aux": "パイトーチでQwenを試す",
+        "candidates": [entry.surface for entry in formatter.glossary_calls[-1]],
+        "screen_text": "画面の文字",
+        "model_output": "PyTorchでクイズを試す。",
+        "user_corrected": corrected,
+        "format_ok": True,
+        "added_to_glossary": additions,
+        "app_name": "Slack",
+        "formatter": "model",
+        "glossary_files": [str(tmp_path / "base.jsonl")],
+    }
+    assert "PyTorch" in record["candidates"]
+    assert stat.S_IMODE(record_path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(audio_path.parent.stat().st_mode) == 0o700
+
+    # 音声：区間2つ（100と50サンプル）を1本につなぐ。
+    import wave
+
+    with wave.open(str(audio_path), "rb") as audio:
+        assert (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) == (16000, 1, 2)
+        assert audio.getnframes() == 150
+
+    # 辞書：本人用の辞書へ追記し、読み直した辞書と索引で新しい語が選択の対象になる。
+    user_glossary = user_dir / "glossary.jsonl"
+    assert [json.loads(line) for line in user_glossary.read_text(encoding="utf-8").splitlines()] == additions
+    assert stat.S_IMODE(user_glossary.stat().st_mode) == 0o600
+    assert engine.glossary_files == [tmp_path / "base.jsonl", user_glossary]
+    assert "Qwen" in [entry.surface for entry in engine.glossary]
+    assert "Qwen" in [
+        entry.surface for entry in select_glossary("クイズを試す", engine.glossary, selection_index=engine.glossary_index)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("correction", "expected_message"),
+    [
+        ({"session_id": "s-other", "corrected_text": "直した文"}, "session_id"),
+        ({"session_id": "s-0007", "corrected_text": "  "}, "corrected_text"),
+        (
+            {
+                "session_id": "s-0007",
+                "corrected_text": "PyTorchでQwenを試す。",
+                "glossary_additions": [{"surface": "Qwen", "readings": ["くいず"]}],
+            },
+            "カタカナ",
+        ),
+    ],
+)
+def test_correction_commit_rejects_invalid_requests_without_writing(tmp_path, correction, expected_message) -> None:
+    """直前の発話と違うsession_id、空の文、カタカナでない読みではerrorを返し、何も保存しない。"""
+    engine, _, user_dir, wav_paths = _correction_engine(tmp_path)
+    message = {"type": "correction_commit", "request_id": "q-0003", "glossary_additions": [], **correction}
+    events, _ = run_messages(engine, _utterance_then(engine, wav_paths, [message]))
+
+    error = events[-1]
+    assert error["type"] == "error"
+    assert error["request_id"] == "q-0003"
+    assert expected_message in error["message"]
+    assert not user_dir.exists()
+    assert "Qwen" not in [entry.surface for entry in engine.glossary]
+
+
+def test_correction_without_previous_utterance_returns_error(tmp_path) -> None:
+    """直前の発話が無いときは、draftとcommitのどちらもerrorを返し、何も保存しない。"""
+    engine, _, user_dir, _ = _correction_engine(tmp_path)
+    events, _ = run_messages(engine, [
+        {"type": "correction_draft", "request_id": "q-1", "session_id": "s-0007", "corrected_text": "直した文"},
+        {
+            "type": "correction_commit",
+            "request_id": "q-2",
+            "session_id": "s-0007",
+            "corrected_text": "直した文",
+            "glossary_additions": [],
+        },
+        {"type": "shutdown"},
+    ])
+
+    errors = [event for event in events if event["type"] == "error"]
+    assert [error["request_id"] for error in errors] == ["q-1", "q-2"]
+    assert all(error["session_id"] == "s-0007" for error in errors)
+    assert not user_dir.exists()
+
+
+def test_correction_commit_keeps_record_when_audio_is_missing(tmp_path) -> None:
+    """一時WAVが消えていた場合は、audio_pathをnullにして記録は保存する。辞書に足す語が無ければ読み直さない。"""
+    engine, _, user_dir, wav_paths = _correction_engine(tmp_path)
+
+    def requests():
+        """resultの後に一時WAVを消してから確定する。"""
+        for message in _utterance_then(engine, wav_paths, []):
+            if message["type"] == "shutdown":
+                for wav_path in wav_paths:
+                    wav_path.unlink()
+                yield {
+                    "type": "correction_commit",
+                    "request_id": "q-0004",
+                    "session_id": "s-0007",
+                    "corrected_text": "PyTorchでQwenを試す。",
+                    "glossary_additions": [],
+                }
+            yield message
+
+    events, _ = run_messages(engine, requests())
+
+    saved = next(event for event in events if event["type"] == "correction_saved")
+    assert saved["audio_path"] is None
+    assert saved["glossary_added"] == []
+    assert saved["glossary_reloaded"] is False
+    record = json.loads((user_dir / "corrections.jsonl").read_text(encoding="utf-8"))
+    assert record["audio_path"] is None
+    assert record["user_corrected"] == "PyTorchでQwenを試す。"
+    assert not (user_dir / "glossary.jsonl").exists()

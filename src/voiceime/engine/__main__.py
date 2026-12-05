@@ -10,7 +10,7 @@ from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
-from voiceime.formatter.glossary import DEFAULT_MIN_SCORE, load_glossary, load_term_list
+from voiceime.formatter.glossary import DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary, load_term_list
 
 
 # リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
@@ -28,6 +28,8 @@ DEFAULT_FORMATTER = (
     REPO_ROOT / "models" / "formatter" / "f1011-w33" / "mlx-4bit"
 )
 DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
+# 本人用の辞書と、直前の出力の訂正の記録・音声を置く場所（gitの管理外）。
+USER_DATA_DIR = REPO_ROOT / "data" / "user"
 
 
 def _default_glossaries() -> list[Path]:
@@ -36,7 +38,7 @@ def _default_glossaries() -> list[Path]:
         REPO_ROOT / "data" / "text" / "glossary.jsonl",
         # 深層学習・コンピュータビジョンの研究と実装の語。学習材料には無く、用語のヒントとしてだけ使う。
         REPO_ROOT / "data" / "text" / "glossary-cv.jsonl",
-        REPO_ROOT / "data" / "user" / "glossary.jsonl",
+        USER_DATA_DIR / "glossary.jsonl",
         # 本人がふだん使うAI製品名・深層学習・CVの36語と、本人に確認した読み。正式評価（A+）と同じ順で最後に足す。
         REPO_ROOT / "data" / "text" / "glossary-frequent.jsonl",
         APP_SUPPORT_DIR / "glossary.jsonl",
@@ -136,12 +138,30 @@ def _arguments() -> argparse.Namespace:
         # 補助ASRが無いと3入力の形式は作れないので、採否後の1文だけを渡す形式へ戻す。
         args.aux_asr = None
         args.formatter_input = "text"
+    # 辞書を読み直すときも同じ決め方をするため、既定の一覧を使ったかを残す。
+    args.glossary_is_default = args.glossary is None
     if args.glossary is None:
         args.glossary = _default_glossaries()
     if not args.glossary:
         parser.error("用語集が見つかりません。--glossaryで指定してください")
     args.history.parent.mkdir(parents=True, exist_ok=True)
     return args
+
+
+def _load_glossary(args: argparse.Namespace) -> tuple[list[GlossaryEntry], list[Path]]:
+    """起動時と訂正後の読み直しで同じ引数を使って辞書を読み、辞書と読んだファイルの一覧を返す。
+
+    既定の一覧を使う場合は、その時点で存在するファイルを選び直す。訂正で本人用の辞書を新しく作った場合も読むため。
+    """
+    paths = _default_glossaries() if args.glossary_is_default else list(args.glossary)
+    excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
+    glossary = load_glossary(
+        *paths,
+        exclude_terms=excluded_terms,
+        expand_abbreviation_readings=args.expand_abbreviation_readings,
+        alt_readings_path=args.glossary_alt_readings,
+    )
+    return glossary, paths
 
 
 def main() -> None:
@@ -153,13 +173,7 @@ def main() -> None:
     aux_transcriber = None
     engine = None
     try:
-        excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
-        glossary = load_glossary(
-            *args.glossary,
-            exclude_terms=excluded_terms,
-            expand_abbreviation_readings=args.expand_abbreviation_readings,
-            alt_readings_path=args.glossary_alt_readings,
-        )
+        glossary, glossary_files = _load_glossary(args)
         with redirect_stdout(sys.stderr):
             transcriber = build_transcriber(spec, "greedy")
             aux_transcriber = (
@@ -194,6 +208,9 @@ def main() -> None:
             fuzzy_alt_readings=args.glossary_fuzzy_alt_readings,
             enable_speculation=args.speculate,
             enable_prewarm=args.prewarm,
+            glossary_files=glossary_files,
+            glossary_loader=lambda: _load_glossary(args),
+            user_data_dir=USER_DATA_DIR,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:
