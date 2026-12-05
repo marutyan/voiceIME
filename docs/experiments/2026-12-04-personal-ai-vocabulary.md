@@ -1,6 +1,6 @@
 # 普段のAI・深層学習・CV用語に合わせる評価と学習の案
 
-初回の学習をmichiruのGPU 3に投入済み。正式評価は未実行。学習条件と実行記録は末尾を参照。
+初回の学習はmichiruのGPU 3で完走し、正式評価も完了。学習版は本人録音で大きく後退し、不採用の見込み。結果と次の選択肢は [2026-12-05の現状報告](2026-12-05-personal-ai-vocabulary-status.md)、学習条件と実行記録は末尾を参照。
 
 ## 現行の評価で分かる範囲
 
@@ -92,3 +92,7 @@ systemd-run --user --unit=voiceime-personal-v1 \
 初回の学習ログは `logs/train-20261204T105930260743.log`、出力先は `outputs/20261204T105930260743/`。キューのログは `logs/queue.log`。
 
 手元のMacでは `runs/personal-ai-vocabulary/` の台本生成、認識記録、データ組み立て、採点を使用した。正式評価の台本と音声は `data/personal-ai-vocabulary/michiru-v1/test-scripted.jsonl` と `test-audio/`。各条件の出力は既存の `runs/engine-multiasr/scripts/bench_engine.py`（入力形式 `d`、補助ASR `qwen3-asr-0.6b-8bit`、候補上限48、同じ4bit化手順）で生成し、`runs/personal-ai-vocabulary/score.py` で採点する。
+
+## 学習結果
+
+michiruのGPU 3で76ステップを完走し、学習器が記録した所要時間は401.46秒。開発損失は25・50・75・76ステップでそれぞれ0.29967、0.28473、0.28034、0.28000となり、76ステップ目を採用した。michiruのサービスは終了コード0。最終重みをMacの `models/formatter/personal-v1/hf/` に転送し、6ファイルのSHA-256を照合した。正式評価には `train/formatter/convert_to_mlx.py` で作った `models/formatter/personal-v1/mlx-4bit/` を使う（4bit、group size 64）。
