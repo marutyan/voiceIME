@@ -30,7 +30,7 @@ public enum OverlayMetrics {
     static let errorMaxWidth: CGFloat = 248
     static let errorFontSize: CGFloat = 12
     static let errorRightInset: CGFloat = 12
-    /// 訂正の確定後の短い知らせ（「クリップボードにコピーしました（⌘V）」など）を省略せずに収める最大幅。
+    /// 訂正の確定後の短い知らせ（「Replaced」「Copied」など）を省略せずに収める最大幅。
     static let noticeMaxWidth: CGFloat = 320
     /// 知らせの文字色。試作 `docs/ui-mock/quick-fix.html` の `--ink`（#f2f2f4）。
     static let noticeTextColor = OverlayRGBAColor(red: 242 / 255, green: 242 / 255, blue: 244 / 255, alpha: 1)
@@ -214,7 +214,7 @@ public struct OverlayStateMachine: Sendable, Equatable {
         case let .errorOccurred(message, isEngineError):
             activeErrorIsEngineError = isEngineError
             let cleaned = message.trimmingCharacters(in: .whitespacesAndNewlines)
-            activeState = .error(message: cleaned.isEmpty ? "エラーが発生しました" : cleaned)
+            activeState = .error(message: cleaned.isEmpty ? "Error" : cleaned)
             autoHideToken &+= 1
             return OverlayTransition(
                 displayState: displayState,

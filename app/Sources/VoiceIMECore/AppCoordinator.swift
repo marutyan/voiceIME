@@ -721,12 +721,13 @@ public final class AppCoordinator {
         let message: String
         switch outcome {
         case .replaced:
-            message = "元の欄を置き換えました"
+            message = "Replaced"
         case let .copiedToClipboard(reason):
-            message = "クリップボードにコピーしました（⌘V）：\(reason.shortDescription)"
+            // 置き換えられなかった理由は開発用なので表示せず、訂正の記録（`replacement`）とログにだけ残す。
+            message = "Copied"
             Self.logger.notice("訂正を置き換えずにクリップボードへ回しました: \(reason.shortDescription, privacy: .public)")
         case .clipboardWriteFailed:
-            applyOverlayEvent(.errorOccurred(message: "クリップボード書き込み失敗"))
+            applyOverlayEvent(.errorOccurred(message: "Copy failed"))
             notifier.notify(title: "VoiceIME エラー", body: "訂正した文をクリップボードへ書き込めませんでした。")
             return
         }
@@ -837,7 +838,7 @@ public final class AppCoordinator {
             Self.logger.notice("エンジン準備完了前のため録音開始を無視しました。")
             switch engineClient.state {
             case .restarting, .failed:
-                applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+                applyOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
             case .stopped, .starting, .ready:
                 break
             }
@@ -885,7 +886,7 @@ public final class AppCoordinator {
         } catch {
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "録音開始エラー"))
+            recordOverlayEvent(.errorOccurred(message: "Mic error"))
             updateUIState(
                 iconState: .error,
                 statusText: "録音開始エラー",
@@ -965,7 +966,7 @@ public final class AppCoordinator {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "録音停止エラー"))
+            recordOverlayEvent(.errorOccurred(message: "Mic error"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
             return
@@ -1176,7 +1177,7 @@ public final class AppCoordinator {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "音声の保存に失敗しました"))
+            recordOverlayEvent(.errorOccurred(message: "Save failed"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: "一時WAVファイルの書き出しに失敗しました: \(writeErrorMessage)")
             return
@@ -1187,7 +1188,7 @@ public final class AppCoordinator {
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
-            applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+            applyOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
             return
         }
 
@@ -1226,7 +1227,7 @@ public final class AppCoordinator {
             _ = cancelPendingStartIfMatching(sessionId: sessionId)
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "認識エンジンへの送信に失敗しました"))
+            recordOverlayEvent(.errorOccurred(message: "Engine error"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
         }
@@ -1236,7 +1237,7 @@ public final class AppCoordinator {
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
             cancelRecording(sendCancelToEngine: true)
-            applyOverlayEvent(.errorOccurred(message: "録音エラーが発生しました"))
+            applyOverlayEvent(.errorOccurred(message: "Mic error"))
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         case let .finishing(activeId, _) where activeId == sessionId:
             clearSessionTiming(for: sessionId)
@@ -1246,7 +1247,7 @@ public final class AppCoordinator {
                 try? engineClient.send(.cancel(sessionId: sessionId))
             }
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "録音エラーが発生しました"))
+            recordOverlayEvent(.errorOccurred(message: "Mic error"))
             restoreIdleOrEngineState()
             notifier.notify(title: "VoiceIME 録音エラー", body: message)
         default:
@@ -1303,16 +1304,16 @@ public final class AppCoordinator {
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
             cancelRecording(sendCancelToEngine: false)
-            applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+            applyOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
         case let .finishing(activeId, _) where activeId == sessionId:
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+            recordOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
             restoreIdleOrEngineState()
         case let .awaitingResult(activeId, _) where activeId == sessionId:
             sessionState = .idle
             cleanupTempFiles(for: sessionId)
-            recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+            recordOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
             restoreIdleOrEngineState()
         default:
             cleanupTempFiles(for: sessionId)
@@ -1335,7 +1336,7 @@ public final class AppCoordinator {
         }
         deleteFiles(filesToDelete)
         cleanupTempFiles(for: sessionId)
-        recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+        recordOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
         restoreIdleOrEngineState()
         notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
     }
@@ -1413,7 +1414,7 @@ public final class AppCoordinator {
                 lastResultText: uiState.lastResultText
             )
         case let .failed(message):
-            recordOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+            recordOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
             updateUIState(
                 iconState: .error,
                 statusText: "エンジンエラー",
@@ -1629,7 +1630,7 @@ public final class AppCoordinator {
         case .idle:
             break
         }
-        applyOverlayEvent(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
+        applyOverlayEvent(.errorOccurred(message: "Engine offline", isEngineError: true))
 
         let detail = crash.stderrSummary.isEmpty
             ? "終了コード \(crash.exitStatus)"
@@ -1661,7 +1662,7 @@ public final class AppCoordinator {
         let missing = status.missingPermissions
         guard let first = missing.first else { return }
         let names = missing.map(\.displayName).joined(separator: "・")
-        applyOverlayEvent(.errorOccurred(message: "\(names)の許可が必要です"))
+        applyOverlayEvent(.errorOccurred(message: "Permission needed"))
         notifyMissingPermissions(using: status)
         for permission in missing {
             permissionChecker.requestPermission(permission)

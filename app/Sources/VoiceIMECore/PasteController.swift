@@ -514,19 +514,15 @@ public enum PasteFallbackReason: Sendable, Equatable {
         }
     }
 
-    /// オーバーレイの狭いエラーピル（最大248pt・1行）に収める短い理由文。
+    /// オーバーレイのピルに出す短い英語。理由は開発用なので出さず、結果（コピーしたか）だけを伝える。
     public var overlayMessage: String {
         switch self {
-        case .targetChanged:
-            return "コピー済み"
-        case .modifiersTimeout:
-            return "修飾キー押下中：コピーしました"
+        case .targetChanged, .modifiersTimeout, .pasteCommandFailed:
+            return "Copied"
         case .clipboardOverwrittenBeforePaste:
-            return "クリップボード変更：中止しました"
-        case .pasteCommandFailed:
-            return "貼り付け失敗：コピーしました"
+            return "Canceled"
         case .clipboardWriteFailed:
-            return "クリップボード書き込み失敗"
+            return "Copy failed"
         }
     }
 }

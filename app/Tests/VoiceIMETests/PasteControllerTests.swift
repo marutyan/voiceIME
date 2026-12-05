@@ -295,7 +295,7 @@ final class PasteControllerTests: XCTestCase {
 
         let outcome = await controller.paste(text: "別欄へは貼らない文", expectedTarget: startTarget)
         XCTAssertEqual(outcome, .copiedFallback(reason: .targetChanged))
-        XCTAssertEqual(PasteFallbackReason.targetChanged.overlayMessage, "コピー済み")
+        XCTAssertEqual(PasteFallbackReason.targetChanged.overlayMessage, "Copied")
         XCTAssertEqual(driver.sendCommandVCallCount, 0)
         // 元の内容へ戻さず、認識結果がクリップボードに残ること。
         XCTAssertEqual(

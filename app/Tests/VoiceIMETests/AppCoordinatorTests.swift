@@ -717,7 +717,7 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(permissions.openedSettings, [.microphone])
         XCTAssertEqual(
             coordinator.uiState.overlayState,
-            .error(message: "マイク・アクセシビリティ・入力監視の許可が必要です")
+            .error(message: "Permission needed")
         )
 
         hotkeyMonitor.onAction?(.toggleRecording)
@@ -1641,9 +1641,9 @@ final class AppCoordinatorTests: XCTestCase {
 
         // クリップボードへの退避は短い文言で表示され、engineReady では消えない。
         sm.apply(.pasteFallback(.targetChanged))
-        XCTAssertEqual(sm.displayState, .error(message: "コピー済み"))
+        XCTAssertEqual(sm.displayState, .error(message: "Copied"))
         sm.apply(.engineReady)
-        XCTAssertEqual(sm.displayState, .error(message: "コピー済み"))
+        XCTAssertEqual(sm.displayState, .error(message: "Copied"))
 
         // エンジン接続エラーは engineReady で自動解除される。
         sm.apply(.errorOccurred(message: "認識エンジンに接続できません", isEngineError: true))
@@ -1777,7 +1777,7 @@ final class AppCoordinatorTests: XCTestCase {
             if !becameReady && state.iconState == .idle {
                 becameReady = true
                 readyExp.fulfill()
-            } else if becameReady && !sawTargetErr && state.overlayState == .error(message: "コピー済み") {
+            } else if becameReady && !sawTargetErr && state.overlayState == .error(message: "Copied") {
                 sawTargetErr = true
                 targetErrExp.fulfill()
             }
@@ -1788,7 +1788,7 @@ final class AppCoordinatorTests: XCTestCase {
 
         // マイク権限なしで録音開始 → エラーピル表示後に自動消去。
         coordinator.handleHotkeyAction(.startRecording)
-        XCTAssertEqual(coordinator.uiState.overlayState, .error(message: "マイクの許可が必要です"))
+        XCTAssertEqual(coordinator.uiState.overlayState, .error(message: "Permission needed"))
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
 
@@ -2790,7 +2790,7 @@ extension AppCoordinatorTests {
         XCTAssertFalse(retained.isEmpty)
 
         presenter.commit(corrected, glossaryAdditions: [GlossaryEntry(surface: "Qwen", readings: ["クイズ"])])
-        await waitForNotice(coordinator, message: "元の欄を置き換えました")
+        await waitForNotice(coordinator, message: "Replaced")
         XCTAssertEqual(fixture.provider.fieldText, "前置き" + corrected)
         XCTAssertTrue(fixture.board.writtenSnapshotsHistory.allSatisfy { snapshot in
             snapshot.items.first?.entries.first?.data != Data(corrected.utf8)
@@ -2838,7 +2838,7 @@ extension AppCoordinatorTests {
             errorExp.fulfill()
         }
         presenter.commit(corrected)
-        await waitForNotice(coordinator, message: "クリップボードにコピーしました（⌘V）：欄の文が一致しない")
+        await waitForNotice(coordinator, message: "Copied")
         await fulfillment(of: [errorExp], timeout: 5.0)
         watcher.cancel()
         XCTAssertEqual(fixture.provider.fieldText, "前置きを書き換えた" + fixture.pastedText)
@@ -2971,8 +2971,8 @@ extension AppCoordinatorTests {
     /// 確定後の知らせは録音表示の帯に出て、決まった時間で消える。
     func testOverlayNoticeSchedulesAutoHide() {
         var machine = OverlayStateMachine()
-        let transition = machine.apply(.noticeShown(message: "元の欄を置き換えました"))
-        XCTAssertEqual(transition.displayState, .notice(message: "元の欄を置き換えました"))
+        let transition = machine.apply(.noticeShown(message: "Replaced"))
+        XCTAssertEqual(transition.displayState, .notice(message: "Replaced"))
         guard case let .notice(token)? = transition.autoHideSchedule else {
             return XCTFail("知らせの自動消去が予定されていない")
         }
