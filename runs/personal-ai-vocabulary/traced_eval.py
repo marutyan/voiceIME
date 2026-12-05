@@ -25,7 +25,8 @@ BENCH = runpy.run_path(str(REPO / "runs/engine-multiasr/scripts/bench_engine.py"
 # 現行の既定と同じ3つの辞書。A+はこの後ろに36語の辞書を足す（同じ表記の語は読みがまとまる）。
 CURRENT = [REPO / "data/text/glossary.jsonl", REPO / "data/text/glossary-cv.jsonl", REPO / "data/user/glossary.jsonl"]
 FREQUENT = WORK / "dataset/glossary.jsonl"
-ARMS = {"A": CURRENT, "B": [FREQUENT], "Aplus": [*CURRENT, FREQUENT]}
+# default は辞書を指定せず、アプリと同じくエンジンの既定の辞書一覧を使う。
+ARMS = {"A": CURRENT, "B": [FREQUENT], "Aplus": [*CURRENT, FREQUENT], "default": []}
 # summarize.pyと同じ評価集合。
 MANIFESTS = {
     "frequent": WORK / "test-scripted.jsonl",
@@ -66,8 +67,9 @@ def run(arm: str, name: str) -> None:
     paths = {kind: OUT / f"{label}{suffix}" for kind, suffix in
              (("e2e", "-e2e.jsonl"), ("selection", "-selection.jsonl"), ("stderr", ".stderr.log"),
               ("history", ".history.jsonl"), ("meta", ".meta.json"))}
+    glossary = ["--glossary", *map(str, ARMS[arm])] if ARMS[arm] else []
     command = [sys.executable, str(Path(__file__).resolve()), "--engine", *ENGINE_ARGS,
-               "--glossary", *map(str, ARMS[arm]), "--history", str(paths["history"])]
+               *glossary, "--history", str(paths["history"])]
     env = {**os.environ, "HF_HUB_OFFLINE": "1", "VOICEIME_SELECTION_TRACE": str(paths["selection"])}
     rows = []
     with paths["stderr"].open("x") as stderr:

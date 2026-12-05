@@ -37,6 +37,8 @@ def _default_glossaries() -> list[Path]:
         # 深層学習・コンピュータビジョンの研究と実装の語。学習材料には無く、用語のヒントとしてだけ使う。
         REPO_ROOT / "data" / "text" / "glossary-cv.jsonl",
         REPO_ROOT / "data" / "user" / "glossary.jsonl",
+        # 本人がふだん使うAI製品名・深層学習・CVの36語と、本人に確認した読み。正式評価（A+）と同じ順で最後に足す。
+        REPO_ROOT / "data" / "text" / "glossary-frequent.jsonl",
         APP_SUPPORT_DIR / "glossary.jsonl",
     ]
     return [path for path in candidates if path.exists()]

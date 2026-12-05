@@ -15,13 +15,13 @@ import re
 from prepare import read_jsonl
 
 REPO = Path(__file__).resolve().parents[2]
-GLOSSARY = REPO / "data/personal-ai-vocabulary/michiru-v1/dataset/glossary.jsonl"
+GLOSSARY = REPO / "data/text/glossary-frequent.jsonl"
 OUT = REPO / "data/user-prompts"
 NAME = "dev-user4"
 FILLERS = ("えっと", "えーと", "えー", "あの")
 
 # （読む文, 期待する出力, 正解の優先語, タグ）。36語を1回以上含め、どの条件でも誤りが多かった語は2回にした。
-# 対照の文は優先語を含まず、音が近い語（上流、マップ、ラマ）を誤って用語へ変えないかを見る。
+# 対照の文は優先語を含まず、音が近い語（上流、マップ、ラマ、データ）を誤って用語へ変えないかを見る。
 PROMPTS = [
     ("えっと、Claude Codeでテストを全部回しておいて。", "Claude Codeでテストを全部回しておいて。", ["Claude Code"], []),
     ("この設計はClaudeにもう一回見てもらおう。", "この設計はClaudeにもう一回見てもらおう。", ["Claude"], []),
@@ -63,6 +63,8 @@ PROMPTS = [
     ("川の上流のほうが水がきれいだった。", "川の上流のほうが水がきれいだった。", [], ["control"]),
     ("駅までの道はマップで確認しておくね。", "駅までの道はマップで確認しておくね。", [], ["control"]),
     ("動物園でラマを見てきた。", "動物園でラマを見てきた。", [], ["control"]),
+    # DETRの読み「ディータ」が「データ」と近く、合成評価で無関係の17発話の候補にDETRが入ったため確かめる。
+    ("このデータを先に整理しておいて。", "このデータを先に整理しておいて。", [], ["control"]),
 ]
 
 
@@ -77,7 +79,7 @@ def build_rows() -> list[dict]:
         rows.append({
             "id": f"{NAME}-p{index:03d}", "split": "test-user", "spoken_text": spoken, "target_text": target,
             "terms": terms, "glossary": [{"surface": t, "readings": glossary[t]["readings"]} for t in dict.fromkeys(terms)],
-            "group": glossary[terms[0]]["category"] if terms else "control",
+            "group": glossary[terms[0]]["group"] if terms else "control",
             "fillers": sum(len(re.findall(word, spoken)) for word in FILLERS), "tags": tags,
             "prompt_kind": "scripted",
         })

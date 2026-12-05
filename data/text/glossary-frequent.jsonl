@@ -1,0 +1,36 @@
+{"surface": "Claude", "readings": ["クロード"], "group": "ai"}
+{"surface": "Claude Code", "readings": ["クロードコード"], "group": "ai"}
+{"surface": "Codex", "readings": ["コーデックス", "コデックス"], "group": "ai"}
+{"surface": "Antigravity", "readings": ["アンチグラビティ", "アンティグラビティ"], "group": "ai"}
+{"surface": "ChatGPT", "readings": ["チャットジーピーティー"], "group": "ai"}
+{"surface": "Qwen", "readings": ["クウェン", "クエン", "キューウェン"], "group": "ai"}
+{"surface": "Qwen3", "readings": ["クウェンスリー", "クエンスリー", "キューウェンスリー", "クウェンサン"], "group": "ai"}
+{"surface": "Gemini", "readings": ["ジェミニ"], "group": "ai"}
+{"surface": "Gemma", "readings": ["ジェマ"], "group": "ai"}
+{"surface": "Llama", "readings": ["ラマ"], "group": "ai"}
+{"surface": "DeepSeek", "readings": ["ディープシーク"], "group": "ai"}
+{"surface": "OpenAI", "readings": ["オープンエーアイ"], "group": "ai"}
+{"surface": "Transformer", "readings": ["トランスフォーマー"], "group": "dl"}
+{"surface": "Attention", "readings": ["アテンション"], "group": "dl"}
+{"surface": "MoE", "readings": ["エムオーイー"], "group": "dl"}
+{"surface": "LoRA", "readings": ["ローラ", "ロラ"], "group": "dl"}
+{"surface": "RMSNorm", "readings": ["アールエムエスノーム", "アールエムエスノルム"], "group": "dl"}
+{"surface": "PyTorch", "readings": ["パイトーチ"], "group": "dl"}
+{"surface": "Fine-tuning", "readings": ["ファインチューニング"], "group": "dl"}
+{"surface": "事前学習", "readings": ["ジゼンガクシュウ"], "group": "dl"}
+{"surface": "蒸留", "readings": ["ジョウリュウ"], "group": "dl"}
+{"surface": "量子化", "readings": ["リョウシカ"], "group": "dl"}
+{"surface": "学習率", "readings": ["ガクシュウリツ"], "group": "dl"}
+{"surface": "勾配", "readings": ["コウバイ"], "group": "dl"}
+{"surface": "DETR", "readings": ["デトル", "デトアール", "ディータ"], "group": "cv"}
+{"surface": "DINO", "readings": ["ディーノ", "ダイノ", "ディノ"], "group": "cv"}
+{"surface": "YOLO", "readings": ["ヨロ", "ヨーロー"], "group": "cv"}
+{"surface": "SAM", "readings": ["サム"], "group": "cv"}
+{"surface": "ViT", "readings": ["ヴィット", "ブイアイティー"], "group": "cv"}
+{"surface": "ResNet", "readings": ["レズネット", "レスネット"], "group": "cv"}
+{"surface": "FPN", "readings": ["エフピーエヌ"], "group": "cv"}
+{"surface": "IoU", "readings": ["アイオーユー"], "group": "cv"}
+{"surface": "mAP", "readings": ["エムエーピー", "マップ"], "group": "cv"}
+{"surface": "NMS", "readings": ["エヌエムエス"], "group": "cv"}
+{"surface": "セグメンテーション", "readings": ["セグメンテーション"], "group": "cv"}
+{"surface": "物体検出", "readings": ["ブッタイケンシュツ"], "group": "cv"}
