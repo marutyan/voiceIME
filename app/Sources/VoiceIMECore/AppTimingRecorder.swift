@@ -52,6 +52,10 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
     public let segmentCount: Int
     public let pasteResult: TimingPasteResult
     public let pasteFallbackReason: String?
+    /// 録音開始時の画面の文字認識にかかった秒数と、読めた文字数（読めなければ0）。画面の文字を取得しなかった回は `nil`。
+    /// 待ち時間の上限に当たって文字が取れていないかを、実際の使用で確かめるために残す。
+    public let screenTextS: Double?
+    public let screenTextChars: Int?
 
     enum CodingKeys: String, CodingKey {
         case timestamp
@@ -68,6 +72,8 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
         case segmentCount = "segment_count"
         case pasteResult = "paste_result"
         case pasteFallbackReason = "paste_fallback_reason"
+        case screenTextS = "screen_text_s"
+        case screenTextChars = "screen_text_chars"
     }
 
     /// 計測結果の各項目をまとめて初期化する。
@@ -85,7 +91,9 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
         recordingDurationS: Double,
         segmentCount: Int,
         pasteResult: TimingPasteResult,
-        pasteFallbackReason: String? = nil
+        pasteFallbackReason: String? = nil,
+        screenTextS: Double? = nil,
+        screenTextChars: Int? = nil
     ) {
         self.timestamp = timestamp
         self.sessionId = sessionId
@@ -101,6 +109,8 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
         self.segmentCount = segmentCount
         self.pasteResult = pasteResult
         self.pasteFallbackReason = pasteFallbackReason
+        self.screenTextS = screenTextS
+        self.screenTextChars = screenTextChars
     }
 
     /// すべての基本計測項目を JSON キーとして出力し、未計測の任意項目は `null` でそろえる。
@@ -120,6 +130,8 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
         try container.encode(segmentCount, forKey: .segmentCount)
         try container.encode(pasteResult, forKey: .pasteResult)
         try container.encodeIfPresent(pasteFallbackReason, forKey: .pasteFallbackReason)
+        try container.encode(screenTextS, forKey: .screenTextS)
+        try container.encode(screenTextChars, forKey: .screenTextChars)
     }
 
     /// 2つの単調増加時刻の差を 0 以上の秒数へ変換する。

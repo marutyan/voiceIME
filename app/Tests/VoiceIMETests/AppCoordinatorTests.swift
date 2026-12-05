@@ -2006,6 +2006,8 @@ final class AppCoordinatorTests: XCTestCase {
             "recording_duration_s",
             "segment_count",
             "paste_result",
+            "screen_text_s",
+            "screen_text_chars",
         ]
         XCTAssertEqual(Set(jsonObject.keys), expectedKeys)
 

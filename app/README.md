@@ -129,6 +129,7 @@ open build/VoiceIME.app
 - `total_latency_s`：認識エンジンが報告した `total_latency_s`
 - `recording_duration_s` / `segment_count`：録音の長さ（秒）と区間の数
 - `paste_result` / `paste_fallback_reason`：貼り付けの結果（`pasted` / `copied_fallback` / `skipped_empty`）と、退避時の理由
+- `screen_text_s` / `screen_text_chars`：録音開始時の画面の文字認識にかかった秒数と、読めた文字数（待ち時間の上限は1秒。取得しなかった回は `null`）
 
 ## 既知の制限
 

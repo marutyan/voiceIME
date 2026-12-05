@@ -131,7 +131,9 @@ public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
     public static let overlayEnabledDefaultsKey = "VoiceIME.OverlayEnabled"
     /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
-    public static let defaultScreenTextTimeout: Duration = .milliseconds(300)
+    /// 300msでは撮影と文字認識が間に合わず、画面の文字が毎回空になっていた（2026-12-05）。録音は押した瞬間から進むので、
+    /// 待つのは`start`の送信だけで、発話が1秒より短いときに限り結果が遅れうる。
+    public static let defaultScreenTextTimeout: Duration = .milliseconds(1000)
 
     /// 録音から結果受信までの1セッションの進行状態。
     private enum SessionState {
@@ -191,6 +193,9 @@ public final class AppCoordinator {
         var stopAt: Duration?
         var finishSentAt: Duration?
         var segmentCount: Int = 0
+        /// 画面の文字認識にかかった秒数と読めた文字数。取得しなかった回は `nil` のまま。
+        var screenTextS: Double?
+        var screenTextChars: Int?
     }
 
     public private(set) var uiState: AppUIState {
@@ -907,12 +912,18 @@ public final class AppCoordinator {
             let preferredPid = target?.pid
             let reader = screenTextReader
             let timeout = screenTextTimeout
+            let clock = self.clock
             let task = Task { [weak self] in
+                let readStartedAt = clock.now()
                 let screenText = await reader.readFrontmostWindowText(
                     preferredPid: preferredPid,
                     timeout: timeout
                 )
                 guard let self, !Task.isCancelled else { return }
+                if self.activeSessionTiming?.sessionId == sessionId {
+                    self.activeSessionTiming?.screenTextS = AppTimingRecord.durationSeconds(from: readStartedAt, to: clock.now())
+                    self.activeSessionTiming?.screenTextChars = screenText?.count ?? 0
+                }
                 self.finishPendingStart(
                     sessionId: sessionId,
                     app: appInfo,
@@ -1884,7 +1895,9 @@ public final class AppCoordinator {
             recordingDurationS: AppTimingRecord.durationSeconds(from: timing.recordingStartedAt, to: releaseAt),
             segmentCount: timing.segmentCount,
             pasteResult: pasteResult,
-            pasteFallbackReason: pasteFallbackReason
+            pasteFallbackReason: pasteFallbackReason,
+            screenTextS: timing.screenTextS,
+            screenTextChars: timing.screenTextChars
         )
         timingRecorder.record(record)
     }
