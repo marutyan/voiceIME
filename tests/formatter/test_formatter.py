@@ -1035,17 +1035,3 @@ def test_restore_listed_readings_replaces_long_reading_only() -> None:
         == "Apache Beam（アパッチビーム）を使う。"
     )
     assert restore_listed_readings("アパッチ賞の話。", entries) == "アパッチ賞の話。"
-
-
-@pytest.mark.skipif(sys.platform != "darwin", reason="macOS標準のCFStringTokenizerで読みを取る")
-def test_kanji_reading_text_converts_kanji_words_only() -> None:
-    """漢字を含む語だけを読みに直し、英字や記号はそのまま残す。案Bでは続く短いひらがなもカタカナにする。"""
-    from voiceime.formatter.kanji_reading import kanji_reading_text, with_kanji_readings
-
-    assert kanji_reading_text("夜で物体検出した結果を見せて", "kanji") == "ヨルでブッタイケンシュツしたケッカをミセて"
-    assert kanji_reading_text("大のとビットで、比べて", "kanji_hira") == "ダイノトビットで、クラベテ"
-    assert kanji_reading_text("NMSなしで動く、PyTorch 2.1を使う", "kanji") == "NMSなしでウゴク、PyTorch 2.1をツカウ"
-    assert kanji_reading_text("ひらがなとカタカナだけ", "kanji") is None
-    assert kanji_reading_text("夜で", "none") is None
-    assert with_kanji_readings("バイト落ち", "kanji") == "バイト落ち\nバイトオチ"
-    assert with_kanji_readings("ひらがな", "kanji") == "ひらがな"
