@@ -91,6 +91,88 @@ final class EngineClientTests: XCTestCase {
         XCTAssertEqual(shutdownObj["type"] as? String, "shutdown")
     }
 
+    /// 訂正の2つの命令が、エンジンとの通信の決まりどおりの項目名で書き出されること。
+    func testCorrectionCommandsEncodeAsProtocolContract() throws {
+        let draftData = try EngineProtocolCodec.encodeLine(
+            .correctionDraft(requestId: "q-0001", sessionId: "s-0007", correctedText: "Qwenで書き起こした文を確認しておいて。")
+        )
+        XCTAssertEqual(draftData.last, 0x0A)
+        let draft = try XCTUnwrap(JSONSerialization.jsonObject(with: draftData) as? [String: Any])
+        XCTAssertEqual(Set(draft.keys), ["type", "request_id", "session_id", "corrected_text"])
+        XCTAssertEqual(draft["type"] as? String, "correction_draft")
+        XCTAssertEqual(draft["request_id"] as? String, "q-0001")
+        XCTAssertEqual(draft["session_id"] as? String, "s-0007")
+        XCTAssertEqual(draft["corrected_text"] as? String, "Qwenで書き起こした文を確認しておいて。")
+
+        let commitData = try EngineProtocolCodec.encodeLine(
+            .correctionCommit(
+                requestId: "q-0002",
+                sessionId: "s-0007",
+                correctedText: "Qwenで書き起こした文を確認しておいて。",
+                glossaryAdditions: [GlossaryEntry(surface: "Qwen", readings: ["クイズ"])]
+            )
+        )
+        let commit = try XCTUnwrap(JSONSerialization.jsonObject(with: commitData) as? [String: Any])
+        XCTAssertEqual(Set(commit.keys), ["type", "request_id", "session_id", "corrected_text", "glossary_additions"])
+        XCTAssertEqual(commit["type"] as? String, "correction_commit")
+        XCTAssertEqual(commit["request_id"] as? String, "q-0002")
+        let additions = try XCTUnwrap(commit["glossary_additions"] as? [[String: Any]])
+        XCTAssertEqual(additions.count, 1)
+        XCTAssertEqual(additions[0]["surface"] as? String, "Qwen")
+        XCTAssertEqual(additions[0]["readings"] as? [String], ["クイズ"])
+
+        // 辞書に足す語が無くても、空配列として送る。
+        let emptyData = try EngineProtocolCodec.encodeLine(
+            .correctionCommit(requestId: "q-0003", sessionId: "s-0007", correctedText: "文", glossaryAdditions: [])
+        )
+        let empty = try XCTUnwrap(JSONSerialization.jsonObject(with: emptyData) as? [String: Any])
+        XCTAssertEqual((empty["glossary_additions"] as? [Any])?.count, 0)
+    }
+
+    /// 訂正の2つの応答と、`request_id`付きの`error`を読めること。既存の`error`はそのまま読めること。
+    func testCorrectionEventsDecodeFromProtocolContract() throws {
+        let draft = try EngineProtocolCodec.decodeLine(Data(#"""
+        {"type": "correction_draft", "request_id": "q-0001", "session_id": "s-0007", "suggestions": [{"surface": "Qwen", "readings": ["クイズ"], "in_glossary": false}]}
+        """#.utf8))
+        XCTAssertEqual(draft, .correctionDraft(EngineCorrectionDraftEvent(
+            requestId: "q-0001",
+            sessionId: "s-0007",
+            suggestions: [CorrectionSuggestion(surface: "Qwen", readings: ["クイズ"], inGlossary: false)]
+        )))
+
+        let saved = try EngineProtocolCodec.decodeLine(Data(#"""
+        {"type": "correction_saved", "request_id": "q-0002", "session_id": "s-0007", "record_path": "/x/data/user/corrections.jsonl", "audio_path": "/x/data/user/corrections_audio/20261205T183000-s-0007.wav", "glossary_added": [{"surface": "Qwen", "readings": ["クイズ"]}], "glossary_reloaded": true}
+        """#.utf8))
+        XCTAssertEqual(saved, .correctionSaved(EngineCorrectionSavedEvent(
+            requestId: "q-0002",
+            sessionId: "s-0007",
+            recordPath: "/x/data/user/corrections.jsonl",
+            audioPath: "/x/data/user/corrections_audio/20261205T183000-s-0007.wav",
+            glossaryAdded: [GlossaryEntry(surface: "Qwen", readings: ["クイズ"])],
+            glossaryReloaded: true
+        )))
+
+        // 音声を保存できなかった場合の`null`も読める。
+        let savedWithoutAudio = try EngineProtocolCodec.decodeLine(Data(#"""
+        {"type": "correction_saved", "request_id": "q-0004", "session_id": "s-0007", "record_path": "/x/c.jsonl", "audio_path": null, "glossary_added": [], "glossary_reloaded": false}
+        """#.utf8))
+        guard case let .correctionSaved(event) = savedWithoutAudio else {
+            return XCTFail("correction_savedとして読めない")
+        }
+        XCTAssertNil(event.audioPath)
+        XCTAssertFalse(event.glossaryReloaded)
+
+        let error = try EngineProtocolCodec.decodeLine(Data(#"""
+        {"type": "error", "request_id": "q-0002", "session_id": "s-0007", "message": "直前の発話ではありません"}
+        """#.utf8))
+        XCTAssertEqual(error, .error(EngineErrorEvent(sessionId: "s-0007", message: "直前の発話ではありません", requestId: "q-0002")))
+
+        let legacyError = try EngineProtocolCodec.decodeLine(Data(#"""
+        {"type": "error", "session_id": "s-0001", "message": "整形タイムアウト", "raw_text": "整形前"}
+        """#.utf8))
+        XCTAssertEqual(legacyError, .error(EngineErrorEvent(sessionId: "s-0001", message: "整形タイムアウト", rawText: "整形前")))
+    }
+
     func testStartEncodingHandlesScreenTextTruncationAndOmitsWhenEmpty() throws {
         let app = TargetAppInfo(bundleId: "com.apple.dt.Xcode", name: "Xcode")
 
@@ -217,6 +299,8 @@ final class EngineClientTests: XCTestCase {
                 resultExp.fulfill()
             case let .error(err):
                 XCTFail("予期しないエラー: \(err.message)")
+            case .correctionDraft, .correctionSaved:
+                XCTFail("訂正の命令を送っていないのに訂正の応答が届いた")
             }
         }
 

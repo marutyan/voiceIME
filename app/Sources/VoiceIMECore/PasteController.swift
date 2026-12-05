@@ -169,6 +169,10 @@ public protocol TargetProviding: AnyObject {
     func currentTarget() -> PasteTarget?
     func captureTarget() -> PasteTarget?
     func insertText(_ text: String, into target: PasteTarget) -> Bool
+    /// 入力欄の指定範囲（UTF-16単位）の文字列を読む。読めなければ `nil` を返す。訂正の置き換え前の照合に使う。
+    func readText(in target: PasteTarget, range: CFRange) -> String?
+    /// 入力欄の指定範囲（UTF-16単位）を選び、その選択を `text` で置き換える。書き込めなければ `false` を返す。
+    func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> Bool
 }
 
 /// `NSWorkspace` と `AXUIElement` を使って現在の入力先を取得する実装。
@@ -206,6 +210,73 @@ public final class SystemTargetProvider: TargetProviding {
             return false
         }
         return AXUIElementSetAttributeValue(element, attribute, text as CFString) == .success
+    }
+
+    /// 貼り付けたときの入力欄から、指定範囲の文字列を `kAXStringForRangeParameterizedAttribute` で読む。
+    public func readText(in target: PasteTarget, range: CFRange) -> String? {
+        guard let element = textElement(of: target), range.location >= 0, range.length >= 0 else {
+            return nil
+        }
+        var requested = range
+        guard let rangeValue = AXValueCreate(.cfRange, &requested) else {
+            return nil
+        }
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element,
+            kAXStringForRangeParameterizedAttribute as CFString,
+            rangeValue,
+            &value
+        ) == .success else {
+            return nil
+        }
+        return value as? String
+    }
+
+    /// 範囲を選んでから選択テキストへ書き込む。欄が選択を受け付けなかった場合は、文字を書き換えずに `false` を返す。
+    public func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> Bool {
+        guard let element = textElement(of: target), range.location >= 0, range.length >= 0 else {
+            return false
+        }
+        let rangeAttribute = kAXSelectedTextRangeAttribute as CFString
+        let textAttribute = kAXSelectedTextAttribute as CFString
+        var rangeSettable: DarwinBoolean = false
+        var textSettable: DarwinBoolean = false
+        guard AXUIElementIsAttributeSettable(element, rangeAttribute, &rangeSettable) == .success,
+              rangeSettable.boolValue,
+              AXUIElementIsAttributeSettable(element, textAttribute, &textSettable) == .success,
+              textSettable.boolValue else {
+            return false
+        }
+        var requested = range
+        guard let rangeValue = AXValueCreate(.cfRange, &requested),
+              AXUIElementSetAttributeValue(element, rangeAttribute, rangeValue) == .success else {
+            return false
+        }
+        // 選択の指定を無視する欄では、別の位置の文を消さないよう書き込む前に選択範囲を読み直して確かめる。
+        var selectedValue: CFTypeRef?
+        var selected = CFRange()
+        guard AXUIElementCopyAttributeValue(element, rangeAttribute, &selectedValue) == .success,
+              let selectedValue, CFGetTypeID(selectedValue) == AXValueGetTypeID(),
+              AXValueGetValue(selectedValue as! AXValue, .cfRange, &selected),
+              selected.location == range.location, selected.length == range.length else {
+            return false
+        }
+        return AXUIElementSetAttributeValue(element, textAttribute, text as CFString) == .success
+    }
+
+    /// 記録済みの入力欄が、記録したアプリのAX要素のままであるときだけ返す。
+    private func textElement(of target: PasteTarget) -> AXUIElement? {
+        guard let rawValue = target.focusedElement?.rawValue,
+              CFGetTypeID(rawValue) == AXUIElementGetTypeID() else {
+            return nil
+        }
+        let element = rawValue as! AXUIElement
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(element, &pid) == .success, pid == target.pid else {
+            return nil
+        }
+        return element
     }
 
     /// 前面アプリとそのフォーカス要素から、照合に使う入力先を組み立てる。
@@ -371,6 +442,27 @@ public enum PasteFallbackReason: Sendable, Equatable {
     }
 }
 
+/// 訂正した文で元の欄を置き換えられず、クリップボードへ回した理由。
+public enum QuickFixFallbackReason: Sendable, Equatable {
+    /// 元の欄へ貼り付けていない（クリップボードへ回した、宛先を記録できなかった等）。
+    case notInsertedIntoField
+    /// 今の前面アプリかフォーカスのある部品が、貼り付けたときと違う。
+    case targetChanged
+    /// 貼り付けたときにカーソル位置を取れていない。
+    case insertionPointUnknown
+    /// 欄の該当範囲の文字列が、貼り付けた文と一致しない（貼り付けた後に編集された等）。
+    case textMismatch
+    /// 範囲の選択または書き込みに失敗した。
+    case writeFailed
+}
+
+/// 訂正した文で元の欄を置き換えた結果。
+public enum QuickFixReplacementOutcome: Sendable, Equatable {
+    case replaced
+    case copiedToClipboard(reason: QuickFixFallbackReason)
+    case clipboardWriteFailed
+}
+
 /// 貼り付けトランザクションの結果。
 public enum PasteOutcome: Sendable, Equatable {
     case skippedEmpty
@@ -414,6 +506,45 @@ public final class PasteController {
         targetProvider.captureTarget()
     }
 
+    /// 貼り付けで実際に欄へ入る文を返す。句読点の形をそろえ、NUL文字を除く。訂正の照合で同じ文を使うために公開する。
+    public func preparedText(_ text: String) -> String {
+        punctuationStyle().apply(to: text.replacingOccurrences(of: "\0", with: ""))
+    }
+
+    /// 直前に貼り付けた文を、訂正した文で元の欄の中だけ置き換える。
+    /// 宛先が同じ、カーソル位置が記録済み、該当範囲が貼り付けた文と完全に一致、の3条件がそろった場合だけ欄に触れる。
+    /// 1つでも欠ければ欄に触れず、訂正した文をクリップボードへ入れる。`pastedText` は `preparedText(_:)` を通した文を渡す。
+    public func replaceLastInsertion(
+        pastedText: String,
+        correctedText: String,
+        insertedTarget: PasteTarget?
+    ) -> QuickFixReplacementOutcome {
+        let replacement = correctedText.replacingOccurrences(of: "\0", with: "")
+        guard let target = insertedTarget, !pastedText.isEmpty else {
+            return copyCorrection(replacement, reason: .notInsertedIntoField)
+        }
+        guard isCurrentTargetMatching(target) else {
+            return copyCorrection(replacement, reason: .targetChanged)
+        }
+        guard let insertionPoint = target.insertionPoint else {
+            return copyCorrection(replacement, reason: .insertionPointUnknown)
+        }
+        // AXの範囲はUTF-16の単位で数える。
+        let range = CFRange(location: insertionPoint, length: pastedText.utf16.count)
+        guard targetProvider.readText(in: target, range: range) == pastedText else {
+            return copyCorrection(replacement, reason: .textMismatch)
+        }
+        guard targetProvider.replaceText(in: target, range: range, with: replacement) else {
+            return copyCorrection(replacement, reason: .writeFailed)
+        }
+        return .replaced
+    }
+
+    /// 置き換えられなかった訂正文を、手で貼れるようクリップボードへ通常コピーする。
+    private func copyCorrection(_ text: String, reason: QuickFixFallbackReason) -> QuickFixReplacementOutcome {
+        pasteboard.writePlainText(text) ? .copiedToClipboard(reason: reason) : .clipboardWriteFailed
+    }
+
     /// 文字列をクリップボードへ通常コピーする。
     @discardableResult
     public func copyToClipboard(_ text: String) -> Bool {
@@ -429,7 +560,7 @@ public final class PasteController {
         useCurrentTarget: Bool = false,
         onKeystrokeSent: (@MainActor () -> Void)? = nil
     ) async -> PasteOutcome {
-        let sanitized = punctuationStyle().apply(to: text.replacingOccurrences(of: "\0", with: ""))
+        let sanitized = preparedText(text)
         guard !sanitized.isEmpty else {
             return .skippedEmpty
         }

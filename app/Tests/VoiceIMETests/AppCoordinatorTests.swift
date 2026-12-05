@@ -151,6 +151,44 @@ final class MockNotifier: UserNotifying {
     }
 }
 
+/// 画面を出さずに、訂正の小窓の操作を試験から行うための代わり。
+@MainActor
+final class MockQuickFixPresenter: QuickFixPresenting {
+    private(set) var isPresenting = false
+    private(set) var presentedTexts: [String] = []
+    private(set) var suggestionsHistory: [[CorrectionSuggestion]] = []
+    private var handlers: QuickFixPanelHandlers?
+    var onShowSuggestions: (([CorrectionSuggestion]) -> Void)?
+
+    func present(originalText: String, handlers: QuickFixPanelHandlers) {
+        isPresenting = true
+        presentedTexts.append(originalText)
+        self.handlers = handlers
+    }
+
+    func showSuggestions(_ suggestions: [CorrectionSuggestion]) {
+        suggestionsHistory.append(suggestions)
+        onShowSuggestions?(suggestions)
+    }
+
+    func dismiss() {
+        isPresenting = false
+        handlers = nil
+    }
+
+    /// 本人が文を書き換えたことにする。
+    func edit(_ text: String) {
+        handlers?.onTextChange(text)
+    }
+
+    /// Enterで確定したことにする。小窓は閉じてから呼び先を呼ぶ。
+    func commit(_ text: String, glossaryAdditions: [GlossaryEntry] = []) {
+        let onCommit = handlers?.onCommit
+        dismiss()
+        onCommit?(QuickFixSubmission(correctedText: text, glossaryAdditions: glossaryAdditions))
+    }
+}
+
 /// テスト用の処理時間記録器。ファイルへ書かずメモリ上に記録を保持する。
 final class MockAppTimingRecorder: AppTimingRecording, Sendable {
     private let state = OSAllocatedUnfairLock(initialState: [AppTimingRecord]())
@@ -262,65 +300,138 @@ final class AppCoordinatorTests: XCTestCase {
         var sm = HotkeyStateMachine(mode: .fnHold)
 
         // fn + Command のような他修飾キー併用は録音開始しない。
-        XCTAssertNil(sm.handle(.flagsChanged(flags: [.fn, .command]), isRecording: false).action)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: [.command]), isRecording: false).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.fn, .command]), isRecording: false, at: 0).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.command]), isRecording: false, at: 0).action)
 
         // 単体fn押下で開始、録音中のEscで取り消し、その後のfn解放では終了を送らない。
-        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.fn]), isRecording: false).action, .startRecording)
-        let escTransition = sm.handle(.keyDown(keyCode: 53, flags: [.fn], isAutoRepeat: false), isRecording: true)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.fn]), isRecording: false, at: 0).action, .startRecording)
+        let escTransition = sm.handle(.keyDown(keyCode: 53, flags: [.fn], isAutoRepeat: false), isRecording: true, at: 0)
         XCTAssertEqual(escTransition.action, .cancelRecording)
         XCTAssertTrue(escTransition.shouldConsumeEvent)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false, at: 0).action)
 
         // 次のfn押下〜解放は通常どおり開始・停止になる。
-        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.fn]), isRecording: false).action, .startRecording)
-        XCTAssertEqual(sm.handle(.flagsChanged(flags: []), isRecording: true).action, .stopRecording)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.fn]), isRecording: false, at: 0).action, .startRecording)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: []), isRecording: true, at: 0).action, .stopRecording)
     }
 
     func testHotkeyStateMachineControlOptionSpaceToggle() {
         var sm = HotkeyStateMachine(mode: .controlOptionSpaceToggle)
 
         // 余分な修飾キー（Command付き）やオートリピートは無視。
-        XCTAssertNil(sm.handle(.keyDown(keyCode: 49, flags: [.control, .option, .command], isAutoRepeat: false), isRecording: false).action)
-        XCTAssertNil(sm.handle(.keyDown(keyCode: 49, flags: [.control, .option], isAutoRepeat: true), isRecording: false).action)
+        XCTAssertNil(sm.handle(.keyDown(keyCode: 49, flags: [.control, .option, .command], isAutoRepeat: false), isRecording: false, at: 0).action)
+        XCTAssertNil(sm.handle(.keyDown(keyCode: 49, flags: [.control, .option], isAutoRepeat: true), isRecording: false, at: 0).action)
 
         // Control + Option + Space でトグル発火＆イベント消費。
-        let toggle = sm.handle(.keyDown(keyCode: 49, flags: [.control, .option], isAutoRepeat: false), isRecording: false)
+        let toggle = sm.handle(.keyDown(keyCode: 49, flags: [.control, .option], isAutoRepeat: false), isRecording: false, at: 0)
         XCTAssertEqual(toggle.action, .toggleRecording)
         XCTAssertTrue(toggle.shouldConsumeEvent)
 
         // 待機中のEscは無視、録音中のEscは取り消し。
-        XCTAssertNil(sm.handle(.keyDown(keyCode: 53, flags: [], isAutoRepeat: false), isRecording: false).action)
-        XCTAssertEqual(sm.handle(.keyDown(keyCode: 53, flags: [], isAutoRepeat: false), isRecording: true).action, .cancelRecording)
+        XCTAssertNil(sm.handle(.keyDown(keyCode: 53, flags: [], isAutoRepeat: false), isRecording: false, at: 0).action)
+        XCTAssertEqual(sm.handle(.keyDown(keyCode: 53, flags: [], isAutoRepeat: false), isRecording: true, at: 0).action, .cancelRecording)
     }
 
     func testHotkeyStateMachineControlOptionHold() {
         var sm = HotkeyStateMachine(mode: .controlOptionHold)
 
         // 片方だけ、またはCommand併用では録音を始めない。
-        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control]), isRecording: false).action)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control, .option, .command]), isRecording: false).action)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control]), isRecording: false, at: 0).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control, .option, .command]), isRecording: false, at: 0).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false, at: 0).action)
 
-        // 両方そろうと開始、どちらかを離すと終了。イベントは消費しない。
-        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control]), isRecording: false).action)
-        let start = sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false)
+        // 両方そろうと開始、250ms以上押してからどちらかを離すと終了。イベントは消費しない。
+        XCTAssertNil(sm.handle(.flagsChanged(flags: [.control]), isRecording: false, at: 1.0).action)
+        let start = sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: 1.0)
         XCTAssertEqual(start.action, .startRecording)
         XCTAssertFalse(start.shouldConsumeEvent)
-        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.option]), isRecording: true).action, .stopRecording)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.option]), isRecording: true, at: 3.0).action, .stopRecording)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false, at: 3.0).action)
 
         // 押している間にほかのキーを打つとショートカットとみなして取り消し、離しても終了を送らない。
-        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false).action, .startRecording)
-        let shortcut = sm.handle(.keyDown(keyCode: 123, flags: [.control, .option], isAutoRepeat: false), isRecording: true)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: 5.0).action, .startRecording)
+        let shortcut = sm.handle(.keyDown(keyCode: 123, flags: [.control, .option], isAutoRepeat: false), isRecording: true, at: 5.05)
         XCTAssertEqual(shortcut.action, .cancelRecording)
         XCTAssertFalse(shortcut.shouldConsumeEvent)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false, at: 5.1).action)
 
         // 録音中のEscは取り消し、その後に離しても終了を送らない。
-        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false).action, .startRecording)
-        XCTAssertEqual(sm.handle(.keyDown(keyCode: 53, flags: [.control, .option], isAutoRepeat: false), isRecording: true).action, .cancelRecording)
-        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false).action)
+        XCTAssertEqual(sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: 7.0).action, .startRecording)
+        XCTAssertEqual(sm.handle(.keyDown(keyCode: 53, flags: [.control, .option], isAutoRepeat: false), isRecording: true, at: 7.05).action, .cancelRecording)
+        XCTAssertNil(sm.handle(.flagsChanged(flags: []), isRecording: false, at: 7.1).action)
+    }
+
+    /// Control + Option を押して離すまでの時刻を指定して1回分の押下を流し、押したときと離したときの操作を返す。
+    private func tap(
+        _ sm: inout HotkeyStateMachine,
+        pressAt: TimeInterval,
+        releaseAt: TimeInterval
+    ) -> (press: HotkeyAction?, release: HotkeyAction?) {
+        let press = sm.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: pressAt).action
+        let release = sm.handle(.flagsChanged(flags: []), isRecording: true, at: releaseAt).action
+        return (press, release)
+    }
+
+    /// 250ms未満の短押しは録音を音なしで取り消し、350ms以内の2回目の短押しで小窓を開く。
+    func testHotkeyStateMachineControlOptionShortPressAndDoubleTap() {
+        var sm = HotkeyStateMachine(mode: .controlOptionHold)
+
+        // 短押し1回：押した瞬間は通常どおり録音を始め、離すと音なしの取り消し。
+        let single = tap(&sm, pressAt: 10.0, releaseAt: 10.1)
+        XCTAssertEqual(single.press, .startRecording)
+        XCTAssertEqual(single.release, .cancelShortPress)
+
+        // 1回目を離してから350ms以内に2回目を押し、それも短押しなら小窓を開く。
+        let second = tap(&sm, pressAt: 10.3, releaseAt: 10.4)
+        XCTAssertEqual(second.press, .startRecording)
+        XCTAssertEqual(second.release, .openQuickFix)
+
+        // 2連打が成立した後の短押しは、新しい1回目として扱う。
+        XCTAssertEqual(tap(&sm, pressAt: 10.6, releaseAt: 10.7).release, .cancelShortPress)
+    }
+
+    /// 2連打にならない場合：間隔が350msを超える、2回目が長押し、しきい値ちょうどの押下。
+    func testHotkeyStateMachineControlOptionDoubleTapBoundaries() {
+        // 間隔が350msを超えると、2回目も単独の短押しとして取り消すだけにする。
+        var slow = HotkeyStateMachine(mode: .controlOptionHold)
+        XCTAssertEqual(tap(&slow, pressAt: 0.0, releaseAt: 0.1).release, .cancelShortPress)
+        XCTAssertEqual(tap(&slow, pressAt: 0.46, releaseAt: 0.5).release, .cancelShortPress)
+        // 350ms以内なら2連打になる。
+        XCTAssertEqual(tap(&slow, pressAt: 0.84, releaseAt: 0.9).release, .openQuickFix)
+
+        // 2回目を250ms以上押した場合は、今どおりの録音として終了する。
+        var longSecond = HotkeyStateMachine(mode: .controlOptionHold)
+        XCTAssertEqual(tap(&longSecond, pressAt: 0.0, releaseAt: 0.1).release, .cancelShortPress)
+        XCTAssertEqual(tap(&longSecond, pressAt: 0.2, releaseAt: 0.45).release, .stopRecording)
+        // 長押しの後の短押しは2連打の2回目にならない。
+        XCTAssertEqual(tap(&longSecond, pressAt: 0.5, releaseAt: 0.6).release, .cancelShortPress)
+
+        // 250ms以上の長押しは今どおり録音を止める。
+        var long = HotkeyStateMachine(mode: .controlOptionHold)
+        XCTAssertEqual(tap(&long, pressAt: 0.0, releaseAt: 0.25).release, .stopRecording)
+        XCTAssertEqual(tap(&long, pressAt: 1.0, releaseAt: 4.0).release, .stopRecording)
+
+        // Escで取り消した押下は2連打の1回目に数えない。
+        var escaped = HotkeyStateMachine(mode: .controlOptionHold)
+        XCTAssertEqual(tap(&escaped, pressAt: 0.0, releaseAt: 0.1).release, .cancelShortPress)
+        XCTAssertEqual(escaped.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: 0.2).action, .startRecording)
+        XCTAssertEqual(escaped.handle(.keyDown(keyCode: 53, flags: [.control, .option], isAutoRepeat: false), isRecording: true, at: 0.22).action, .cancelRecording)
+        XCTAssertNil(escaped.handle(.flagsChanged(flags: []), isRecording: false, at: 0.25).action)
+        XCTAssertEqual(tap(&escaped, pressAt: 0.3, releaseAt: 0.35).release, .cancelShortPress)
+    }
+
+    /// fnの方式と切り替え方式は、短く押しても2連打の判定をしない。
+    func testHotkeyStateMachineOtherModesIgnoreTapTiming() {
+        var fn = HotkeyStateMachine(mode: .fnHold)
+        for (pressAt, releaseAt) in [(0.0, 0.05), (0.1, 0.15)] {
+            XCTAssertEqual(fn.handle(.flagsChanged(flags: [.fn]), isRecording: false, at: pressAt).action, .startRecording)
+            XCTAssertEqual(fn.handle(.flagsChanged(flags: []), isRecording: true, at: releaseAt).action, .stopRecording)
+        }
+        var toggle = HotkeyStateMachine(mode: .controlOptionSpaceToggle)
+        XCTAssertNil(toggle.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: 0).action)
+        XCTAssertNil(toggle.handle(.flagsChanged(flags: []), isRecording: false, at: 0.05).action)
+        XCTAssertNil(toggle.handle(.flagsChanged(flags: [.control, .option]), isRecording: false, at: 0.1).action)
+        XCTAssertNil(toggle.handle(.flagsChanged(flags: []), isRecording: false, at: 0.15).action)
     }
 
     // MARK: - End-to-End Coordinator Tests
@@ -409,11 +520,14 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(inputDriver.sendCommandVCallCount, 1)
         // 元のクリップボードが復元されていること。
         XCTAssertEqual(board.currentSnapshot.items.first?.entries.first?.data, Data("元の値".utf8))
-        // 結果受信後に一時WAVファイルがすべて削除されていること。
+        // 直前の発話の区間WAVは、訂正に使えるよう次の発話の結果まで残ること。
+        let retained = ((try? FileManager.default.contentsOfDirectory(atPath: wavDir.path)) ?? []).sorted()
+        XCTAssertEqual(retained, ["s-0001-0.wav", "s-0001-1.wav"])
+
+        // アプリの停止で、残していた一時WAVも消えること。
+        await coordinator.stop()
         let remaining = (try? FileManager.default.contentsOfDirectory(atPath: wavDir.path)) ?? []
         XCTAssertTrue(remaining.isEmpty, "一時WAVが残っています: \(remaining)")
-
-        await coordinator.stop()
     }
 
     /// Mac本体と画面の復帰を受け、エンジンが録音待機中のときだけ読み戻しを依頼する。
@@ -2558,11 +2672,10 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.uiState.lastResultText, "整形済み(0):wav_ok=true")
         XCTAssertEqual(driver.sendCommandVCallCount, 1)
 
-        // 推測用WAVも含めて一時ファイルがすべて削除されていること。
+        // 推測用WAVも含めて、直前の発話の一時ファイルはアプリの停止で削除されること。
+        await coordinator.stop()
         let remaining = (try? FileManager.default.contentsOfDirectory(atPath: wavDir.path)) ?? []
         XCTAssertTrue(remaining.isEmpty, "一時WAVが残っています: \(remaining)")
-
-        await coordinator.stop()
 
         let messages = try parseLoggedMessages(at: logFile)
         let types = messages.compactMap { $0["type"] as? String }
@@ -2638,5 +2751,332 @@ final class AppCoordinatorTests: XCTestCase {
         let messages = try parseLoggedMessages(at: logFile)
         let types = messages.compactMap { $0["type"] as? String }
         XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
+    }
+}
+
+
+// MARK: - Quick Fix（直前の結果の訂正）
+
+extension AppCoordinatorTests {
+    /// 訂正の試験で共通に使う、貼り付け済みの直前の発話を1件持った司令塔と周辺の代わり。
+    private struct QuickFixFixture {
+        let coordinator: AppCoordinator
+        let presenter: MockQuickFixPresenter
+        let provider: MockTargetProvider
+        let notifier: MockNotifier
+        let board: MockPasteboardClient
+        let logFile: URL
+        let wavDir: URL
+        let pastedText: String
+    }
+
+    /// 1回録音して結果を元の欄へ貼り付けるところまで進める。欄の中身は「前置き」の後に貼り付けた文が入った状態にする。
+    private func makeQuickFixFixture(behavior: String, name: String) async throws -> QuickFixFixture {
+        let logFile = tempDir.appendingPathComponent("\(name).log")
+        let wavDir = tempDir.appendingPathComponent("wavs-\(name)", isDirectory: true)
+        let recorder = MockAudioRecorder()
+        let target = PasteTarget(
+            pid: 4242,
+            bundleId: "com.apple.TextEdit",
+            appName: "TextEdit",
+            focusedElement: FocusedElementHandle("doc-qf" as CFString),
+            insertionPoint: 3
+        )
+        let provider = MockTargetProvider(target: target)
+        let board = MockPasteboardClient()
+        let presenter = MockQuickFixPresenter()
+        let notifier = MockNotifier()
+        let coordinator = AppCoordinator(
+            engineClient: try makeEngineClient(behavior: behavior, logFile: logFile),
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: board,
+                targetProvider: provider,
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
+            tempDirectory: wavDir,
+            userDefaults: nil,
+            initialHotkeyMode: .controlOptionHold,
+            initialScreenTextEnabled: false,
+            repastePreDelay: .zero,
+            quickFixPresenter: presenter,
+            quickFixDraftDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "pasted")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+        coordinator.onUIStateChange = nil
+
+        let pastedText = try XCTUnwrap(coordinator.uiState.lastResultText)
+        provider.fieldText = "前置き" + pastedText
+        return QuickFixFixture(
+            coordinator: coordinator,
+            presenter: presenter,
+            provider: provider,
+            notifier: notifier,
+            board: board,
+            logFile: logFile,
+            wavDir: wavDir,
+            pastedText: pastedText
+        )
+    }
+
+    /// 録音表示が知らせの帯になるまで待つ。
+    private func waitForNotice(_ coordinator: AppCoordinator, message: String) async {
+        let noticeExp = expectation(description: "notice")
+        var fulfilled = false
+        let check: (AppUIState) -> Void = { state in
+            if !fulfilled, state.overlayState == .notice(message: message) {
+                fulfilled = true
+                noticeExp.fulfill()
+            }
+        }
+        coordinator.onUIStateChange = check
+        check(coordinator.uiState)
+        await fulfillment(of: [noticeExp], timeout: 5.0)
+        coordinator.onUIStateChange = nil
+    }
+
+    /// 2連打で小窓を開き、下書きの候補を受け、確定で記録を送って元の欄を置き換える一連の流れ。
+    func testQuickFixOpensDraftsCommitsAndReplacesOriginalField() async throws {
+        let fixture = try await makeQuickFixFixture(behavior: "normal", name: "qf-flow")
+        let coordinator = fixture.coordinator
+        let presenter = fixture.presenter
+
+        coordinator.handleHotkeyAction(.openQuickFix)
+        XCTAssertEqual(presenter.presentedTexts, [fixture.pastedText])
+        XCTAssertTrue(presenter.isPresenting)
+
+        // 小窓を開いている間は新しい録音を始めない。
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertEqual(coordinator.uiState.iconState, .idle)
+
+        // 直す前と同じ文では下書きを送らず、英字を含む文に直すと候補が返る。
+        let suggestionExp = expectation(description: "suggestions")
+        presenter.onShowSuggestions = { suggestions in
+            if !suggestions.isEmpty { suggestionExp.fulfill() }
+        }
+        presenter.edit(fixture.pastedText)
+        let corrected = fixture.pastedText + "Qwen"
+        presenter.edit(corrected)
+        await fulfillment(of: [suggestionExp], timeout: 5.0)
+        XCTAssertEqual(presenter.suggestionsHistory.last, [CorrectionSuggestion(surface: "Qwen", readings: ["クイズ"], inGlossary: false)])
+
+        // 確定の時点で、直前の発話の一時WAVが残っていること（エンジンが訂正の音声を保存するため）。
+        let retained = (try? FileManager.default.contentsOfDirectory(atPath: fixture.wavDir.path)) ?? []
+        XCTAssertFalse(retained.isEmpty)
+
+        presenter.commit(corrected, glossaryAdditions: [GlossaryEntry(surface: "Qwen", readings: ["クイズ"])])
+        await waitForNotice(coordinator, message: "元の欄を置き換えました")
+        XCTAssertEqual(fixture.provider.fieldText, "前置き" + corrected)
+        XCTAssertTrue(fixture.board.writtenSnapshotsHistory.allSatisfy { snapshot in
+            snapshot.items.first?.entries.first?.data != Data(corrected.utf8)
+        })
+        XCTAssertTrue(fixture.notifier.entries.isEmpty, "\(fixture.notifier.entries)")
+
+        await coordinator.stop()
+        let messages = try parseLoggedMessages(at: fixture.logFile)
+        let drafts = messages.filter { $0["type"] as? String == "correction_draft" }
+        XCTAssertEqual(drafts.count, 1)
+        XCTAssertEqual(drafts.first?["corrected_text"] as? String, corrected)
+        let commits = messages.filter { $0["type"] as? String == "correction_commit" }
+        XCTAssertEqual(commits.count, 1)
+        let commit = try XCTUnwrap(commits.first)
+        XCTAssertEqual(commit["session_id"] as? String, "s-0001")
+        XCTAssertEqual(commit["corrected_text"] as? String, corrected)
+        XCTAssertNotEqual(commit["request_id"] as? String, drafts.first?["request_id"] as? String)
+        let additions = try XCTUnwrap(commit["glossary_additions"] as? [[String: Any]])
+        XCTAssertEqual(additions.first?["surface"] as? String, "Qwen")
+        // 停止で、残していた一時WAVも消えること。
+        let remaining = (try? FileManager.default.contentsOfDirectory(atPath: fixture.wavDir.path)) ?? []
+        XCTAssertTrue(remaining.isEmpty, "一時WAVが残っています: \(remaining)")
+    }
+
+    /// 保存に失敗しても欄の置き換えは行い、理由を通知する。文が変わっていなければ何も送らない。
+    func testQuickFixSaveErrorIsNotifiedAndUnchangedTextSendsNothing() async throws {
+        let fixture = try await makeQuickFixFixture(behavior: "correction_error", name: "qf-error")
+        let coordinator = fixture.coordinator
+        let presenter = fixture.presenter
+
+        // 変えずにEnterなら何も送らずに閉じる。
+        coordinator.openQuickFix()
+        presenter.commit(fixture.pastedText)
+        XCTAssertFalse(presenter.isPresenting)
+
+        // 欄が貼り付け後に編集されていれば置き換えず、クリップボードへ回す。
+        fixture.provider.fieldText = "前置きを書き換えた" + fixture.pastedText
+        coordinator.openQuickFix()
+        let corrected = "直した文"
+        let errorExp = expectation(description: "error notified")
+        let watcher = Task { @MainActor in
+            while !fixture.notifier.entries.contains(where: { $0.body.contains("訂正を保存できませんでした") }) {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            errorExp.fulfill()
+        }
+        presenter.commit(corrected)
+        await waitForNotice(coordinator, message: "クリップボードにコピーしました（⌘V）")
+        await fulfillment(of: [errorExp], timeout: 5.0)
+        watcher.cancel()
+        XCTAssertEqual(fixture.provider.fieldText, "前置きを書き換えた" + fixture.pastedText)
+        XCTAssertEqual(fixture.board.currentSnapshot.items.first?.entries.first?.data, Data(corrected.utf8))
+        XCTAssertEqual(
+            fixture.notifier.entries.last?.body,
+            "訂正を保存できませんでした: 直前の発話ではありません"
+        )
+        // 訂正のエラーは録音の状態を変えない。
+        XCTAssertEqual(coordinator.uiState.iconState, .idle)
+
+        await coordinator.stop()
+        let commits = try parseLoggedMessages(at: fixture.logFile).filter { $0["type"] as? String == "correction_commit" }
+        XCTAssertEqual(commits.count, 1)
+        XCTAssertEqual((commits.first?["glossary_additions"] as? [Any])?.count, 0)
+    }
+
+    /// 短押しは音なしで取り消し、エンジンへ`cancel`を送る。直前の結果が無いときの2連打は通知だけ出す。
+    func testShortPressCancelsSilentlyAndDoubleTapWithoutResultOnlyNotifies() async throws {
+        let logFile = tempDir.appendingPathComponent("qf-short.log")
+        let recorder = MockAudioRecorder()
+        let presenter = MockQuickFixPresenter()
+        let notifier = MockNotifier()
+        let coordinator = AppCoordinator(
+            engineClient: try makeEngineClient(behavior: "normal", logFile: logFile),
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: nil),
+                inputDriver: MockPasteInputDriver()
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true)
+            ),
+            notifier: notifier,
+            timingRecorder: MockAppTimingRecorder(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-qf-short", isDirectory: true),
+            userDefaults: nil,
+            initialScreenTextEnabled: false,
+            quickFixPresenter: presenter
+        )
+        let readyExp = expectation(description: "ready")
+        var becameReady = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            }
+        }
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        XCTAssertEqual(coordinator.uiState.overlayState, .recording)
+        coordinator.handleHotkeyAction(.cancelShortPress)
+        XCTAssertEqual(recorder.cancelCount, 1)
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+        XCTAssertEqual(coordinator.uiState.iconState, .idle)
+        XCTAssertTrue(notifier.entries.isEmpty)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        coordinator.handleHotkeyAction(.openQuickFix)
+        XCTAssertEqual(recorder.cancelCount, 2)
+        XCTAssertEqual(coordinator.uiState.overlayState, .hidden)
+        XCTAssertTrue(presenter.presentedTexts.isEmpty)
+        XCTAssertEqual(notifier.entries, [MockNotifier.Entry(title: "VoiceIME", body: "訂正できる直前の結果がありません。")])
+
+        await coordinator.stop()
+        let types = try parseLoggedMessages(at: logFile).compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["start", "cancel", "start", "cancel", "shutdown"])
+    }
+
+    /// `VoiceIME.ScreenTextEnabled` が保存されていなければ画面の文字の取得はオン、保存済みの値はそのまま使う。
+    func testScreenTextDefaultsToEnabledWhenNotStored() throws {
+        let suiteName = "voiceime-tests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        XCTAssertNil(defaults.object(forKey: "VoiceIME.ScreenTextEnabled"))
+
+        /// 指定のUserDefaultsから設定を読む司令塔を作る。エンジンは起動しない。
+        func makeCoordinator() throws -> AppCoordinator {
+            AppCoordinator(
+                engineClient: try makeEngineClient(behavior: "normal"),
+                audioRecorder: MockAudioRecorder(),
+                hotkeyMonitor: MockHotkeyMonitor(),
+                permissionChecker: MockPermissionChecker(
+                    status: PermissionStatus(microphone: true, accessibility: true, inputMonitoring: true, screenRecording: true)
+                ),
+                notifier: MockNotifier(),
+                timingRecorder: MockAppTimingRecorder(),
+                tempDirectory: tempDir.appendingPathComponent("wavs-screen-default", isDirectory: true),
+                userDefaults: defaults,
+                quickFixPresenter: MockQuickFixPresenter()
+            )
+        }
+
+        XCTAssertTrue(try makeCoordinator().isScreenTextEnabled)
+        defaults.set(false, forKey: "VoiceIME.ScreenTextEnabled")
+        XCTAssertFalse(try makeCoordinator().isScreenTextEnabled)
+    }
+
+    /// 差分の表示、読みの確かめ方、候補の選び方。
+    func testQuickFixDiffAndGlossaryInputRules() {
+        let diff = QuickFixDiff.middle(original: "クイズで書き起こした文", edited: "Qwenで書き起こした文")
+        XCTAssertEqual(diff, QuickFixDiff(prefix: "", removed: "クイズ", added: "Qwen", suffix: "で書き起こした文"))
+        XCTAssertTrue(QuickFixDiff.middle(original: "同じ", edited: "同じ").isEmpty)
+        XCTAssertEqual(QuickFixDiff.middle(original: "ああ", edited: "あああ").added, "あ")
+
+        XCTAssertEqual(QuickFixGlossaryInput.parseReadings("クイズ、キューウェン, クウェン"), ["クイズ", "キューウェン", "クウェン"])
+        XCTAssertEqual(QuickFixGlossaryInput.parseReadings("ヴァー"), ["ヴァー"])
+        XCTAssertNil(QuickFixGlossaryInput.parseReadings("くいず"))
+        XCTAssertNil(QuickFixGlossaryInput.parseReadings("クイズ、Qwen"))
+        XCTAssertNil(QuickFixGlossaryInput.parseReadings("ク・イズ"))
+        XCTAssertNil(QuickFixGlossaryInput.parseReadings(" 、 "))
+        XCTAssertEqual(
+            QuickFixGlossaryInput.entry(surface: " Qwen ", readingsText: "クイズ"),
+            GlossaryEntry(surface: "Qwen", readings: ["クイズ"])
+        )
+        XCTAssertNil(QuickFixGlossaryInput.entry(surface: "", readingsText: "クイズ"))
+
+        let suggestions = [
+            CorrectionSuggestion(surface: "GPU", readings: [], inGlossary: true),
+            CorrectionSuggestion(surface: "Qwen", readings: ["クイズ"], inGlossary: false),
+        ]
+        XCTAssertEqual(QuickFixGlossaryInput.displayedSuggestion(from: suggestions)?.surface, "Qwen")
+        XCTAssertNil(QuickFixGlossaryInput.displayedSuggestion(from: [suggestions[0]]))
+    }
+
+    /// 確定後の知らせは録音表示の帯に出て、決まった時間で消える。
+    func testOverlayNoticeSchedulesAutoHide() {
+        var machine = OverlayStateMachine()
+        let transition = machine.apply(.noticeShown(message: "元の欄を置き換えました"))
+        XCTAssertEqual(transition.displayState, .notice(message: "元の欄を置き換えました"))
+        guard case let .notice(token)? = transition.autoHideSchedule else {
+            return XCTFail("知らせの自動消去が予定されていない")
+        }
+        XCTAssertEqual(machine.apply(.autoHideTimerFired(token: token)).displayState, .hidden)
     }
 }

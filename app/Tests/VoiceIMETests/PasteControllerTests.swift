@@ -91,6 +91,31 @@ final class MockTargetProvider: TargetProviding {
     func insertText(_ text: String, into target: PasteTarget) -> Bool {
         onInsert?(text, target) ?? false
     }
+
+    /// 入力欄の中身の代わり。`nil` なら範囲の読み取りに失敗したものとして扱う。
+    var fieldText: String?
+    /// `false` にすると範囲の選択・書き込みに失敗したものとして扱う。
+    var replaceSucceeds = true
+    /// 読み取りと置き換えを求められた範囲（UTF-16の位置と長さ）。
+    var readRanges: [(location: Int, length: Int)] = []
+    var replacements: [(location: Int, length: Int, text: String)] = []
+
+    func readText(in target: PasteTarget, range: CFRange) -> String? {
+        readRanges.append((range.location, range.length))
+        guard let fieldText else { return nil }
+        let units = Array(fieldText.utf16)
+        guard range.location >= 0, range.location + range.length <= units.count else { return nil }
+        return String(utf16CodeUnits: Array(units[range.location..<(range.location + range.length)]), count: range.length)
+    }
+
+    func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> Bool {
+        replacements.append((range.location, range.length, text))
+        guard replaceSucceeds, let fieldText else { return false }
+        var units = Array(fieldText.utf16)
+        units.replaceSubrange(range.location..<(range.location + range.length), with: Array(text.utf16))
+        self.fieldText = String(utf16CodeUnits: units, count: units.count)
+        return true
+    }
 }
 
 /// テスト用の修飾キー・⌘Vドライバ。
@@ -591,5 +616,103 @@ final class PasteControllerTests: XCTestCase {
         let failedOutcome = await controller.paste(text: "送信失敗", expectedTarget: expected, onKeystrokeSent: { callCount += 1 })
         XCTAssertEqual(failedOutcome, .copiedFallback(reason: .pasteCommandFailed))
         XCTAssertEqual(callCount, 0)
+    }
+
+    // MARK: - 訂正した文での置き換え
+
+    /// 置き換えの3条件（同じ宛先・カーソル位置あり・該当範囲が一致）がそろえば、その範囲だけを書き換える。
+    func testReplaceLastInsertionReplacesOnlyWhenAllConditionsHold() {
+        // 「𠮷」はUTF-16で2単位なので、範囲の長さが文字数ではなくUTF-16で数えられていることも確かめる。
+        let pasted = "𠮷野家でクイズを確認。"
+        let target = PasteTarget(pid: 300, focusedElement: makeElement("memo"), insertionPoint: 4)
+        let provider = MockTargetProvider(target: target)
+        provider.fieldText = "前置き：" + pasted + "後ろ"
+        let board = MockPasteboardClient()
+        let controller = PasteController(pasteboard: board, targetProvider: provider, inputDriver: MockPasteInputDriver())
+
+        let outcome = controller.replaceLastInsertion(
+            pastedText: pasted,
+            correctedText: "𠮷野家でQwenを確認。",
+            insertedTarget: target
+        )
+
+        XCTAssertEqual(outcome, .replaced)
+        XCTAssertEqual(provider.readRanges.map(\.location), [4])
+        XCTAssertEqual(provider.readRanges.map(\.length), [pasted.utf16.count])
+        XCTAssertEqual(pasted.utf16.count, pasted.count + 1)
+        XCTAssertEqual(provider.fieldText, "前置き：𠮷野家でQwenを確認。後ろ")
+        // 置き換えられた場合はクリップボードに触れない。
+        XCTAssertTrue(board.writtenSnapshotsHistory.isEmpty)
+    }
+
+    /// 条件が1つでも欠ければ欄に触れず、直した文をクリップボードへ入れる。
+    func testReplaceLastInsertionCopiesToClipboardWhenAnyConditionFails() {
+        let pasted = "クイズで書き起こした文"
+        let corrected = "Qwenで書き起こした文"
+        let target = PasteTarget(pid: 300, focusedElement: makeElement("memo"), insertionPoint: 0)
+
+        /// 1つの場合を試し、結果・欄への書き込みの有無・クリップボードの中身を確かめる。
+        func check(
+            insertedTarget: PasteTarget?,
+            current: PasteTarget?,
+            fieldText: String?,
+            replaceSucceeds: Bool = true,
+            expected: QuickFixFallbackReason,
+            expectReplaceAttempt: Bool = false,
+            line: UInt = #line
+        ) {
+            let provider = MockTargetProvider(target: current)
+            provider.fieldText = fieldText
+            provider.replaceSucceeds = replaceSucceeds
+            let board = MockPasteboardClient()
+            let controller = PasteController(pasteboard: board, targetProvider: provider, inputDriver: MockPasteInputDriver())
+            let outcome = controller.replaceLastInsertion(
+                pastedText: pasted,
+                correctedText: corrected,
+                insertedTarget: insertedTarget
+            )
+            XCTAssertEqual(outcome, .copiedToClipboard(reason: expected), line: line)
+            XCTAssertEqual(provider.replacements.isEmpty, !expectReplaceAttempt, line: line)
+            XCTAssertEqual(provider.fieldText, fieldText, "欄の文が変わった", line: line)
+            XCTAssertEqual(board.currentSnapshot.items.first?.entries.first?.data, Data(corrected.utf8), line: line)
+        }
+
+        // 元の欄へ貼り付けていない（宛先が無い）。
+        check(insertedTarget: nil, current: target, fieldText: pasted, expected: .notInsertedIntoField)
+        // 1. 前面の部品が貼り付けたときと違う。
+        check(
+            insertedTarget: target,
+            current: PasteTarget(pid: 300, focusedElement: makeElement("other")),
+            fieldText: pasted,
+            expected: .targetChanged
+        )
+        check(insertedTarget: target, current: nil, fieldText: pasted, expected: .targetChanged)
+        // 2. カーソル位置を記録できていない。
+        let withoutPoint = PasteTarget(pid: 300, focusedElement: makeElement("memo"))
+        check(insertedTarget: withoutPoint, current: withoutPoint, fieldText: pasted, expected: .insertionPointUnknown)
+        // 3. 該当範囲が貼り付けた文と一致しない（貼り付け後に編集された、範囲を読めない）。
+        check(insertedTarget: target, current: target, fieldText: "クイズで書き直した文", expected: .textMismatch)
+        check(insertedTarget: target, current: target, fieldText: "x" + pasted, expected: .textMismatch)
+        check(insertedTarget: target, current: target, fieldText: nil, expected: .textMismatch)
+        // 範囲の選択・書き込みに失敗した。
+        check(
+            insertedTarget: target,
+            current: target,
+            fieldText: pasted,
+            replaceSucceeds: false,
+            expected: .writeFailed,
+            expectReplaceAttempt: true
+        )
+    }
+
+    /// 照合に使う文は、貼り付けと同じく句読点の形をそろえた後の文にする。
+    func testPreparedTextMatchesPastedForm() {
+        let controller = PasteController(
+            pasteboard: MockPasteboardClient(),
+            targetProvider: MockTargetProvider(target: nil),
+            inputDriver: MockPasteInputDriver(),
+            punctuationStyle: { PunctuationStyle(comma: "，", period: "．") }
+        )
+        XCTAssertEqual(controller.preparedText("はい、了解。\0"), "はい，了解．")
     }
 }

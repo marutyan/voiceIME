@@ -31,6 +31,18 @@ public enum HotkeyAction: Sendable, Equatable {
     case stopRecording
     case toggleRecording
     case cancelRecording
+    /// 短く押しただけの録音を、終了音や表示を出さずに取り消す。2連打の1回目などで使う。
+    case cancelShortPress
+    /// 2連打の2回目の録音を音を出さずに取り消し、直前の結果を訂正する小窓を開く。
+    case openQuickFix
+}
+
+/// 短押しと2連打を見分けるしきい値。Control + Option を押している間録音する方式だけで使う。
+public enum HotkeyTapTiming {
+    /// 押してから離すまでがこれ未満なら短押しとみなす（秒）。これ以上なら通常の録音として扱う。
+    public static let shortPressMaxDuration: TimeInterval = 0.25
+    /// 1回目の短押しを離してから2回目を押すまでがこれ以内なら2連打とみなす（秒）。
+    public static let doubleTapMaxInterval: TimeInterval = 0.35
 }
 
 /// キーイベントに含まれる主要修飾キーの集合。
@@ -93,6 +105,10 @@ public struct HotkeyStateMachine: Sendable {
     private var isControlOptionPressed = false
     /// 今の Control + Option の押下で録音を始め、まだ取り消していないかどうか。離したときに録音終了を送るかを決める。
     private var controlOptionSessionActive = false
+    /// 今の Control + Option を押した時刻（秒）。離したときに短押しかどうかを判定する。
+    private var controlOptionPressedAt: TimeInterval?
+    /// 直前の短押しを離した時刻（秒）。次の押下が2連打の2回目かどうかを判定する。2連打が成立するか途切れたら消す。
+    private var lastShortPressReleasedAt: TimeInterval?
 
     public init(mode: HotkeyMode = .fnHold) {
         self.mode = mode
@@ -106,10 +122,13 @@ public struct HotkeyStateMachine: Sendable {
         fnSuppressedUntilRelease = false
         isControlOptionPressed = false
         controlOptionSessionActive = false
+        controlOptionPressedAt = nil
+        lastShortPressReleasedAt = nil
     }
 
     /// 1件のキーイベントから発火すべき操作とイベント消費有無を返す。
-    public mutating func handle(_ event: HotkeyKeyEvent, isRecording: Bool) -> HotkeyTransition {
+    /// `now` はイベントを受けた単調増加の時刻（秒）で、短押しと2連打の判定に使う。試験では任意の値を渡せる。
+    public mutating func handle(_ event: HotkeyKeyEvent, isRecording: Bool, at now: TimeInterval) -> HotkeyTransition {
         if case let .keyDown(keyCode, _, isAutoRepeat) = event,
            keyCode == Self.escapeKeyCode,
            !isAutoRepeat,
@@ -118,8 +137,9 @@ public struct HotkeyStateMachine: Sendable {
                 fnSuppressedUntilRelease = true
                 fnSessionActive = false
             }
-            // 取り消した後にキーを離しても録音終了を送らない。
+            // 取り消した後にキーを離しても録音終了を送らない。取り消した押下は2連打にも数えない。
             controlOptionSessionActive = false
+            lastShortPressReleasedAt = nil
             return HotkeyTransition(action: .cancelRecording, shouldConsumeEvent: true)
         }
 
@@ -129,11 +149,12 @@ public struct HotkeyStateMachine: Sendable {
         case .controlOptionSpaceToggle:
             return handleControlOptionSpace(event)
         case .controlOptionHold:
-            return handleControlOptionHold(event)
+            return handleControlOptionHold(event, at: now)
         }
     }
 
-    private mutating func handleControlOptionHold(_ event: HotkeyKeyEvent) -> HotkeyTransition {
+    /// 押した瞬間に録音を始め、離した時点で押していた時間から「通常の録音の終了」「短押しの取り消し」「2連打」を決める。
+    private mutating func handleControlOptionHold(_ event: HotkeyKeyEvent, at now: TimeInterval) -> HotkeyTransition {
         switch event {
         case let .flagsChanged(flags):
             // ほかの修飾キー（Command、Shift）を併用した場合は、通常のショートカットとみなして録音しない。
@@ -141,14 +162,21 @@ public struct HotkeyStateMachine: Sendable {
             if !isControlOptionPressed && isExactMatch {
                 isControlOptionPressed = true
                 controlOptionSessionActive = true
+                controlOptionPressedAt = now
                 return HotkeyTransition(action: .startRecording, shouldConsumeEvent: false)
             }
             if isControlOptionPressed && !isExactMatch {
                 isControlOptionPressed = false
-                let shouldStop = controlOptionSessionActive
+                let wasActive = controlOptionSessionActive
                 controlOptionSessionActive = false
+                let pressedAt = controlOptionPressedAt
+                controlOptionPressedAt = nil
+                guard wasActive, let pressedAt else {
+                    lastShortPressReleasedAt = nil
+                    return HotkeyTransition(action: nil, shouldConsumeEvent: false)
+                }
                 return HotkeyTransition(
-                    action: shouldStop ? .stopRecording : nil,
+                    action: releaseAction(pressedAt: pressedAt, releasedAt: now),
                     shouldConsumeEvent: false
                 )
             }
@@ -157,10 +185,26 @@ public struct HotkeyStateMachine: Sendable {
             // Control + Option + 矢印 などのショートカットを打った場合は、始めた録音を取り消してキーをそのまま通す。
             if controlOptionSessionActive && !isAutoRepeat {
                 controlOptionSessionActive = false
+                lastShortPressReleasedAt = nil
                 return HotkeyTransition(action: .cancelRecording, shouldConsumeEvent: false)
             }
             return HotkeyTransition(action: nil, shouldConsumeEvent: false)
         }
+    }
+
+    /// 録音中の押下を離したときの操作を決める。2連打の間隔は、1回目を離した時刻から2回目を押した時刻までで測る。
+    private mutating func releaseAction(pressedAt: TimeInterval, releasedAt: TimeInterval) -> HotkeyAction {
+        guard releasedAt - pressedAt < HotkeyTapTiming.shortPressMaxDuration else {
+            lastShortPressReleasedAt = nil
+            return .stopRecording
+        }
+        if let previousRelease = lastShortPressReleasedAt,
+           pressedAt - previousRelease <= HotkeyTapTiming.doubleTapMaxInterval {
+            lastShortPressReleasedAt = nil
+            return .openQuickFix
+        }
+        lastShortPressReleasedAt = releasedAt
+        return .cancelShortPress
     }
 
     private mutating func handleFnHold(_ event: HotkeyKeyEvent) -> HotkeyTransition {
@@ -350,7 +394,12 @@ public final class CGEventTapHotkeyMonitor: HotkeyMonitoring {
         }
 
         let recording = isRecordingProvider?() ?? false
-        let transition = stateMachine.handle(keyEvent, isRecording: recording)
+        // 短押しと2連打の判定には、時計の変更に影響されない起動からの経過時間を使う。
+        let transition = stateMachine.handle(
+            keyEvent,
+            isRecording: recording,
+            at: ProcessInfo.processInfo.systemUptime
+        )
 
         if let action = transition.action {
             // タップコールバック自体をブロックしないよう、アクション実行は次ターンへ非同期ディスパッチする。

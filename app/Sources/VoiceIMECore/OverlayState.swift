@@ -30,6 +30,10 @@ public enum OverlayMetrics {
     static let errorMaxWidth: CGFloat = 248
     static let errorFontSize: CGFloat = 12
     static let errorRightInset: CGFloat = 12
+    /// 訂正の確定後の短い知らせ（「クリップボードにコピーしました（⌘V）」など）を省略せずに収める最大幅。
+    static let noticeMaxWidth: CGFloat = 320
+    /// 知らせの文字色。試作 `docs/ui-mock/quick-fix.html` の `--ink`（#f2f2f4）。
+    static let noticeTextColor = OverlayRGBAColor(red: 242 / 255, green: 242 / 255, blue: 244 / 255, alpha: 1)
     /// 写真を短辺基準で切り抜くときの CSS 上の位置と拡大率。
     static let avatarObjectPosition = CGPoint(x: 0.62, y: 0.45)
     static let avatarImageScale: CGFloat = 1.5
@@ -54,6 +58,8 @@ public enum OverlayMetrics {
     public static let doneAutoHideDelay: Duration = .milliseconds(420)
     /// エラーを自動消去するまでの表示時間。
     public static let errorAutoHideDelay: Duration = .seconds(3)
+    /// 訂正の確定後の知らせを表示しておく時間。試作の帯の表示時間（1.6秒）に合わせる。
+    public static let noticeAutoHideDelay: Duration = .milliseconds(1600)
 
     /// メニューバーの表示切り替え項目に使うタイトルを返す。
     public static func menuTitle(isEnabled: Bool) -> String {
@@ -81,6 +87,8 @@ public enum OverlayState: Sendable, Equatable {
     case done
     /// キャラクターの横に短いエラー理由を表示する。
     case error(message: String)
+    /// キャラクターの横に、訂正の結果などの短い知らせを白い文字で表示する。
+    case notice(message: String)
 
     /// ウィンドウを画面に出すべき状態か。
     public var isVisible: Bool {
@@ -95,6 +103,7 @@ public enum OverlayState: Sendable, Equatable {
 public enum OverlayAutoHideSchedule: Sendable, Equatable {
     case done(token: UInt64)
     case error(token: UInt64)
+    case notice(token: UInt64)
 }
 
 /// `AppCoordinator` のライフサイクルから `OverlayStateMachine` へ渡す入力イベント。
@@ -109,6 +118,8 @@ public enum OverlayEvent: Sendable, Equatable {
     case pasteSucceeded
     case pasteFallback(PasteFallbackReason)
     case errorOccurred(message: String, isEngineError: Bool = false)
+    /// 訂正の確定後など、エラーではない短い知らせを出す。
+    case noticeShown(message: String)
     case engineReady
     case autoHideTimerFired(token: UInt64)
 }
@@ -208,6 +219,16 @@ public struct OverlayStateMachine: Sendable, Equatable {
             return OverlayTransition(
                 displayState: displayState,
                 autoHideSchedule: .error(token: autoHideToken),
+                shouldCancelAutoHide: true
+            )
+
+        case let .noticeShown(message):
+            activeErrorIsEngineError = false
+            activeState = .notice(message: message)
+            autoHideToken &+= 1
+            return OverlayTransition(
+                displayState: displayState,
+                autoHideSchedule: .notice(token: autoHideToken),
                 shouldCancelAutoHide: true
             )
 
@@ -368,12 +389,15 @@ public enum OverlayPanelLayout {
         return CGRect(x: originX, y: bottomInset, width: pillSize.width, height: pillSize.height)
     }
 
-    /// エラー文言を右側に収めるために必要なカプセル幅を求める。
-    static func errorPillSize(measuredTextWidth: CGFloat) -> CGSize {
+    /// エラー文言を右側に収めるために必要なカプセル幅を求める。`maxWidth` を超える分は省略される。
+    static func errorPillSize(
+        measuredTextWidth: CGFloat,
+        maxWidth: CGFloat = OverlayMetrics.errorMaxWidth
+    ) -> CGSize {
         let textLeft = OverlayMetrics.borderWidth + OverlayMetrics.barsLeft
         let width = textLeft + ceil(measuredTextWidth) + OverlayMetrics.errorRightInset
         return CGSize(
-            width: min(OverlayMetrics.errorMaxWidth, max(OverlayMetrics.pillSize.width, width)),
+            width: min(maxWidth, max(OverlayMetrics.pillSize.width, width)),
             height: OverlayMetrics.pillSize.height
         )
     }
