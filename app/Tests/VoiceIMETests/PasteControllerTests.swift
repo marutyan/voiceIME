@@ -634,7 +634,7 @@ final class PasteControllerTests: XCTestCase {
             pastedText: pasted,
             correctedText: "𠮷野家でQwenを確認。",
             insertedTarget: target
-        )
+        ).outcome
 
         XCTAssertEqual(outcome, .replaced)
         XCTAssertEqual(provider.readRanges.map(\.location), [4])
@@ -670,7 +670,7 @@ final class PasteControllerTests: XCTestCase {
                 pastedText: pasted,
                 correctedText: corrected,
                 insertedTarget: insertedTarget
-            )
+            ).outcome
             XCTAssertEqual(outcome, .copiedToClipboard(reason: expected), line: line)
             XCTAssertEqual(provider.replacements.isEmpty, !expectReplaceAttempt, line: line)
             XCTAssertEqual(provider.fieldText, fieldText, "欄の文が変わった", line: line)

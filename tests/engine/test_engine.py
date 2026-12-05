@@ -2226,6 +2226,7 @@ def test_correction_commit_saves_record_audio_glossary_and_reloads(tmp_path) -> 
                 "session_id": "s-0007",
                 "corrected_text": corrected,
                 "glossary_additions": additions,
+                "replacement": {"result": "copied_to_clipboard", "reason": "text_mismatch", "target_app_name": "Slack"},
             },
         ]),
     )
@@ -2270,6 +2271,7 @@ def test_correction_commit_saves_record_audio_glossary_and_reloads(tmp_path) -> 
         "app_name": "Slack",
         "formatter": "model",
         "glossary_files": [str(tmp_path / "base.jsonl")],
+        "replacement": {"result": "copied_to_clipboard", "reason": "text_mismatch", "target_app_name": "Slack"},
     }
     assert "PyTorch" in record["candidates"]
     assert stat.S_IMODE(record_path.stat().st_mode) == 0o600

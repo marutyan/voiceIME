@@ -131,6 +131,7 @@ def build_correction_record(
     app_name: str | None,
     formatter: str,
     glossary_files: Sequence[str | Path],
+    replacement: dict | None = None,
 ) -> dict:
     """`corrections.jsonl`の1行を、通信形式の文書（`docs/engine-protocol.md`）に書いた項目の順で組み立てる。"""
     return {
@@ -149,6 +150,8 @@ def build_correction_record(
         "app_name": app_name,
         "formatter": formatter,
         "glossary_files": [str(path) for path in glossary_files],
+        # アプリが元の欄を置き換えた結果と、その時の宛先・前面アプリ・欄の状態。置き換えられない原因の切り分けに使う。
+        "replacement": dict(replacement) if replacement is not None else None,
     }
 
 

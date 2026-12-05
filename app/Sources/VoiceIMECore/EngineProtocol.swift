@@ -112,7 +112,9 @@ public enum EngineCommand: Sendable, Equatable {
         requestId: String,
         sessionId: String,
         correctedText: String,
-        glossaryAdditions: [GlossaryEntry]
+        glossaryAdditions: [GlossaryEntry],
+        /// 元の欄の置き換えの結果と状況。記録の`replacement`欄に保存される。
+        replacement: QuickFixReplacementReport? = nil
     )
     case shutdown
 }
@@ -129,6 +131,7 @@ extension EngineCommand: Encodable {
         case requestId = "request_id"
         case correctedText = "corrected_text"
         case glossaryAdditions = "glossary_additions"
+        case replacement
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -165,12 +168,13 @@ extension EngineCommand: Encodable {
             try container.encode(requestId, forKey: .requestId)
             try container.encode(sessionId, forKey: .sessionId)
             try container.encode(correctedText, forKey: .correctedText)
-        case let .correctionCommit(requestId, sessionId, correctedText, glossaryAdditions):
+        case let .correctionCommit(requestId, sessionId, correctedText, glossaryAdditions, replacement):
             try container.encode("correction_commit", forKey: .type)
             try container.encode(requestId, forKey: .requestId)
             try container.encode(sessionId, forKey: .sessionId)
             try container.encode(correctedText, forKey: .correctedText)
             try container.encode(glossaryAdditions, forKey: .glossaryAdditions)
+            try container.encodeIfPresent(replacement, forKey: .replacement)
         case .shutdown:
             try container.encode("shutdown", forKey: .type)
         }

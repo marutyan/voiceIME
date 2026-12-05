@@ -23,19 +23,23 @@ public struct PasteTarget: Sendable, Equatable {
     public let appName: String?
     public let focusedElement: FocusedElementHandle?
     public let insertionPoint: Int?
+    /// 録音開始時のフォーカス要素の役割（`AXTextArea` など）。置き換えられなかった原因を記録で切り分けるために残す。
+    public let focusedRole: String?
 
     public init(
         pid: pid_t,
         bundleId: String? = nil,
         appName: String? = nil,
         focusedElement: FocusedElementHandle? = nil,
-        insertionPoint: Int? = nil
+        insertionPoint: Int? = nil,
+        focusedRole: String? = nil
     ) {
         self.pid = pid
         self.bundleId = bundleId
         self.appName = appName
         self.focusedElement = focusedElement
         self.insertionPoint = insertionPoint
+        self.focusedRole = focusedRole
     }
 
     /// 認識エンジンの `start` メッセージへ渡すアプリ情報を組み立てる。
@@ -309,6 +313,7 @@ public final class SystemTargetProvider: TargetProviding {
             focused = focusedElement(in: axApp, ownedBy: pid) ?? focusedElement(in: system, ownedBy: pid)
         }
         let point = captureInsertionPoint ? focused.flatMap { insertionPoint(in: $0) } : nil
+        let role = captureInsertionPoint ? focused.flatMap { roleOf($0) } : nil
         // AXの問い合わせ中に前面アプリが変わった場合、古いフォーカスを現在の入力先として返さない。
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
             return nil
@@ -319,8 +324,18 @@ public final class SystemTargetProvider: TargetProviding {
             bundleId: app.bundleIdentifier,
             appName: app.localizedName,
             focusedElement: focused.map(FocusedElementHandle.init),
-            insertionPoint: point
+            insertionPoint: point,
+            focusedRole: role
         )
+    }
+
+    /// 要素の役割（`AXTextArea` など）を読む。読めなければ `nil`。
+    private func roleOf(_ element: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &value) == .success else {
+            return nil
+        }
+        return value as? String
     }
 
     /// Electronのアプリには、アプリごとに一度だけ入力欄の情報の公開を求める。求めた場合は `true` を返す。
@@ -483,6 +498,17 @@ public enum QuickFixFallbackReason: Sendable, Equatable {
     /// 範囲の選択または書き込みに失敗した。
     case writeFailed
 
+    /// 記録に書く英字の識別子。
+    public var code: String {
+        switch self {
+        case .notInsertedIntoField: return "not_inserted_into_field"
+        case .targetChanged: return "target_changed"
+        case .insertionPointUnknown: return "insertion_point_unknown"
+        case .textMismatch: return "text_mismatch"
+        case .writeFailed: return "write_failed"
+        }
+    }
+
     /// 確定後の表示に添える短い理由。置き換えられない原因を本人が見て切り分けられるようにする。
     public var shortDescription: String {
         switch self {
@@ -505,6 +531,65 @@ public enum QuickFixReplacementOutcome: Sendable, Equatable {
     case replaced
     case copiedToClipboard(reason: QuickFixFallbackReason)
     case clipboardWriteFailed
+}
+
+/// 置き換えの結果と、置き換えられなかった原因を後から切り分けるための状況。訂正の記録と一緒にエンジンへ送る。
+public struct QuickFixReplacementReport: Encodable, Sendable, Equatable {
+    /// 置き換えの結果。記録には書かず、表示に使う。
+    public let outcome: QuickFixReplacementOutcome
+    /// 貼り付けたときの宛先（録音開始時のアプリと入力欄）。
+    public let targetAppName: String?
+    public let targetBundleId: String?
+    public let targetRole: String?
+    public let insertionPoint: Int?
+    public let hasFocusedElement: Bool
+    /// 置き換えを試した時点の前面アプリ。宛先と違えば「入力欄が変わった」の原因が分かる。
+    public let currentAppName: String?
+    public let currentBundleId: String?
+    /// 照合した貼り付けた文の長さ（UTF-16）と、欄の同じ範囲から読めた文。「欄の文が一致しない」の原因を見るために残す。
+    public let pastedLengthUTF16: Int
+    public let fieldText: String?
+    /// 元の結果を貼ったときの方法（⌘V、直接入力、クリップボードへ退避など）。呼び出し側が入れる。
+    public var pasteOutcome: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case result, reason
+        case targetAppName = "target_app_name"
+        case targetBundleId = "target_bundle_id"
+        case targetRole = "target_role"
+        case insertionPoint = "insertion_point"
+        case hasFocusedElement = "has_focused_element"
+        case currentAppName = "current_app_name"
+        case currentBundleId = "current_bundle_id"
+        case pastedLengthUTF16 = "pasted_length_utf16"
+        case fieldText = "field_text"
+        case pasteOutcome = "paste_outcome"
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch outcome {
+        case .replaced:
+            try container.encode("replaced", forKey: .result)
+            try container.encodeNil(forKey: .reason)
+        case let .copiedToClipboard(reason):
+            try container.encode("copied_to_clipboard", forKey: .result)
+            try container.encode(reason.code, forKey: .reason)
+        case .clipboardWriteFailed:
+            try container.encode("clipboard_write_failed", forKey: .result)
+            try container.encodeNil(forKey: .reason)
+        }
+        try container.encode(targetAppName, forKey: .targetAppName)
+        try container.encode(targetBundleId, forKey: .targetBundleId)
+        try container.encode(targetRole, forKey: .targetRole)
+        try container.encode(insertionPoint, forKey: .insertionPoint)
+        try container.encode(hasFocusedElement, forKey: .hasFocusedElement)
+        try container.encode(currentAppName, forKey: .currentAppName)
+        try container.encode(currentBundleId, forKey: .currentBundleId)
+        try container.encode(pastedLengthUTF16, forKey: .pastedLengthUTF16)
+        try container.encode(fieldText, forKey: .fieldText)
+        try container.encode(pasteOutcome, forKey: .pasteOutcome)
+    }
 }
 
 /// 貼り付けトランザクションの結果。
@@ -562,26 +647,45 @@ public final class PasteController {
         pastedText: String,
         correctedText: String,
         insertedTarget: PasteTarget?
-    ) -> QuickFixReplacementOutcome {
+    ) -> QuickFixReplacementReport {
         let replacement = correctedText.replacingOccurrences(of: "\0", with: "")
-        guard let target = insertedTarget, !pastedText.isEmpty else {
-            return copyCorrection(replacement, reason: .notInsertedIntoField)
+        let current = targetProvider.currentTarget()
+        var fieldText: String?
+        /// 結果に、記録用の状況を添えて返す。
+        func report(_ outcome: QuickFixReplacementOutcome) -> QuickFixReplacementReport {
+            QuickFixReplacementReport(
+                outcome: outcome,
+                targetAppName: insertedTarget?.appName,
+                targetBundleId: insertedTarget?.bundleId,
+                targetRole: insertedTarget?.focusedRole,
+                insertionPoint: insertedTarget?.insertionPoint,
+                hasFocusedElement: insertedTarget?.focusedElement != nil,
+                currentAppName: current?.appName,
+                currentBundleId: current?.bundleId,
+                pastedLengthUTF16: pastedText.utf16.count,
+                fieldText: fieldText,
+                pasteOutcome: nil
+            )
         }
-        guard isCurrentTargetMatching(target) else {
-            return copyCorrection(replacement, reason: .targetChanged)
+        guard let target = insertedTarget, !pastedText.isEmpty else {
+            return report(copyCorrection(replacement, reason: .notInsertedIntoField))
+        }
+        guard let current, target.matches(current) else {
+            return report(copyCorrection(replacement, reason: .targetChanged))
         }
         guard let insertionPoint = target.insertionPoint else {
-            return copyCorrection(replacement, reason: .insertionPointUnknown)
+            return report(copyCorrection(replacement, reason: .insertionPointUnknown))
         }
         // AXの範囲はUTF-16の単位で数える。
         let range = CFRange(location: insertionPoint, length: pastedText.utf16.count)
-        guard targetProvider.readText(in: target, range: range) == pastedText else {
-            return copyCorrection(replacement, reason: .textMismatch)
+        fieldText = targetProvider.readText(in: target, range: range)
+        guard fieldText == pastedText else {
+            return report(copyCorrection(replacement, reason: .textMismatch))
         }
         guard targetProvider.replaceText(in: target, range: range, with: replacement) else {
-            return copyCorrection(replacement, reason: .writeFailed)
+            return report(copyCorrection(replacement, reason: .writeFailed))
         }
-        return .replaced
+        return report(.replaced)
     }
 
     /// 置き換えられなかった訂正文を、手で貼れるようクリップボードへ通常コピーする。

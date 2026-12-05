@@ -658,38 +658,52 @@ public final class AppCoordinator {
         endQuickFixSession()
         guard submission.correctedText != session.originalText else { return }
 
-        let requestId = nextQuickFixRequestId()
-        do {
-            try engineClient.send(.correctionCommit(
-                requestId: requestId,
-                sessionId: session.sessionId,
-                correctedText: submission.correctedText,
-                glossaryAdditions: submission.glossaryAdditions
-            ))
-            pendingCorrectionCommitIds.insert(requestId)
-        } catch {
-            notifier.notify(
-                title: "VoiceIME エラー",
-                body: "訂正を記録できませんでした: \(error.localizedDescription)"
-            )
-        }
+        let pasteOutcome = lastUtterance?.sessionId == session.sessionId ? lastUtterance?.pasteOutcome : nil
         if lastUtterance?.sessionId == session.sessionId {
             // もう一度開いたときは直した文を出し、欄の照合も直した文で行う。
             lastUtterance?.pastedText = submission.correctedText
         }
 
+        // 置き換えを先に行い、その結果と状況を訂正の記録と一緒に保存してもらう。
         Task { [weak self] in
             guard let self else { return }
             // 小窓が閉じて元の欄へフォーカスが戻るのを少し待つ。
             if self.repastePreDelay > .zero {
                 try? await Task.sleep(for: self.repastePreDelay)
             }
-            let outcome = self.pasteController.replaceLastInsertion(
+            var report = self.pasteController.replaceLastInsertion(
                 pastedText: session.originalText,
                 correctedText: submission.correctedText,
                 insertedTarget: session.insertedTarget
             )
-            self.reportQuickFixReplacement(outcome)
+            report.pasteOutcome = pasteOutcome.map(Self.pasteOutcomeCode)
+            let requestId = self.nextQuickFixRequestId()
+            do {
+                try self.engineClient.send(.correctionCommit(
+                    requestId: requestId,
+                    sessionId: session.sessionId,
+                    correctedText: submission.correctedText,
+                    glossaryAdditions: submission.glossaryAdditions,
+                    replacement: report
+                ))
+                self.pendingCorrectionCommitIds.insert(requestId)
+            } catch {
+                self.notifier.notify(
+                    title: "VoiceIME エラー",
+                    body: "訂正を記録できませんでした: \(error.localizedDescription)"
+                )
+            }
+            self.reportQuickFixReplacement(report.outcome)
+        }
+    }
+
+    /// 記録に書く、元の結果を貼った方法の英字の識別子。
+    private static func pasteOutcomeCode(_ outcome: PasteOutcome) -> String {
+        switch outcome {
+        case .skippedEmpty: return "skipped_empty"
+        case .pasted: return "pasted"
+        case .insertedDirectly: return "inserted_directly"
+        case let .copiedFallback(reason): return "copied_fallback:\(reason)"
         }
     }
 

@@ -58,8 +58,8 @@ public enum OverlayMetrics {
     public static let doneAutoHideDelay: Duration = .milliseconds(420)
     /// エラーを自動消去するまでの表示時間。
     public static let errorAutoHideDelay: Duration = .seconds(3)
-    /// 訂正の確定後の知らせを表示しておく時間。試作の帯の表示時間（1.6秒）に合わせる。
-    public static let noticeAutoHideDelay: Duration = .milliseconds(1600)
+    /// 訂正の確定後の知らせを表示しておく時間。置き換えられなかった理由まで読めるよう、試作の1.6秒より長くする。
+    public static let noticeAutoHideDelay: Duration = .milliseconds(3500)
 
     /// メニューバーの表示切り替え項目に使うタイトルを返す。
     public static func menuTitle(isEnabled: Bool) -> String {

@@ -127,6 +127,34 @@ final class EngineClientTests: XCTestCase {
         )
         let empty = try XCTUnwrap(JSONSerialization.jsonObject(with: emptyData) as? [String: Any])
         XCTAssertEqual((empty["glossary_additions"] as? [Any])?.count, 0)
+
+        // 置き換えの結果と状況を付けた場合は、記録用に`replacement`として送る。
+        let report = QuickFixReplacementReport(
+            outcome: .copiedToClipboard(reason: .insertionPointUnknown),
+            targetAppName: "Slack",
+            targetBundleId: "com.tinyspeck.slackmacgap",
+            targetRole: "AXTextArea",
+            insertionPoint: nil,
+            hasFocusedElement: true,
+            currentAppName: "Slack",
+            currentBundleId: "com.tinyspeck.slackmacgap",
+            pastedLengthUTF16: 5,
+            fieldText: nil,
+            pasteOutcome: "pasted"
+        )
+        let reportData = try EngineProtocolCodec.encodeLine(
+            .correctionCommit(
+                requestId: "q-0004", sessionId: "s-0007", correctedText: "文", glossaryAdditions: [], replacement: report
+            )
+        )
+        let withReport = try XCTUnwrap(JSONSerialization.jsonObject(with: reportData) as? [String: Any])
+        let replacement = try XCTUnwrap(withReport["replacement"] as? [String: Any])
+        XCTAssertEqual(replacement["result"] as? String, "copied_to_clipboard")
+        XCTAssertEqual(replacement["reason"] as? String, "insertion_point_unknown")
+        XCTAssertEqual(replacement["target_bundle_id"] as? String, "com.tinyspeck.slackmacgap")
+        XCTAssertEqual(replacement["target_role"] as? String, "AXTextArea")
+        XCTAssertTrue(replacement["insertion_point"] is NSNull)
+        XCTAssertEqual(replacement["paste_outcome"] as? String, "pasted")
     }
 
     /// 訂正の2つの応答と、`request_id`付きの`error`を読めること。既存の`error`はそのまま読めること。

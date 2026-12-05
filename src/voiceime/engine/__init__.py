@@ -1117,7 +1117,12 @@ class RecognitionEngine:
                 }
             else:
                 additions = parse_glossary_additions(message.get("glossary_additions", []))
-                event = self._commit_correction(request_id, last, corrected_text, additions)
+                # 置き換えの結果はアプリが任意で付ける。形が違えば記録しない。
+                replacement = message.get("replacement")
+                event = self._commit_correction(
+                    request_id, last, corrected_text, additions,
+                    replacement if isinstance(replacement, dict) else None,
+                )
         except Exception as error:
             if not isinstance(error, ValueError):
                 logger.exception("訂正の命令を処理できませんでした")
@@ -1144,6 +1149,7 @@ class RecognitionEngine:
         last: _LastUtterance,
         corrected_text: str,
         additions: list[dict],
+        replacement: dict | None = None,
     ) -> dict:
         """訂正の記録・音声・辞書への追記を保存し、辞書に足した語があれば読み直して応答を返す。
 
@@ -1189,6 +1195,7 @@ class RecognitionEngine:
                         app_name=last.app_name,
                         formatter=self.formatter_name,
                         glossary_files=glossary_files,
+                        replacement=replacement,
                     )
                 ],
             )
