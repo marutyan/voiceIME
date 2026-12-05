@@ -347,7 +347,7 @@ A+のfrequentで優先語を落とした発話について、正解にない既�
 ### 既定の辞書の整理（本人の決定）
 
 - 既定の辞書一覧で起動したときだけ、DeiT、SAML、Netronを除く（`data/text/glossary-default-excluded.txt`、`src/voiceime/engine/__main__.py` の `DEFAULT_EXCLUDED_TERMS`）。学習用の辞書は書き換えない。Feature Pyramid Networkは残す。
-- FPNに本人の読み「エフピーエフ」を足した。
+- FPNの読みは「エフピーエヌ」のまま（一度「エフピーエフ」を足したが、本人の読みの聞き違いだったので取り消した）。
 - この状態を `final` として、`traced_eval.py` で計測した。
 
 ### 本人録音（real4）

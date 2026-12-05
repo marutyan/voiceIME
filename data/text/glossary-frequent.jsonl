@@ -28,7 +28,7 @@
 {"surface": "SAM", "readings": ["サム"], "group": "cv"}
 {"surface": "ViT", "readings": ["ヴィット", "ブイアイティー"], "group": "cv"}
 {"surface": "ResNet", "readings": ["レズネット", "レスネット"], "group": "cv"}
-{"surface": "FPN", "readings": ["エフピーエヌ", "エフピーエフ"], "group": "cv"}
+{"surface": "FPN", "readings": ["エフピーエヌ"], "group": "cv"}
 {"surface": "IoU", "readings": ["アイオーユー"], "group": "cv"}
 {"surface": "mAP", "readings": ["エムエーピー", "マップ"], "group": "cv"}
 {"surface": "NMS", "readings": ["エヌエムエス"], "group": "cv"}
