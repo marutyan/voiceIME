@@ -482,6 +482,22 @@ public enum QuickFixFallbackReason: Sendable, Equatable {
     case textMismatch
     /// 範囲の選択または書き込みに失敗した。
     case writeFailed
+
+    /// 確定後の表示に添える短い理由。置き換えられない原因を本人が見て切り分けられるようにする。
+    public var shortDescription: String {
+        switch self {
+        case .notInsertedIntoField:
+            return "欄に貼っていない"
+        case .targetChanged:
+            return "入力欄が変わった"
+        case .insertionPointUnknown:
+            return "カーソル位置を取れない"
+        case .textMismatch:
+            return "欄の文が一致しない"
+        case .writeFailed:
+            return "欄に書き込めない"
+        }
+    }
 }
 
 /// 訂正した文で元の欄を置き換えた結果。

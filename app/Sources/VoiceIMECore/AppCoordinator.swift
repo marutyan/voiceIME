@@ -129,8 +129,6 @@ private final class RecordingPipeline: @unchecked Sendable {
 @MainActor
 public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
-    private static let hotkeyModeDefaultsKey = "VoiceIME.HotkeyMode"
-    private static let screenTextEnabledDefaultsKey = "VoiceIME.ScreenTextEnabled"
     public static let overlayEnabledDefaultsKey = "VoiceIME.OverlayEnabled"
     /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
     public static let defaultScreenTextTimeout: Duration = .milliseconds(300)
@@ -204,7 +202,7 @@ public final class AppCoordinator {
     }
 
     /// メニューの「画面の文字を使う」設定値（既定はオン）。
-    public private(set) var isScreenTextEnabled: Bool
+    public let isScreenTextEnabled: Bool
 
     /// メニューの「録音中の表示」設定値（既定はオン）。
     public var isOverlayEnabled: Bool {
@@ -306,24 +304,10 @@ public final class AppCoordinator {
         let (stream, continuation) = AsyncStream<AudioPipelineEvent>.makeStream()
         self.pipelineContinuation = continuation
 
-        let resolvedMode: HotkeyMode
-        if let initialHotkeyMode {
-            resolvedMode = initialHotkeyMode
-        } else if let saved = userDefaults?.string(forKey: Self.hotkeyModeDefaultsKey),
-                  let parsed = HotkeyMode(rawValue: saved) {
-            resolvedMode = parsed
-        } else {
-            resolvedMode = .fnHold
-        }
-
-        let resolvedScreenTextEnabled: Bool
-        if let initialScreenTextEnabled {
-            resolvedScreenTextEnabled = initialScreenTextEnabled
-        } else if let userDefaults, userDefaults.object(forKey: Self.screenTextEnabledDefaultsKey) != nil {
-            resolvedScreenTextEnabled = userDefaults.bool(forKey: Self.screenTextEnabledDefaultsKey)
-        } else {
-            resolvedScreenTextEnabled = true
-        }
+        // 起動キーはControl + Optionを押している間の録音に固定する（本人の決定、2026-12-05）。引数は試験用。
+        let resolvedMode = initialHotkeyMode ?? .controlOptionHold
+        // 画面の文字は常に使う（本人の決定、2026-12-05）。権限が無い場合だけ使わない。引数は試験用。
+        let resolvedScreenTextEnabled = initialScreenTextEnabled ?? true
         self.isScreenTextEnabled = resolvedScreenTextEnabled
 
         let resolvedOverlayEnabled: Bool
@@ -474,40 +458,6 @@ public final class AppCoordinator {
         } catch {
             Self.logger.debug("復帰後のモデル読み戻しを送れませんでした")
         }
-    }
-
-    /// 起動キー方式を切り替えて設定を保存する。
-    public func setHotkeyMode(_ mode: HotkeyMode) {
-        hotkeyMonitor.mode = mode
-        userDefaults?.set(mode.rawValue, forKey: Self.hotkeyModeDefaultsKey)
-        if !hotkeyStarted {
-            hotkeyStarted = hotkeyMonitor.start()
-        }
-        updateUIState(
-            iconState: uiState.iconState,
-            statusText: uiState.statusText,
-            hotkeyMode: mode,
-            lastResultText: uiState.lastResultText
-        )
-    }
-
-    /// 「画面の文字を使う」機能のオン／オフを設定して保存し、画面収録権限と合わせて状態を更新する。
-    public func setScreenTextEnabled(_ enabled: Bool) {
-        isScreenTextEnabled = enabled
-        userDefaults?.set(enabled, forKey: Self.screenTextEnabledDefaultsKey)
-        let hasPermission = permissionChecker.currentStatus().screenRecording
-        updateUIState(
-            iconState: uiState.iconState,
-            statusText: uiState.statusText,
-            hotkeyMode: uiState.hotkeyMode,
-            screenTextStatus: resolveScreenTextStatus(hasPermission: hasPermission),
-            lastResultText: uiState.lastResultText
-        )
-    }
-
-    /// メニュー操作から「画面の文字を使う」機能のオン／オフを切り替える。
-    public func toggleScreenTextEnabled() {
-        setScreenTextEnabled(!isScreenTextEnabled)
     }
 
     /// 「録音中の表示」オーバーレイのオン／オフを設定して保存し、表示状態へ即座に反映する。
@@ -749,8 +699,9 @@ public final class AppCoordinator {
         switch outcome {
         case .replaced:
             message = "元の欄を置き換えました"
-        case .copiedToClipboard:
-            message = "クリップボードにコピーしました（⌘V）"
+        case let .copiedToClipboard(reason):
+            message = "クリップボードにコピーしました（⌘V）：\(reason.shortDescription)"
+            Self.logger.notice("訂正を置き換えずにクリップボードへ回しました: \(reason.shortDescription, privacy: .public)")
         case .clipboardWriteFailed:
             applyOverlayEvent(.errorOccurred(message: "クリップボード書き込み失敗"))
             notifier.notify(title: "VoiceIME エラー", body: "訂正した文をクリップボードへ書き込めませんでした。")

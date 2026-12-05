@@ -14,21 +14,6 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         action: #selector(requestMissingRequiredPermissions),
         keyEquivalent: ""
     )
-    private let fnHoldMenuItem = NSMenuItem(
-        title: HotkeyMode.fnHold.displayName,
-        action: #selector(selectFnHoldMode),
-        keyEquivalent: ""
-    )
-    private let toggleModeMenuItem = NSMenuItem(
-        title: HotkeyMode.controlOptionSpaceToggle.displayName,
-        action: #selector(selectToggleMode),
-        keyEquivalent: ""
-    )
-    private let controlOptionHoldMenuItem = NSMenuItem(
-        title: HotkeyMode.controlOptionHold.displayName,
-        action: #selector(selectControlOptionHoldMode),
-        keyEquivalent: ""
-    )
     private let overlayMenuItem = NSMenuItem(
         title: OverlayMetrics.menuTitle(isEnabled: true),
         action: #selector(toggleOverlay),
@@ -37,11 +22,6 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
     private let recordingCueMenuItem = NSMenuItem(
         title: "開始と終了の音",
         action: #selector(toggleRecordingCue),
-        keyEquivalent: ""
-    )
-    private let screenTextMenuItem = NSMenuItem(
-        title: ScreenTextStatus.enabled.menuTitle,
-        action: #selector(toggleScreenText),
         keyEquivalent: ""
     )
     private let screenPermissionMenuItem = NSMenuItem(
@@ -92,7 +72,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
             let fallbackState = AppUIState(
                 iconState: .error,
                 statusText: "起動設定エラー",
-                hotkeyMode: .fnHold,
+                hotkeyMode: .controlOptionHold,
                 isOverlayEnabled: overlayEnabled,
                 overlayState: overlayEnabled ? .error(message: "起動設定エラー") : .hidden,
                 lastResultText: nil
@@ -140,30 +120,12 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         menu.addItem(requiredPermissionsMenuItem)
         menu.addItem(.separator())
 
-        let hotkeyHeader = NSMenuItem(title: "起動キー", action: nil, keyEquivalent: "")
-        hotkeyHeader.isEnabled = false
-        menu.addItem(hotkeyHeader)
-
-        fnHoldMenuItem.target = self
-        menu.addItem(fnHoldMenuItem)
-
-        toggleModeMenuItem.target = self
-        menu.addItem(toggleModeMenuItem)
-
-        controlOptionHoldMenuItem.target = self
-        menu.addItem(controlOptionHoldMenuItem)
-
-        menu.addItem(.separator())
-
         overlayMenuItem.target = self
         menu.addItem(overlayMenuItem)
 
         recordingCueMenuItem.target = self
         recordingCueMenuItem.state = RecordingCuePlayer.isEnabled(in: .standard) ? .on : .off
         menu.addItem(recordingCueMenuItem)
-
-        screenTextMenuItem.target = self
-        menu.addItem(screenTextMenuItem)
 
         screenPermissionMenuItem.target = self
         screenPermissionMenuItem.isHidden = true
@@ -194,15 +156,9 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     private func render(_ state: AppUIState) {
         statusLineItem.title = "状態: \(state.statusText)"
-        fnHoldMenuItem.state = (state.hotkeyMode == .fnHold) ? .on : .off
-        toggleModeMenuItem.state = (state.hotkeyMode == .controlOptionSpaceToggle) ? .on : .off
-        controlOptionHoldMenuItem.state = (state.hotkeyMode == .controlOptionHold) ? .on : .off
         overlayMenuItem.title = OverlayMetrics.menuTitle(isEnabled: state.isOverlayEnabled)
         overlayMenuItem.state = state.isOverlayEnabled ? .on : .off
         overlayMenuItem.isEnabled = (coordinator != nil)
-        screenTextMenuItem.title = state.screenTextStatus.menuTitle
-        screenTextMenuItem.state = (state.screenTextStatus == .enabled) ? .on : .off
-        screenTextMenuItem.isEnabled = (coordinator != nil)
         screenPermissionMenuItem.isHidden = (coordinator == nil || state.screenTextStatus != .permissionMissing)
         repasteMenuItem.isEnabled = (state.lastResultText?.isEmpty == false)
         quickFixMenuItem.isEnabled = (coordinator != nil)
@@ -256,18 +212,6 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         }
     }
 
-    @objc private func selectFnHoldMode() {
-        coordinator?.setHotkeyMode(.fnHold)
-    }
-
-    @objc private func selectToggleMode() {
-        coordinator?.setHotkeyMode(.controlOptionSpaceToggle)
-    }
-
-    @objc private func selectControlOptionHoldMode() {
-        coordinator?.setHotkeyMode(.controlOptionHold)
-    }
-
     @objc private func toggleOverlay() {
         coordinator?.toggleOverlayEnabled()
     }
@@ -276,10 +220,6 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         let enabled = !RecordingCuePlayer.isEnabled(in: .standard)
         RecordingCuePlayer.setEnabled(enabled, in: .standard)
         recordingCueMenuItem.state = enabled ? .on : .off
-    }
-
-    @objc private func toggleScreenText() {
-        coordinator?.toggleScreenTextEnabled()
     }
 
     @objc private func requestScreenRecordingPermission() {

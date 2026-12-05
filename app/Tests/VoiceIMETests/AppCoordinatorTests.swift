@@ -1317,109 +1317,6 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertFalse(startMsg.keys.contains("screen_text"))
     }
 
-    func testScreenTextMenuTogglePersistsToUserDefaultsAndSkipsCaptureWhenDisabled() async throws {
-        let suiteName = "com.voiceime.tests.screen-toggle.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
-
-        let logFile = tempDir.appendingPathComponent("screen-disabled.log")
-        let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
-        let recorder = MockAudioRecorder()
-        let capturer = MockWindowImageCapturer()
-        let reader = ScreenTextReader(
-            capturer: capturer,
-            recognizer: MockImageTextRecognizer { ["オフなので読まれない"] }
-        )
-        let permissions = MockPermissionChecker(
-            status: PermissionStatus(
-                microphone: true,
-                accessibility: true,
-                inputMonitoring: true,
-                screenRecording: true
-            )
-        )
-
-        let coordinator = AppCoordinator(
-            engineClient: engine,
-            audioRecorder: recorder,
-            hotkeyMonitor: MockHotkeyMonitor(),
-            pasteController: PasteController(
-                pasteboard: MockPasteboardClient(),
-                targetProvider: MockTargetProvider(target: PasteTarget(pid: 900)),
-                inputDriver: MockPasteInputDriver(),
-                restoreDelay: .milliseconds(5)
-            ),
-            permissionChecker: permissions,
-            notifier: MockNotifier(),
-            screenTextReader: reader,
-            timingRecorder: MockAppTimingRecorder(),
-            tempDirectory: tempDir.appendingPathComponent("wavs-screen-off", isDirectory: true),
-            userDefaults: defaults,
-            repastePreDelay: .zero
-        )
-
-        XCTAssertTrue(coordinator.isScreenTextEnabled)
-        XCTAssertEqual(coordinator.uiState.screenTextStatus, .enabled)
-
-        coordinator.toggleScreenTextEnabled()
-        XCTAssertFalse(coordinator.isScreenTextEnabled)
-        XCTAssertEqual(coordinator.uiState.screenTextStatus, .disabled)
-        XCTAssertEqual(coordinator.uiState.screenTextStatus.menuTitle, "画面の文字を使う（オフ）")
-
-        let readyExp = expectation(description: "ready")
-        let doneExp = expectation(description: "done")
-        var becameReady = false
-        var doneFulfilled = false
-        coordinator.onUIStateChange = { state in
-            if !becameReady && state.iconState == .idle {
-                becameReady = true
-                readyExp.fulfill()
-            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
-                doneFulfilled = true
-                doneExp.fulfill()
-            }
-        }
-
-        coordinator.start()
-        await fulfillment(of: [readyExp], timeout: 5.0)
-
-        coordinator.handleHotkeyAction(.startRecording)
-        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
-        coordinator.handleHotkeyAction(.stopRecording)
-        await fulfillment(of: [doneExp], timeout: 5.0)
-
-        XCTAssertEqual(capturer.callCount, 0)
-        await coordinator.stop()
-
-        let messages = try parseLoggedMessages(at: logFile)
-        XCTAssertEqual(messages.first?["type"] as? String, "start")
-        XCTAssertFalse(messages.first?.keys.contains("screen_text") == true)
-
-        // 再起動相当で同じ UserDefaults から生成した場合、オフ設定が引き継がれること。
-        let restored = AppCoordinator(
-            engineClient: try makeEngineClient(behavior: "normal"),
-            audioRecorder: MockAudioRecorder(),
-            hotkeyMonitor: MockHotkeyMonitor(),
-            pasteController: PasteController(
-                pasteboard: MockPasteboardClient(),
-                targetProvider: MockTargetProvider(target: nil),
-                inputDriver: MockPasteInputDriver()
-            ),
-            permissionChecker: permissions,
-            notifier: MockNotifier(),
-            screenTextReader: reader,
-            timingRecorder: MockAppTimingRecorder(),
-            tempDirectory: tempDir.appendingPathComponent("wavs-screen-restored", isDirectory: true),
-            userDefaults: defaults
-        )
-        XCTAssertFalse(restored.isScreenTextEnabled)
-        XCTAssertEqual(restored.uiState.screenTextStatus, .disabled)
-
-        restored.toggleScreenTextEnabled()
-        XCTAssertTrue(restored.isScreenTextEnabled)
-        XCTAssertEqual(restored.uiState.screenTextStatus, .enabled)
-    }
-
     func testEscapeCancelWhileScreenTextIsPendingDoesNotSendStartOrFinish() async throws {
         let logFile = tempDir.appendingPathComponent("screen-cancel.log")
         let engine = try makeEngineClient(behavior: "normal", logFile: logFile)
@@ -2939,7 +2836,7 @@ extension AppCoordinatorTests {
             errorExp.fulfill()
         }
         presenter.commit(corrected)
-        await waitForNotice(coordinator, message: "クリップボードにコピーしました（⌘V）")
+        await waitForNotice(coordinator, message: "クリップボードにコピーしました（⌘V）：欄の文が一致しない")
         await fulfillment(of: [errorExp], timeout: 5.0)
         watcher.cancel()
         XCTAssertEqual(fixture.provider.fieldText, "前置きを書き換えた" + fixture.pastedText)
@@ -3013,8 +2910,8 @@ extension AppCoordinatorTests {
         XCTAssertEqual(types, ["start", "cancel", "start", "cancel", "shutdown"])
     }
 
-    /// `VoiceIME.ScreenTextEnabled` が保存されていなければ画面の文字の取得はオン、保存済みの値はそのまま使う。
-    func testScreenTextDefaultsToEnabledWhenNotStored() throws {
+    /// 画面の文字は常に使う。以前の版でメニューから保存したオフの値が残っていても、オンで起動する。
+    func testScreenTextIsAlwaysEnabledEvenWithStoredOff() throws {
         let suiteName = "voiceime-tests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -3039,7 +2936,7 @@ extension AppCoordinatorTests {
 
         XCTAssertTrue(try makeCoordinator().isScreenTextEnabled)
         defaults.set(false, forKey: "VoiceIME.ScreenTextEnabled")
-        XCTAssertFalse(try makeCoordinator().isScreenTextEnabled)
+        XCTAssertTrue(try makeCoordinator().isScreenTextEnabled)
     }
 
     /// 差分の表示、読みの確かめ方、候補の選び方。
