@@ -271,7 +271,7 @@ azooKey（日本語入力アプリ）のかな漢字変換エンジンである�
 `data/user-prompts/dev-user4.md`（読む人向け）と `dev-user4.jsonl`（録音用）を、`runs/personal-ai-vocabulary/make_real_prompts.py` で作った。39件で、内訳は次の通り。
 
 - 36語をすべて1回以上含み、正解語は延べ45回。誤りの多かった語（Qwen、Gemma、Gemini、LoRA、PyTorch、蒸留、DINO、YOLO、ViT）は2回ずつ入れた。
-- フィラー入りが14件、言い直しが4件（Qwen3、LoRA、蒸留、DINOとResNet）。DINOとResNetの文では、話したが取り消したViTを出力に残さないかも見る。
+- フィラー入りが12件（延べ15個）、言い直しが4件（Qwen3、LoRA、蒸留、DINOとResNet）。DINOとResNetの文では、話したが取り消したViTを出力に残さないかも見る。
 - 対照の文が3件。上流、マップ、ラマを、それぞれ蒸留、mAP、Llamaへ誤って変えないかを見る。
 
 本人の普段の読み方を録るため、台本には読み方を書いていない。録音は手元のMacで行う。
