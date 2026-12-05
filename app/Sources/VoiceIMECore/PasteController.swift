@@ -178,6 +178,11 @@ public protocol TargetProviding: AnyObject {
 /// `NSWorkspace` と `AXUIElement` を使って現在の入力先を取得する実装。
 @MainActor
 public final class SystemTargetProvider: TargetProviding {
+    /// Electronのアプリ（Slack、VS Codeなど）が入力欄の情報をアクセシビリティへ公開するよう求める属性名。
+    private static let electronManualAccessibilityAttribute = "AXManualAccessibility" as CFString
+    /// 公開を求め済みのアプリのPID。同じアプリへ毎回の録音で求め直さないために覚える。
+    private var electronAccessibilityRequestedPIDs: Set<pid_t> = []
+
     public init() {}
 
     /// 貼り付け直前の照合ではカーソル位置を取得しない。
@@ -299,6 +304,10 @@ public final class SystemTargetProvider: TargetProviding {
                 focused = focusedElement(in: axApp, ownedBy: pid) ?? focusedElement(in: system, ownedBy: pid)
             }
         }
+        if captureInsertionPoint, requestElectronAccessibilityIfNeeded(app: app, axApp: axApp) {
+            // 公開を求めた直後は入力欄の情報が揃っていないことがあるので、一度だけ取り直す。
+            focused = focusedElement(in: axApp, ownedBy: pid) ?? focusedElement(in: system, ownedBy: pid)
+        }
         let point = captureInsertionPoint ? focused.flatMap { insertionPoint(in: $0) } : nil
         // AXの問い合わせ中に前面アプリが変わった場合、古いフォーカスを現在の入力先として返さない。
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
@@ -312,6 +321,25 @@ public final class SystemTargetProvider: TargetProviding {
             focusedElement: focused.map(FocusedElementHandle.init),
             insertionPoint: point
         )
+    }
+
+    /// Electronのアプリには、アプリごとに一度だけ入力欄の情報の公開を求める。求めた場合は `true` を返す。
+    /// Electronは外から求められるまで入力欄とカーソル位置を公開しないため、訂正の置き換えに必要なカーソル位置を取れない。
+    private func requestElectronAccessibilityIfNeeded(app: NSRunningApplication, axApp: AXUIElement) -> Bool {
+        let pid = app.processIdentifier
+        guard !electronAccessibilityRequestedPIDs.contains(pid),
+              let bundleURL = app.bundleURL,
+              FileManager.default.fileExists(
+                  atPath: bundleURL.appendingPathComponent("Contents/Frameworks/Electron Framework.framework").path
+              ) else {
+            return false
+        }
+        electronAccessibilityRequestedPIDs.insert(pid)
+        return AXUIElementSetAttributeValue(
+            axApp,
+            Self.electronManualAccessibilityAttribute,
+            kCFBooleanTrue
+        ) == .success
     }
 
     /// 実際のフォーカス要素を取得する。他のアプリの要素や要素以外の値を入力先に使わない。
