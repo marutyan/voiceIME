@@ -131,9 +131,9 @@ public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
     public static let overlayEnabledDefaultsKey = "VoiceIME.OverlayEnabled"
     /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
-    /// 300msでは撮影と文字認識が間に合わず、画面の文字が毎回空になっていた（2026-12-05）。録音は押した瞬間から進むので、
-    /// 待つのは`start`の送信だけで、発話が1秒より短いときに限り結果が遅れうる。
-    public static let defaultScreenTextTimeout: Duration = .milliseconds(1000)
+    /// 撮影と精度優先の文字認識は合わせて約0.7〜0.9秒かかり、300msや1秒では毎回時間切れで画面の文字が空だった（2026-12-05）。
+    /// 録音は押した瞬間から進むので、待つのは`start`の送信だけで、発話が1.5秒より短いときに限り結果が遅れうる。
+    public static let defaultScreenTextTimeout: Duration = .milliseconds(1500)
 
     /// 録音から結果受信までの1セッションの進行状態。
     private enum SessionState {
@@ -357,6 +357,10 @@ public final class AppCoordinator {
         startWakeObservation()
 
         let permissions = permissionChecker.currentStatus()
+        if isScreenTextEnabled && permissions.screenRecording {
+            // 初回の文字認識はモデルの読み込みで長くかかるので、起動時に済ませておく。
+            screenTextReader.prewarm()
+        }
         hotkeyStarted = hotkeyMonitor.start()
         schedulePermissionChecks(initialStatus: permissions)
 

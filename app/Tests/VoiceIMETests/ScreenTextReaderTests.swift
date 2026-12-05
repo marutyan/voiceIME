@@ -270,7 +270,7 @@ final class ScreenTextReaderTests: XCTestCase {
         XCTAssertEqual(fallback?.windowID, 4)
     }
 
-    func testCapturePixelSizeCapsLongestSideAt2048PreservingAspectRatio() {
+    func testCapturePixelSizeCapsLongestSideAt1536PreservingAspectRatio() {
         let small = ScreenCaptureKitWindowCapturer.capturePixelSize(
             contentRect: CGRect(x: 0, y: 0, width: 600, height: 400),
             pointPixelScale: 2.0
@@ -282,8 +282,8 @@ final class ScreenTextReaderTests: XCTestCase {
             contentRect: CGRect(x: 0, y: 0, width: 1_728, height: 1_117),
             pointPixelScale: 2.0
         )
-        XCTAssertEqual(retinaFull.width, 2_048)
-        XCTAssertEqual(retinaFull.height, 1_324)
+        XCTAssertEqual(retinaFull.width, 1_536)
+        XCTAssertEqual(retinaFull.height, 993)
     }
 
     func testVisionTextRecognizerRequestUsesJapaneseEnglishAndAccurateLevel() {

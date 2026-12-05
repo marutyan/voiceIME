@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import ScreenCaptureKit
@@ -43,12 +44,20 @@ public protocol ImageTextRecognizing: Sendable {
 /// 録音開始時に前面ウィンドウの文字を時間上限付きで読み取る抽象インターフェース。
 public protocol ScreenTextReading: Sendable {
     func readFrontmostWindowText(preferredPid: pid_t?, timeout: Duration) async -> String?
+    /// 文字認識のモデルを先に読み込んでおく。初回の認識は読み込みで約20秒かかり、録音開始時の待ち時間に収まらないため。
+    func prewarm()
+}
+
+extension ScreenTextReading {
+    /// 読み込みの要らない実装（試験用など）は何もしない。
+    public func prewarm() {}
 }
 
 /// `ScreenCaptureKit`（`SCScreenshotManager`）で前面ウィンドウ1枚だけをメモリ上へ撮影する実装。画像はディスクへ保存しない。
 public struct ScreenCaptureKitWindowCapturer: WindowImageCapturing {
     /// OCRの速度と細かい文字の判読性を両立するための撮影長辺の上限ピクセル数。
-    public static let defaultMaxPixelDimension = 2_048
+    /// 2048では撮影に約0.15秒、1536では約0.05秒かかり、読めた文字数はほぼ同じだった（Slackの画面、2026-12-05）。
+    public static let defaultMaxPixelDimension = 1_536
     /// 不可視の1x1補助ウィンドウ等を除外するための通常ウィンドウ最小サイズ（ポイント）。
     public static let minimumSubstantialWidth: CGFloat = 100
     public static let minimumSubstantialHeight: CGFloat = 80
@@ -302,6 +311,34 @@ public final class ScreenTextReader: ScreenTextReading, Sendable {
         self.capturer = capturer
         self.recognizer = recognizer
         self.maxLength = maxLength
+    }
+
+    /// 文字入りの小さな画像を一度認識させ、精度優先の文字認識モデルを読み込ませる。結果は使わない。
+    public func prewarm() {
+        let recognizer = self.recognizer
+        Task.detached(priority: .utility) {
+            guard let image = Self.prewarmImage() else { return }
+            _ = try? await recognizer.recognizeTextLines(in: image)
+        }
+    }
+
+    /// 日本語と英字を描いた小さな画像を作る。文字の無い画像では認識のモデルが読み込まれないため。
+    private static func prewarmImage() -> CGImage? {
+        let width = 480, height = 96
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let previous = NSGraphicsContext.current
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        NSAttributedString(
+            string: "音声入力の準備 Warmup",
+            attributes: [.font: NSFont.systemFont(ofSize: 40), .foregroundColor: NSColor.black]
+        ).draw(at: CGPoint(x: 12, y: 24))
+        NSGraphicsContext.current = previous
+        return context.makeImage()
     }
 
     /// 前面ウィンドウを撮影してOCRし、指定時間内に終わった場合のみ整形済み文字列を返す。
