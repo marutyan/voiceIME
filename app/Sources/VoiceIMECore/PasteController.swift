@@ -175,8 +175,26 @@ public protocol TargetProviding: AnyObject {
     func insertText(_ text: String, into target: PasteTarget) -> Bool
     /// 入力欄の指定範囲（UTF-16単位）の文字列を読む。読めなければ `nil` を返す。訂正の置き換え前の照合に使う。
     func readText(in target: PasteTarget, range: CFRange) -> String?
-    /// 入力欄の指定範囲（UTF-16単位）を選び、その選択を `text` で置き換える。書き込めなければ `false` を返す。
-    func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> Bool
+    /// 入力欄の指定範囲（UTF-16単位）を選び、その選択を `text` で置き換える。
+    /// 選べたが書き込みが欄に反映されなかった場合は `.selectedOnly` を返し、呼び出し側が⌘Vで貼れるようにする。
+    func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> QuickFixWriteResult
+}
+
+/// 選択範囲の照合に使うため、`CFRange` を位置と長さで比べられるようにする。
+extension CFRange: @retroactive Equatable {
+    public static func == (lhs: CFRange, rhs: CFRange) -> Bool {
+        lhs.location == rhs.location && lhs.length == rhs.length
+    }
+}
+
+/// 入力欄の範囲を選んで書き込んだ結果。
+public enum QuickFixWriteResult: Sendable, Equatable {
+    /// 書き込み、欄を読み直して反映を確かめた。
+    case written
+    /// 範囲は選べたが、書き込みが欄に反映されなかった（Slackなど独自の入力欄）。選択は残っている。
+    case selectedOnly
+    /// 範囲を選べなかった。欄には触れていない。
+    case failed
 }
 
 /// `NSWorkspace` と `AXUIElement` を使って現在の入力先を取得する実装。
@@ -242,36 +260,64 @@ public final class SystemTargetProvider: TargetProviding {
         return value as? String
     }
 
-    /// 範囲を選んでから選択テキストへ書き込む。欄が選択を受け付けなかった場合は、文字を書き換えずに `false` を返す。
-    public func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> Bool {
+    /// 選択や書き込みが欄に反映されるのを待つ回数と間隔。Chromium系のアプリは反映が非同期で、150ms前後かかる。
+    private static let applyPollCount = 10
+    private static let applyPollInterval: TimeInterval = 0.05
+
+    /// 範囲を選んでから選択テキストへ書き込み、欄を読み直して反映を確かめる。
+    /// 選択が指定どおりにならなければ書き込まずに `.failed`、書き込みが反映されなければ選択を残して `.selectedOnly` を返す。
+    public func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> QuickFixWriteResult {
         guard let element = textElement(of: target), range.location >= 0, range.length >= 0 else {
-            return false
+            return .failed
         }
         let rangeAttribute = kAXSelectedTextRangeAttribute as CFString
         let textAttribute = kAXSelectedTextAttribute as CFString
         var rangeSettable: DarwinBoolean = false
-        var textSettable: DarwinBoolean = false
         guard AXUIElementIsAttributeSettable(element, rangeAttribute, &rangeSettable) == .success,
-              rangeSettable.boolValue,
-              AXUIElementIsAttributeSettable(element, textAttribute, &textSettable) == .success,
-              textSettable.boolValue else {
-            return false
+              rangeSettable.boolValue else {
+            return .failed
         }
         var requested = range
         guard let rangeValue = AXValueCreate(.cfRange, &requested),
               AXUIElementSetAttributeValue(element, rangeAttribute, rangeValue) == .success else {
-            return false
+            return .failed
         }
-        // 選択の指定を無視する欄では、別の位置の文を消さないよう書き込む前に選択範囲を読み直して確かめる。
-        var selectedValue: CFTypeRef?
-        var selected = CFRange()
-        guard AXUIElementCopyAttributeValue(element, rangeAttribute, &selectedValue) == .success,
-              let selectedValue, CFGetTypeID(selectedValue) == AXValueGetTypeID(),
-              AXValueGetValue(selectedValue as! AXValue, .cfRange, &selected),
-              selected.location == range.location, selected.length == range.length else {
-            return false
+        // 選択の指定を無視する欄では、別の位置の文を消さないよう、選択が指定どおりになったのを確かめてから書き込む。
+        guard waitUntil({ self.selectedRange(of: element) == range }) else {
+            return .failed
         }
-        return AXUIElementSetAttributeValue(element, textAttribute, text as CFString) == .success
+        var textSettable: DarwinBoolean = false
+        if AXUIElementIsAttributeSettable(element, textAttribute, &textSettable) == .success,
+           textSettable.boolValue,
+           AXUIElementSetAttributeValue(element, textAttribute, text as CFString) == .success {
+            let written = CFRange(location: range.location, length: text.utf16.count)
+            if waitUntil({ self.readText(in: target, range: written) == text }) {
+                return .written
+            }
+        }
+        // 書き込みが反映されない欄では、選択がそのまま残っていれば⌘Vで貼れる。
+        return selectedRange(of: element) == range ? .selectedOnly : .failed
+    }
+
+    /// 条件が満たされるまで短い間隔で待つ。満たされれば `true`。
+    private func waitUntil(_ condition: () -> Bool) -> Bool {
+        for attempt in 0..<Self.applyPollCount {
+            if condition() { return true }
+            if attempt < Self.applyPollCount - 1 { Thread.sleep(forTimeInterval: Self.applyPollInterval) }
+        }
+        return false
+    }
+
+    /// 欄の今の選択範囲を読む。読めなければ `nil`。
+    private func selectedRange(of element: AXUIElement) -> CFRange? {
+        var value: CFTypeRef?
+        var range = CFRange()
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(value as! AXValue, .cfRange, &range) else {
+            return nil
+        }
+        return range
     }
 
     /// 記録済みの入力欄が、記録したアプリのAX要素のままであるときだけ返す。
@@ -647,7 +693,7 @@ public final class PasteController {
         pastedText: String,
         correctedText: String,
         insertedTarget: PasteTarget?
-    ) -> QuickFixReplacementReport {
+    ) async -> QuickFixReplacementReport {
         let replacement = correctedText.replacingOccurrences(of: "\0", with: "")
         let current = targetProvider.currentTarget()
         var fieldText: String?
@@ -682,10 +728,34 @@ public final class PasteController {
         guard fieldText == pastedText else {
             return report(copyCorrection(replacement, reason: .textMismatch))
         }
-        guard targetProvider.replaceText(in: target, range: range, with: replacement) else {
+        switch targetProvider.replaceText(in: target, range: range, with: replacement) {
+        case .written:
+            return report(.replaced)
+        case .failed:
+            return report(copyCorrection(replacement, reason: .writeFailed))
+        case .selectedOnly:
+            // 書き込みを受け付けない欄（Slackなど）では、選んだ範囲に⌘Vで貼る。貼る前に欄が元の文のままか確かめる。
+            guard targetProvider.readText(in: target, range: range) == pastedText else {
+                return report(copyCorrection(replacement, reason: .writeFailed))
+            }
+            let outcome = await paste(text: replacement, expectedTarget: target)
+            let expected = preparedText(replacement)
+            let written = CFRange(location: insertionPoint, length: expected.utf16.count)
+            switch outcome {
+            case .pasted, .insertedDirectly:
+                break
+            case .copiedFallback, .skippedEmpty:
+                return report(copyCorrection(replacement, reason: .writeFailed))
+            }
+            // 貼り付けの反映は非同期なので、短い間隔で読み直して確かめる。
+            for _ in 0..<10 {
+                if targetProvider.readText(in: target, range: written) == expected {
+                    return report(.replaced)
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
             return report(copyCorrection(replacement, reason: .writeFailed))
         }
-        return report(.replaced)
     }
 
     /// 置き換えられなかった訂正文を、手で貼れるようクリップボードへ通常コピーする。

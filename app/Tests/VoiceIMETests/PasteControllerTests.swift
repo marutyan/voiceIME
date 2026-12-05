@@ -108,13 +108,31 @@ final class MockTargetProvider: TargetProviding {
         return String(utf16CodeUnits: Array(units[range.location..<(range.location + range.length)]), count: range.length)
     }
 
-    func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> Bool {
+    /// 書き込みを受け付けず選択だけが残る欄（Slackなど）をまねる。`true`なら`.selectedOnly`を返し、欄は変えない。
+    var selectsWithoutWriting = false
+    /// 最後に選んだ範囲。⌘Vの模擬で、この範囲を貼った文で置き換えるために使う。
+    var selectedRange: CFRange?
+
+    func replaceText(in target: PasteTarget, range: CFRange, with text: String) -> QuickFixWriteResult {
         replacements.append((range.location, range.length, text))
-        guard replaceSucceeds, let fieldText else { return false }
+        guard replaceSucceeds, let fieldText else { return .failed }
+        if selectsWithoutWriting {
+            selectedRange = range
+            return .selectedOnly
+        }
         var units = Array(fieldText.utf16)
         units.replaceSubrange(range.location..<(range.location + range.length), with: Array(text.utf16))
         self.fieldText = String(utf16CodeUnits: units, count: units.count)
-        return true
+        return .written
+    }
+
+    /// ⌘Vで選択範囲が貼った文に置き換わったことをまねる。
+    func pasteOverSelection(_ text: String) {
+        guard let range = selectedRange, let fieldText else { return }
+        var units = Array(fieldText.utf16)
+        units.replaceSubrange(range.location..<(range.location + range.length), with: Array(text.utf16))
+        self.fieldText = String(utf16CodeUnits: units, count: units.count)
+        selectedRange = nil
     }
 }
 
@@ -621,7 +639,7 @@ final class PasteControllerTests: XCTestCase {
     // MARK: - 訂正した文での置き換え
 
     /// 置き換えの3条件（同じ宛先・カーソル位置あり・該当範囲が一致）がそろえば、その範囲だけを書き換える。
-    func testReplaceLastInsertionReplacesOnlyWhenAllConditionsHold() {
+    func testReplaceLastInsertionReplacesOnlyWhenAllConditionsHold() async {
         // 「𠮷」はUTF-16で2単位なので、範囲の長さが文字数ではなくUTF-16で数えられていることも確かめる。
         let pasted = "𠮷野家でクイズを確認。"
         let target = PasteTarget(pid: 300, focusedElement: makeElement("memo"), insertionPoint: 4)
@@ -630,7 +648,7 @@ final class PasteControllerTests: XCTestCase {
         let board = MockPasteboardClient()
         let controller = PasteController(pasteboard: board, targetProvider: provider, inputDriver: MockPasteInputDriver())
 
-        let outcome = controller.replaceLastInsertion(
+        let outcome = await controller.replaceLastInsertion(
             pastedText: pasted,
             correctedText: "𠮷野家でQwenを確認。",
             insertedTarget: target
@@ -646,7 +664,7 @@ final class PasteControllerTests: XCTestCase {
     }
 
     /// 条件が1つでも欠ければ欄に触れず、直した文をクリップボードへ入れる。
-    func testReplaceLastInsertionCopiesToClipboardWhenAnyConditionFails() {
+    func testReplaceLastInsertionCopiesToClipboardWhenAnyConditionFails() async {
         let pasted = "クイズで書き起こした文"
         let corrected = "Qwenで書き起こした文"
         let target = PasteTarget(pid: 300, focusedElement: makeElement("memo"), insertionPoint: 0)
@@ -660,13 +678,13 @@ final class PasteControllerTests: XCTestCase {
             expected: QuickFixFallbackReason,
             expectReplaceAttempt: Bool = false,
             line: UInt = #line
-        ) {
+        ) async {
             let provider = MockTargetProvider(target: current)
             provider.fieldText = fieldText
             provider.replaceSucceeds = replaceSucceeds
             let board = MockPasteboardClient()
             let controller = PasteController(pasteboard: board, targetProvider: provider, inputDriver: MockPasteInputDriver())
-            let outcome = controller.replaceLastInsertion(
+            let outcome = await controller.replaceLastInsertion(
                 pastedText: pasted,
                 correctedText: corrected,
                 insertedTarget: insertedTarget
@@ -678,24 +696,24 @@ final class PasteControllerTests: XCTestCase {
         }
 
         // 元の欄へ貼り付けていない（宛先が無い）。
-        check(insertedTarget: nil, current: target, fieldText: pasted, expected: .notInsertedIntoField)
+        await check(insertedTarget: nil, current: target, fieldText: pasted, expected: .notInsertedIntoField)
         // 1. 前面の部品が貼り付けたときと違う。
-        check(
+        await check(
             insertedTarget: target,
             current: PasteTarget(pid: 300, focusedElement: makeElement("other")),
             fieldText: pasted,
             expected: .targetChanged
         )
-        check(insertedTarget: target, current: nil, fieldText: pasted, expected: .targetChanged)
+        await check(insertedTarget: target, current: nil, fieldText: pasted, expected: .targetChanged)
         // 2. カーソル位置を記録できていない。
         let withoutPoint = PasteTarget(pid: 300, focusedElement: makeElement("memo"))
-        check(insertedTarget: withoutPoint, current: withoutPoint, fieldText: pasted, expected: .insertionPointUnknown)
+        await check(insertedTarget: withoutPoint, current: withoutPoint, fieldText: pasted, expected: .insertionPointUnknown)
         // 3. 該当範囲が貼り付けた文と一致しない（貼り付け後に編集された、範囲を読めない）。
-        check(insertedTarget: target, current: target, fieldText: "クイズで書き直した文", expected: .textMismatch)
-        check(insertedTarget: target, current: target, fieldText: "x" + pasted, expected: .textMismatch)
-        check(insertedTarget: target, current: target, fieldText: nil, expected: .textMismatch)
+        await check(insertedTarget: target, current: target, fieldText: "クイズで書き直した文", expected: .textMismatch)
+        await check(insertedTarget: target, current: target, fieldText: "x" + pasted, expected: .textMismatch)
+        await check(insertedTarget: target, current: target, fieldText: nil, expected: .textMismatch)
         // 範囲の選択・書き込みに失敗した。
-        check(
+        await check(
             insertedTarget: target,
             current: target,
             fieldText: pasted,
@@ -703,6 +721,34 @@ final class PasteControllerTests: XCTestCase {
             expected: .writeFailed,
             expectReplaceAttempt: true
         )
+    }
+
+    /// 書き込みを受け付けず選択だけが残る欄（Slackなど）では、選んだ範囲に⌘Vで貼り、読み直して置き換えたと判断する。
+    func testReplaceLastInsertionPastesOverSelectionWhenWriteIsIgnored() async {
+        let pasted = "DeiTでうまくいかない"
+        let corrected = "DETRでうまくいかない"
+        let target = PasteTarget(pid: 300, focusedElement: makeElement("slack"), insertionPoint: 0)
+        let provider = MockTargetProvider(target: target)
+        provider.fieldText = pasted
+        provider.selectsWithoutWriting = true
+        let driver = MockPasteInputDriver()
+        driver.onSendCommandV = { provider.pasteOverSelection(corrected) }
+        let controller = PasteController(
+            pasteboard: MockPasteboardClient(),
+            targetProvider: provider,
+            inputDriver: driver,
+            restoreDelay: .zero
+        )
+
+        let outcome = await controller.replaceLastInsertion(
+            pastedText: pasted,
+            correctedText: corrected,
+            insertedTarget: target
+        ).outcome
+
+        XCTAssertEqual(outcome, .replaced)
+        XCTAssertEqual(driver.sendCommandVCallCount, 1)
+        XCTAssertEqual(provider.fieldText, corrected)
     }
 
     /// 照合に使う文は、貼り付けと同じく句読点の形をそろえた後の文にする。

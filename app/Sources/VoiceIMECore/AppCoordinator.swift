@@ -671,7 +671,7 @@ public final class AppCoordinator {
             if self.repastePreDelay > .zero {
                 try? await Task.sleep(for: self.repastePreDelay)
             }
-            var report = self.pasteController.replaceLastInsertion(
+            var report = await self.pasteController.replaceLastInsertion(
                 pastedText: session.originalText,
                 correctedText: submission.correctedText,
                 insertedTarget: session.insertedTarget
