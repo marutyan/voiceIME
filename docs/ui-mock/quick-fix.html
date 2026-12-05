@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quick Fix 試作</title>
+<style>
+  :root {
+    /* 録音表示の試作（overlay-muse.html）でMuseから実測した値を引き継ぐ。 */
+    --pill-bg: rgba(33, 33, 33, 0.92);        /* 実測 #212121 */
+    --pill-border: rgba(255, 255, 255, 0.10); /* 実測 #313131〜#373737 */
+    --ink: #f2f2f4; --ink-muted: rgba(255,255,255,0.55); --ink-faint: rgba(255,255,255,0.30);
+    --field: rgba(255,255,255,0.06); --field-line: rgba(255,255,255,0.14);
+    --del: rgba(255, 107, 107, 0.28); --ins: rgba(182, 227, 106, 0.30);
+    --page: #111214; --panel: #1b1c1f; --text: #e9e9ec; --muted: #9a9aa3; --line: #2c2d32; --accent: #b6e36a;
+    --panel-w: 440px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; font-size: 14px; line-height: 1.6; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; }
+  p.note { color: var(--muted); margin: 4px 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+
+  /* 元のアプリの入力欄を模した舞台。 */
+  .stage { position: relative; height: 460px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #1c1c1c; }
+  .stage.light { background: #f3f3f5; }
+  .editor { position: absolute; inset: 0; padding: 28px 32px; font-size: 14px; color: #d8d8d8; }
+  .stage.light .editor { color: #222; }
+  .editor .app { font-size: 12px; color: #888; margin-bottom: 10px; }
+  .editor mark { background: transparent; color: inherit; border-bottom: 2px solid rgba(182,227,106,.6); }
+
+  /* 小窓。Museの録音表示と同じ地の色・枠・影・ぼかしを使い、角丸だけ面に合わせて小さくする。 */
+  .qf { position: absolute; left: 50%; bottom: 40px; width: var(--panel-w); max-width: calc(100% - 32px);
+    transform: translateX(-50%); background: var(--pill-bg); border: 1px solid var(--pill-border); border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45); backdrop-filter: blur(18px); color: var(--ink); padding: 12px 14px 10px;
+    transition: opacity .16s ease, transform .16s ease; }
+  .qf.hidden { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
+  .qf header { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-muted); margin-bottom: 8px; }
+  .qf header .dot { width: 18px; height: 18px; border-radius: 50%; background: #fff; flex: none; }
+  .qf textarea { width: 100%; min-height: 64px; resize: none; border-radius: 10px; border: 1px solid var(--field-line);
+    background: var(--field); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.55; padding: 8px 10px; outline: none; }
+  .qf textarea:focus { border-color: rgba(255,255,255,0.32); }
+  .diff { margin-top: 8px; font-size: 13px; color: var(--ink-muted); min-height: 20px; }
+  .diff del { background: var(--del); color: var(--ink); text-decoration: line-through; border-radius: 3px; padding: 0 2px; }
+  .diff ins { background: var(--ins); color: var(--ink); text-decoration: none; border-radius: 3px; padding: 0 2px; }
+  .dict { margin-top: 8px; border-top: 1px solid var(--pill-border); padding-top: 8px; font-size: 13px; }
+  .dict label.check { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); cursor: pointer; }
+  .dict .fields { display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .dict.open .fields { display: grid; }
+  .dict .fields label { font-size: 11px; color: var(--ink-faint); }
+  .dict input[type=text] { width: 100%; border-radius: 7px; border: 1px solid var(--field-line); background: var(--field);
+    color: var(--ink); font: inherit; font-size: 13px; padding: 4px 8px; outline: none; }
+  .dict .err { grid-column: 1 / -1; color: #ff8a8a; font-size: 11px; min-height: 14px; }
+  .qf footer { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--ink-faint); }
+  kbd { font-family: inherit; border: 1px solid var(--field-line); border-radius: 4px; padding: 0 4px; color: var(--ink-muted); }
+
+  /* 確定後の短い通知。録音表示と同じ丸い帯で出す。 */
+  .toast { position: absolute; left: 50%; bottom: 57px; transform: translateX(-50%); height: 40px; padding: 0 16px; border-radius: 20px;
+    background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--ink); display: flex; align-items: center; gap: 8px;
+    font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.35); transition: opacity .2s; white-space: nowrap; }
+  .toast.hidden { opacity: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quick Fix（直前の結果の訂正）の試作</h1>
+  <p class="note">Control+Optionを2回すばやく押すと、直前の結果が入った小窓が開きます。直して <kbd>Enter</kbd> で確定、<kbd>Esc</kbd> で取り消し、<kbd>⇧Enter</kbd> で改行です。辞書への追加は、チェックを入れたときだけ行います。</p>
+  <p class="note">下の欄の文を書き換えると、差分と辞書の候補がその場で変わります。例として「クイズ」を「Qwen」に直してみてください。</p>
+
+  <div class="controls">
+    <button id="open">小窓を開く（2連打）</button>
+    <button id="mode-replace" class="on">確定時：元の欄を置き換えられる</button>
+    <button id="mode-copy">確定時：置き換えられない（クリップボードへ）</button>
+    <button id="theme">背景を明るくする</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="editor">
+      <div class="app">Slack ・ #research</div>
+      <div>実験の進め方について相談です。<mark id="pasted"></mark><span class="caret"></span></div>
+    </div>
+
+    <section class="qf" id="qf" aria-label="直前の結果を訂正">
+      <header><span class="dot"></span><span>直前の結果を訂正</span></header>
+      <textarea id="text" rows="2" spellcheck="false"></textarea>
+      <div class="diff" id="diff">変更はまだありません</div>
+      <div class="dict" id="dict" hidden>
+        <label class="check"><input type="checkbox" id="add" /> ユーザー辞書にも追加する</label>
+        <div class="fields">
+          <div><label for="surface">表記</label><input type="text" id="surface" /></div>
+          <div><label for="reading">読み（カタカナ。複数は「、」で区切る）</label><input type="text" id="reading" /></div>
+          <div class="err" id="err"></div>
+        </div>
+      </div>
+      <footer><span><kbd>Enter</kbd> 確定　<kbd>Esc</kbd> 取り消し　<kbd>⇧Enter</kbd> 改行</span><span>音声と訂正を記録します</span></footer>
+    </section>
+
+    <div class="toast hidden" id="toast"></div>
+  </div>
+
+  <h2>決めたこと</h2>
+  <div class="wrap"><table>
+    <tr><th>項目</th><th>試作での扱い</th></tr>
+    <tr><td>開く操作</td><td>Control+Optionの2連打（250ms未満の押下を2回、間隔350ms以内）。fnは使わない。2連打した時の開始音は鳴ったままにする</td></tr>
+    <tr><td>位置と見た目</td><td>録音表示と同じ画面下の中央。地の色 #212121（不透明度0.92）、枠 白10%、背景のぼかし、影はMuseの録音表示の実測値。幅440px</td></tr>
+    <tr><td>確定</td><td>Enter 1回。辞書の追加欄は差分から候補が出たときだけ現れ、チェックは既定で外れている</td></tr>
+    <tr><td>確定後</td><td>置き換えられれば「元の欄を置き換えました」、できなければ「クリップボードにコピーしました（⌘V）」を帯で1.6秒出す</td></tr>
+  </table></div>
+</main>
+<script>
+const MODEL_OUTPUT = "クイズで書き起こした文を確認しておいて。";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+let canReplace = true;
+
+// 共通の前後を除き、置き換わった中央部分を取り出す（1か所の訂正を想定した簡易差分）。
+function middleDiff(a, b) {
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let s = 0;
+  while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+  return { prefix: a.slice(0, p), removed: a.slice(p, a.length - s), added: b.slice(p, b.length - s), suffix: a.slice(a.length - s) };
+}
+
+// 差分の表示と、辞書の候補（直した後が英字を含み、直す前がカタカナなら読みに使う）を更新する。
+function refresh() {
+  const value = $("text").value;
+  const d = middleDiff(MODEL_OUTPUT, value);
+  if (!d.removed && !d.added) {
+    $("diff").textContent = "変更はまだありません";
+    $("dict").hidden = true;
+    return;
+  }
+  $("diff").innerHTML = `${esc(d.prefix.slice(-8))}${d.removed ? `<del>${esc(d.removed)}</del>` : ""}${d.added ? `<ins>${esc(d.added)}</ins>` : ""}${esc(d.suffix.slice(0, 8))}`;
+  const surface = d.added.trim();
+  const suggest = /[A-Za-z]/.test(surface) && surface.length <= 40;
+  $("dict").hidden = !suggest;
+  if (suggest) {
+    if (document.activeElement !== $("surface")) $("surface").value = surface;
+    if (document.activeElement !== $("reading")) $("reading").value = /^[ァ-ヺー・]+$/.test(d.removed) ? d.removed : "";
+  }
+  validate();
+}
+
+// 読みはカタカナだけを受け付ける（辞書の読みの規則と同じ）。
+function validate() {
+  const bad = $("add").checked && !$("reading").value.split(/[、,]/).every((r) => /^[ァ-ヺー]+$/.test(r.trim()));
+  $("err").textContent = bad ? "読みはカタカナで書いてください" : "";
+  return !bad;
+}
+
+function openPanel() {
+  $("qf").classList.remove("hidden");
+  $("text").value = MODEL_OUTPUT;
+  $("add").checked = false;
+  $("dict").classList.remove("open");
+  refresh();
+  $("text").focus();
+  $("text").select();
+}
+
+function closePanel() { $("qf").classList.add("hidden"); }
+
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.remove("hidden");
+  setTimeout(() => $("toast").classList.add("hidden"), 1600);
+}
+
+function commit() {
+  if (!validate()) return;
+  const value = $("text").value;
+  closePanel();
+  const added = !$("dict").hidden && $("add").checked ? `、辞書に「${$("surface").value}」を追加` : "";
+  if (canReplace) {
+    $("pasted").textContent = value;
+    toast(`元の欄を置き換えました${added}`);
+  } else {
+    toast(`クリップボードにコピーしました（⌘V）${added}`);
+  }
+}
+
+$("text").addEventListener("input", refresh);
+$("reading").addEventListener("input", validate);
+$("add").addEventListener("change", () => { $("dict").classList.toggle("open", $("add").checked); validate(); });
+$("qf").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); closePanel(); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); commit(); }
+});
+$("open").addEventListener("click", openPanel);
+$("mode-replace").addEventListener("click", () => { canReplace = true; $("mode-replace").classList.add("on"); $("mode-copy").classList.remove("on"); });
+$("mode-copy").addEventListener("click", () => { canReplace = false; $("mode-copy").classList.add("on"); $("mode-replace").classList.remove("on"); });
+$("theme").addEventListener("click", () => {
+  const light = $("stage").classList.toggle("light");
+  $("theme").textContent = light ? "背景を暗くする" : "背景を明るくする";
+});
+$("pasted").textContent = MODEL_OUTPUT;
+openPanel();
+</script>
+</body>
+</html>
