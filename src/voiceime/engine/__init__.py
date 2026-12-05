@@ -49,6 +49,7 @@ from voiceime.formatter.glossary import (
     select_screen_glossary,
     to_katakana,
 )
+from voiceime.formatter.kanji_reading import KanjiReadingMode, with_kanji_readings
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.prompt import FormatterInput
 from voiceime.formatter.rules import format_with_rules
@@ -761,11 +762,13 @@ class RecognitionEngine:
         glossary_files: Iterable[str | Path] = (),
         glossary_loader: Callable[[], tuple[list[GlossaryEntry], list[Path]]] | None = None,
         user_data_dir: str | Path | None = None,
+        kanji_reading_mode: KanjiReadingMode = "none",
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
         履歴はセッション処理の前に本人だけが読める権限で準備する。
         `glossary_min_score`と`fuzzy_alt_readings`は用語選択の規則で、整形の一覧とASRのヒントの両方に効く。
+        `kanji_reading_mode`は、整形の候補選びでASRの漢字を読みに直して照合に足すか（"none"、"kanji"、"kanji_hira"）。
         `glossary_files`は読み込んでいる辞書ファイルの一覧、`glossary_loader`は起動時と同じ方法で辞書を読み直し
         辞書とファイルの一覧を返す関数、`user_data_dir`は訂正の記録・音声・本人用の辞書の保存先（`data/user/`）。
         保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
@@ -826,6 +829,7 @@ class RecognitionEngine:
         self.glossary_loader = glossary_loader
         self.user_data_dir = Path(user_data_dir) if user_data_dir is not None else None
         self._last_utterance: _LastUtterance | None = None
+        self.kanji_reading_mode = kanji_reading_mode
         # 訂正の記録・音声・辞書への書き込みと辞書の読み直しを1件ずつ行うためのロック。
         self._corrections_lock = threading.Lock()
         self._prepare_history()
@@ -1634,6 +1638,8 @@ class RecognitionEngine:
                             else replace_aliases(selection_text)
                         )
                     with _measure(timings, "format_glossary_selection"):
+                        # 漢字で書かれた用語も読みで照合できるよう、読みに直した文を候補選びの文にだけ足す。
+                        selection_text = with_kanji_readings(selection_text, self.kanji_reading_mode)
                         selected = select_glossary_with_priority(
                             selection_text,
                             glossary,

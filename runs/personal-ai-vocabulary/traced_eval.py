@@ -27,7 +27,10 @@ CURRENT = [REPO / "data/text/glossary.jsonl", REPO / "data/text/glossary-cv.json
 FREQUENT = WORK / "dataset/glossary.jsonl"
 # default と final は辞書を指定せず、アプリと同じくエンジンの既定の辞書一覧を使う。
 # default は頻用語を既定に入れた時点（2026-12-05 17時台）、final は競合する語を除き、FPNの読みを足した後の既定。
-ARMS = {"A": CURRENT, "B": [FREQUENT], "Aplus": [*CURRENT, FREQUENT], "default": [], "final": []}
+ARMS = {"A": CURRENT, "B": [FREQUENT], "Aplus": [*CURRENT, FREQUENT], "default": [], "final": [],
+        "kanjiA": [], "kanjiB": []}
+# 辞書以外に起動引数を足す条件。kanjiA・kanjiBは、finalに漢字を読みに直す照合（案A・案B）を足したもの。
+ARM_ENGINE_ARGS = {"kanjiA": ["--kanji-reading", "kanji"], "kanjiB": ["--kanji-reading", "kanji_hira"]}
 # summarize.pyと同じ評価集合。
 MANIFESTS = {
     "frequent": WORK / "test-scripted.jsonl",
@@ -72,7 +75,7 @@ def run(arm: str, name: str) -> None:
               ("history", ".history.jsonl"), ("meta", ".meta.json"))}
     glossary = ["--glossary", *map(str, ARMS[arm])] if ARMS[arm] else []
     command = [sys.executable, str(Path(__file__).resolve()), "--engine", *ENGINE_ARGS,
-               *glossary, "--history", str(paths["history"])]
+               *ARM_ENGINE_ARGS.get(arm, []), *glossary, "--history", str(paths["history"])]
     env = {**os.environ, "HF_HUB_OFFLINE": "1", "VOICEIME_SELECTION_TRACE": str(paths["selection"])}
     rows = []
     with paths["stderr"].open("x") as stderr:

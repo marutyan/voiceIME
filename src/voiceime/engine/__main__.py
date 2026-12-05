@@ -11,6 +11,7 @@ from pathlib import Path
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
 from voiceime.formatter.glossary import DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary, load_term_list
+from voiceime.formatter.kanji_reading import KANJI_READING_MODES
 
 
 # リポジトリの最上位。既定のモデルと用語集の置き場所を決めるために使う。
@@ -136,6 +137,12 @@ def _arguments() -> argparse.Namespace:
         default=True,
         help="しばらく使わなかった後の復帰または録音開始で、モデルのメモリを読み戻す（--no-prewarmで無効）",
     )
+    parser.add_argument(
+        "--kanji-reading",
+        choices=KANJI_READING_MODES,
+        default="none",
+        help="整形の候補選びで、ASRの出力の漢字を読みに直して照合に足す（kanji：漢字の語だけ、kanji_hira：続く短いひらがなも）",
+    )
     args = parser.parse_args()
     if args.aux_asr == "none":
         # 補助ASRが無いと3入力の形式は作れないので、採否後の1文だけを渡す形式へ戻す。
@@ -219,6 +226,7 @@ def main() -> None:
             glossary_files=glossary_files,
             glossary_loader=lambda: _load_glossary(args),
             user_data_dir=USER_DATA_DIR,
+            kanji_reading_mode=args.kanji_reading,
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:
