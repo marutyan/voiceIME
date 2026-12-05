@@ -25,8 +25,9 @@ BENCH = runpy.run_path(str(REPO / "runs/engine-multiasr/scripts/bench_engine.py"
 # 現行の既定と同じ3つの辞書。A+はこの後ろに36語の辞書を足す（同じ表記の語は読みがまとまる）。
 CURRENT = [REPO / "data/text/glossary.jsonl", REPO / "data/text/glossary-cv.jsonl", REPO / "data/user/glossary.jsonl"]
 FREQUENT = WORK / "dataset/glossary.jsonl"
-# default は辞書を指定せず、アプリと同じくエンジンの既定の辞書一覧を使う。
-ARMS = {"A": CURRENT, "B": [FREQUENT], "Aplus": [*CURRENT, FREQUENT], "default": []}
+# default と final は辞書を指定せず、アプリと同じくエンジンの既定の辞書一覧を使う。
+# default は頻用語を既定に入れた時点（2026-12-05 17時台）、final は競合する語を除き、FPNの読みを足した後の既定。
+ARMS = {"A": CURRENT, "B": [FREQUENT], "Aplus": [*CURRENT, FREQUENT], "default": [], "final": []}
 # summarize.pyと同じ評価集合。
 MANIFESTS = {
     "frequent": WORK / "test-scripted.jsonl",
@@ -34,6 +35,8 @@ MANIFESTS = {
     "real1": REPO / "data/dev-user/manifest-scripted.jsonl",
     "real2": REPO / "data/dev-user2/manifest.jsonl",
     "real3": REPO / "data/dev-user3/manifest.jsonl",
+    # 頻用36語を本人が読んだ録音（2026-12-05）。最終評価だけに使い、学習にも辞書の読みの調整にも使わない。
+    "real4": REPO / "data/dev-user4/manifest.jsonl",
 }
 # 以前の計測と同じ整形モデル・補助認識・入力形式・候補上限・warm-up回数。
 ENGINE_ARGS = ["--asr", "haas-ja-v1.0-speechcpp-q8_0", "--formatter", "models/formatter/f1011-w33/mlx-4bit",

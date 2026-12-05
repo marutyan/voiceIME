@@ -28,6 +28,9 @@ DEFAULT_FORMATTER = (
     REPO_ROOT / "models" / "formatter" / "f1011-w33" / "mlx-4bit"
 )
 DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
+# 既定の辞書一覧で起動したときだけ除く語（1行1語）。本人の頻用語と取り違えた既存の語（DETR→DeiT、SAM→SAML、
+# DETR→Netron）で、本人の録音と使用履歴に出てこなかったもの（2026-12-05、本人の決定）。学習用の辞書は書き換えない。
+DEFAULT_EXCLUDED_TERMS = REPO_ROOT / "data" / "text" / "glossary-default-excluded.txt"
 # 本人用の辞書と、直前の出力の訂正の記録・音声を置く場所（gitの管理外）。
 USER_DATA_DIR = REPO_ROOT / "data" / "user"
 
@@ -154,7 +157,12 @@ def _load_glossary(args: argparse.Namespace) -> tuple[list[GlossaryEntry], list[
     既定の一覧を使う場合は、その時点で存在するファイルを選び直す。訂正で本人用の辞書を新しく作った場合も読むため。
     """
     paths = _default_glossaries() if args.glossary_is_default else list(args.glossary)
-    excluded_terms = load_term_list(args.exclude_terms) if args.exclude_terms else None
+    if args.exclude_terms:
+        excluded_terms = load_term_list(args.exclude_terms)
+    elif args.glossary_is_default and DEFAULT_EXCLUDED_TERMS.exists():
+        excluded_terms = load_term_list(DEFAULT_EXCLUDED_TERMS)
+    else:
+        excluded_terms = None
     glossary = load_glossary(
         *paths,
         exclude_terms=excluded_terms,
