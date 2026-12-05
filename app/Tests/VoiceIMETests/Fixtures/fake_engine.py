@@ -164,6 +164,42 @@ def main() -> int:
                         "total_latency_s": 0.31,
                     }
                 )
+        elif msg_type == "correction_draft":
+            # 直した文に英字があれば、決まった1語を辞書の追加候補として返す。
+            suggestions = []
+            if any(ch.isascii() and ch.isalpha() for ch in msg.get("corrected_text", "")):
+                suggestions = [{"surface": "Qwen", "readings": ["クイズ"], "in_glossary": False}]
+            emit(
+                {
+                    "type": "correction_draft",
+                    "request_id": msg["request_id"],
+                    "session_id": msg["session_id"],
+                    "suggestions": suggestions,
+                }
+            )
+        elif msg_type == "correction_commit":
+            if behavior == "correction_error":
+                emit(
+                    {
+                        "type": "error",
+                        "request_id": msg["request_id"],
+                        "session_id": msg["session_id"],
+                        "message": "直前の発話ではありません",
+                    }
+                )
+                continue
+            additions = msg.get("glossary_additions", [])
+            emit(
+                {
+                    "type": "correction_saved",
+                    "request_id": msg["request_id"],
+                    "session_id": msg["session_id"],
+                    "record_path": "/tmp/fake/corrections.jsonl",
+                    "audio_path": None,
+                    "glossary_added": additions,
+                    "glossary_reloaded": bool(additions),
+                }
+            )
         elif msg_type == "shutdown":
             return 0
 

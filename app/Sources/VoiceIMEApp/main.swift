@@ -54,6 +54,12 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         action: #selector(repasteLastResult),
         keyEquivalent: ""
     )
+    /// どの起動キー方式でも、直前の結果を訂正する小窓を開けるようにする項目。
+    private let quickFixMenuItem = NSMenuItem(
+        title: "直前の結果を訂正…",
+        action: #selector(openQuickFix),
+        keyEquivalent: ""
+    )
 
     private var coordinator: AppCoordinator?
     private let notifier = SystemUserNotifier()
@@ -169,6 +175,10 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         repasteMenuItem.isEnabled = false
         menu.addItem(repasteMenuItem)
 
+        quickFixMenuItem.target = self
+        quickFixMenuItem.isEnabled = false
+        menu.addItem(quickFixMenuItem)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
@@ -195,6 +205,7 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
         screenTextMenuItem.isEnabled = (coordinator != nil)
         screenPermissionMenuItem.isHidden = (coordinator == nil || state.screenTextStatus != .permissionMissing)
         repasteMenuItem.isEnabled = (state.lastResultText?.isEmpty == false)
+        quickFixMenuItem.isEnabled = (coordinator != nil)
         updateStatusIcon(state.iconState)
         overlayController.update(state: state.overlayState)
     }
@@ -282,6 +293,13 @@ final class MenuBarAppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate 
 
     @objc private func repasteLastResult() {
         coordinator?.repasteLastResult()
+    }
+
+    /// メニューが閉じて元のアプリへ入力が戻ってから小窓を開く。
+    @objc private func openQuickFix() {
+        DispatchQueue.main.async { [weak self] in
+            self?.coordinator?.openQuickFix()
+        }
     }
 
     @objc private func quitApplication() {

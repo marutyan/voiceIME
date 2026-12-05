@@ -53,7 +53,7 @@ public final class OverlayPanelController: NSObject {
     private static let topShadowPadding: CGFloat = 26
     private static let bottomShadowPadding: CGFloat = 42
     private static let canvasSize = CGSize(
-        width: OverlayMetrics.errorMaxWidth + horizontalShadowPadding * 2,
+        width: max(OverlayMetrics.errorMaxWidth, OverlayMetrics.noticeMaxWidth) + horizontalShadowPadding * 2,
         height: OverlayMetrics.pillSize.height + topShadowPadding + bottomShadowPadding
     )
 
@@ -155,8 +155,8 @@ public final class OverlayPanelController: NSObject {
         panel.setFrame(frame, display: true)
     }
 
-    /// 最前面アプリの通常ウィンドウから表示先の画面を判断するための座標を得る。
-    private static func frontmostWindowCGFrame() -> CGRect? {
+    /// 最前面アプリの通常ウィンドウから表示先の画面を判断するための座標を得る。訂正の小窓の配置にも使う。
+    static func frontmostWindowCGFrame() -> CGRect? {
         guard let frontApp = NSWorkspace.shared.frontmostApplication else {
             return nil
         }
@@ -300,6 +300,9 @@ private final class OverlayPillView: NSView {
     private let errorLabel = NSTextField(labelWithString: "")
     private let bars = (0..<OverlayMetrics.barCount).map { _ in CALayer() }
 
+    /// エラー理由の文字色。知らせを出した後にエラーへ戻ったときも赤に戻す。
+    private static let errorTextColor = NSColor(srgbRed: 1, green: 105 / 255, blue: 97 / 255, alpha: 1)
+
     private var state: OverlayState = .hidden
     private var timer: Timer?
     private var phase: Double = 0
@@ -350,8 +353,9 @@ private final class OverlayPillView: NSView {
             waveform.addSublayer(bar)
         }
         errorLabel.font = .systemFont(ofSize: OverlayMetrics.errorFontSize)
-        errorLabel.textColor = NSColor(srgbRed: 1, green: 105 / 255, blue: 97 / 255, alpha: 1)
+        errorLabel.textColor = Self.errorTextColor
         errorLabel.lineBreakMode = .byTruncatingTail
+        errorLabel.maximumNumberOfLines = 1
         surface.addSubview(errorLabel)
     }
 
@@ -420,10 +424,24 @@ private final class OverlayPillView: NSView {
             stopWaveTimer()
             resetBars()
             waveform.isHidden = true
+            errorLabel.textColor = Self.errorTextColor
             errorLabel.stringValue = message
             errorLabel.isHidden = false
             needsLayout = true
             return OverlayPanelLayout.errorPillSize(measuredTextWidth: errorLabel.intrinsicContentSize.width)
+        case let .notice(message):
+            // 知らせはエラーと同じ位置に白い文字で出し、長めの文も省略しないよう幅の上限を広げる。
+            stopWaveTimer()
+            resetBars()
+            waveform.isHidden = true
+            errorLabel.textColor = OverlayMetrics.noticeTextColor.nsColor
+            errorLabel.stringValue = message
+            errorLabel.isHidden = false
+            needsLayout = true
+            return OverlayPanelLayout.errorPillSize(
+                measuredTextWidth: errorLabel.intrinsicContentSize.width,
+                maxWidth: OverlayMetrics.noticeMaxWidth
+            )
         case .hidden:
             stopMotion()
         }
@@ -577,7 +595,7 @@ private final class OverlayAvatar {
             motion.duration = OverlayMetrics.thinkDuration
             motion.repeatCount = .infinity
             timing = CAMediaTimingFunction(name: .easeInEaseOut)
-        case .done:
+        case .done, .notice:
             middle = CATransform3DScale(CATransform3DMakeTranslation(0, 5, 0), 1.06, 1.06, 1)
             middleTime = 0.4
             motion.duration = OverlayMetrics.hopDuration
@@ -643,9 +661,14 @@ private final class OverlayAvatar {
     }
 }
 
-private extension OverlayRGBAColor {
+extension OverlayRGBAColor {
+    /// 試作の固定色を AppKit の描画に渡す。訂正の小窓でも同じ色を使う。
+    var nsColor: NSColor {
+        NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
+    }
+
     /// 試作の固定色を Core Animation の描画に渡す。
     var cgColor: CGColor {
-        NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha).cgColor
+        nsColor.cgColor
     }
 }
