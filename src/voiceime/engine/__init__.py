@@ -126,6 +126,8 @@ class _Session:
     # 確定区間で推測結果を再利用したか、および前倒しできた見込み秒数。
     speculation_reused: bool = False
     speculation_saved_s: float = 0.0
+    # 先読みASRに続けて実行した先読み整形の結果。確定時の入力が完全一致したときだけ再利用する。
+    speculative_format: _SpeculativeFormatResult | None = None
     # このセッションの開始時に走った読み戻し（prewarm）の段ごとの秒数。走らなかった回は空のまま。
     prewarm_timings: dict[str, float] = field(default_factory=dict)
     # 区間番号ごとに受け取った一時WAVのパス。直前の発話の訂正で音声を保存するために覚えておく。
@@ -180,6 +182,24 @@ class _SpeculationResult:
     selection_text: str | None
     first_text: str | None
     aux_text: str | None
+    timings: dict[str, float]
+    started_at: float
+    finished_at: float
+
+
+@dataclass
+class _SpeculativeFormatResult:
+    """先読み整形の結果と、確定時に完全一致を確かめるための入力キーを保持する。"""
+
+    ordered_seqs: tuple[int, ...]
+    raw_text: str
+    glossary_selection_text: str
+    formatter_input: FormatterInput | None
+    screen_glossary: tuple[GlossaryEntry, ...]
+    glossary_index: GlossaryIndex
+    formatted_text: str
+    format_ok: bool
+    selected_candidates: tuple[GlossaryEntry, ...]
     timings: dict[str, float]
     started_at: float
     finished_at: float
@@ -921,6 +941,7 @@ class RecognitionEngine:
                 if session.finish_at is None:
                     session.cancelled = True
                     session.speculations.clear()
+                    session.speculative_format = None
                     self._jobs.drop_speculation(session_id)
                     del self._sessions[session_id]
         if self._worker is not None:
@@ -958,6 +979,7 @@ class RecognitionEngine:
             if previous is not None:
                 previous.cancelled = True
                 previous.speculations.clear()
+                previous.speculative_format = None
                 self._jobs.drop_speculation(session_id)
             session = self._sessions[session_id] = _Session(
                 session_id,
@@ -1048,8 +1070,9 @@ class RecognitionEngine:
             session.speculation_requested = True
             generation = session.speculation_generations.get(seq, 0) + 1
             session.speculation_generations[seq] = generation
-            # 発話再開後の新しい推測が届いたら、同じ区間の古い完了済み推測は即座に捨てる。
+            # 発話再開後の新しい推測が届いたら、同じ区間の古い完了済み推測と先読み整形は即座に捨てる。
             session.speculations.pop(seq, None)
+            session.speculative_format = None
             self._jobs.put_speculation(_SpeculateJob(session, seq, Path(wav_path), generation))
 
     def _finish_session(self, message: dict) -> None:
@@ -1092,6 +1115,7 @@ class RecognitionEngine:
         with self._state_lock:
             session.cancelled = True
             session.speculations.clear()
+            session.speculative_format = None
             self._jobs.drop_speculation(session_id)
             if self._sessions.get(session_id) is session:
                 del self._sessions[session_id]
@@ -1351,6 +1375,18 @@ class RecognitionEngine:
             )
             return
         finished_at = time.perf_counter()
+        format_snapshot: (
+            tuple[
+                tuple[int, ...],
+                str,
+                str,
+                FormatterInput | None,
+                list[GlossaryEntry],
+                tuple[GlossaryEntry, ...],
+                GlossaryIndex,
+            ]
+            | None
+        ) = None
         with self._state_lock:
             # 走行中に確定segmentが到着しても未実行なら（job.seq not in session.texts）、
             # 直後の_transcribe_segmentで再利用できるよう結果を保存する。
@@ -1368,6 +1404,106 @@ class RecognitionEngine:
                 first_text=first_text,
                 aux_text=aux_text,
                 timings=timings,
+                started_at=started_at,
+                finished_at=finished_at,
+            )
+            session.speculative_format = None
+            aux_missing = self.aux_transcriber is not None and aux_text is None
+            if (
+                self.formatter_kind == "model"
+                and not self._closing
+                and session.finish_at is None
+                and job.seq not in session.seen_seq
+                and not self._jobs.has_waiting()
+                and not aux_missing
+                and all(seq in session.texts for seq in range(job.seq))
+            ):
+                texts = {seq: session.texts[seq] for seq in range(job.seq)}
+                texts[job.seq] = transcription.text
+                selection_texts = {
+                    seq: session.selection_texts[seq]
+                    for seq in range(job.seq)
+                    if seq in session.selection_texts
+                }
+                if selection_text is not None:
+                    selection_texts[job.seq] = selection_text
+                first_texts = {
+                    seq: session.first_texts[seq]
+                    for seq in range(job.seq)
+                    if seq in session.first_texts
+                }
+                if first_text is not None:
+                    first_texts[job.seq] = first_text
+                aux_texts = {
+                    seq: session.aux_texts[seq]
+                    for seq in range(job.seq)
+                    if seq in session.aux_texts
+                }
+                if aux_text is not None:
+                    aux_texts[job.seq] = aux_text
+                ordered_seqs, raw_text, glossary_selection_text, formatter_input = (
+                    self._assemble_format_inputs(texts, selection_texts, first_texts, aux_texts)
+                )
+                if any(char.isalnum() for char in raw_text):
+                    format_snapshot = (
+                        tuple(ordered_seqs),
+                        raw_text,
+                        glossary_selection_text,
+                        formatter_input,
+                        session.glossary,
+                        (*session.screen_glossary, *session.dynamic_screen_glossary),
+                        self.glossary_index,
+                    )
+        if format_snapshot is not None:
+            self._speculate_format(job, *format_snapshot)
+
+    def _speculate_format(
+        self,
+        job: _SpeculateJob,
+        ordered_seqs: tuple[int, ...],
+        raw_text: str,
+        glossary_selection_text: str,
+        formatter_input: FormatterInput | None,
+        glossary: list[GlossaryEntry],
+        screen_glossary: tuple[GlossaryEntry, ...],
+        glossary_index: GlossaryIndex,
+    ) -> None:
+        """先読みASRの結果に対して整形モデルを先に走らせ、確定時の入力が一致すれば再利用できるよう保存する。"""
+        session = job.session
+        format_timings: dict[str, float] = {}
+        selected_candidates: list[GlossaryEntry] = []
+        started_at = time.perf_counter()
+        formatted_text, format_ok = self._format_text(
+            raw_text,
+            glossary,
+            "formatted",
+            list(screen_glossary),
+            selection_text=glossary_selection_text,
+            formatter_input=formatter_input,
+            timings=format_timings,
+            selected_out=selected_candidates,
+        )
+        finished_at = time.perf_counter()
+        with self._state_lock:
+            if (
+                session.cancelled
+                or self._sessions.get(session.session_id) is not session
+                or session.finalizing
+                or session.speculation_generations.get(job.seq) != job.generation
+                or self.glossary_index is not glossary_index
+            ):
+                return
+            session.speculative_format = _SpeculativeFormatResult(
+                ordered_seqs=ordered_seqs,
+                raw_text=raw_text,
+                glossary_selection_text=glossary_selection_text,
+                formatter_input=formatter_input,
+                screen_glossary=screen_glossary,
+                glossary_index=glossary_index,
+                formatted_text=formatted_text,
+                format_ok=format_ok,
+                selected_candidates=tuple(selected_candidates),
+                timings=format_timings,
                 started_at=started_at,
                 finished_at=finished_at,
             )
@@ -1416,6 +1552,7 @@ class RecognitionEngine:
                 if not session.cancelled and self._sessions.get(session.session_id) is session:
                     session.cancelled = True
                     session.speculations.clear()
+                    session.speculative_format = None
                     self._jobs.drop_speculation(session.session_id)
                     del self._sessions[session.session_id]
                     self._write_event(
@@ -1465,21 +1602,24 @@ class RecognitionEngine:
             finish_at = session.finish_at
             finalize_timings: dict[str, float] = {}
             with _measure(finalize_timings, "segment_join"):
-                ordered_seqs = sorted(session.texts)
-                raw_text = "".join(session.texts[seq] for seq in ordered_seqs)
-                glossary_selection_text = (
-                    "\n".join(
-                        session.selection_texts.get(seq, session.texts[seq])
-                        for seq in ordered_seqs
+                ordered_seqs, raw_text, glossary_selection_text, formatter_input = (
+                    self._assemble_format_inputs(
+                        session.texts,
+                        session.selection_texts,
+                        session.first_texts,
+                        session.aux_texts,
                     )
-                    if session.selection_texts
-                    else raw_text
                 )
-                formatter_input = self._formatter_input(session, ordered_seqs, raw_text)
             asr_done_at = session.asr_done_at or time.perf_counter()
+            screen_glossary = (*session.screen_glossary, *session.dynamic_screen_glossary)
+            spec_format = session.speculative_format
+            session.speculative_format = None
+            glossary_index = self.glossary_index
 
         # 整形に渡した候補語。整形を呼ばなかった場合は空のまま、直前の発話の記録に使う。
         selected_candidates: list[GlossaryEntry] = []
+        speculation_format_reused = False
+        speculation_format_saved_s = 0.0
         if session.mode == "raw" or self.formatter_kind == "none":
             formatted_text, format_ok = raw_text, True
             format_latency = 0.0
@@ -1488,13 +1628,34 @@ class RecognitionEngine:
             # 空の入力を渡すと、整形モデルが学習データにあった文を作って返すため。
             formatted_text, format_ok = "", True
             format_latency = 0.0
+        elif (
+            self.formatter_kind == "model"
+            and spec_format is not None
+            and spec_format.ordered_seqs == tuple(ordered_seqs)
+            and spec_format.raw_text == raw_text
+            and spec_format.glossary_selection_text == glossary_selection_text
+            and spec_format.formatter_input == formatter_input
+            and spec_format.screen_glossary == screen_glossary
+            and spec_format.glossary_index is glossary_index
+        ):
+            formatted_text = spec_format.formatted_text
+            format_ok = spec_format.format_ok
+            selected_candidates.extend(spec_format.selected_candidates)
+            for stage, elapsed in spec_format.timings.items():
+                finalize_timings[stage] = finalize_timings.get(stage, 0.0) + elapsed
+            format_latency = 0.0
+            speculation_format_reused = True
+            # 先読み整形の開始からfinish到着（または整形完了）までの前倒し秒数を見込み節約時間とする。
+            speculation_format_saved_s = max(
+                0.0, min(spec_format.finished_at, finish_at) - spec_format.started_at
+            )
         else:
             format_started = time.perf_counter()
             formatted_text, format_ok = self._format_text(
                 raw_text,
                 session.glossary,
                 session.mode or "formatted",
-                [*session.screen_glossary, *session.dynamic_screen_glossary],
+                list(screen_glossary),
                 selection_text=glossary_selection_text,
                 formatter_input=formatter_input,
                 timings=finalize_timings,
@@ -1520,6 +1681,8 @@ class RecognitionEngine:
             if session.speculation_requested:
                 timings_payload["finalize.speculation_reused"] = session.speculation_reused
                 timings_payload["finalize.speculation_saved_s"] = session.speculation_saved_s
+                timings_payload["finalize.speculation_format_reused"] = speculation_format_reused
+                timings_payload["finalize.speculation_format_saved_s"] = speculation_format_saved_s
             event = {
                 "type": "result",
                 "session_id": session.session_id,
@@ -1574,21 +1737,35 @@ class RecognitionEngine:
             self._write_event(event)
             del self._sessions[session.session_id]
 
-    def _formatter_input(
-        self, session: _Session, ordered_seqs: list[int], raw_text: str
-    ) -> FormatterInput | None:
-        """整形へ複数のASR結果を渡す形式のときだけ、1回目・採否後・補助ASRの文をまとめて返す。
+    def _assemble_format_inputs(
+        self,
+        texts: dict[int, str],
+        selection_texts: dict[int, str],
+        first_texts: dict[int, str],
+        aux_texts: dict[int, str],
+    ) -> tuple[list[int], str, str, FormatterInput | None]:
+        """区間ごとの認識結果から、seq順の結合文・用語選択用テキスト・整形入力を組み立てる。
 
-        学習時と同じ3つの欄（1回目、区間ごとの採否後、補助ASR）を作る。補助ASRが失敗した区間は空として扱う。
+        整形へ複数のASR結果を渡す形式のときだけ、学習時と同じ3つの欄（1回目、区間ごとの採否後、
+        補助ASR）を作る。補助ASRが失敗した区間は空として扱う。
         """
-        if self.formatter_input != "d" or not session.first_texts:
-            return None
-        aux_text = "".join(session.aux_texts.get(seq, "") for seq in ordered_seqs)
-        return FormatterInput(
-            first_pass="".join(session.first_texts.get(seq, session.texts[seq]) for seq in ordered_seqs),
-            combined_text=raw_text,
-            qwen_hypothesis=aux_text or None,
+        ordered_seqs = sorted(texts)
+        raw_text = "".join(texts[seq] for seq in ordered_seqs)
+        glossary_selection_text = (
+            "\n".join(selection_texts.get(seq, texts[seq]) for seq in ordered_seqs)
+            if selection_texts
+            else raw_text
         )
+        if self.formatter_input != "d" or not first_texts:
+            formatter_input = None
+        else:
+            aux_text = "".join(aux_texts.get(seq, "") for seq in ordered_seqs)
+            formatter_input = FormatterInput(
+                first_pass="".join(first_texts.get(seq, texts[seq]) for seq in ordered_seqs),
+                combined_text=raw_text,
+                qwen_hypothesis=aux_text or None,
+            )
+        return ordered_seqs, raw_text, glossary_selection_text, formatter_input
 
     def _format_text(
         self,
@@ -1801,6 +1978,7 @@ class RecognitionEngine:
         with self._state_lock:
             session.cancelled = True
             session.speculations.clear()
+            session.speculative_format = None
             self._jobs.drop_speculation(session.session_id)
             if self._sessions.get(session.session_id) is session:
                 del self._sessions[session.session_id]

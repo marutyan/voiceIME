@@ -1697,17 +1697,23 @@ def test_speculation_discarded_when_speech_resumes_and_output_matches_baseline(t
         event for event in spec_events if event["type"] == "result" and event["session_id"] == "s2"
     )
 
-    # 捨てた推測（Alpha）は一切出力・整形入力・用語選択へ混ざらない。
+    # 捨てた推測（Alpha）は確定時の出力・整形入力・用語選択へ一切混ざらない。
+    # 先読み整形は s1 推測(index 1)・s1 確定(index 2)・s2 推測(index 3) で呼ばれ、s1 確定入力が基準と一致する。
     assert spec_result_s1["raw_text"] == base_result["raw_text"] == "ベータを使う"
     assert spec_result_s1["text"] == base_result["text"] == "Betaを使う。"
-    assert spec_formatter.text_calls == base_formatter.text_calls
-    assert [[e.surface for e in g] for g in spec_formatter.glossary_calls] == [
-        [e.surface for e in g] for g in base_formatter.glossary_calls
-    ]
+    assert len(spec_formatter.text_calls) == 4
+    assert spec_formatter.text_calls[2] == base_formatter.text_calls[1]
+    assert [e.surface for e in spec_formatter.glossary_calls[2]] == [
+        e.surface for e in base_formatter.glossary_calls[1]
+    ] == ["Beta"]
     assert spec_result_s1["timings"]["finalize.speculation_reused"] is False
     assert spec_result_s1["timings"]["finalize.speculation_saved_s"] == 0.0
+    assert spec_result_s1["timings"]["finalize.speculation_format_reused"] is False
+    assert spec_result_s1["timings"]["finalize.speculation_format_saved_s"] == 0.0
     assert spec_result_s2["timings"]["finalize.speculation_reused"] is False
     assert spec_result_s2["timings"]["finalize.speculation_saved_s"] == 0.0
+    assert spec_result_s2["timings"]["finalize.speculation_format_reused"] is False
+    assert spec_result_s2["timings"]["finalize.speculation_format_saved_s"] == 0.0
 
 
 def test_in_flight_speculation_is_awaited_and_reused_when_finish_arrives(tmp_path) -> None:
@@ -1939,6 +1945,424 @@ def test_newer_speculation_invalidates_in_flight_older_speculation(tmp_path) -> 
     assert seen_ids == [1, 2]
     assert result["raw_text"] == "新しい推測"
     assert result["timings"]["finalize.speculation_reused"] is True
+
+
+def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_path) -> None:
+    """先読みASRから先読み整形まで完了すれば、finish時に再整形せず同じ結果・候補語・計測値を返す。"""
+    from voiceime.asr.base import load_audio
+
+    glossary = [
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+    ]
+    pcm_samples = [1200] * 160 + [0] * 320
+    spec_wav = tmp_path / "s1-0-spec.wav"
+    final_wav = tmp_path / "s1-0.wav"
+    _write_pcm_wav(spec_wav, pcm_samples)
+    _write_pcm_wav(final_wav, pcm_samples)
+
+    class _TwoPassTranscriber:
+        """ヒントの有無で1回目と2回目の認識文を返す偽ASR。"""
+
+        def __init__(self, first_text: str, second_text: str) -> None:
+            self.first_text = first_text
+            self.second_text = second_text
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            return Transcription(self.first_text if glossary_terms is None else self.second_text)
+
+    class _DelayedFormatter(FakeFormatter):
+        """本番整形だけ一定時間待つ偽整形器。"""
+
+        def __init__(self, text: str, delay_s: float = 0.0) -> None:
+            super().__init__(text)
+            self.delay_s = delay_s
+
+        def format(self, raw_text: str | FormatterInput, glossary: list[GlossaryEntry]):
+            if self.delay_s and raw_text != "音声入力":
+                time.sleep(self.delay_s)
+            return super().format(raw_text, glossary)
+
+    # 基準：先読みなし
+    base_formatter = _DelayedFormatter("PyTorchでHorovodを使う。")
+    base_engine = make_engine(
+        tmp_path / "base",
+        transcriber=_TwoPassTranscriber("パイトーチでホロヴォドを使う", "PyTorchでHorovodを使う"),
+        aux_transcriber=_TwoPassTranscriber("PyTorchでHorovodを使う", "PyTorchでHorovodを使う"),
+        formatter_kind="model",
+        formatter=base_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        formatter_input="d",
+        audio_loader=load_audio,
+    )
+    base_events, _ = run_messages(
+        base_engine,
+        [
+            {"type": "start", "session_id": "s1", "screen_text": "PyTorch"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(final_wav)},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    # 比較対象：先読みASR + 先読み整形を完了させてから segment と finish を送る
+    spec_formatter = _DelayedFormatter("PyTorchでHorovodを使う。", delay_s=0.02)
+    spec_engine = make_engine(
+        tmp_path / "spec",
+        transcriber=_TwoPassTranscriber("パイトーチでホロヴォドを使う", "PyTorchでHorovodを使う"),
+        aux_transcriber=_TwoPassTranscriber("PyTorchでHorovodを使う", "PyTorchでHorovodを使う"),
+        formatter_kind="model",
+        formatter=spec_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        formatter_input="d",
+        audio_loader=load_audio,
+    )
+    calls_before_finish: list[int] = []
+
+    def requests():
+        yield {"type": "start", "session_id": "s1", "screen_text": "PyTorch"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": str(spec_wav)}
+        spec_engine._jobs.join()
+        calls_before_finish.append(spec_formatter.calls)
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(final_wav)}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    spec_events, _ = run_messages(spec_engine, requests())
+
+    base_result = next(event for event in base_events if event["type"] == "result")
+    spec_result = next(event for event in spec_events if event["type"] == "result")
+
+    # warm-up(1) + 先読み整形(1) の2回だけで、finish 時の追加呼び出しは無い。
+    assert calls_before_finish == [2]
+    assert spec_formatter.calls == 2
+    assert spec_result["raw_text"] == base_result["raw_text"] == "PyTorchでHorovodを使う"
+    assert spec_result["text"] == base_result["text"] == "PyTorchでHorovodを使う。"
+    assert spec_result["format_ok"] is True
+    assert spec_result["format_latency_s"] == 0.0
+    assert base_engine._last_utterance is not None
+    assert spec_engine._last_utterance is not None
+    assert spec_engine._last_utterance.candidates == base_engine._last_utterance.candidates == (
+        "PyTorch",
+        "Horovod",
+    )
+    assert spec_result["timings"]["finalize.speculation_reused"] is True
+    assert spec_result["timings"]["finalize.speculation_format_reused"] is True
+    assert spec_result["timings"]["finalize.speculation_format_saved_s"] >= 0.015
+    assert "finalize.format_model" in spec_result["timings"]
+    assert "finalize.speculation_format_reused" not in base_result["timings"]
+    assert "finalize.speculation_format_saved_s" not in base_result["timings"]
+
+
+def test_speculative_format_discarded_when_speech_changes_and_reformatted(tmp_path) -> None:
+    """発話が続いて音声またはテキストが変わった場合は先読み整形を破棄し、通常どおり再整形する。"""
+    audio_map = {
+        "spec.wav": np.array([1.0, 2.0], dtype=np.float32),
+        "final.wav": np.array([1.0, 2.0, 3.0], dtype=np.float32),
+        "spec_almost.wav": np.array([10.0], dtype=np.float32),
+        "final_plus_one_char.wav": np.array([11.0], dtype=np.float32),
+    }
+
+    class _EchoFormatter:
+        """入力文に句点を付けて返し、呼び出し履歴を記録する偽整形器。"""
+
+        def __init__(self) -> None:
+            self.calls = 0
+            self.inputs: list[str | FormatterInput] = []
+
+        def format(self, raw_text: str | FormatterInput, glossary: list[GlossaryEntry]):
+            self.calls += 1
+            self.inputs.append(raw_text)
+            text = raw_text.combined_text if isinstance(raw_text, FormatterInput) else raw_text
+            return f"{text}。"
+
+    glossary = [
+        GlossaryEntry("Alpha", ("アルファ",)),
+        GlossaryEntry("Beta", ("ベータ",)),
+    ]
+    transcriber = FakeTranscriber(
+        {
+            1: "アルファを使う",
+            10: "ベータを使う",
+            11: "ベータを使うよ",
+        }
+    )
+
+    class _MapTranscriber:
+        """音声配列の要素数と先頭値で認識文を切り替える偽ASR。"""
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            if len(audio) == 3:
+                return Transcription("ベータを使う")
+            return transcriber.transcribe(audio, glossary_terms)
+
+    formatter = _EchoFormatter()
+    engine = make_engine(
+        tmp_path,
+        transcriber=_MapTranscriber(),
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        audio_loader=lambda path: audio_map[path.name],
+    )
+    calls_after_spec: list[int] = []
+
+    def requests():
+        # 1) 発話再開で音声と認識文が変わったケース
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec.wav"}
+        engine._jobs.join()
+        calls_after_spec.append(formatter.calls)
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "final.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        # 2) 1文字だけ違うケースでも先読み整形を破棄して再整形する
+        yield {"type": "start", "session_id": "s2"}
+        yield {"type": "speculate", "session_id": "s2", "seq": 0, "wav_path": "spec_almost.wav"}
+        engine._jobs.join()
+        yield {"type": "segment", "session_id": "s2", "seq": 0, "wav_path": "final_plus_one_char.wav"}
+        yield {"type": "finish", "session_id": "s2", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result_s1 = next(event for event in events if event["type"] == "result" and event["session_id"] == "s1")
+    result_s2 = next(event for event in events if event["type"] == "result" and event["session_id"] == "s2")
+
+    assert calls_after_spec == [2]  # warm-up + s1 先読み整形
+    # warm-up(1) + s1先読み(1) + s1再整形(1) + s2先読み(1) + s2再整形(1) = 5
+    assert formatter.calls == 5
+    assert result_s1["raw_text"] == "ベータを使う"
+    assert result_s1["text"] == "ベータを使う。"
+    assert result_s1["format_ok"] is True
+    assert result_s1["timings"]["finalize.speculation_format_reused"] is False
+    assert result_s1["timings"]["finalize.speculation_format_saved_s"] == 0.0
+    assert result_s2["raw_text"] == "ベータを使うよ"
+    assert result_s2["text"] == "ベータを使うよ。"
+    assert result_s2["timings"]["finalize.speculation_format_reused"] is False
+    assert result_s2["timings"]["finalize.speculation_format_saved_s"] == 0.0
+    assert engine._last_utterance is not None
+    assert engine._last_utterance.candidates == ("Beta",)
+
+
+def test_speculative_format_multi_segment_reuses_combined_result(tmp_path) -> None:
+    """区間0が確定済みで区間1を先読みした場合、結合結果の先読み整形がfinish時にそのまま再利用される。"""
+    glossary = [
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+    ]
+    audio_map = {
+        "seg0.wav": np.array([0.0, 0.5], dtype=np.float32),
+        "spec1.wav": np.array([1.0, 0.5], dtype=np.float32),
+        "seg1.wav": np.array([1.0, 0.5], dtype=np.float32),
+    }
+
+    class _SegmentTranscriber:
+        """区間IDごとにヒントあり/なしの認識文を返す偽ASR。"""
+
+        def __init__(self, first_texts: dict[int, str], second_texts: dict[int, str]) -> None:
+            self.first_texts = first_texts
+            self.second_texts = second_texts
+
+        def transcribe(self, audio: np.ndarray, glossary_terms: list[Term] | None = None) -> Transcription:
+            if len(audio) == 16000:
+                return Transcription("warm-up")
+            seg_id = int(audio[0])
+            table = self.first_texts if glossary_terms is None else self.second_texts
+            return Transcription(table[seg_id])
+
+    primary_first = {0: "パイトーチで", 1: "ホロヴォドを使う"}
+    primary_second = {0: "PyTorchで", 1: "Horovodを使う"}
+    aux_texts = {0: "PyTorchで", 1: "Horovodを使う"}
+
+    base_formatter = FakeFormatter("PyTorchでHorovodを使う。")
+    base_engine = make_engine(
+        tmp_path / "base",
+        transcriber=_SegmentTranscriber(primary_first, primary_second),
+        aux_transcriber=_SegmentTranscriber(aux_texts, aux_texts),
+        formatter_kind="model",
+        formatter=base_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        formatter_input="d",
+        audio_loader=lambda path: audio_map[path.name].copy(),
+    )
+    base_events, _ = run_messages(
+        base_engine,
+        [
+            {"type": "start", "session_id": "s1"},
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "seg0.wav"},
+            {"type": "segment", "session_id": "s1", "seq": 1, "wav_path": "seg1.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    spec_formatter = FakeFormatter("PyTorchでHorovodを使う。")
+    spec_engine = make_engine(
+        tmp_path / "spec",
+        transcriber=_SegmentTranscriber(primary_first, primary_second),
+        aux_transcriber=_SegmentTranscriber(aux_texts, aux_texts),
+        formatter_kind="model",
+        formatter=spec_formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+        formatter_input="d",
+        audio_loader=lambda path: audio_map[path.name].copy(),
+    )
+    calls_before_seg1: list[int] = []
+
+    def requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "seg0.wav"}
+        spec_engine._jobs.join()
+        yield {"type": "speculate", "session_id": "s1", "seq": 1, "wav_path": "spec1.wav"}
+        spec_engine._jobs.join()
+        calls_before_seg1.append(spec_formatter.calls)
+        yield {"type": "segment", "session_id": "s1", "seq": 1, "wav_path": "seg1.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    spec_events, _ = run_messages(spec_engine, requests())
+    base_result = next(event for event in base_events if event["type"] == "result")
+    spec_result = next(event for event in spec_events if event["type"] == "result")
+
+    assert calls_before_seg1 == [2]
+    assert spec_formatter.calls == 2
+    assert spec_formatter.text_calls == base_formatter.text_calls
+    assert spec_result["raw_text"] == base_result["raw_text"] == "PyTorchでHorovodを使う"
+    assert spec_result["text"] == base_result["text"] == "PyTorchでHorovodを使う。"
+    assert spec_result["format_latency_s"] == 0.0
+    assert spec_result["timings"]["finalize.speculation_reused"] is True
+    assert spec_result["timings"]["finalize.speculation_format_reused"] is True
+    assert spec_result["timings"]["finalize.speculation_format_saved_s"] > 0.0
+    assert base_engine._last_utterance is not None
+    assert spec_engine._last_utterance is not None
+    assert spec_engine._last_utterance.candidates == base_engine._last_utterance.candidates == (
+        "PyTorch",
+        "Horovod",
+    )
+
+
+def test_speculative_format_ignored_when_finished_in_raw_mode(tmp_path) -> None:
+    """先読み整形が完了していても、mode=raw で finish されたら先読み整形結果を使わず raw_text を返す。"""
+    audio = np.array([0.0, 0.25], dtype=np.float32)
+    formatter = FakeFormatter("整形済みテキスト。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=FakeTranscriber({0: "生のテキスト"}),
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=[GlossaryEntry("PyTorch", ("パイトーチ",))],
+        audio_loader=lambda _path: audio.copy(),
+    )
+    calls_before_finish: list[int] = []
+
+    def requests():
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "spec.wav"}
+        engine._jobs.join()
+        calls_before_finish.append(formatter.calls)
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "final.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "raw"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+
+    assert calls_before_finish == [2]  # warm-up + 先読み整形
+    assert formatter.calls == 2  # finish 時の追加整形なし
+    assert result["raw_text"] == "生のテキスト"
+    assert result["text"] == "生のテキスト"
+    assert result["format_ok"] is True
+    assert result["format_latency_s"] == 0.0
+    assert engine._last_utterance is not None
+    assert engine._last_utterance.candidates == ()
+    assert result["timings"]["finalize.speculation_reused"] is True
+    assert result["timings"]["finalize.speculation_format_reused"] is False
+    assert result["timings"]["finalize.speculation_format_saved_s"] == 0.0
+
+
+def test_speculative_format_invalidation_on_new_generation_cancel_and_silence(tmp_path) -> None:
+    """新世代推測の到着・キャンセル・無音テキストで古い先読み整形が確実に破棄または抑止される。"""
+    old_fmt_started = threading.Event()
+    old_fmt_release = threading.Event()
+
+    class _BlockingFormatter:
+        """1回目の本番整形だけ外部イベントで止め、入力文に応じた整形結果を返す偽整形器。"""
+
+        def __init__(self) -> None:
+            self.calls = 0
+            self.seen_texts: list[str] = []
+
+        def format(self, raw_text: str | FormatterInput, glossary: list[GlossaryEntry]):
+            self.calls += 1
+            text = raw_text.combined_text if isinstance(raw_text, FormatterInput) else raw_text
+            self.seen_texts.append(text)
+            if text == "古い文":
+                old_fmt_started.set()
+                assert old_fmt_release.wait(timeout=2.0)
+            return f"{text}。"
+
+    audio_map = {
+        "old.wav": np.array([1.0], dtype=np.float32),
+        "new.wav": np.array([2.0], dtype=np.float32),
+        "silence.wav": np.array([3.0], dtype=np.float32),
+    }
+    formatter = _BlockingFormatter()
+    engine = make_engine(
+        tmp_path,
+        transcriber=FakeTranscriber({1: "古い文", 2: "新しい文", 3: "..."}),
+        formatter_kind="model",
+        formatter=formatter,
+        audio_loader=lambda path: audio_map[path.name].copy(),
+    )
+
+    def requests():
+        # 1) 古い先読み整形が走行中に同じ区間の新世代推測が届くと、古い整形を捨てて新世代を再利用する。
+        yield {"type": "start", "session_id": "s1"}
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "old.wav"}
+        assert old_fmt_started.wait(timeout=2.0)
+        yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": "new.wav"}
+        old_fmt_release.set()
+        engine._jobs.join()
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "new.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        # 2) 先読み整形後にキャンセルされたセッションはキャッシュごと破棄され、result を出さない。
+        yield {"type": "start", "session_id": "s2"}
+        yield {"type": "speculate", "session_id": "s2", "seq": 0, "wav_path": "new.wav"}
+        engine._jobs.join()
+        yield {"type": "cancel", "session_id": "s2"}
+        # 3) 英数字・文字が無い無音テキストでは先読み整形を実行しない。
+        yield {"type": "start", "session_id": "s3"}
+        yield {"type": "speculate", "session_id": "s3", "seq": 0, "wav_path": "silence.wav"}
+        engine._jobs.join()
+        yield {"type": "segment", "session_id": "s3", "seq": 0, "wav_path": "silence.wav"}
+        yield {"type": "finish", "session_id": "s3", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    results = {event["session_id"]: event for event in events if event["type"] == "result"}
+
+    assert set(results) == {"s1", "s3"}
+    assert results["s1"]["text"] == "新しい文。"
+    assert results["s1"]["timings"]["finalize.speculation_format_reused"] is True
+    assert results["s3"]["text"] == ""
+    assert results["s3"]["timings"]["finalize.speculation_format_reused"] is False
+    # 呼び出しは warm-up + s1(old) + s1(new) + s2(new) の4回だけ。s1 finish と s3 では呼ばれない。
+    assert formatter.seen_texts == ["音声入力", "古い文", "新しい文", "新しい文"]
 
 
 class _WarmCountingTranscriber(FakeTranscriber):
