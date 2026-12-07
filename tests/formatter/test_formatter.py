@@ -1069,3 +1069,145 @@ def test_restore_listed_readings_replaces_long_reading_only() -> None:
         == "Apache Beam（アパッチビーム）を使う。"
     )
     assert restore_listed_readings("アパッチ賞の話。", entries) == "アパッチ賞の話。"
+
+
+def test_prompt_draft_lookup_and_speculative_decoding(monkeypatch):
+    """全層KVCacheの偽モデルで、ドラフト検証の巻き戻し・一致生成・反復停止を確かめる。"""
+    import numpy as np
+
+    class _FakeArray:
+        def __init__(self, data):
+            self._arr = np.asarray(data)
+
+        def __getitem__(self, item):
+            return _FakeArray(self._arr[item])
+
+        def item(self):
+            return self._arr.item()
+
+        def tolist(self):
+            return self._arr.tolist()
+
+    class _FakeStreamCtx:
+        def __enter__(self):
+            return None
+
+        def __exit__(self, *_args):
+            return False
+
+    class _FakeKVCache:
+        def __init__(self):
+            self.tokens: list[int] = []
+            self.trim_calls: list[int] = []
+
+        def is_trimmable(self) -> bool:
+            return True
+
+        def trim(self, count: int) -> int:
+            self.trim_calls.append(count)
+            if count > 0:
+                del self.tokens[-count:]
+            return count
+
+    mlx = ModuleType("mlx")
+    mlx.__path__ = []
+    mx = ModuleType("mlx.core")
+    mx.array = lambda value: _FakeArray(value)
+    mx.argmax = lambda value, axis=-1: _FakeArray(np.argmax(value._arr, axis=axis))
+    mx.stream = lambda _s: _FakeStreamCtx()
+    mx.default_stream = lambda _d: object()
+    mx.default_device = lambda: object()
+    mx.get_peak_memory = lambda: 0
+    mlx.core = mx
+
+    mlx_lm = ModuleType("mlx_lm")
+    mlx_lm.__path__ = []
+    mlx_lm.load = lambda _path: None
+    mlx_lm.stream_generate = None
+    mlx_lm_models = ModuleType("mlx_lm.models")
+    mlx_lm_models.__path__ = []
+    mlx_lm_cache = ModuleType("mlx_lm.models.cache")
+    mlx_lm_cache.KVCache = _FakeKVCache
+    mlx_lm_cache.make_prompt_cache = lambda _model: [_FakeKVCache()]
+    monkeypatch.setitem(sys.modules, "mlx", mlx)
+    monkeypatch.setitem(sys.modules, "mlx.core", mx)
+    monkeypatch.setitem(sys.modules, "mlx_lm", mlx_lm)
+    monkeypatch.setitem(sys.modules, "mlx_lm.models", mlx_lm_models)
+    monkeypatch.setitem(sys.modules, "mlx_lm.models.cache", mlx_lm_cache)
+
+    module_name = "voiceime.formatter._test_engine_spec"
+    engine_path = Path(__file__).parents[2] / "src/voiceime/formatter/engine.py"
+    spec = importlib.util.spec_from_file_location(module_name, engine_path)
+    assert spec is not None and spec.loader is not None
+    formatter_module = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, module_name, formatter_module)
+    spec.loader.exec_module(formatter_module)
+
+    # _PromptDraftLookupは2-gram一致を優先し、現在位置に近い候補を返す。
+    lookup = formatter_module._PromptDraftLookup([10, 20, 30, 40, 10, 20, 50, 60])
+    assert lookup.propose([10], 3) == ([20, 30, 40], 1)
+    lookup.advance(1, 3)
+    assert lookup.propose([10, 20], 2) == ([50, 60], 6)
+
+    # 偽モデル: prefill後の生成位置に応じて target_seq をそのまま出力する。
+    vocab_size = 32
+    eos_id = 31
+    # ドラフト参照は [1, 2, 3, 4, 5, 6] だが、正解は途中で 9 に差し替わり 5, 6 のあと EOS。
+    target_seq = [1, 2, 3, 9, 5, 6, eos_id]
+    vocab = {1: "あ", 2: "い", 3: "う", 4: "え", 5: "お", 6: "。", 9: "か", eos_id: ""}
+
+    class _FakeModel:
+        def __init__(self, expected: list[int], prompt_len: int):
+            self.expected = expected
+            self.prompt_len = prompt_len
+
+        def __call__(self, x: _FakeArray, cache=None):
+            ids = x._arr[0].tolist()
+            layer = cache[0]
+            start_pos = len(layer.tokens)
+            layer.tokens.extend(ids)
+            logits = np.full((1, len(ids), vocab_size), -10.0, dtype=np.float32)
+            for idx in range(len(ids)):
+                gen_idx = (start_pos + idx) - (self.prompt_len - 1)
+                if 0 <= gen_idx < len(self.expected):
+                    logits[0, idx, self.expected[gen_idx]] = 10.0
+                else:
+                    logits[0, idx, eos_id] = 10.0
+            return _FakeArray(logits)
+
+    fake_cache = _FakeKVCache()
+    formatter_module.make_prompt_cache = lambda _model: [fake_cache]
+    formatter_module.render_prompt = lambda _tokenizer, _text, _glossary: "prompt"
+
+    formatter = object.__new__(formatter_module.MlxFormatter)
+    formatter.model = _FakeModel(target_seq, prompt_len=3)
+    formatter.tokenizer = SimpleNamespace(
+        encode=lambda _text, add_special_tokens=False: [1, 2, 3, 4, 5, 6],
+        decode=lambda ids, skip_special_tokens=True: "".join(vocab.get(i, "") for i in ids),
+    )
+    formatter._prefix_tokens = []
+    formatter._prefix_cache = None
+    formatter._encode = lambda _text: [20, 21, 22]
+    formatter._can_speculate = formatter_module._is_trimmable_kv_cache([fake_cache])
+    formatter._eos_ids = {eos_id}
+
+    assert formatter._can_speculate is True
+    result = formatter.format("あいうえお。", [])
+    assert result.text == "あいうかお。"
+    assert result.finish_reason == "stop"
+    assert result.generation_tokens == 6
+    # 不一致ドラフト分がキャッシュから正しく巻き戻されていること。
+    assert sum(fake_cache.trim_calls) > 0
+
+    # 反復停止: ドラフトに無い反復が出たら途中で止めてfinish_reason="repetition"を記録する。
+    rep_vocab = {1: "テスト", 2: "、", eos_id: ""}
+    rep_cache = _FakeKVCache()
+    formatter_module.make_prompt_cache = lambda _model: [rep_cache]
+    formatter.model = _FakeModel([1] + [2] * 20 + [eos_id], prompt_len=3)
+    formatter.tokenizer = SimpleNamespace(
+        encode=lambda _text, add_special_tokens=False: [1, 2],
+        decode=lambda ids, skip_special_tokens=True: "".join(rep_vocab.get(i, "") for i in ids),
+    )
+    rep_result = formatter.format("テスト", [])
+    assert rep_result.finish_reason == "repetition"
+    assert rep_result.generation_tokens < 21
