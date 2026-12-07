@@ -50,9 +50,17 @@ public enum WavWriter {
         data.append(contentsOf: [0x64, 0x61, 0x74, 0x61]) // "data"
         appendLittleEndian(dataSize, to: &data)
 
+        // リトルエンディアン環境では Int16 配列の生バイト列がそのまま 16bit PCM と一致するため一括コピーする。
+        #if _endian(little)
+        samples.withUnsafeBytes { rawBuffer in
+            guard let baseAddress = rawBuffer.baseAddress, !rawBuffer.isEmpty else { return }
+            data.append(baseAddress.assumingMemoryBound(to: UInt8.self), count: rawBuffer.count)
+        }
+        #else
         for sample in samples {
             appendLittleEndian(UInt16(bitPattern: sample), to: &data)
         }
+        #endif
         return data
     }
 
@@ -60,7 +68,11 @@ public enum WavWriter {
     public static func write(samples: [Int16], to url: URL) throws {
         let wavData = try makeWavData(samples: samples)
         let parent = url.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        var isDirectory: ObjCBool = false
+        if !(FileManager.default.fileExists(atPath: parent.path, isDirectory: &isDirectory) && isDirectory.boolValue) {
+            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        }
+        // 書き込み途中の失敗や上書き時に不完全なWAVを残さないため .atomic を維持する。
         try wavData.write(to: url, options: .atomic)
     }
 

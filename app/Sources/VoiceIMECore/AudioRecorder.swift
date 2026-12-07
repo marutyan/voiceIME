@@ -44,6 +44,8 @@ private final class StreamingConverterState: @unchecked Sendable {
     let targetFormat: AVAudioFormat
     let converter: AVAudioConverter
     var conversionError: String?
+    /// 停止・取り消し後に遅延到達したタップコールバックを無視するためのフラグ。
+    var isStopped: Bool = false
 
     init(targetFormat: AVAudioFormat, converter: AVAudioConverter) {
         self.targetFormat = targetFormat
@@ -117,13 +119,54 @@ private final class StreamingConverterState: @unchecked Sendable {
     }
 }
 
+/// 所有権を呼び出し元から切り離した `AVAudioEngine` を停止用直列キューへ安全に受け渡す箱。
+private final class StoppingEngineBox: @unchecked Sendable {
+    let engine: AVAudioEngine
+
+    init(_ engine: AVAudioEngine) {
+        self.engine = engine
+    }
+}
+
+/// CoreAudioのハードウェア停止処理を直列キュー上で管理し、非同期停止と同期完了待ちを提供する。
+final class AudioEngineStopQueue: @unchecked Sendable {
+    private let queue: DispatchQueue
+
+    init(label: String = "com.voiceime.audio-recorder.stop") {
+        // 録音終了直後に次の録音が開始された場合の優先度逆転を避けるため .userInitiated を使う。
+        self.queue = DispatchQueue(label: label, qos: .userInitiated)
+    }
+
+    /// 停止処理を直列キューへ非同期投入して即座に戻る。
+    func enqueueStop(_ operation: @escaping @Sendable () -> Void) {
+        queue.async(execute: operation)
+    }
+
+    /// 先行する非同期停止がすべて完了するまで呼び出しスレッドで同期的に待つ。
+    func waitUntilIdle() {
+        queue.sync {}
+    }
+
+    /// 先行する非同期停止の完了後に、指定した停止処理を同期的に完了させる。
+    func stopSynchronously(_ operation: @Sendable () -> Void) {
+        queue.sync(execute: operation)
+    }
+}
+
 /// `AVAudioEngine` でマイク入力を取り込み、16kHzモノラル16bit PCMへ逐次変換して届ける録音器。
 public final class MicrophoneAudioRecorder: AudioRecorderProtocol {
     private var engine: AVAudioEngine?
     private var converterLock: OSAllocatedUnfairLock<StreamingConverterState>?
     private var configChangeObserver: NSObjectProtocol?
+    private let stopQueue: AudioEngineStopQueue
 
-    public init() {}
+    public convenience init() {
+        self.init(stopQueue: AudioEngineStopQueue())
+    }
+
+    init(stopQueue: AudioEngineStopQueue) {
+        self.stopQueue = stopQueue
+    }
 
     deinit {
         cancel()
@@ -165,6 +208,9 @@ public final class MicrophoneAudioRecorder: AudioRecorderProtocol {
         // CoreAudioリアルタイムスレッドではディスクI/Oを行わず、16kHz Int16変換結果だけをコールバックへ渡す。
         inputNode.installTap(onBus: 0, bufferSize: 2048, format: hwFormat) { buffer, _ in
             let (samples, errorMessage) = lock.withLockUnchecked { state -> ([Int16], String?) in
+                guard !state.isStopped else {
+                    return ([], nil)
+                }
                 let converted = state.convert(inputBuffer: buffer)
                 let err = state.conversionError
                 state.conversionError = nil
@@ -208,14 +254,23 @@ public final class MicrophoneAudioRecorder: AudioRecorderProtocol {
         }
         removeConfigObserver()
         engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
         self.engine = nil
         self.converterLock = nil
 
         let (tail, errorMessage) = converterLock.withLock { state -> ([Int16], String?) in
+            state.isStopped = true
             let flushed = state.flush()
             return (flushed, state.conversionError)
         }
+
+        // ハードウェア停止（約60ms）は専用直列キューへ委ね、末尾サンプル返却を待たせない。
+        // self をキャプチャしないことで、stopQueue 上での deinit→sync デッドロックを防ぎ、
+        // conversionFailed を投げる場合も確実にエンジンを停止させる。
+        let stoppingEngine = StoppingEngineBox(engine)
+        stopQueue.enqueueStop {
+            stoppingEngine.engine.stop()
+        }
+
         if let errorMessage {
             throw AudioRecorderError.conversionFailed(errorMessage)
         }
@@ -224,12 +279,26 @@ public final class MicrophoneAudioRecorder: AudioRecorderProtocol {
 
     public func cancel() {
         removeConfigObserver()
-        if let engine {
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
+        if let converterLock {
+            converterLock.withLock { state in
+                state.isStopped = true
+            }
         }
+        let activeEngine = engine
         self.engine = nil
         self.converterLock = nil
+
+        if let activeEngine {
+            activeEngine.inputNode.removeTap(onBus: 0)
+            let stoppingEngine = StoppingEngineBox(activeEngine)
+            // 先行する非同期停止と順序を保ちつつ、現在のエンジンの停止完了まで同期的に待つ。
+            stopQueue.stopSynchronously {
+                stoppingEngine.engine.stop()
+            }
+        } else {
+            // 直前の stop() が投入した非同期停止が進行中なら、完了まで同期的に待つ。
+            stopQueue.waitUntilIdle()
+        }
     }
 
     private func removeConfigObserver() {

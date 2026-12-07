@@ -1,4 +1,5 @@
 import Foundation
+import os
 import XCTest
 @testable import VoiceIMECore
 
@@ -260,6 +261,147 @@ final class AudioSegmenterTests: XCTestCase {
         let tailSegment = try XCTUnwrap(segTrailingSpeech.finish())
         XCTAssertEqual(tailSegment.samples.count, (25 + 13) * 320 + 120)
         XCTAssertNotEqual(tailSegment.samples, specBeforeTail.samples)
+    }
+
+    func testWavWriterMatchesByteForByteReferenceForEmptyBoundaryAndLargeSamples() throws {
+        // 1) 空配列は44バイトのヘッダのみ（RIFFサイズ=36, dataサイズ=0）となる。
+        let emptyWav = try WavWriter.makeWavData(samples: [])
+        XCTAssertEqual(emptyWav.count, 44)
+        XCTAssertEqual(readUInt32LE(emptyWav, offset: 4), 36)
+        XCTAssertEqual(readUInt32LE(emptyWav, offset: 40), 0)
+        XCTAssertEqual(emptyWav, makeReferenceWavData(samples: []))
+
+        // 2) 境界値のサンプルが固定のリトルエンディアンバイト列として書き出される。
+        let boundarySamples: [Int16] = [0, 1, -1, 256, -256, 0x1234, 32767, -32768]
+        let boundaryWav = try WavWriter.makeWavData(samples: boundarySamples)
+        let expectedBoundaryBody: [UInt8] = [
+            0x00, 0x00, // 0
+            0x01, 0x00, // 1
+            0xFF, 0xFF, // -1
+            0x00, 0x01, // 256
+            0x00, 0xFF, // -256
+            0x34, 0x12, // 0x1234
+            0xFF, 0x7F, // 32767
+            0x00, 0x80, // -32768
+        ]
+        XCTAssertEqual(Array(boundaryWav[44...]), expectedBoundaryBody)
+        XCTAssertEqual(boundaryWav, makeReferenceWavData(samples: boundarySamples))
+
+        // 3) 10秒分（160,000サンプル）の大配列でもリファレンスと1バイトも違わない。
+        let largeSamples = (0 ..< 160_000).map { index -> Int16 in
+            Int16(truncatingIfNeeded: (index &* 173) &- 32_768)
+        }
+        let largeWav = try WavWriter.makeWavData(samples: largeSamples)
+        XCTAssertEqual(largeWav.count, 44 + 160_000 * 2)
+        XCTAssertEqual(largeWav, makeReferenceWavData(samples: largeSamples))
+    }
+
+    func testWavWriterWriteCreatesMissingParentAndReusesExistingDirectory() throws {
+        let baseDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("voiceime-wav-test-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: baseDir) }
+
+        let nestedUrl = baseDir
+            .appendingPathComponent("nested", isDirectory: true)
+            .appendingPathComponent("first.wav")
+        let firstSamples: [Int16] = [0, 1234, -5678, 32767, -32768]
+        try WavWriter.write(samples: firstSamples, to: nestedUrl)
+        XCTAssertEqual(try Data(contentsOf: nestedUrl), try WavWriter.makeWavData(samples: firstSamples))
+
+        // 既存親ディレクトリへの2回目書き出し・上書きも同一バイト列で成功する。
+        let secondSamples: [Int16] = [-1, 42, 0]
+        try WavWriter.write(samples: secondSamples, to: nestedUrl)
+        XCTAssertEqual(try Data(contentsOf: nestedUrl), try WavWriter.makeWavData(samples: secondSamples))
+    }
+
+    func testAudioEngineStopQueueRunsAsynchronouslyAndSerializesCompletion() {
+        let stopQueue = AudioEngineStopQueue(label: "com.voiceime.tests.audio-stop")
+        let enteredFirstStop = DispatchSemaphore(value: 0)
+        let releaseFirstStop = DispatchSemaphore(value: 0)
+        let events = OSAllocatedUnfairLock<[String]>(initialState: [])
+
+        stopQueue.enqueueStop {
+            events.withLock { $0.append("stop1-start") }
+            enteredFirstStop.signal()
+            releaseFirstStop.wait()
+            events.withLock { $0.append("stop1-end") }
+        }
+
+        // enqueueStop 自体は停止処理の完了を待たずに戻るため、ここで開始シグナルを受け取れる。
+        XCTAssertEqual(enteredFirstStop.wait(timeout: .now() + 2.0), .success)
+
+        let waitFinished = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            stopQueue.stopSynchronously {
+                events.withLock { $0.append("stop2") }
+            }
+            waitFinished.signal()
+        }
+
+        // 1つ目の停止が未完了の間は後続の同期停止が先に進まない。
+        XCTAssertEqual(waitFinished.wait(timeout: .now() + 0.05), .timedOut)
+
+        releaseFirstStop.signal()
+        XCTAssertEqual(waitFinished.wait(timeout: .now() + 2.0), .success)
+        XCTAssertEqual(events.withLock { $0 }, ["stop1-start", "stop1-end", "stop2"])
+    }
+
+    func testMicrophoneAudioRecorderCancelAndDeinitWaitForPendingStopAndRepeatedStopIsSafe() throws {
+        let stopQueue = AudioEngineStopQueue(label: "com.voiceime.tests.recorder-lifecycle")
+
+        // 1) 未開始状態での連続 stop / cancel が安全に空配列を返す。
+        var recorder: MicrophoneAudioRecorder? = MicrophoneAudioRecorder(stopQueue: stopQueue)
+        XCTAssertEqual(try recorder?.stop(), [])
+        XCTAssertEqual(try recorder?.stop(), [])
+        recorder?.cancel()
+        recorder?.cancel()
+
+        // 2) 先行する非同期停止が進行中に cancel() を呼ぶと、その完了を同期的に待ってから返る。
+        let firstDone = OSAllocatedUnfairLock<Bool>(initialState: false)
+        stopQueue.enqueueStop {
+            Thread.sleep(forTimeInterval: 0.04)
+            firstDone.withLock { $0 = true }
+        }
+        recorder?.cancel()
+        XCTAssertTrue(firstDone.withLock { $0 })
+
+        // 3) 先行する非同期停止が進行中に deinit が走ってもデッドロックせず完了を待ってから破棄される。
+        let secondDone = OSAllocatedUnfairLock<Bool>(initialState: false)
+        stopQueue.enqueueStop {
+            Thread.sleep(forTimeInterval: 0.04)
+            secondDone.withLock { $0 = true }
+        }
+        recorder = nil
+        XCTAssertTrue(secondDone.withLock { $0 })
+    }
+
+    /// 1サンプルずつリトルエンディアンで詰める独立リファレンスWAV生成（バイト一致検証用）。
+    private func makeReferenceWavData(samples: [Int16]) -> Data {
+        let dataSize = UInt32(samples.count * 2)
+        let riffChunkSize = 36 + dataSize
+        var data = Data()
+        data.reserveCapacity(44 + Int(dataSize))
+        func appendLE<T: FixedWidthInteger>(_ value: T) {
+            var le = value.littleEndian
+            withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+        }
+        data.append(contentsOf: [0x52, 0x49, 0x46, 0x46])
+        appendLE(riffChunkSize)
+        data.append(contentsOf: [0x57, 0x41, 0x56, 0x45])
+        data.append(contentsOf: [0x66, 0x6D, 0x74, 0x20])
+        appendLE(UInt32(16))
+        appendLE(UInt16(1))
+        appendLE(UInt16(1))
+        appendLE(UInt32(16_000))
+        appendLE(UInt32(32_000))
+        appendLE(UInt16(2))
+        appendLE(UInt16(16))
+        data.append(contentsOf: [0x64, 0x61, 0x74, 0x61])
+        appendLE(dataSize)
+        for sample in samples {
+            appendLE(UInt16(bitPattern: sample))
+        }
+        return data
     }
 
     private func readUInt16LE(_ data: Data, offset: Int) -> UInt16 {
