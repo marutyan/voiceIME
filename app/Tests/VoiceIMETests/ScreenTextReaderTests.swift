@@ -99,6 +99,31 @@ final class MockImageTextRecognizer: ImageTextRecognizing, @unchecked Sendable {
     }
 }
 
+/// テスト用に差し替え可能なアクセシビリティテキスト取得モック。
+final class MockAccessibilityTextReader: AccessibilityTextReading, @unchecked Sendable {
+    private let callCountLock = OSAllocatedUnfairLock(initialState: 0)
+    private let delay: Duration
+    private let linesProvider: @Sendable () -> [String]?
+
+    var callCount: Int { callCountLock.withLock { $0 } }
+
+    init(
+        delay: Duration = .zero,
+        linesProvider: @escaping @Sendable () -> [String]?
+    ) {
+        self.delay = delay
+        self.linesProvider = linesProvider
+    }
+
+    func readWindowTextLines(preferredPid: pid_t?, maxLength: Int) async -> [String]? {
+        callCountLock.withLock { $0 += 1 }
+        if delay > .zero {
+            try? await Task.sleep(for: delay)
+        }
+        return linesProvider()
+    }
+}
+
 /// 前面ウィンドウの文字整形・切り詰め・時間切れ・ウィンドウ選定・Vision設定を検証するテスト。
 final class ScreenTextReaderTests: XCTestCase {
     private struct DummyError: Error {}
@@ -140,7 +165,11 @@ final class ScreenTextReaderTests: XCTestCase {
         let recognizer = MockImageTextRecognizer(delay: .milliseconds(10)) {
             ["  PyTorch  ", "", "Hungarian Matching", "   "]
         }
-        let reader = ScreenTextReader(capturer: capturer, recognizer: recognizer)
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: nil
+        )
 
         let text = await reader.readFrontmostWindowText(
             preferredPid: 1234,
@@ -156,7 +185,11 @@ final class ScreenTextReaderTests: XCTestCase {
     func testReadFrontmostWindowTextReturnsNilWhenRecognizedLinesAreEmpty() async {
         let capturer = MockWindowImageCapturer()
         let recognizer = MockImageTextRecognizer { ["", "  \n\t "] }
-        let reader = ScreenTextReader(capturer: capturer, recognizer: recognizer)
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: nil
+        )
 
         let text = await reader.readFrontmostWindowText(
             preferredPid: 42,
@@ -171,7 +204,11 @@ final class ScreenTextReaderTests: XCTestCase {
     func testReadFrontmostWindowTextReturnsNilOnCaptureOrRecognitionFailure() async {
         let nilCapturer = MockWindowImageCapturer { nil }
         let recognizer = MockImageTextRecognizer { ["should not run"] }
-        let nilReader = ScreenTextReader(capturer: nilCapturer, recognizer: recognizer)
+        let nilReader = ScreenTextReader(
+            capturer: nilCapturer,
+            recognizer: recognizer,
+            accessibilityReader: nil
+        )
 
         let nilResult = await nilReader.readFrontmostWindowText(
             preferredPid: 1,
@@ -181,7 +218,11 @@ final class ScreenTextReaderTests: XCTestCase {
         XCTAssertEqual(recognizer.callCount, 0)
 
         let failingCapturer = MockWindowImageCapturer { throw DummyError() }
-        let captureFailReader = ScreenTextReader(capturer: failingCapturer, recognizer: recognizer)
+        let captureFailReader = ScreenTextReader(
+            capturer: failingCapturer,
+            recognizer: recognizer,
+            accessibilityReader: nil
+        )
         let captureFailResult = await captureFailReader.readFrontmostWindowText(
             preferredPid: 1,
             timeout: .milliseconds(300)
@@ -191,7 +232,11 @@ final class ScreenTextReaderTests: XCTestCase {
 
         let okCapturer = MockWindowImageCapturer()
         let failingRecognizer = MockImageTextRecognizer { throw DummyError() }
-        let ocrFailReader = ScreenTextReader(capturer: okCapturer, recognizer: failingRecognizer)
+        let ocrFailReader = ScreenTextReader(
+            capturer: okCapturer,
+            recognizer: failingRecognizer,
+            accessibilityReader: nil
+        )
         let ocrFailResult = await ocrFailReader.readFrontmostWindowText(
             preferredPid: 1,
             timeout: .milliseconds(300)
@@ -203,7 +248,11 @@ final class ScreenTextReaderTests: XCTestCase {
     func testReadFrontmostWindowTextTimesOutWhenCaptureExceedsBudget() async {
         let capturer = MockWindowImageCapturer(delay: .seconds(2))
         let recognizer = MockImageTextRecognizer { ["遅すぎる結果"] }
-        let reader = ScreenTextReader(capturer: capturer, recognizer: recognizer)
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: nil
+        )
 
         let clock = ContinuousClock()
         let start = clock.now
@@ -224,7 +273,11 @@ final class ScreenTextReaderTests: XCTestCase {
         let recognizer = MockImageTextRecognizer(blockingSleepSeconds: 0.5) {
             ["遅れて終わったOCR結果"]
         }
-        let reader = ScreenTextReader(capturer: capturer, recognizer: recognizer)
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: nil
+        )
 
         let clock = ContinuousClock()
         let start = clock.now
@@ -290,6 +343,70 @@ final class ScreenTextReaderTests: XCTestCase {
         let request = VisionTextRecognizer.makeRequest()
         XCTAssertEqual(request.recognitionLevel, .accurate)
         XCTAssertEqual(request.recognitionLanguages, ["ja-JP", "en-US"])
-        XCTAssertTrue(request.usesLanguageCorrection)
+        XCTAssertFalse(request.usesLanguageCorrection)
+    }
+
+    func testReadFrontmostWindowTextSkipsVisionWhenAccessibilityReturnsSufficientText() async {
+        let capturer = MockWindowImageCapturer(delay: .milliseconds(50))
+        let recognizer = MockImageTextRecognizer { ["OCR は呼ばれないはず"] }
+        let longText = String(repeating: "AGENTS.md / marutyan/dotfiles ", count: 6)
+        let axReader = MockAccessibilityTextReader { [longText] }
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: axReader,
+            minimumAccessibilityChars: 120
+        )
+
+        let text = await reader.readFrontmostWindowText(
+            preferredPid: 555,
+            timeout: .milliseconds(300)
+        )
+
+        XCTAssertEqual(text, longText.trimmingCharacters(in: .whitespaces))
+        XCTAssertEqual(axReader.callCount, 1)
+        XCTAssertEqual(recognizer.callCount, 0)
+    }
+
+    func testReadFrontmostWindowTextFallsBackToVisionWhenAccessibilityTextIsTooShort() async {
+        let capturer = MockWindowImageCapturer(delay: .milliseconds(5))
+        let recognizer = MockImageTextRecognizer { ["Vision で読んだ本文", "Skills Hooks"] }
+        let axReader = MockAccessibilityTextReader { ["短いタイトルだけ"] }
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: axReader,
+            minimumAccessibilityChars: 120
+        )
+
+        let text = await reader.readFrontmostWindowText(
+            preferredPid: 555,
+            timeout: .milliseconds(300)
+        )
+
+        XCTAssertEqual(text, "Vision で読んだ本文\nSkills Hooks")
+        XCTAssertEqual(axReader.callCount, 1)
+        XCTAssertEqual(capturer.callCount, 1)
+        XCTAssertEqual(recognizer.callCount, 1)
+    }
+
+    func testReadFrontmostWindowTextReturnsShortAccessibilityTextWhenCaptureReturnsNil() async {
+        let capturer = MockWindowImageCapturer { nil }
+        let recognizer = MockImageTextRecognizer { ["should not run"] }
+        let axReader = MockAccessibilityTextReader { ["短いタイトルだけ"] }
+        let reader = ScreenTextReader(
+            capturer: capturer,
+            recognizer: recognizer,
+            accessibilityReader: axReader,
+            minimumAccessibilityChars: 120
+        )
+
+        let text = await reader.readFrontmostWindowText(
+            preferredPid: 555,
+            timeout: .milliseconds(300)
+        )
+
+        XCTAssertEqual(text, "短いタイトルだけ")
+        XCTAssertEqual(recognizer.callCount, 0)
     }
 }
