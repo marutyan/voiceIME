@@ -19,8 +19,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 APP_SUPPORT_DIR = Path.home() / "Library" / "Application Support" / "voiceIME"
 # アプリが引数なしでエンジンを起動したときに使う既定値。採用中のASRと整形LLMをここだけで決める。
 DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"
-# 整形LLMへ渡す用語一覧の既定の上限。合成音声の初見語が20語の378/500から412/500へ増え、本人の録音50件では差が誤差の内側だった。
-DEFAULT_FORMATTER_MAX_GLOSSARY = 48
+# 整形LLMへ渡す用語一覧の既定の上限。48語から24語へ絞ると、本人録音real4（39/45・CER 7.26%）を保ったまま
+# 日常34発話のCERが8.61%→7.82%へ改善し、p90遅延が1,488ms→1,291ms（-197ms）へ短縮した（2026-12-07）。
+DEFAULT_FORMATTER_MAX_GLOSSARY = 24
 
 # 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
 DEFAULT_AUX_ASR = "qwen3-asr-0.6b-8bit"
