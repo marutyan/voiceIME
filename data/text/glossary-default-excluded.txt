@@ -1,3 +1,7 @@
 DeiT
 SAML
 Netron
+MAC
+Hilt
+Segment Anything
+Seaborn
