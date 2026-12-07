@@ -22,6 +22,7 @@ from voiceime.formatter.glossary import (
     entry_from_record,
     exclude_glossary,
     glossary_from_rows,
+    extract_screen_dynamic_glossary,
     load_glossary,
     load_term_list,
     score_entry,
@@ -509,6 +510,39 @@ def test_priority_glossary_prefers_screen_related_entries_within_limit():
     selected = select_glossary_with_priority("PyTorch GitHub Docker", entries, [entries[2]], max_entries=2)
 
     assert selected == [entries[2], entries[0]]
+
+
+def test_extract_screen_dynamic_glossary_filters_noise_and_estimates_readings():
+    """画面文字から未登録の英字語・識別子を抽出し、既知語やOCRの1〜2文字化けを弾いて発話と照合できる。"""
+    known = [
+        GlossaryEntry("GitHub", ("ギットハブ",)),
+        GlossaryEntry("Python", ("パイソン",)),
+        GlossaryEntry("Claude", ("クロード",)),
+        GlossaryEntry("Antigravity", ("アンチグラビティ",)),
+    ]
+    screen_text = (
+        "GitHub / Pythen / Clude / Antgravity / HOSkE / GOZe-LLE / SKIL.md / the / https "
+        "fric が2回出て fric と誤読 fic もある。AGENTS.md と Gaze-LLE と yomiyasu と yomiyasu"
+    )
+    dynamic = extract_screen_dynamic_glossary(screen_text, known)
+    by_surface = {entry.surface: entry for entry in dynamic}
+
+    # 既知語・OCRの1〜2文字化け・単発ゴミ・拡張子前が短い誤読は弾かれる。
+    for rejected in ("GitHub", "Pythen", "Clude", "Antgravity", "HOSkE", "GOZe-LLE", "SKIL.md", "fic", "the", "https"):
+        assert rejected not in by_surface
+    # 複数回出現した未登録語と構造化識別子は残る。
+    assert {"fric", "yomiyasu", "AGENTS.md", "Gaze-LLE"}.issubset(by_surface)
+    assert dynamic[0].surface == "fric"
+
+    # 発話のカタカナと照合して動的候補が選ばれること。
+    selected = select_glossary_with_priority(
+        "フリックとヨミヤスとエージェンツドットエムディーを見る",
+        known,
+        dynamic,
+        max_entries=10,
+    )
+    selected_surfaces = {entry.surface for entry in selected}
+    assert {"fric", "yomiyasu", "AGENTS.md"}.issubset(selected_surfaces)
 
 
 def test_rules_remove_fillers_and_replace_terms():

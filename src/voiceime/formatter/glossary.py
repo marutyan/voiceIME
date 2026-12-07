@@ -1191,8 +1191,6 @@ def _is_ascii_word_character(character: str) -> bool:
 
 def select_screen_glossary(screen_text: str, entries: list[GlossaryEntry]) -> list[GlossaryEntry]:
     """画面文字列にsurfaceが現れる用語集項目を、用語集の順で返す。"""
-    # 未登録語は読みが無く、ASRへ渡せない。
-    # 読みを得る手段を用意した段階で、対象を広げる。
     normalized_screen = screen_text.casefold()
     selected: list[GlossaryEntry] = []
     for entry in entries:
@@ -1214,6 +1212,293 @@ def select_screen_glossary(screen_text: str, entries: list[GlossaryEntry]) -> li
                 break
             offset = start + 1
     return selected
+
+
+# 画面OCRから未登録の英字識別子・ファイル名・固有名詞を取り出すための正規表現。
+_SCREEN_DYNAMIC_TOKEN_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9]*(?:[._/-][A-Za-z0-9]+)*(?![A-Za-z0-9_])"
+)
+# 画面OCRのノイズになりやすい一般的な英単語・URL断片・時刻表記などの除外語（小文字）。
+_SCREEN_DYNAMIC_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "from", "this", "that", "are", "was", "were",
+        "not", "but", "you", "your", "all", "can", "has", "have", "had", "will",
+        "http", "https", "www", "com", "org", "net", "jpg", "jpeg", "png", "gif",
+        "pdf", "svg", "jst", "utc", "gmt", "am", "pm",
+    }
+)
+# 画面上の未登録語を動的候補にする既定の上限件数。
+DEFAULT_MAX_DYNAMIC_SCREEN_ENTRIES = 64
+# ファイル拡張子の慣用読み。
+_EXTENSION_READINGS = {
+    "md": "エムディー",
+    "py": "パイ",
+    "ts": "ティーエス",
+    "tsx": "ティーエスエックス",
+    "js": "ジェーエス",
+    "jsx": "ジェーエスエックス",
+    "json": "ジェイソン",
+    "jsonl": "ジェイソンエル",
+    "yaml": "ヤムル",
+    "yml": "ヤムル",
+    "toml": "トムル",
+    "sh": "シェル",
+    "txt": "テキスト",
+    "csv": "シーエスブイ",
+    "html": "エイチティーエムエル",
+    "css": "シーエスエス",
+}
+# ローマ字とよくある英語綴りを軽量にカタカナへ写すための最長一致テーブル。
+_LATIN_TO_KANA_RULES: tuple[tuple[str, str], ...] = (
+    ("agents", "エージェンツ"),
+    ("agent", "エージェント"),
+    ("skills", "スキルズ"),
+    ("skill", "スキル"),
+    ("hooks", "フックス"),
+    ("hook", "フック"),
+    ("files", "ファイルズ"),
+    ("file", "ファイル"),
+    ("code", "コード"),
+    ("core", "コア"),
+    ("user", "ユーザー"),
+    ("rule", "ルール"),
+    ("view", "ビュー"),
+    ("tion", "ション"),
+    ("sion", "ジョン"),
+    ("ment", "メント"),
+    ("ness", "ネス"),
+    ("able", "エーブル"),
+    ("ing", "イング"),
+    ("tch", "ッチ"),
+    ("ck", "ック"),
+    ("ph", "フ"),
+    ("th", "ス"),
+    ("qu", "ク"),
+    ("oo", "ウ"),
+    ("ee", "イー"),
+    ("ea", "イー"),
+    ("ai", "アイ"),
+    ("ou", "アウ"),
+    ("sha", "シャ"), ("shi", "シ"), ("shu", "シュ"), ("she", "シェ"), ("sho", "ショ"),
+    ("cha", "チャ"), ("chi", "チ"), ("chu", "チュ"), ("che", "チェ"), ("cho", "チョ"),
+    ("tya", "チャ"), ("tyu", "チュ"), ("tyo", "チョ"),
+    ("tsu", "ツ"), ("dzu", "ヅ"),
+    ("kya", "キャ"), ("kyu", "キュ"), ("kyo", "キョ"),
+    ("gya", "ギャ"), ("gyu", "ギュ"), ("gyo", "ギョ"),
+    ("sya", "シャ"), ("syu", "シュ"), ("syo", "ショ"),
+    ("zya", "ジャ"), ("zyu", "ジュ"), ("zyo", "ジョ"),
+    ("jya", "ジャ"), ("jyu", "ジュ"), ("jyo", "ジョ"),
+    ("nya", "ニャ"), ("nyu", "ニュ"), ("nyo", "ニョ"),
+    ("hya", "ヒャ"), ("hyu", "ヒュ"), ("hyo", "ヒョ"),
+    ("bya", "ビャ"), ("byu", "ビュ"), ("byo", "ビョ"),
+    ("pya", "ピャ"), ("pyu", "ピュ"), ("pyo", "ピョ"),
+    ("mya", "ミャ"), ("myu", "ミュ"), ("myo", "ミョ"),
+    ("rya", "リャ"), ("ryu", "リュ"), ("ryo", "リョ"),
+    ("fa", "ファ"), ("fi", "フィ"), ("fu", "フ"), ("fe", "フェ"), ("fo", "フォ"),
+    ("va", "ヴァ"), ("vi", "ヴィ"), ("vu", "ヴ"), ("ve", "ヴェ"), ("vo", "ヴォ"),
+    ("ka", "カ"), ("ki", "キ"), ("ku", "ク"), ("ke", "ケ"), ("ko", "コ"),
+    ("ga", "ガ"), ("gi", "ギ"), ("gu", "グ"), ("ge", "ゲ"), ("go", "ゴ"),
+    ("sa", "サ"), ("si", "シ"), ("su", "ス"), ("se", "セ"), ("so", "ソ"),
+    ("za", "ザ"), ("zi", "ジ"), ("zu", "ズ"), ("ze", "ゼ"), ("zo", "ゾ"),
+    ("ja", "ジャ"), ("ji", "ジ"), ("ju", "ジュ"), ("je", "ジェ"), ("jo", "ジョ"),
+    ("ta", "タ"), ("ti", "ティ"), ("tu", "トゥ"), ("te", "テ"), ("to", "ト"),
+    ("da", "ダ"), ("di", "ディ"), ("du", "ドゥ"), ("de", "デ"), ("do", "ド"),
+    ("na", "ナ"), ("ni", "ニ"), ("nu", "ヌ"), ("ne", "ネ"), ("no", "ノ"),
+    ("ha", "ハ"), ("hi", "ヒ"), ("hu", "フ"), ("he", "ヘ"), ("ho", "ホ"),
+    ("ba", "バ"), ("bi", "ビ"), ("bu", "ブ"), ("be", "ベ"), ("bo", "ボ"),
+    ("pa", "パ"), ("pi", "ピ"), ("pu", "プ"), ("pe", "ペ"), ("po", "ポ"),
+    ("ma", "マ"), ("mi", "ミ"), ("mu", "ム"), ("me", "メ"), ("mo", "モ"),
+    ("ya", "ヤ"), ("yu", "ユ"), ("yo", "ヨ"),
+    ("ra", "ラ"), ("ri", "リ"), ("ru", "ル"), ("re", "レ"), ("ro", "ロ"),
+    ("la", "ラ"), ("li", "リ"), ("lu", "ル"), ("le", "レ"), ("lo", "ロ"),
+    ("wa", "ワ"), ("wi", "ウィ"), ("we", "ウェ"), ("wo", "ウォ"),
+    ("ca", "カ"), ("ci", "シ"), ("cu", "ク"), ("ce", "セ"), ("co", "コ"),
+    ("sh", "シュ"), ("ch", "チ"),
+    ("a", "ア"), ("i", "イ"), ("u", "ウ"), ("e", "エ"), ("o", "オ"),
+    ("k", "ク"), ("g", "グ"), ("s", "ス"), ("z", "ズ"), ("t", "ト"), ("d", "ド"),
+    ("n", "ン"), ("h", "ハ"), ("b", "ブ"), ("p", "プ"), ("m", "ム"), ("y", "イ"),
+    ("r", "ル"), ("l", "ル"), ("w", "ウ"), ("f", "フ"), ("v", "ヴ"), ("c", "ク"),
+    ("j", "ジ"), ("x", "クス"), ("q", "ク"),
+)
+
+
+def _is_clean_screen_segment(segment: str) -> bool:
+    """OCRの大小文字崩れ（HOSkE、GOZeなど）を弾き、自然な表記形だけを通す。"""
+    if not segment:
+        return False
+    letters = [ch for ch in segment if ch.isalpha()]
+    if not letters:
+        return True
+    if segment.islower() or segment.isupper():
+        return True
+    # TitleCase / CamelCase / iOS型（小文字始まり＋大文字）は許可し、
+    # 大文字連続の直後に小文字と大文字が交互に混ざるOCR崩れ（HOSkEなど）を除外する。
+    if re.fullmatch(r"[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)*", segment):
+        return True
+    if re.fullmatch(r"[a-z]+[A-Z][A-Za-z0-9]*", segment):
+        return True
+    if re.fullmatch(r"[A-Z]{2,}[0-9]+[A-Za-z0-9]*", segment):
+        return True
+    return False
+
+
+def _latin_segment_to_kana(segment: str) -> str:
+    """英字1語を簡易なカタカナ読みへ変換する（画面上の未登録語の照合補助用）。"""
+    lower = segment.lower()
+    out: list[str] = []
+    pos = 0
+    length = len(lower)
+    while pos < length:
+        ch = lower[pos]
+        if ch.isdigit():
+            out.append(_DIGIT_READINGS.get(ch, ""))
+            pos += 1
+            continue
+        # 同じ子音の連続（tt, pp, llなど）は促音か単子音として扱う。
+        if (
+            pos + 1 < length
+            and ch == lower[pos + 1]
+            and ch in "bcdfgklmpqrstvz"
+        ):
+            if ch in "kptcs":
+                out.append("ッ")
+            pos += 1
+            continue
+        matched = False
+        for src, dst in _LATIN_TO_KANA_RULES:
+            if lower.startswith(src, pos):
+                out.append(dst)
+                pos += len(src)
+                matched = True
+                break
+        if not matched:
+            pos += 1
+    return normalize_kana("".join(out))
+
+
+def _estimate_screen_token_readings(surface: str) -> tuple[str, ...]:
+    """画面文字から抽出した未登録英字語に、照合用の簡易カタカナ読みを付ける。"""
+    parts = re.split(r"([._/-])", surface)
+    kana_chunks: list[str] = []
+    for idx, part in enumerate(parts):
+        if part == ".":
+            kana_chunks.append("ドット")
+        elif part == "/":
+            kana_chunks.append("スラ")
+        elif part in {"_", "-"}:
+            continue
+        elif not part:
+            continue
+        elif idx >= 2 and parts[idx - 1] == "." and part.lower() in _EXTENSION_READINGS:
+            kana_chunks.append(_EXTENSION_READINGS[part.lower()])
+        elif part.isupper() and 2 <= len(part) <= 4 and not any(v in part for v in "AEIOU"):
+            kana_chunks.append("".join(_ENGLISH_LETTER_READINGS.get(c, _DIGIT_READINGS.get(c, "")) for c in part))
+        else:
+            kana_chunks.append(_latin_segment_to_kana(part))
+
+    readings: list[str] = []
+    combined = normalize_kana("".join(kana_chunks))
+    if len(combined) >= 2 and re.fullmatch(r"[ァ-ヺー]+", combined):
+        readings.append(combined)
+
+    # 短い大文字略語には一字読みも補う。
+    if surface.isupper() and 2 <= len(surface) <= 5 and surface.isalpha():
+        spelled = normalize_kana("".join(_ENGLISH_LETTER_READINGS.get(c, "") for c in surface))
+        if len(spelled) >= 2 and spelled not in readings:
+            readings.append(spelled)
+    return tuple(readings)
+
+
+def _ocr_edit_cutoff(length: int) -> int:
+    """語の長さに応じて、OCRの1〜2文字化けとみなす最大編集距離を返す。"""
+    return 1 if length <= 7 else 2
+
+
+def _is_near_any_latin(key: str, buckets: dict[int, list[str]]) -> bool:
+    """`key`が`buckets`（長さ別の小文字英字語）のいずれかとOCR誤読の距離内にあるかを返す。"""
+    length = len(key)
+    max_dist = _ocr_edit_cutoff(length)
+    for cand_len in range(length - max_dist, length + max_dist + 1):
+        for existing in buckets.get(cand_len, ()):
+            if Levenshtein.distance(key, existing, score_cutoff=max_dist) <= max_dist:
+                return True
+    return False
+
+
+def _is_structured_identifier(surface: str) -> bool:
+    """ファイル名・パス・ハイフン複合語・CamelCaseなど、1回出現でも信頼しやすい識別子形かを返す。"""
+    if len(surface) < 5:
+        return False
+    if any(ch in surface for ch in "._/-"):
+        # 拡張子付き（例: SKIL.md）は拡張子前の本体が5文字以上のときだけ1回出現を認める。
+        base = surface.split(".", 1)[0] if "." in surface else surface
+        return len(base) >= 5
+    return re.search(r"[a-z][A-Z]", surface) is not None
+
+
+def extract_screen_dynamic_glossary(
+    screen_text: str,
+    entries: Sequence[GlossaryEntry],
+    max_entries: int = DEFAULT_MAX_DYNAMIC_SCREEN_ENTRIES,
+    min_count: int = 2,
+) -> list[GlossaryEntry]:
+    """画面文字列から既存辞書に未登録の英字用語・識別子・ファイル名を抽出し、動的候補を返す。
+
+    OCR誤読の混入を防ぐため、次を順に適用する:
+    1. 1〜2文字断片・大小文字が不自然に崩れた語・頻出機能語を除外
+    2. 既存辞書の英字語と編集距離1〜2の語（例: Pythen←Python、Clude←Claude）を除外
+    3. 同一画面内の近接語（距離1〜2）を出現回数が多い代表表記へ集約
+    4. `min_count`回以上出現した語、または構造化識別子（AGENTS.md、Gaze-LLE、CamelCase等）を採用
+
+    整形前の候補絞り込み（`select_glossary_with_priority`）で発話と照合されるため、
+    話した内容に近い語だけが最終候補へ残る。
+    """
+    if not screen_text or max_entries <= 0:
+        return []
+    known = {entry.surface.casefold() for entry in entries}
+    known_buckets: dict[int, list[str]] = defaultdict(list)
+    for key in known:
+        if key.isascii() and len(key) >= 3:
+            known_buckets[len(key)].append(key)
+
+    counts: dict[str, int] = {}
+    variant_counts: dict[str, dict[str, int]] = {}
+    first_order: dict[str, int] = {}
+
+    for order, match in enumerate(_SCREEN_DYNAMIC_TOKEN_PATTERN.finditer(screen_text)):
+        token = match.group(0)
+        if len(token) < 3 or len(token) > 32:
+            continue
+        if sum(1 for ch in token if ch.isalpha()) < 2:
+            continue
+        key = token.casefold()
+        if key in known or key in _SCREEN_DYNAMIC_STOPWORDS:
+            continue
+        segments = [seg for seg in re.split(r"[._/-]", token) if seg]
+        if not segments or not all(_is_clean_screen_segment(seg) for seg in segments):
+            continue
+        if _is_near_any_latin(key, known_buckets):
+            continue
+        counts[key] = counts.get(key, 0) + 1
+        variants = variant_counts.setdefault(key, {})
+        variants[token] = variants.get(token, 0) + 1
+        first_order.setdefault(key, order)
+
+    ranked_keys = sorted(counts, key=lambda key: (-counts[key], first_order[key]))
+    kept_buckets: dict[int, list[str]] = defaultdict(list)
+    dynamic: list[GlossaryEntry] = []
+    for key in ranked_keys:
+        if _is_near_any_latin(key, kept_buckets):
+            continue
+        best_surface = max(variant_counts[key].items(), key=lambda item: item[1])[0]
+        if counts[key] < min_count and not _is_structured_identifier(best_surface):
+            continue
+        kept_buckets[len(key)].append(key)
+        readings = _estimate_screen_token_readings(best_surface)
+        dynamic.append(GlossaryEntry(surface=best_surface, readings=readings, priority=True))
+        if len(dynamic) >= max_entries:
+            break
+    return dynamic
 
 
 def select_glossary_with_priority(

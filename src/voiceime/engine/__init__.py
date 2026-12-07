@@ -40,6 +40,7 @@ from voiceime.formatter.glossary import (
     DEFAULT_MIN_SCORE,
     GlossaryIndex,
     GlossaryEntry,
+    extract_screen_dynamic_glossary,
     find_short_reading_matches,
     normalize_kana,
     score_entry_in_text,
@@ -100,6 +101,7 @@ class _Session:
     glossary: list[GlossaryEntry]
     screen_text: str = ""
     screen_glossary: list[GlossaryEntry] = field(default_factory=list)
+    dynamic_screen_glossary: list[GlossaryEntry] = field(default_factory=list)
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
     selection_texts: dict[int, str] = field(default_factory=dict)
@@ -950,6 +952,7 @@ class RecognitionEngine:
             screen_text = ""
         screen_text = screen_text[:SCREEN_TEXT_MAX_CHARS]
         screen_glossary = select_screen_glossary(screen_text, self.glossary)
+        dynamic_screen_glossary = extract_screen_dynamic_glossary(screen_text, self.glossary)
         with self._state_lock:
             previous = self._sessions.get(session_id)
             if previous is not None:
@@ -962,6 +965,7 @@ class RecognitionEngine:
                 self.glossary,
                 screen_text=screen_text,
                 screen_glossary=screen_glossary,
+                dynamic_screen_glossary=dynamic_screen_glossary,
             )
             self._request_prewarm(session)
 
@@ -1490,7 +1494,7 @@ class RecognitionEngine:
                 raw_text,
                 session.glossary,
                 session.mode or "formatted",
-                session.screen_glossary,
+                [*session.screen_glossary, *session.dynamic_screen_glossary],
                 selection_text=glossary_selection_text,
                 formatter_input=formatter_input,
                 timings=finalize_timings,
@@ -1675,14 +1679,25 @@ class RecognitionEngine:
         """主ASRと補助ASRをスレッドで同時実行し、補助ASRの失敗時は警告のみ出して続行する。"""
         assert self.aux_transcriber is not None
         primary_box: dict[str, object] = {}
+        primary_done = threading.Event()
 
         def run_primary() -> None:
-            """主ASRの呼び出しだけを子スレッド内で計測する。"""
+            """主ASRの呼び出しだけを子スレッド内で計測し、完了を補助ASRへ通知する。"""
             try:
                 with _measure(timings, "asr_first_pass"):
                     primary_box["result"] = primary_fn()
             except BaseException as error:
                 primary_box["error"] = error
+            finally:
+                primary_done.set()
+
+        def draft_provider() -> str | None:
+            """主ASRが完了していれば書き起こし文を返し、未完了ならNoneを返す。"""
+            if not primary_done.is_set():
+                return None
+            result = primary_box.get("result")
+            text = getattr(result, "text", None)
+            return text if isinstance(text, str) else ""
 
         parallel_started = time.perf_counter()
         thread = threading.Thread(target=run_primary, name="voiceime-primary-asr")
@@ -1691,8 +1706,12 @@ class RecognitionEngine:
         try:
             # speech.cppの主ASRは別プロセスI/O待ちのため子スレッドで動かし、
             # MLXの補助ASRは整形器と同じworkerスレッド上で実行する。
+            transcribe_with_draft = getattr(self.aux_transcriber, "transcribe_with_draft", None)
             with _measure(timings, "asr_aux"):
-                aux_result = self.aux_transcriber.transcribe(audio, None)
+                if callable(transcribe_with_draft):
+                    aux_result = transcribe_with_draft(audio, None, draft_provider=draft_provider)
+                else:
+                    aux_result = self.aux_transcriber.transcribe(audio, None)
             if not isinstance(aux_result.text, str):
                 raise TypeError("補助ASRの結果textは文字列ではない")
             aux_text = aux_result.text

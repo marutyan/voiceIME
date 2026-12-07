@@ -2374,3 +2374,91 @@ def test_correction_commit_keeps_record_when_audio_is_missing(tmp_path) -> None:
     assert record["audio_path"] is None
     assert record["user_corrected"] == "PyTorchでQwenを試す。"
     assert not (user_dir / "glossary.jsonl").exists()
+
+
+def test_run_with_aux_streams_primary_draft_to_draft_capable_aux(tmp_path) -> None:
+    """補助ASRがtranscribe_with_draftを持つとき、主ASRの完了前後に応じてドラフト供給が切り替わる。"""
+    allow_primary = threading.Event()
+    observed_before: list[str | None] = []
+    observed_after: list[str | None] = []
+
+    class _DelayedPrimary:
+        def transcribe(self, _audio, _glossary=None) -> Transcription:
+            assert allow_primary.wait(timeout=2.0)
+            return Transcription("パイトーチを試す")
+
+    class _DraftAwareAux:
+        def transcribe(self, _audio, _glossary=None) -> Transcription:
+            raise AssertionError("transcribe_with_draftが優先して呼ばれるはず")
+
+        def transcribe_with_draft(self, _audio, _glossary=None, draft_provider=None) -> Transcription:
+            assert draft_provider is not None
+            observed_before.append(draft_provider())
+            allow_primary.set()
+            deadline = time.perf_counter() + 2.0
+            draft = draft_provider()
+            while draft is None and time.perf_counter() < deadline:
+                time.sleep(0.005)
+                draft = draft_provider()
+            observed_after.append(draft)
+            return Transcription("PyTorchを試す")
+
+    engine = make_engine(
+        tmp_path,
+        transcriber=_DelayedPrimary(),
+        aux_transcriber=_DraftAwareAux(),
+        asr_hint_mode="none",
+        formatter_kind="none",
+    )
+    timings: dict[str, float] = {}
+    primary_result, aux_text = engine._run_with_aux(
+        lambda: engine.transcriber.transcribe(np.zeros(160, dtype=np.float32), None),
+        np.zeros(160, dtype=np.float32),
+        timings,
+    )
+    assert primary_result.text == "パイトーチを試す"
+    assert aux_text == "PyTorchを試す"
+    assert observed_before == [None]
+    assert observed_after == ["パイトーチを試す"]
+    assert "asr_first_pass" in timings and "asr_aux" in timings and "asr_parallel" in timings
+
+
+def test_engine_passes_dynamic_screen_terms_to_formatter_only(tmp_path) -> None:
+    """画面文字の未登録語は整形候補に優先追加されるが、2回目ASRヒントの枠には混ぜない。"""
+    formatter = FakeFormatter("fricとPyTorchを確認する。")
+    primary = FakeTranscriber({0: "フリックとパイトーチを確認する"})
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=[GlossaryEntry("PyTorch", ("パイトーチ",))],
+        asr_accepts_glossary=True,
+        asr_hint_mode="two-pass",
+    )
+    wav_path = tmp_path / "0.wav"
+
+    events, _ = run_messages(
+        engine,
+        [
+            {
+                "type": "start",
+                "session_id": "s-dyn",
+                "app": {"name": "Muse"},
+                "screen_text": "fric ダッシュボード / fric の設定 / AGENTS.md",
+            },
+            {"type": "segment", "session_id": "s-dyn", "seq": 0, "wav_path": str(wav_path)},
+            {"type": "finish", "session_id": "s-dyn", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    assert any(event["type"] == "result" for event in events)
+    # 2回目ASRヒントには既存辞書のPyTorchだけが渡り、未登録動的語fricは入らない。
+    second_pass_hints = [term.surface for term in (primary.calls[-1] or [])]
+    assert second_pass_hints == ["PyTorch"]
+    # 整形モデルへはfricが候補の先頭に入り、PyTorchも残る。
+    formatter_surfaces = [entry.surface for entry in formatter.glossary_calls[-1]]
+    assert "fric" in formatter_surfaces
+    assert "PyTorch" in formatter_surfaces
+    assert formatter_surfaces.index("fric") < formatter_surfaces.index("PyTorch")
