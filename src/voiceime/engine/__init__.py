@@ -65,6 +65,9 @@ SCREEN_TEXT_MAX_CHARS = 4000
 CONTEXT_TEXT_MAX_CHARS = 4000
 # 文脈（context_textと同じアプリの直前の発話）から優先する語の上限。画面の語より後ろに足すので、候補の一覧を押し流さない数にする。
 CONTEXT_GLOSSARY_MAX_TERMS = 8
+# 整形モデルへ渡す文脈の文（直前の発話とcontext_text）の上限字数。超えた分は末尾（話す位置に近い側）を残す。
+# 整形の入力を長くしすぎず、整形の遅延を抑えるため。
+FORMATTER_CONTEXT_MAX_CHARS = 300
 # 前回のモデル使用からこの秒数以上たった復帰時または録音開始時に、モデルのメモリを読み戻す。macOS は使っていない間に
 # モデルのメモリを圧縮・スワップへ追い出し、読み戻しに数秒かかる（20時間置いた後の1回目で全段が約10倍遅くなった）。
 PREWARM_IDLE_S = 60.0
@@ -108,6 +111,8 @@ class _Session:
     dynamic_screen_glossary: list[GlossaryEntry] = field(default_factory=list)
     # context_textと同じアプリの直前の発話から選んだ語（screen_glossaryと重ならない）。履歴のcontext_termsにも使う。
     context_glossary: list[GlossaryEntry] = field(default_factory=list)
+    # 整形モデルへ渡す文脈の文（FormatterInput.context）。startの時点で決め、先読み整形と確定時の整形で同じ値を使う。
+    formatter_context: str | None = None
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
     selection_texts: dict[int, str] = field(default_factory=dict)
@@ -824,6 +829,7 @@ class RecognitionEngine:
         utterance_audio_dir: str | Path | None = None,
         context_utterances: int = 3,
         context_minutes: float = 10.0,
+        formatter_context: int = 0,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -834,6 +840,7 @@ class RecognitionEngine:
         `utterance_audio_dir`は結果を返した発話の音声の保存先（`None`なら保存しない）。
         訂正の保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
         `context_utterances`と`context_minutes`は、同じアプリの直前の発話を文脈に使う件数と経過分数の上限（件数0で使わない）。
+        `formatter_context`は、整形モデルへ文脈として渡す直前の発話の件数（0で渡さない）。経過分数の上限は共有する。
         """
         if formatter_kind not in {"rules", "none", "model"}:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
@@ -898,9 +905,13 @@ class RecognitionEngine:
             raise ValueError(f"context_utterancesは0以上: {context_utterances}")
         if context_minutes < 0:
             raise ValueError(f"context_minutesは0以上: {context_minutes}")
+        if formatter_context < 0:
+            raise ValueError(f"formatter_contextは0以上: {formatter_context}")
         # 次の発話の文脈に使う直前の発話の件数と、使える経過時間（分）の上限。
         self.context_utterances = context_utterances
         self.context_minutes = context_minutes
+        # 整形モデルへ文脈として渡す直前の発話の件数。候補選びの件数（context_utterances）とは独立に決める。
+        self.formatter_context = formatter_context
         # アプリ名ごとの直近の発話（結果を返した時刻のclockの値と整形後の文）。メモリだけに置き、保存しない。
         self._recent_utterances: dict[str, deque[tuple[float, str]]] = {}
         # 訂正の記録・音声・辞書への書き込みと辞書の読み直しを1件ずつ行うためのロック。
@@ -1035,7 +1046,12 @@ class RecognitionEngine:
         context_text = context_text[-CONTEXT_TEXT_MAX_CHARS:]
         with self._state_lock:
             context_glossary = self._select_context_glossary(
-                context_text, self._recent_texts_for(app_name), screen_glossary
+                context_text,
+                self._recent_texts_for(app_name, self.context_utterances),
+                screen_glossary,
+            )
+            formatter_context = self._build_formatter_context(
+                context_text, self._recent_texts_for(app_name, self.formatter_context)
             )
             previous = self._sessions.get(session_id)
             if previous is not None:
@@ -1051,20 +1067,33 @@ class RecognitionEngine:
                 screen_glossary=screen_glossary,
                 dynamic_screen_glossary=dynamic_screen_glossary,
                 context_glossary=context_glossary,
+                formatter_context=formatter_context,
             )
             self._request_prewarm(session)
 
-    def _recent_texts_for(self, app_name: str | None) -> list[str]:
-        """同じアプリへ返した直近の発話の文を、新しい順に、件数と経過時間の範囲内だけ返す。"""
-        if app_name is None or self.context_utterances == 0:
+    def _recent_texts_for(self, app_name: str | None, limit: int) -> list[str]:
+        """同じアプリへ返した直近の発話の文を、新しい順に、`limit`件と経過時間の範囲内だけ返す。"""
+        if app_name is None or limit == 0:
             return []
         now = self._clock()
-        recent = self._recent_utterances.get(app_name, ())
+        recent = list(self._recent_utterances.get(app_name, ()))[-limit:]
         return [
             text
             for returned_at, text in reversed(recent)
             if now - returned_at <= self.context_minutes * 60.0
         ]
+
+    def _build_formatter_context(self, context_text: str, recent_texts: list[str]) -> str | None:
+        """整形モデルへ渡す文脈の文を、直前の発話（古い順）、context_textの順に改行でつないで作る。
+
+        整形へ複数のASR結果を渡す形式で`formatter_context`が1以上のときだけ作り、末尾の上限字数に切る。
+        文脈が空なら`None`を返し、従来と同じプロンプトにする。
+        """
+        if self.formatter_context == 0 or self.formatter_input != "d":
+            return None
+        parts = [text for text in (*reversed(recent_texts), context_text) if text]
+        context = "\n".join(parts)[-FORMATTER_CONTEXT_MAX_CHARS:]
+        return context or None
 
     def _select_context_glossary(
         self,
@@ -1091,11 +1120,11 @@ class RecognitionEngine:
 
     def _remember_utterance_text(self, app_name: str | None, text: str) -> None:
         """結果を返した発話の文を、次の発話の文脈に使うためアプリごとにメモリへ覚える。"""
-        if app_name is None or self.context_utterances == 0 or not text:
+        # 候補選びと整形の文脈の両方に使うため、どちらか大きい方の件数まで覚える。
+        max_utterances = max(self.context_utterances, self.formatter_context)
+        if app_name is None or max_utterances == 0 or not text:
             return
-        recent = self._recent_utterances.setdefault(
-            app_name, deque(maxlen=self.context_utterances)
-        )
+        recent = self._recent_utterances.setdefault(app_name, deque(maxlen=max_utterances))
         recent.append((self._clock(), text))
 
     def _request_prewarm(self, session: _Session | None = None) -> None:
@@ -1549,7 +1578,9 @@ class RecognitionEngine:
                 if aux_text is not None:
                     aux_texts[job.seq] = aux_text
                 ordered_seqs, raw_text, glossary_selection_text, formatter_input = (
-                    self._assemble_format_inputs(texts, selection_texts, first_texts, aux_texts)
+                    self._assemble_format_inputs(
+                        texts, selection_texts, first_texts, aux_texts, session.formatter_context
+                    )
                 )
                 if any(char.isalnum() for char in raw_text):
                     format_snapshot = (
@@ -1715,6 +1746,7 @@ class RecognitionEngine:
                         session.selection_texts,
                         session.first_texts,
                         session.aux_texts,
+                        session.formatter_context,
                     )
                 )
             asr_done_at = session.asr_done_at or time.perf_counter()
@@ -1729,6 +1761,8 @@ class RecognitionEngine:
         speculation_format_saved_s = 0.0
         # 先読み整形を使えなかった理由（入力のどれが違ったか）。整形の先読みの当たり率を上げる手がかりとして履歴に残す。
         speculation_format_miss: str | None = None
+        # 整形モデルへ実際に渡した文脈の文。整形モデルを呼ばなかった場合と文脈が無い場合はNoneのまま、履歴に残す。
+        formatter_context_used: str | None = None
         if session.mode == "raw" or self.formatter_kind == "none":
             formatted_text, format_ok = raw_text, True
             format_latency = 0.0
@@ -1754,6 +1788,8 @@ class RecognitionEngine:
                 finalize_timings[stage] = finalize_timings.get(stage, 0.0) + elapsed
             format_latency = 0.0
             speculation_format_reused = True
+            if formatter_input is not None:
+                formatter_context_used = formatter_input.context
             # 先読み整形の開始からfinish到着（または整形完了）までの前倒し秒数を見込み節約時間とする。
             speculation_format_saved_s = max(
                 0.0, min(spec_format.finished_at, finish_at) - spec_format.started_at
@@ -1769,6 +1805,8 @@ class RecognitionEngine:
                     screen_glossary=screen_glossary,
                     glossary_index=glossary_index,
                 )
+            if self.formatter_kind == "model" and formatter_input is not None:
+                formatter_context_used = formatter_input.context
             format_started = time.perf_counter()
             formatted_text, format_ok = self._format_text(
                 raw_text,
@@ -1858,6 +1896,7 @@ class RecognitionEngine:
                     "candidates": list(last_utterance.candidates),
                     "context_terms": [entry.surface for entry in session.context_glossary],
                     "speculation_format_miss": speculation_format_miss,
+                    "formatter_context": formatter_context_used,
                 }
             )
         except OSError:
@@ -1884,11 +1923,12 @@ class RecognitionEngine:
         selection_texts: dict[int, str],
         first_texts: dict[int, str],
         aux_texts: dict[int, str],
+        formatter_context: str | None = None,
     ) -> tuple[list[int], str, str, FormatterInput | None]:
         """区間ごとの認識結果から、seq順の結合文・用語選択用テキスト・整形入力を組み立てる。
 
         整形へ複数のASR結果を渡す形式のときだけ、学習時と同じ3つの欄（1回目、区間ごとの採否後、
-        補助ASR）を作る。補助ASRが失敗した区間は空として扱う。
+        補助ASR）を作る。補助ASRが失敗した区間は空として扱う。`formatter_context`は文脈の欄に入れる。
         """
         ordered_seqs = sorted(texts)
         raw_text = "".join(texts[seq] for seq in ordered_seqs)
@@ -1905,6 +1945,7 @@ class RecognitionEngine:
                 first_pass="".join(first_texts.get(seq, texts[seq]) for seq in ordered_seqs),
                 combined_text=raw_text,
                 qwen_hypothesis=aux_text or None,
+                context=formatter_context,
             )
         return ordered_seqs, raw_text, glossary_selection_text, formatter_input
 

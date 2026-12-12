@@ -156,6 +156,14 @@ def _arguments() -> argparse.Namespace:
         help="文脈に使う直近の発話の経過時間の上限（分）",
     )
     parser.add_argument(
+        "--formatter-context",
+        type=int,
+        # 既定は渡さない。今の整形モデルは文脈を見る学習をしていないため、文脈を学習し直したモデルで使う。
+        default=0,
+        help="同じアプリへの直近の発話を何件まで、入力欄のカーソルより前の文と合わせて整形モデルへ文脈として渡すか"
+        "（0で渡さない。--formatter-input dのときだけ効く。経過時間の上限は--context-minutesと共有）",
+    )
+    parser.add_argument(
         "--speculate",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -172,6 +180,8 @@ def _arguments() -> argparse.Namespace:
         parser.error("--context-utterancesは0以上で指定してください")
     if args.context_minutes < 0:
         parser.error("--context-minutesは0以上で指定してください")
+    if args.formatter_context < 0:
+        parser.error("--formatter-contextは0以上で指定してください")
     history_was_specified = args.history is not None
     if args.history is None:
         args.history = DEFAULT_HISTORY
@@ -263,6 +273,7 @@ def main() -> None:
             enable_prewarm=args.prewarm,
             context_utterances=args.context_utterances,
             context_minutes=args.context_minutes,
+            formatter_context=args.formatter_context,
             glossary_files=glossary_files,
             glossary_loader=lambda: _load_glossary(args),
             user_data_dir=USER_DATA_DIR,

@@ -111,6 +111,7 @@ def make_engine(
     utterance_audio_dir: Path | None = None,
     context_utterances: int = 3,
     context_minutes: float = 10.0,
+    formatter_context: int = 0,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -140,6 +141,7 @@ def make_engine(
         utterance_audio_dir=utterance_audio_dir,
         context_utterances=context_utterances,
         context_minutes=context_minutes,
+        formatter_context=formatter_context,
     )
 
 
@@ -826,6 +828,132 @@ def test_context_text_terms_follow_screen_terms_without_history_leak(tmp_path):
     assert not any("context_text" in event for event in events)
 
 
+class _EchoFormatter(FakeFormatter):
+    """整形の入力の採否後の文に句点を付けて返す偽整形器。発話ごとに違う文を直前の発話として覚えさせるために使う。"""
+
+    def format(self, raw_text: str | FormatterInput, glossary: list[GlossaryEntry]):
+        super().format(raw_text, glossary)
+        text = raw_text.combined_text if isinstance(raw_text, FormatterInput) else raw_text
+        return f"{text}。"
+
+
+def _run_formatter_context_sessions(tmp_path: Path, formatter_context: int):
+    """同じアプリで3回話した後、同じアプリ、別のアプリ、10分超の経過後の順に話し、整形の入力と履歴を返す。
+
+    候補選びの文脈（context_utterances）は0にして、整形の文脈の件数が独立に効くことも確かめる。
+    """
+    transcriber = FakeTranscriber({0: "一つ目", 1: "二つ目", 2: "三つ目", 3: "四つ目"})
+    formatter = _EchoFormatter("")
+    now = [0.0]
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        formatter_kind="model",
+        formatter=formatter,
+        asr_accepts_glossary=True,
+        aux_transcriber=FakeTranscriber({0: "補助", 1: "補助", 2: "補助", 3: "補助"}),
+        formatter_input="d",
+        enable_prewarm=False,
+        clock=lambda: now[0],
+        context_utterances=0,
+        formatter_context=formatter_context,
+    )
+
+    def session(session_id: str, app_name: str, wav: str, context_text: str | None = None):
+        start = {"type": "start", "session_id": session_id, "app": {"name": app_name}}
+        if context_text is not None:
+            start["context_text"] = context_text
+        yield start
+        yield {"type": "segment", "session_id": session_id, "seq": 0, "wav_path": wav}
+        yield {"type": "finish", "session_id": session_id, "mode": "formatted"}
+        engine._jobs.join()
+        now[0] += 60.0
+
+    def requests():
+        yield from session("first", "Slack", "0.wav")
+        yield from session("second", "Slack", "1.wav")
+        yield from session("third", "Slack", "2.wav")
+        yield from session("same-app", "Slack", "3.wav", context_text="カーソルより前の文")
+        yield from session("other-app", "Mail", "3.wav")
+        now[0] += 11 * 60.0
+        yield from session("expired", "Slack", "3.wav")
+        yield {"type": "shutdown"}
+
+    run_messages(engine, requests())
+    history = [
+        json.loads(line)
+        for line in (tmp_path / "history.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    # 先頭はwarm-upの文字列入力なので除く。
+    inputs = [call for call in formatter.text_calls if isinstance(call, FormatterInput)]
+    return inputs, history
+
+
+def test_formatter_context_passes_recent_same_app_utterances_and_context_text(tmp_path):
+    """--formatter-context 2では同じアプリの直前2件（古い順）とcontext_textを文脈に入れ、別のアプリと時間切れでは入れない。"""
+    inputs, history = _run_formatter_context_sessions(tmp_path, formatter_context=2)
+
+    assert [item.context for item in inputs] == [
+        None,
+        "一つ目。",
+        "一つ目。\n二つ目。",
+        "二つ目。\n三つ目。\nカーソルより前の文",
+        None,
+        None,
+    ]
+    assert inputs[3] == FormatterInput(
+        first_pass="四つ目",
+        combined_text="四つ目",
+        qwen_hypothesis="補助",
+        context="二つ目。\n三つ目。\nカーソルより前の文",
+    )
+    assert [row["formatter_context"] for row in history] == [item.context for item in inputs]
+    assert [row["context_terms"] for row in history] == [[]] * 6
+
+
+def test_formatter_context_zero_keeps_previous_input(tmp_path):
+    """--formatter-context 0では文脈を入れず、整形の入力は従来と同じになる。"""
+    inputs, history = _run_formatter_context_sessions(tmp_path, formatter_context=0)
+
+    assert [item.context for item in inputs] == [None] * 6
+    assert inputs[3] == FormatterInput(first_pass="四つ目", combined_text="四つ目", qwen_hypothesis="補助")
+    assert [row["formatter_context"] for row in history] == [None] * 6
+
+
+def test_formatter_context_keeps_last_300_characters(tmp_path):
+    """直前の発話とcontext_textをつないだ文脈が300字を超えたら、話す位置に近い末尾の300字を残す。"""
+    previous = "あ" * 200
+    context_text = "い" * 150
+    transcriber = FakeTranscriber({0: previous, 1: "次の文"})
+    formatter = _EchoFormatter("")
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        formatter_kind="model",
+        formatter=formatter,
+        asr_accepts_glossary=True,
+        aux_transcriber=FakeTranscriber({0: "補助", 1: "補助"}),
+        formatter_input="d",
+        enable_prewarm=False,
+        formatter_context=1,
+    )
+
+    def requests():
+        yield {"type": "start", "session_id": "s1", "app": {"name": "Slack"}}
+        yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+        yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+        engine._jobs.join()
+        yield {"type": "start", "session_id": "s2", "app": {"name": "Slack"}, "context_text": context_text}
+        yield {"type": "segment", "session_id": "s2", "seq": 0, "wav_path": "1.wav"}
+        yield {"type": "finish", "session_id": "s2", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    run_messages(engine, requests())
+
+    # 直前の発話は「あ」200字と句点の201字、改行1字、context_text 150字の計352字。末尾300字は「あ」148字から始まる。
+    assert formatter.text_calls[-1].context == "あ" * 148 + "。\n" + "い" * 150
+
+
 def test_start_keeps_last_4000_context_characters(tmp_path):
     """context_textは4,000字を超えた分の先頭を捨て、カーソルに近い末尾の語だけを使う。"""
     _, detr, yolo, _ = _CONTEXT_GLOSSARY
@@ -1020,6 +1148,8 @@ def test_cli_defaults_asr_hint_mode_to_two_pass(tmp_path, monkeypatch):
     # 直前の発話を文脈に使う範囲は、指定しなければ同じアプリの3件・10分以内。
     assert args.context_utterances == 0
     assert args.context_minutes == 10.0
+    # 整形モデルへ文脈を渡すのは、指定しなければ行わない。
+    assert args.formatter_context == 0
 
     default_history = tmp_path / "app-support" / "history.jsonl"
     default_audio = tmp_path / "user" / "utterances_audio"
@@ -2179,10 +2309,13 @@ def test_newer_speculation_invalidates_in_flight_older_speculation(tmp_path) -> 
     assert result["timings"]["finalize.speculation_reused"] is True
 
 
-def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_path) -> None:
+@pytest.mark.parametrize("formatter_context", [0, 2])
+def test_speculative_format_reused_without_rerun_and_preserves_candidates(
+    tmp_path, formatter_context
+) -> None:
     """先読みASRから先読み整形まで完了すれば、finish時に再整形せず同じ結果・候補語・計測値を返す。
 
-    startで渡した文脈の語（context_text）は先読みと確定で変わらないため、再利用を妨げない。
+    startで渡した文脈の語（context_text）と整形へ渡す文脈の文は先読みと確定で変わらないため、再利用を妨げない。
     """
     from voiceime.asr.base import load_audio
 
@@ -2234,6 +2367,7 @@ def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_pa
         two_pass_policy="segment-merge",
         formatter_input="d",
         audio_loader=load_audio,
+        formatter_context=formatter_context,
     )
     base_events, _ = run_messages(
         base_engine,
@@ -2259,6 +2393,7 @@ def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_pa
         two_pass_policy="segment-merge",
         formatter_input="d",
         audio_loader=load_audio,
+        formatter_context=formatter_context,
     )
     calls_before_finish: list[int] = []
 
@@ -2295,6 +2430,12 @@ def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_pa
     assert "finalize.format_model" in spec_result["timings"]
     assert "finalize.speculation_format_reused" not in base_result["timings"]
     assert "finalize.speculation_format_saved_s" not in base_result["timings"]
+    # 文脈ありの場合は、先読み整形にも確定時と同じ文脈（アプリ名が無いのでcontext_textだけ）を渡している。
+    expected_context = "Horovod" if formatter_context else None
+    assert spec_formatter.text_calls[-1].context == expected_context
+    assert base_formatter.text_calls[-1].context == expected_context
+    spec_history = json.loads((tmp_path / "spec" / "history.jsonl").read_text(encoding="utf-8"))
+    assert spec_history["formatter_context"] == expected_context
 
 
 def test_speculative_format_discarded_when_speech_changes_and_reformatted(tmp_path) -> None:
