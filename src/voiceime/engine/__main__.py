@@ -24,7 +24,10 @@ DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"
 DEFAULT_FORMATTER_MAX_GLOSSARY = 24
 
 # 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
-DEFAULT_AUX_ASR = "qwen3-asr-0.6b-8bit"
+# Qwen3-ASR 0.6BからCohere Transcribe 2.0へ替えると、訂正74件で本人の直した文との一致が6→17件、
+# 本人録音real1〜4の用語が168→170/220になった（2026-12-12、本人の決定。
+# docs/experiments/2026-12-12-asr-kanaria-cohere.md）。遅延の中央値は先読みなしで+0.14秒。
+DEFAULT_AUX_ASR = "cohere-transcribe-2.0-speechcpp-q8_0"
 DEFAULT_FORMATTER = (
     REPO_ROOT / "models" / "formatter" / "f1011-w33" / "mlx-4bit"
 )
@@ -45,6 +48,8 @@ def _default_glossaries() -> list[Path]:
         USER_DATA_DIR / "glossary.jsonl",
         # 本人がふだん使うAI製品名・深層学習・CVの36語と、本人に確認した読み。正式評価（A+）と同じ順で最後に足す。
         REPO_ROOT / "data" / "text" / "glossary-frequent.jsonl",
+        # 本人がよく口にするモデル名・エージェント名（2026-12-12、本人の依頼）。評価に使う36語のファイルとは分ける。
+        REPO_ROOT / "data" / "text" / "glossary-models.jsonl",
         APP_SUPPORT_DIR / "glossary.jsonl",
     ]
     return [path for path in candidates if path.exists()]

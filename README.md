@@ -10,8 +10,8 @@ Mac の中だけで動く、日本語と英語の技術用語が混ざった音�
 
 ```text
 Control+Option を押している間だけ録音
-  → 主の音声認識（Haas-ja、speech.cpp）＋ 補助の音声認識（Qwen3-ASR）
-  → 辞書から候補の用語を選ぶ（読みと英字で照合、最大48語）
+  → 主の音声認識（Haas-ja）＋ 補助の音声認識（Cohere Transcribe 2.0）、どちらも speech.cpp
+  → 辞書から候補の用語を選ぶ（読みと英字で照合、最大24語）
   → 整形モデル（Qwen3.5-0.8B を整形用に学習したもの、MLX 4bit）
   → 入力中のアプリへ貼り付け
 ```
@@ -47,8 +47,9 @@ Control+Option を押している間だけ録音
 - Apple Silicon の Mac（macOS 14 以降）、Xcode Command Line Tools、[uv](https://docs.astral.sh/uv/)
 - Python の依存：`uv sync`
 - 主の音声認識：[speech.cpp](https://github.com/nyosegawa/speech.cpp)（commit 8d18924）をビルドして `models/asr/speech.cpp/` に置き、[Haas-ja-v1.0 の GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF)（Q8_0）を `models/asr/haas-ja-v1.0-gguf/` に置きます。実行ファイルのパスは `src/voiceime/asr/speechcpp_backend.py` に書かれています。
+- 補助の音声認識：speech.cpp 0.17.0 のリリース版（`speech-0.17.0-macos-arm64-metal.zip`）を `models/asr/speech.cpp-0.17/` に展開し、[Cohere Transcribe 2.0 の GGUF](https://huggingface.co/sakasegawa/cohere-transcribe-2.0-GGUF)（Q8_0、2.3GB）を `models/asr/cohere-transcribe-2.0-gguf/` に置きます（`speech pull cohere-transcribe-2.0` で取得できます）。
 - 整形モデル：`models/formatter/f1011-w33/mlx-4bit`。**学習済みの重みはリポジトリに含めていません。** 学習の手順は `train/formatter/` と `docs/experiments/` にあります。
-- 辞書：`data/text/glossary.jsonl` は学習データの生成で作るもので、リポジトリには含めていません。`data/text/glossary-cv.jsonl`（深層学習・CV）と `data/text/glossary-frequent.jsonl`（頻用36語）は含まれています。
+- 辞書：`data/text/glossary.jsonl` は学習データの生成で作るもので、リポジトリには含めていません。`data/text/glossary-cv.jsonl`（深層学習・CV）、`data/text/glossary-frequent.jsonl`（頻用36語）、`data/text/glossary-models.jsonl`（よく口にするモデル名）は含まれています。
 
 アプリのビルド、必要な macOS の権限（マイク、アクセシビリティ、入力監視、画面収録）、操作の詳細は [app/README.md](app/README.md) にあります。署名を保ってビルドするには次を実行します。
 

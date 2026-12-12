@@ -30,8 +30,11 @@ SPEECH_SYSTEMS: dict[str, tuple[Path, str, dict]] = {
     "haas-q8": (REPO / "models/asr/speech.cpp/bin/speech", str(HAAS_Q8), {}),
     "kanaria-greedy": (SPEECH_017, "kanaria-v1.0", {}),
     "kanaria-beam": (SPEECH_017, "kanaria-v1.0", {"decoding": "beam"}),
-    "cohere2-ja": (SPEECH_017, "cohere-transcribe-2.0", {"language": "ja"}),
-    "cohere2-nano-ja": (SPEECH_017, "cohere-transcribe-2.0-nano", {"language": "ja"}),
+    # Cohereの重みは計測の後に`models/asr/cohere-transcribe-2.0-gguf/`へ移した（エンジンの既定と同じ場所）。
+    "cohere2-ja": (SPEECH_017, str(REPO / "models/asr/cohere-transcribe-2.0-gguf/cohere-transcribe-2.1B-v2.0-Q8_0.gguf"),
+                   {"language": "ja"}),
+    "cohere2-nano-ja": (SPEECH_017, str(REPO / "models/asr/cohere-transcribe-2.0-gguf/cohere-transcribe-456M-v2.0-Q8_0.gguf"),
+                        {"language": "ja"}),
 }
 
 

@@ -29,6 +29,8 @@ MANIFESTS = {
     "real2": REPO / "data/dev-user2/manifest.jsonl",
     "real3": REPO / "data/dev-user3/manifest.jsonl",
     "real4": REPO / "data/dev-user4/manifest.jsonl",
+    # 一般会話の合成音声150文。辞書に語を足したとき、話していない用語が出過ぎないかを見るために使う。
+    "general": REPO / "data/general-text/chat/say-manifest.jsonl",
 }
 
 

@@ -1,0 +1,32 @@
+{"surface": "Fable", "readings": ["フェイブル"], "group": "ai"}
+{"surface": "Opus", "readings": ["オーパス"], "group": "ai"}
+{"surface": "Sonnet", "readings": ["ソネット"], "group": "ai"}
+{"surface": "Haiku", "readings": ["ハイク"], "group": "ai"}
+{"surface": "Luna", "readings": ["ルナ"], "group": "ai"}
+{"surface": "Astra", "readings": ["アストラ"], "group": "ai"}
+{"surface": "Sol", "readings": ["ソル"], "group": "ai"}
+{"surface": "Neon", "readings": ["ネオン"], "group": "ai"}
+{"surface": "Muse", "readings": ["ミューズ"], "group": "ai"}
+{"surface": "Ember", "readings": ["エンバー"], "group": "ai"}
+{"surface": "Hydrogen", "readings": ["ハイドロジェン"], "group": "ai"}
+{"surface": "Orchestrator", "readings": ["オーケストレーター"], "group": "ai"}
+{"surface": "Computer Use", "readings": ["コンピューターユース", "コンピュータユーズ"], "group": "ai"}
+{"surface": "GPT-6", "readings": ["ジーピーティーシックス", "ジーピーティーロク"], "group": "ai"}
+{"surface": "Grok", "readings": ["グロック"], "group": "ai"}
+{"surface": "Ollama", "readings": ["オラマ"], "group": "ai"}
+{"surface": "Haas", "readings": ["ハース"], "group": "asr"}
+{"surface": "Kanaria", "readings": ["カナリア"], "group": "asr"}
+{"surface": "Cohere Transcribe", "readings": ["コヒアトランスクライブ"], "group": "asr"}
+{"surface": "Qwen3-ASR", "readings": ["クウェンスリーエーエスアール"], "group": "asr"}
+{"surface": "Parakeet", "readings": ["パラキート"], "group": "asr"}
+{"surface": "ReazonSpeech", "readings": ["レアゾンスピーチ"], "group": "asr"}
+{"surface": "Nemotron", "readings": ["ネモトロン"], "group": "asr"}
+{"surface": "RF-DETR", "readings": ["アールエフディータ", "アールエフデター"], "group": "cv"}
+{"surface": "YOLO11", "readings": ["ヨロイレブン", "ヨロジュウイチ"], "group": "cv"}
+{"surface": "YOLO26", "readings": ["ヨロニジュウロク", "ヨロトゥエンティシックス"], "group": "cv"}
+{"surface": "DINOv3", "readings": ["ダイノブイスリー", "ディノブイスリー"], "group": "cv"}
+{"surface": "D-FINE", "readings": ["ディーファイン"], "group": "cv"}
+{"surface": "ByteTrack", "readings": ["バイトトラック"], "group": "cv"}
+{"surface": "BoT-SORT", "readings": ["ボットソート"], "group": "cv"}
+{"surface": "OC-SORT", "readings": ["オーシーソート"], "group": "cv"}
+{"surface": "Blender", "readings": ["ブレンダー"], "group": "tool"}

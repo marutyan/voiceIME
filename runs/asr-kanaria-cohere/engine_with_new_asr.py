@@ -22,14 +22,14 @@ from run_eval import SPEECH_SYSTEMS, OptionWorker  # noqa: E402
 NEW_SYSTEMS = ("kanaria-greedy", "kanaria-beam", "cohere2-ja", "cohere2-nano-ja")
 for name in NEW_SYSTEMS:
     # backendは既存の一覧にない名前にし、build_transcriberの分岐を下の差し替えで受ける。
-    systems.MODELS[name] = systems.ModelSpec("speechcpp-0.17", name)
+    systems.MODELS[name] = systems.ModelSpec("speechcpp-experiment", name)
 
 _original_build = systems.build_transcriber
 
 
 def build_transcriber(spec, decode_mode):
     """新しいASRならspeech.cpp 0.17.0のworkerを、それ以外は既存の作り方を返す。"""
-    if spec.backend == "speechcpp-0.17":
+    if spec.backend == "speechcpp-experiment":
         return OptionWorker(*SPEECH_SYSTEMS[spec.source])
     return _original_build(spec, decode_mode)
 

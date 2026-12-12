@@ -6,6 +6,8 @@ Haasでは用語集を`keywords`（1行1語の`表記=読み`）で渡せる。
 
 `speech`は https://github.com/nyosegawa/speech.cpp をcommit 8d18924（0.11.0）、ggmlをcommit 79b50d2で
 `cmake -B build && cmake --build build --config Release`（Metal）して作り、`SPEECH_CLI`へ置いた。
+Cohere Transcribe 2.0は0.11.0で動かないため、0.17.0のリリース版（`speech-0.17.0-macos-arm64-metal.zip`、
+SHA-256 7e64b316…）を`SPEECH_CLI_0_17`へ置いて使う。Haasは記録との比較を保つため0.11.0のままにする。
 """
 
 from __future__ import annotations
@@ -22,6 +24,8 @@ from voiceime.asr.base import SAMPLE_RATE, Term, Transcription
 
 # ローカルでビルドしたspeech.cppの実行ファイル。グローバルにはインストールしない。
 SPEECH_CLI = Path("/Users/marutyan/PrivateDev/voiceIME/models/asr/speech.cpp/bin/speech")
+# Cohere Transcribe 2.0を動かすspeech.cpp 0.17.0の実行ファイル（GitHubのリリース版）。
+SPEECH_CLI_0_17 = Path("/Users/marutyan/PrivateDev/voiceIME/models/asr/speech.cpp-0.17/speech")
 
 # 表記に含まれると`keywords`の書式（1行1語、`表記=読み,読み`）を壊す文字。含む語は渡さない。
 KEYWORD_FORBIDDEN = (",", "、", "\n", "\r", "=", "\t")
@@ -40,9 +44,19 @@ def format_keywords(glossary: list[Term]) -> str:
 class SpeechCppWorkerTranscriber:
     """`speech worker`を起動して常駐させ、1発話ずつ認識させる。"""
 
-    def __init__(self, model_path: str, threads: int | None = None) -> None:
-        """`threads`はworkerが使うCPUのthread数。Noneならspeech.cppの既定（高性能コアの数）。"""
-        command = [str(SPEECH_CLI), "worker", model_path]
+    def __init__(
+        self,
+        model_path: str,
+        threads: int | None = None,
+        cli: Path = SPEECH_CLI,
+        request_options: dict[str, str] | None = None,
+    ) -> None:
+        """`threads`はworkerが使うCPUのthread数。Noneならspeech.cppの既定（高性能コアの数）。
+
+        `request_options`は毎回の認識の要求に足すモデルのオプション（Cohereの`language`など）。
+        """
+        self.request_options = dict(request_options or {})
+        command = [str(cli), "worker", model_path]
         if threads is not None:
             command += ["--threads", str(threads)]
         self.process = subprocess.Popen(
@@ -77,7 +91,7 @@ class SpeechCppWorkerTranscriber:
         # workerはPCMを`x / 32768`で読むため、同じ尺度で16bitへ丸める。
         pcm = np.clip(np.round(audio * 32768.0), -32768, 32767).astype("<i2").tobytes()
         self._send({"type": "chunk", "id": request_id, "seq": 0, "pcm": base64.b64encode(pcm).decode("ascii")})
-        request = {"type": "transcribe", "id": request_id, "sample_rate": SAMPLE_RATE}
+        request = {"type": "transcribe", "id": request_id, "sample_rate": SAMPLE_RATE, **self.request_options}
         if glossary:
             request["keywords"] = format_keywords(glossary)
         self._send(request)

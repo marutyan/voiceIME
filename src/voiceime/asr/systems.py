@@ -15,7 +15,8 @@ from voiceime.asr.base import Transcriber
 LOCAL_MODEL_DIR = "/Users/marutyan/PrivateDev/voiceIME/models/asr"
 
 Backend = Literal[
-    "mlx-whisper", "parakeet-mlx", "sherpa-onnx", "mlx-audio-llm", "mlx-audio", "haas-mlx", "speechcpp"
+    "mlx-whisper", "parakeet-mlx", "sherpa-onnx", "mlx-audio-llm", "mlx-audio", "haas-mlx", "speechcpp",
+    "speechcpp-0.17",
 ]
 
 # 発話ごとの用語集のヒントを渡せる実装。これ以外の実装に`--glossary`を付けると、条件を取り違えないよう止める。
@@ -28,7 +29,7 @@ class ModelSpec:
 
     `files`はsherpa-onnxのencoder、decoder、joinerのファイル名。`option`は実装ごとの追加の指定で、
     mlx-audio-llmではモデルの種類（qwen3-asrかgranite-speech）、mlx-audioでは`generate`へ渡す言語の指定、
-    haas-mlxではencoderの型（bfloat16かfloat32）に使う。
+    haas-mlxではencoderの型（bfloat16かfloat32）に使う。speechcpp-0.17では認識の言語（`ja`）に使う。
     """
 
     backend: Backend
@@ -106,6 +107,22 @@ MODELS: dict[str, ModelSpec] = {
 }
 
 
+# Cohere Transcribe 2.0（2.1B）とNano（456M）。speech.cpp 0.17.0で動かし、用語のヒントは受け付けない
+# （モデルカードに「custom vocabulary lists are not supported」）。補助ASRとして使う。
+# 重みは`speech pull`で取得してカタログのSHA-256と照合したもの（2026-12-12）。
+MODELS.update(
+    {
+        f"cohere-transcribe-2.0{variant}-speechcpp-q8_0": ModelSpec(
+            "speechcpp-0.17", f"{LOCAL_MODEL_DIR}/cohere-transcribe-2.0-gguf/{file_name}", option="ja"
+        )
+        for variant, file_name in (
+            ("", "cohere-transcribe-2.1B-v2.0-Q8_0.gguf"),
+            ("-nano", "cohere-transcribe-456M-v2.0-Q8_0.gguf"),
+        )
+    }
+)
+
+
 def asr_hint_format(spec: ModelSpec) -> str:
     """用語のヒントの書式。speech.cpp（Haas）は`表記=読み`、他は表記だけを使う。"""
     return "surface-reading" if spec.backend == "speechcpp" else "surface"
@@ -144,4 +161,9 @@ def build_transcriber(spec: ModelSpec, decode_mode: str) -> Transcriber:
         from voiceime.asr.speechcpp_backend import SpeechCppWorkerTranscriber
 
         return SpeechCppWorkerTranscriber(spec.source)
+    if spec.backend == "speechcpp-0.17":
+        from voiceime.asr.speechcpp_backend import SPEECH_CLI_0_17, SpeechCppWorkerTranscriber
+
+        options = {"language": spec.option} if spec.option else {}
+        return SpeechCppWorkerTranscriber(spec.source, cli=SPEECH_CLI_0_17, request_options=options)
     raise ValueError(f"{spec.backend}は`Transcriber`を作らない")
