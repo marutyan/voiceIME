@@ -30,6 +30,9 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 
 - `prewarm`：Mac本体または画面のスリープ復帰時に、アプリが待機中なら送る。最後のモデル使用から60秒以上たっていれば、認識と整形のモデルを読み戻す。音声やセッションIDは送らず、エンジンからの応答や履歴も作らない。復帰通知が重なっても読み戻しは一度だけ行う。
 - `start`：録音を始めた時点で送る。エンジンはこれを受けて、整形用LLMの準備（KVキャッシュの用意など）を始めてよい。任意の欄`screen_text`（文字列、最大4,000字）に、録音開始時に前面ウィンドウを文字認識した結果を入れる。エンジンはこれを用語のヒントに使う（用語集の`surface`が画面に現れた語を優先してASRへ渡し、整形LLMへの参考にも加える）。画面の文字は履歴には保存しない。訂正を確定したときだけ`data/user/corrections.jsonl`に保存する。
+  任意の欄`context_text`（文字列、最大4,000字。超えた分は末尾の4,000字を使う）に、入力欄のカーソルより前の文など、これから話す内容の文脈を入れる。評価のスクリプトもこの欄で文脈を渡す。`context_text`は履歴にも訂正の記録にも保存しない。
+  エンジンは、`result`を返した発話の整形後の文（`text`）を、`start`の`app`の`name`ごとにメモリだけに覚える（保存しない）。新しい`start`では、同じアプリへの直近`--context-utterances`件（既定3）のうち、`--context-minutes`分（既定10）以内に返した発話の文を文脈に使う。アプリ名が無い場合と`--context-utterances 0`の場合は使わない。
+  `context_text`と直前の発話の文（`context_text`を先に、発話は新しい順）から、画面の文字と同じ規則で辞書の語を選び、画面の文字から選んだ語の後ろに、重複を除いて最大8語まで足す。足した語は画面の語と同じく、ASRの2回目のヒントと整形LLMの候補へ優先して渡す。整形LLMへの入力の形式は変わらず、候補の一覧に語が加わるだけである。文脈は`start`の時点で決まるため、先読み整形の再利用の判定でも画面の語と同じ扱いになる。
 - `segment`：区間を確定するたびに送る。`seq`は0から連番。エンジンは受け取った区間から順に認識を進める。
 - `finish`：キーを離した時点で、最後の区間を送った直後に送る。`mode`は`formatted`（整形する）か`raw`（整形せず認識結果だけ返す）。
 - `cancel`：録音を取り消した場合。エンジンはその`session_id`の処理を捨て、結果を返さない。
@@ -104,7 +107,7 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 
 - 置き場所：`~/Library/Application Support/voiceIME/`
 - 本人用の用語集：この置き場所か、リポジトリの`data/user/`に`glossary.jsonl`を置く。書き方は[記入例](../data/user/glossary.example.jsonl)を参照。
-- 履歴：`history.jsonl`（整形前の文、整形後の文、遅延、宛先のアプリ名に加え、`timestamp`（ISO 8601、ローカル時刻のオフセット付き）、`session_id`、`audio_path`（`data/user/`からの相対パス。音声を保存しない、または保存に失敗した場合は`null`）、`asr_primary_first_pass`、`asr_aux`、`candidates`を記録する）。`asr_primary_first_pass`、`asr_aux`、`candidates`は訂正の記録と同じ値を使う。`speculation_format_miss`は、先読みを受けた発話で整形の先読みを使えなかったときの理由（`none`は先読み整形が無かった、それ以外は確定時に違った入力の名前：`raw_text`、`glossary_selection_text`、`formatter_input`、`screen_glossary`など）。使えた場合と先読みが無かった場合は`null`。画面の文字は履歴へ保存しない。ファイルの権限は本人だけが読み書きできる`0600`とする。
+- 履歴：`history.jsonl`（整形前の文、整形後の文、遅延、宛先のアプリ名に加え、`timestamp`（ISO 8601、ローカル時刻のオフセット付き）、`session_id`、`audio_path`（`data/user/`からの相対パス。音声を保存しない、または保存に失敗した場合は`null`）、`asr_primary_first_pass`、`asr_aux`、`candidates`を記録する）。`asr_primary_first_pass`、`asr_aux`、`candidates`は訂正の記録と同じ値を使う。`context_terms`は、`context_text`と直前の発話から優先した語の表記の一覧（画面の文字から選んだ語は含めない。無ければ空配列）。`speculation_format_miss`は、先読みを受けた発話で整形の先読みを使えなかったときの理由（`none`は先読み整形が無かった、それ以外は確定時に違った入力の名前：`raw_text`、`glossary_selection_text`、`formatter_input`、`screen_glossary`（画面と文脈から優先した語）など）。使えた場合と先読みが無かった場合は`null`。画面の文字は履歴へ保存しない。ファイルの権限は本人だけが読み書きできる`0600`とする。
 - 発話の音声：`data/user/utterances_audio/<YYYYmmddTHHMMSS>-<session_id>.wav`。結果を返した発話だけを保存し、区間WAVを`seq`順に1本へつなぐ（16kHz、モノラル、16bit）。ディレクトリの権限は`0700`、ファイルの権限は`0600`。アプリ起動時（`--history`を指定しない場合）の既定の保存先で、`--utterance-audio-dir <DIR>`で変更できる。`--utterance-audio-dir none`を指定すると保存しない。評価スクリプトなどが`--history`を指定して起動する場合は、音声を本人用フォルダへ混ぜないため既定で保存しない。
 - 訂正の記録：リポジトリの`data/user/corrections.jsonl`（gitの管理外、権限`0600`）。訂正を確定するたびに1行を書く。項目は`timestamp`（ISO 8601、ローカル時刻のオフセット付き）、`session_id`、`audio_path`（`data/user/`からの相対パス。無ければ`null`）、`asr_primary`（`raw_text`）、`asr_primary_first_pass`、`asr_aux`、`candidates`、`screen_text`、`model_output`（直す前の`text`）、`user_corrected`、`format_ok`、`added_to_glossary`、`app_name`、`formatter`（整形モデルの名前）、`glossary_files`（読み込んでいる辞書ファイルの一覧）、`replacement`（アプリが送った置き換えの結果。無ければ`null`）。
 - 訂正の音声：`data/user/corrections_audio/<YYYYmmddTHHMMSS>-<session_id>.wav`。直前の発話の区間WAVを`seq`順に1本へつないだもの（16kHz、モノラル、16bit）。ディレクトリの権限は`0700`。

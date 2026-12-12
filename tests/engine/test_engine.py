@@ -109,6 +109,8 @@ def make_engine(
     glossary_loader=None,
     user_data_dir: Path | None = None,
     utterance_audio_dir: Path | None = None,
+    context_utterances: int = 3,
+    context_minutes: float = 10.0,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -136,6 +138,8 @@ def make_engine(
         glossary_loader=glossary_loader,
         user_data_dir=user_data_dir,
         utterance_audio_dir=utterance_audio_dir,
+        context_utterances=context_utterances,
+        context_minutes=context_minutes,
     )
 
 
@@ -679,6 +683,162 @@ def test_screen_words_are_prioritized_for_asr_and_formatter_without_history_leak
     assert not any("screen_text" in event for event in events)
 
 
+# 文脈の優先を確かめる試験で共通に使う辞書。DETRとYOLOは検出器の話の流れで誤りやすい語の例。
+_CONTEXT_GLOSSARY = [
+    GlossaryEntry("PyTorch", ("パイトーチ",)),
+    GlossaryEntry("DETR", ("ディーター",)),
+    GlossaryEntry("YOLO", ("ヨロ",)),
+    GlossaryEntry("GitHub", ("ギットハブ",)),
+]
+
+
+def _run_context_sessions(tmp_path: Path, context_utterances: int = 3):
+    """同じアプリ、別のアプリ、10分超の経過後の順に発話し、ASR・整形の呼び出しと履歴を返す。"""
+    glossary = _CONTEXT_GLOSSARY
+    transcriber = FakeTranscriber({0: "ディーターとヨロを比べる", 1: "パイトーチでディーターを学習する"})
+    formatter = FakeFormatter("DETRとYOLOを比べる。")
+    now = [0.0]
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        enable_prewarm=False,
+        clock=lambda: now[0],
+        context_utterances=context_utterances,
+    )
+
+    def session(session_id: str, app_name: str, wav: str):
+        yield {"type": "start", "session_id": session_id, "app": {"name": app_name}}
+        yield {"type": "segment", "session_id": session_id, "seq": 0, "wav_path": wav}
+        yield {"type": "finish", "session_id": session_id, "mode": "formatted"}
+
+    def requests():
+        yield from session("first", "Slack", "0.wav")
+        engine._jobs.join()
+        now[0] += 60.0
+        yield from session("same-app", "Slack", "1.wav")
+        yield from session("other-app", "Mail", "1.wav")
+        engine._jobs.join()
+        now[0] += 11 * 60.0
+        yield from session("expired", "Slack", "1.wav")
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    history = [
+        json.loads(line)
+        for line in (tmp_path / "history.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    return engine, transcriber, formatter, events, history
+
+
+def test_previous_utterance_terms_are_prioritized_only_for_same_app_within_time(tmp_path):
+    """直前の発話に出た語を同じアプリの次の発話で優先し、別のアプリと10分超の経過後には使わない。"""
+    pytorch, detr, yolo, _ = _CONTEXT_GLOSSARY
+    _, transcriber, formatter, _, history = _run_context_sessions(tmp_path)
+
+    # 各発話で1回目（ヒントなし）と2回目（ヒントあり）を呼ぶ。先頭はwarm-up。
+    assert transcriber.calls == [
+        None,
+        None,
+        [Term("DETR", "ディーター"), Term("YOLO", "ヨロ")],
+        None,
+        [Term("DETR", "ディーター"), Term("YOLO", "ヨロ"), Term("PyTorch", "パイトーチ")],
+        None,
+        [Term("PyTorch", "パイトーチ"), Term("DETR", "ディーター")],
+        None,
+        [Term("PyTorch", "パイトーチ"), Term("DETR", "ディーター")],
+    ]
+    assert formatter.glossary_calls == [
+        [],
+        [detr, yolo],
+        [detr, pytorch],
+        [pytorch, detr],
+        [pytorch, detr],
+    ]
+    assert [(row["session_id"], row["context_terms"]) for row in history] == [
+        ("first", []),
+        ("same-app", ["DETR", "YOLO"]),
+        ("other-app", []),
+        ("expired", []),
+    ]
+
+
+def test_context_utterances_zero_keeps_previous_behavior(tmp_path):
+    """--context-utterances 0では直前の発話を覚えず、文脈が無いときと同じ候補を渡す。"""
+    pytorch, detr, yolo, _ = _CONTEXT_GLOSSARY
+    engine, transcriber, formatter, _, history = _run_context_sessions(tmp_path, context_utterances=0)
+
+    assert transcriber.calls == [
+        None,
+        None,
+        [Term("DETR", "ディーター"), Term("YOLO", "ヨロ")],
+        *([None, [Term("PyTorch", "パイトーチ"), Term("DETR", "ディーター")]] * 3),
+    ]
+    assert formatter.glossary_calls == [[], [detr, yolo], *([[pytorch, detr]] * 3)]
+    assert [row["context_terms"] for row in history] == [[], [], [], []]
+    assert engine._recent_utterances == {}
+
+
+def test_context_text_terms_follow_screen_terms_without_history_leak(tmp_path):
+    """context_textに出た語を画面の語の後ろへ足して優先し、context_text自体は履歴へ書かない。"""
+    pytorch, detr, yolo, github = _CONTEXT_GLOSSARY
+    transcriber = FakeTranscriber({0: "パイトーチでディーターを学習する"})
+    formatter = FakeFormatter("PyTorchでDETRを学習する。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=transcriber,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=_CONTEXT_GLOSSARY,
+        asr_accepts_glossary=True,
+    )
+    context_text = "YOLOとDETRの比較はGitHubに置いた"
+    events, _ = run_messages(
+        engine,
+        [
+            {
+                "type": "start",
+                "session_id": "s1",
+                "app": {"name": "Slack"},
+                "screen_text": "GitHub",
+                "context_text": context_text,
+            },
+            {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s1", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+
+    assert transcriber.calls[-1] == [
+        Term("GitHub", "ギットハブ"),
+        Term("DETR", "ディーター"),
+        Term("YOLO", "ヨロ"),
+        Term("PyTorch", "パイトーチ"),
+    ]
+    assert formatter.glossary_calls[-1] == [detr, pytorch]
+    history_text = (tmp_path / "history.jsonl").read_text(encoding="utf-8")
+    assert json.loads(history_text)["context_terms"] == ["DETR", "YOLO"]
+    assert context_text not in history_text
+    assert "context_text" not in history_text
+    assert not any("context_text" in event for event in events)
+
+
+def test_start_keeps_last_4000_context_characters(tmp_path):
+    """context_textは4,000字を超えた分の先頭を捨て、カーソルに近い末尾の語だけを使う。"""
+    _, detr, yolo, _ = _CONTEXT_GLOSSARY
+    engine = make_engine(tmp_path, glossary=_CONTEXT_GLOSSARY)
+
+    engine._start_session({"session_id": "tail", "context_text": "YOLO" + "あ" * 3997 + "DETR"})
+    engine._start_session({"session_id": "fits", "context_text": "YOLO" + "あ" * 3992 + "DETR"})
+
+    assert engine._sessions["tail"].context_glossary == [detr]
+    assert engine._sessions["fits"].context_glossary == [detr, yolo]
+    engine.close()
+
+
 def test_repetition_stopped_formatter_falls_back_to_raw_text(tmp_path):
     """繰り返しで生成を打ち切った整形結果を貼らず、ASRの文を返す。"""
     formatter = FakeFormatter(SimpleNamespace(text="partial", finish_reason="repetition"))
@@ -857,6 +1017,9 @@ def test_cli_defaults_asr_hint_mode_to_two_pass(tmp_path, monkeypatch):
     assert args.glossary_alt_readings is None
     assert args.glossary_fuzzy_alt_readings is False
     assert args.glossary_min_score == DEFAULT_MIN_SCORE
+    # 直前の発話を文脈に使う範囲は、指定しなければ同じアプリの3件・10分以内。
+    assert args.context_utterances == 3
+    assert args.context_minutes == 10.0
 
     default_history = tmp_path / "app-support" / "history.jsonl"
     default_audio = tmp_path / "user" / "utterances_audio"
@@ -2017,7 +2180,10 @@ def test_newer_speculation_invalidates_in_flight_older_speculation(tmp_path) -> 
 
 
 def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_path) -> None:
-    """先読みASRから先読み整形まで完了すれば、finish時に再整形せず同じ結果・候補語・計測値を返す。"""
+    """先読みASRから先読み整形まで完了すれば、finish時に再整形せず同じ結果・候補語・計測値を返す。
+
+    startで渡した文脈の語（context_text）は先読みと確定で変わらないため、再利用を妨げない。
+    """
     from voiceime.asr.base import load_audio
 
     glossary = [
@@ -2072,7 +2238,7 @@ def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_pa
     base_events, _ = run_messages(
         base_engine,
         [
-            {"type": "start", "session_id": "s1", "screen_text": "PyTorch"},
+            {"type": "start", "session_id": "s1", "screen_text": "PyTorch", "context_text": "Horovod"},
             {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(final_wav)},
             {"type": "finish", "session_id": "s1", "mode": "formatted"},
             {"type": "shutdown"},
@@ -2097,7 +2263,7 @@ def test_speculative_format_reused_without_rerun_and_preserves_candidates(tmp_pa
     calls_before_finish: list[int] = []
 
     def requests():
-        yield {"type": "start", "session_id": "s1", "screen_text": "PyTorch"}
+        yield {"type": "start", "session_id": "s1", "screen_text": "PyTorch", "context_text": "Horovod"}
         yield {"type": "speculate", "session_id": "s1", "seq": 0, "wav_path": str(spec_wav)}
         spec_engine._jobs.join()
         calls_before_finish.append(spec_formatter.calls)
