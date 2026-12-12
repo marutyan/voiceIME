@@ -143,7 +143,10 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument(
         "--context-utterances",
         type=int,
-        default=3,
+        # 既定は使わない。直前の発話の語を候補選びで優先しても、本人録音・訂正74件・一般会話のどれでも
+        # 出力がほぼ変わらなかった（2026-12-13、docs/experiments/2026-12-12-asr-kanaria-cohere.md）。
+        # 整形モデルに文脈を渡して学習し直す段（2段目）で使うため、仕組みは残す。
+        default=0,
         help="同じアプリへの直近の発話を何件まで文脈に使い、その中の辞書の語を優先するか（0で使わない）",
     )
     parser.add_argument(

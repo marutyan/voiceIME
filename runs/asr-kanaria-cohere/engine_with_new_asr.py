@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -35,5 +36,21 @@ def build_transcriber(spec, decode_mode):
 
 
 systems.build_transcriber = build_transcriber
+
+# 比較用：環境変数VOICEIME_FORCE_PRIORITY=Nのとき、優先語（画面の語と文脈の語）の先頭N語を、発話との一致の点数に
+# 関係なく整形の候補に入れる。評価では画面の文字を渡さないので、実質は文脈の語だけに効く（2026-12-13）。
+FORCE_PRIORITY = int(os.environ.get("VOICEIME_FORCE_PRIORITY", "0"))
+if FORCE_PRIORITY:
+    import voiceime.engine as engine_module
+
+    _original_select = engine_module.select_glossary_with_priority
+
+    def select_with_forced_priority(text, entries, priority_entries, max_entries, *args, **kwargs):
+        """優先語の先頭N語を、別名の語として候補の先頭に足してから元の選び方を呼ぶ。"""
+        forced = list(priority_entries)[:FORCE_PRIORITY] if isinstance(priority_entries, (list, tuple)) else []
+        kwargs["alias_entries"] = [*kwargs.get("alias_entries", ()), *forced]
+        return _original_select(text, entries, priority_entries, max_entries, *args, **kwargs)
+
+    engine_module.select_glossary_with_priority = select_with_forced_priority
 sys.argv[0] = "voiceime.engine"
 runpy.run_module("voiceime.engine.__main__", run_name="__main__", alter_sys=False)

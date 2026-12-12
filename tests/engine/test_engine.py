@@ -1018,7 +1018,7 @@ def test_cli_defaults_asr_hint_mode_to_two_pass(tmp_path, monkeypatch):
     assert args.glossary_fuzzy_alt_readings is False
     assert args.glossary_min_score == DEFAULT_MIN_SCORE
     # 直前の発話を文脈に使う範囲は、指定しなければ同じアプリの3件・10分以内。
-    assert args.context_utterances == 3
+    assert args.context_utterances == 0
     assert args.context_minutes == 10.0
 
     default_history = tmp_path / "app-support" / "history.jsonl"
