@@ -755,6 +755,33 @@ def merge_two_pass_text(
     return MergedTranscription("".join(merged_parts), tuple(edits))
 
 
+def _speculative_format_mismatch(
+    spec_format: _SpeculativeFormatResult | None,
+    *,
+    ordered_seqs: tuple[int, ...],
+    raw_text: str,
+    glossary_selection_text: str | None,
+    formatter_input: FormatterInput | None,
+    screen_glossary: tuple[GlossaryEntry, ...],
+    glossary_index: GlossaryIndex,
+) -> str:
+    """先読み整形を再利用できなかったとき、確定時の入力のうち最初に違った項目の名前を返す。
+
+    再利用の判定（`_finalize_session`）と同じ項目を同じ順に比べる。先読み整形が無かった場合は`none`。
+    """
+    if spec_format is None:
+        return "none"
+    checks = (
+        ("ordered_seqs", spec_format.ordered_seqs == ordered_seqs),
+        ("raw_text", spec_format.raw_text == raw_text),
+        ("glossary_selection_text", spec_format.glossary_selection_text == glossary_selection_text),
+        ("formatter_input", spec_format.formatter_input == formatter_input),
+        ("screen_glossary", spec_format.screen_glossary == screen_glossary),
+        ("glossary_index", spec_format.glossary_index is glossary_index),
+    )
+    return next((name for name, same in checks if not same), "unknown")
+
+
 class RecognitionEngine:
     """ASRと整形器を直列workerで動かし、セッションごとの結果をJSON Linesで返す。"""
 
@@ -1625,6 +1652,8 @@ class RecognitionEngine:
         selected_candidates: list[GlossaryEntry] = []
         speculation_format_reused = False
         speculation_format_saved_s = 0.0
+        # 先読み整形を使えなかった理由（入力のどれが違ったか）。整形の先読みの当たり率を上げる手がかりとして履歴に残す。
+        speculation_format_miss: str | None = None
         if session.mode == "raw" or self.formatter_kind == "none":
             formatted_text, format_ok = raw_text, True
             format_latency = 0.0
@@ -1655,6 +1684,16 @@ class RecognitionEngine:
                 0.0, min(spec_format.finished_at, finish_at) - spec_format.started_at
             )
         else:
+            if self.formatter_kind == "model" and session.speculation_requested:
+                speculation_format_miss = _speculative_format_mismatch(
+                    spec_format,
+                    ordered_seqs=tuple(ordered_seqs),
+                    raw_text=raw_text,
+                    glossary_selection_text=glossary_selection_text,
+                    formatter_input=formatter_input,
+                    screen_glossary=screen_glossary,
+                    glossary_index=glossary_index,
+                )
             format_started = time.perf_counter()
             formatted_text, format_ok = self._format_text(
                 raw_text,
@@ -1741,6 +1780,7 @@ class RecognitionEngine:
                     "asr_primary_first_pass": last_utterance.first_pass_text,
                     "asr_aux": last_utterance.aux_text,
                     "candidates": list(last_utterance.candidates),
+                    "speculation_format_miss": speculation_format_miss,
                 }
             )
         except OSError:

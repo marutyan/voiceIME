@@ -2220,6 +2220,10 @@ def test_speculative_format_discarded_when_speech_changes_and_reformatted(tmp_pa
     assert result_s2["timings"]["finalize.speculation_format_saved_s"] == 0.0
     assert engine._last_utterance is not None
     assert engine._last_utterance.candidates == ("Beta",)
+    # 再利用できなかった理由（認識文が変わった）が履歴に残る。
+    history = [json.loads(line) for line in engine.history_path.read_text(encoding="utf-8").splitlines()]
+    misses = {row["session_id"]: row["speculation_format_miss"] for row in history}
+    assert misses == {"s1": "raw_text", "s2": "raw_text"}
 
 
 def test_speculative_format_multi_segment_reuses_combined_result(tmp_path) -> None:
