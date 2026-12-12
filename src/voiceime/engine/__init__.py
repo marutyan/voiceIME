@@ -783,14 +783,16 @@ class RecognitionEngine:
         glossary_files: Iterable[str | Path] = (),
         glossary_loader: Callable[[], tuple[list[GlossaryEntry], list[Path]]] | None = None,
         user_data_dir: str | Path | None = None,
+        utterance_audio_dir: str | Path | None = None,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
         履歴はセッション処理の前に本人だけが読める権限で準備する。
         `glossary_min_score`と`fuzzy_alt_readings`は用語選択の規則で、整形の一覧とASRのヒントの両方に効く。
         `glossary_files`は読み込んでいる辞書ファイルの一覧、`glossary_loader`は起動時と同じ方法で辞書を読み直し
-        辞書とファイルの一覧を返す関数、`user_data_dir`は訂正の記録・音声・本人用の辞書の保存先（`data/user/`）。
-        保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
+        辞書とファイルの一覧を返す関数、`user_data_dir`は訂正の記録・音声・本人用の辞書の保存先（`data/user/`）、
+        `utterance_audio_dir`は結果を返した発話の音声の保存先（`None`なら保存しない）。
+        訂正の保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
         """
         if formatter_kind not in {"rules", "none", "model"}:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
@@ -847,6 +849,9 @@ class RecognitionEngine:
         self.glossary_files = [Path(path) for path in glossary_files]
         self.glossary_loader = glossary_loader
         self.user_data_dir = Path(user_data_dir) if user_data_dir is not None else None
+        self.utterance_audio_dir = (
+            Path(utterance_audio_dir) if utterance_audio_dir is not None else None
+        )
         self._last_utterance: _LastUtterance | None = None
         # 訂正の記録・音声・辞書への書き込みと辞書の読み直しを1件ずつ行うためのロック。
         self._corrections_lock = threading.Lock()
@@ -1593,7 +1598,7 @@ class RecognitionEngine:
             self._finalize_session(session)
 
     def _finalize_session(self, session: _Session) -> None:
-        """seq順に結合し、必要なら整形・検査して履歴とresultを出力する。"""
+        """seq順に結合して整形・検査し、resultの出力後に音声と履歴を保存する。"""
         with self._state_lock:
             if session.cancelled or self._sessions.get(session.session_id) is not session:
                 return
@@ -1663,6 +1668,7 @@ class RecognitionEngine:
             )
             format_latency = time.perf_counter() - format_started
         asr_latency = max(0.0, asr_done_at - finish_at)
+        timestamp = datetime.now().astimezone()
 
         with self._state_lock:
             if session.cancelled or self._sessions.get(session.session_id) is not session:
@@ -1694,28 +1700,7 @@ class RecognitionEngine:
                 "total_latency_s": max(0.0, time.perf_counter() - finish_at),
                 "timings": timings_payload,
             }
-            try:
-                self._append_history(
-                    {
-                        "raw_text": raw_text,
-                        "text": formatted_text,
-                        "format_ok": format_ok,
-                        "asr_latency_s": event["asr_latency_s"],
-                        "format_latency_s": event["format_latency_s"],
-                        "total_latency_s": event["total_latency_s"],
-                        "timings": event["timings"],
-                        "app_name": session.app_name,
-                    }
-                )
-            except OSError as error:
-                logger.exception("履歴を書けません: %s", self.history_path)
-                session.cancelled = True
-                del self._sessions[session.session_id]
-                self._write_event(
-                    {"type": "error", "session_id": session.session_id, "message": f"履歴を書けない: {error}"}
-                )
-                return
-            self._last_utterance = _LastUtterance(
+            last_utterance = _LastUtterance(
                 session_id=session.session_id,
                 raw_text=raw_text,
                 # 1回目の文が無い区間（再認識しなかった区間）は、最終の文が1回目の文と同じ。
@@ -1734,8 +1719,47 @@ class RecognitionEngine:
                 screen_text=session.screen_text,
                 wav_paths=tuple(session.wav_paths[seq] for seq in sorted(session.wav_paths)),
             )
+            self._last_utterance = last_utterance
             self._write_event(event)
             del self._sessions[session.session_id]
+
+        audio_path = self._save_utterance_audio(timestamp, last_utterance)
+        try:
+            self._append_history(
+                {
+                    "raw_text": raw_text,
+                    "text": formatted_text,
+                    "format_ok": format_ok,
+                    "asr_latency_s": event["asr_latency_s"],
+                    "format_latency_s": event["format_latency_s"],
+                    "total_latency_s": event["total_latency_s"],
+                    "timings": event["timings"],
+                    "app_name": session.app_name,
+                    "timestamp": timestamp.isoformat(timespec="seconds"),
+                    "session_id": session.session_id,
+                    "audio_path": audio_path,
+                    "asr_primary_first_pass": last_utterance.first_pass_text,
+                    "asr_aux": last_utterance.aux_text,
+                    "candidates": list(last_utterance.candidates),
+                }
+            )
+        except OSError:
+            # resultを送った後なので、履歴の書き込み失敗はstderrへ記録して次の発話を続ける。
+            logger.exception("履歴を書けません: %s", self.history_path)
+
+    def _save_utterance_audio(self, timestamp: datetime, utterance: _LastUtterance) -> str | None:
+        """音声保存でresultの返却を遅らせないため、送信後に区間WAVを結合して履歴用の相対パスを返す。"""
+        if self.utterance_audio_dir is None:
+            return None
+        audio_file = self.utterance_audio_dir / correction_audio_name(timestamp, utterance.session_id)
+        try:
+            prepare_private_dir(audio_file.parent)
+            concatenate_wavs(utterance.wav_paths, audio_file)
+            user_data_dir = self.user_data_dir or Path("data/user")
+            return Path(os.path.relpath(audio_file, user_data_dir)).as_posix()
+        except Exception:
+            logger.warning("発話の音声を保存できませんでした: session=%s", utterance.session_id, exc_info=True)
+            return None
 
     def _assemble_format_inputs(
         self,

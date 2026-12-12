@@ -27,6 +27,8 @@ CORRECTION_AUDIO_SAMPLE_WIDTH = 2
 # 訂正の記録、音声、本人用の辞書の`data/user/`内での名前。
 CORRECTIONS_FILE_NAME = "corrections.jsonl"
 CORRECTIONS_AUDIO_DIR_NAME = "corrections_audio"
+# Quick Fixでの訂正有無に関係なく、resultを返した発話の音声を置くディレクトリ。
+UTTERANCES_AUDIO_DIR_NAME = "utterances_audio"
 USER_GLOSSARY_FILE_NAME = "glossary.jsonl"
 # 音声のファイル名に使えない文字。session_idに`/`などが入っても保存先の外へ書かないようにする。
 _UNSAFE_FILE_NAME_CHARACTER = re.compile(r"[^A-Za-z0-9._-]")

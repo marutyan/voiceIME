@@ -104,7 +104,8 @@ Swift製のアプリ（起動キー、録音、区切り、貼り付けを担う
 
 - 置き場所：`~/Library/Application Support/voiceIME/`
 - 本人用の用語集：この置き場所か、リポジトリの`data/user/`に`glossary.jsonl`を置く。書き方は[記入例](../data/user/glossary.example.jsonl)を参照。
-- 履歴：`history.jsonl`（整形前の文、整形後の文、遅延、宛先のアプリ名）。ファイルの権限は本人だけが読み書きできる`0600`とする。
+- 履歴：`history.jsonl`（整形前の文、整形後の文、遅延、宛先のアプリ名に加え、`timestamp`（ISO 8601、ローカル時刻のオフセット付き）、`session_id`、`audio_path`（`data/user/`からの相対パス。音声を保存しない、または保存に失敗した場合は`null`）、`asr_primary_first_pass`、`asr_aux`、`candidates`を記録する）。`asr_primary_first_pass`、`asr_aux`、`candidates`は訂正の記録と同じ値を使う。画面の文字は履歴へ保存しない。ファイルの権限は本人だけが読み書きできる`0600`とする。
+- 発話の音声：`data/user/utterances_audio/<YYYYmmddTHHMMSS>-<session_id>.wav`。結果を返した発話だけを保存し、区間WAVを`seq`順に1本へつなぐ（16kHz、モノラル、16bit）。ディレクトリの権限は`0700`、ファイルの権限は`0600`。アプリ起動時（`--history`を指定しない場合）の既定の保存先で、`--utterance-audio-dir <DIR>`で変更できる。`--utterance-audio-dir none`を指定すると保存しない。評価スクリプトなどが`--history`を指定して起動する場合は、音声を本人用フォルダへ混ぜないため既定で保存しない。
 - 訂正の記録：リポジトリの`data/user/corrections.jsonl`（gitの管理外、権限`0600`）。訂正を確定するたびに1行を書く。項目は`timestamp`（ISO 8601、ローカル時刻のオフセット付き）、`session_id`、`audio_path`（`data/user/`からの相対パス。無ければ`null`）、`asr_primary`（`raw_text`）、`asr_primary_first_pass`、`asr_aux`、`candidates`、`screen_text`、`model_output`（直す前の`text`）、`user_corrected`、`format_ok`、`added_to_glossary`、`app_name`、`formatter`（整形モデルの名前）、`glossary_files`（読み込んでいる辞書ファイルの一覧）、`replacement`（アプリが送った置き換えの結果。無ければ`null`）。
 - 訂正の音声：`data/user/corrections_audio/<YYYYmmddTHHMMSS>-<session_id>.wav`。直前の発話の区間WAVを`seq`順に1本へつないだもの（16kHz、モノラル、16bit）。ディレクトリの権限は`0700`。
 - 訂正で足した語：`data/user/glossary.jsonl`へ1行ずつ`{"surface": …, "readings": […]}`で追記する。既存の行は書き換えない。
