@@ -1127,6 +1127,22 @@ class RecognitionEngine:
         recent = self._recent_utterances.setdefault(app_name, deque(maxlen=max_utterances))
         recent.append((self._clock(), text))
 
+    def _replace_remembered_text(self, app_name: str | None, old_text: str, new_text: str) -> None:
+        """Quick Fixで直した発話の文を、覚えている直前の発話の中で直した後の文に差し替える。
+
+        誤った出力が次の発話の文脈に残ると、整形が同じ誤りを繰り返す（訂正74件の評価で、DeiTやBun通が
+        次の言い直しにも出た）。直した後の文なら正しい用語の手がかりになる。
+        """
+        with self._state_lock:
+            recent = self._recent_utterances.get(app_name) if app_name is not None else None
+            if not recent:
+                return
+            for index in range(len(recent) - 1, -1, -1):
+                returned_at, text = recent[index]
+                if text == old_text:
+                    recent[index] = (returned_at, new_text)
+                    return
+
     def _request_prewarm(self, session: _Session | None = None) -> None:
         """最後のモデル使用から間が空いていれば、次の音声入力に備えて読み戻しを一つだけ積む。"""
         with self._state_lock:
@@ -1287,6 +1303,7 @@ class RecognitionEngine:
                     request_id, last, corrected_text, additions,
                     replacement if isinstance(replacement, dict) else None,
                 )
+                self._replace_remembered_text(last.app_name, last.text, corrected_text)
         except Exception as error:
             if not isinstance(error, ValueError):
                 logger.exception("訂正の命令を処理できませんでした")

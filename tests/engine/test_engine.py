@@ -3329,3 +3329,14 @@ def test_engine_passes_dynamic_screen_terms_to_formatter_only(tmp_path) -> None:
     assert "fric" in formatter_surfaces
     assert "PyTorch" in formatter_surfaces
     assert formatter_surfaces.index("fric") < formatter_surfaces.index("PyTorch")
+
+
+def test_quick_fix_replaces_remembered_text_for_next_context(tmp_path):
+    """Quick Fixで直した発話は、次の発話の文脈に直した後の文で入る（誤った出力を引き継がない）。"""
+    engine = make_engine(tmp_path, formatter_context=2, enable_prewarm=False)
+    engine._remember_utterance_text("Slack", "DeiTを回した。")
+    engine._remember_utterance_text("Slack", "次の文。")
+    engine._replace_remembered_text("Slack", "DeiTを回した。", "DETRを回した。")
+    engine._replace_remembered_text("Herdr", "次の文。", "別のアプリの文。")
+
+    assert engine._recent_texts_for("Slack", 2) == ["次の文。", "DETRを回した。"]
