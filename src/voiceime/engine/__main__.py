@@ -141,6 +141,18 @@ def _arguments() -> argparse.Namespace:
         help="英字略語と数字を含む用語の一字読みを用語集へ補う",
     )
     parser.add_argument(
+        "--context-utterances",
+        type=int,
+        default=3,
+        help="同じアプリへの直近の発話を何件まで文脈に使い、その中の辞書の語を優先するか（0で使わない）",
+    )
+    parser.add_argument(
+        "--context-minutes",
+        type=float,
+        default=10.0,
+        help="文脈に使う直近の発話の経過時間の上限（分）",
+    )
+    parser.add_argument(
         "--speculate",
         action=argparse.BooleanOptionalAction,
         default=True,
@@ -153,6 +165,10 @@ def _arguments() -> argparse.Namespace:
         help="しばらく使わなかった後の復帰または録音開始で、モデルのメモリを読み戻す（--no-prewarmで無効）",
     )
     args = parser.parse_args()
+    if args.context_utterances < 0:
+        parser.error("--context-utterancesは0以上で指定してください")
+    if args.context_minutes < 0:
+        parser.error("--context-minutesは0以上で指定してください")
     history_was_specified = args.history is not None
     if args.history is None:
         args.history = DEFAULT_HISTORY
@@ -242,6 +258,8 @@ def main() -> None:
             fuzzy_alt_readings=args.glossary_fuzzy_alt_readings,
             enable_speculation=args.speculate,
             enable_prewarm=args.prewarm,
+            context_utterances=args.context_utterances,
+            context_minutes=args.context_minutes,
             glossary_files=glossary_files,
             glossary_loader=lambda: _load_glossary(args),
             user_data_dir=USER_DATA_DIR,

@@ -61,6 +61,10 @@ ASR_GLOSSARY_MAX_TERMS = 16
 ASR_GLOSSARY_MAX_CHARS = 240
 # startで受け取る画面文字列を、プロトコルの最大4,000字に切り詰める。
 SCREEN_TEXT_MAX_CHARS = 4000
+# startで受け取る文脈の文（カーソルより前の文など）の上限。超えた分はカーソルに近い末尾を残す。
+CONTEXT_TEXT_MAX_CHARS = 4000
+# 文脈（context_textと同じアプリの直前の発話）から優先する語の上限。画面の語より後ろに足すので、候補の一覧を押し流さない数にする。
+CONTEXT_GLOSSARY_MAX_TERMS = 8
 # 前回のモデル使用からこの秒数以上たった復帰時または録音開始時に、モデルのメモリを読み戻す。macOS は使っていない間に
 # モデルのメモリを圧縮・スワップへ追い出し、読み戻しに数秒かかる（20時間置いた後の1回目で全段が約10倍遅くなった）。
 PREWARM_IDLE_S = 60.0
@@ -102,6 +106,8 @@ class _Session:
     screen_text: str = ""
     screen_glossary: list[GlossaryEntry] = field(default_factory=list)
     dynamic_screen_glossary: list[GlossaryEntry] = field(default_factory=list)
+    # context_textと同じアプリの直前の発話から選んだ語（screen_glossaryと重ならない）。履歴のcontext_termsにも使う。
+    context_glossary: list[GlossaryEntry] = field(default_factory=list)
     seen_seq: set[int] = field(default_factory=set)
     texts: dict[int, str] = field(default_factory=dict)
     selection_texts: dict[int, str] = field(default_factory=dict)
@@ -132,6 +138,11 @@ class _Session:
     prewarm_timings: dict[str, float] = field(default_factory=dict)
     # 区間番号ごとに受け取った一時WAVのパス。直前の発話の訂正で音声を保存するために覚えておく。
     wav_paths: dict[int, Path] = field(default_factory=dict)
+
+    @property
+    def priority_glossary(self) -> list[GlossaryEntry]:
+        """ASRのヒントと整形の候補で優先する登録済みの語を、画面の語、文脈の語の順で返す。"""
+        return [*self.screen_glossary, *self.context_glossary]
 
 
 @dataclass(frozen=True)
@@ -811,6 +822,8 @@ class RecognitionEngine:
         glossary_loader: Callable[[], tuple[list[GlossaryEntry], list[Path]]] | None = None,
         user_data_dir: str | Path | None = None,
         utterance_audio_dir: str | Path | None = None,
+        context_utterances: int = 3,
+        context_minutes: float = 10.0,
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -820,6 +833,7 @@ class RecognitionEngine:
         辞書とファイルの一覧を返す関数、`user_data_dir`は訂正の記録・音声・本人用の辞書の保存先（`data/user/`）、
         `utterance_audio_dir`は結果を返した発話の音声の保存先（`None`なら保存しない）。
         訂正の保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
+        `context_utterances`と`context_minutes`は、同じアプリの直前の発話を文脈に使う件数と経過分数の上限（件数0で使わない）。
         """
         if formatter_kind not in {"rules", "none", "model"}:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
@@ -880,6 +894,15 @@ class RecognitionEngine:
             Path(utterance_audio_dir) if utterance_audio_dir is not None else None
         )
         self._last_utterance: _LastUtterance | None = None
+        if context_utterances < 0:
+            raise ValueError(f"context_utterancesは0以上: {context_utterances}")
+        if context_minutes < 0:
+            raise ValueError(f"context_minutesは0以上: {context_minutes}")
+        # 次の発話の文脈に使う直前の発話の件数と、使える経過時間（分）の上限。
+        self.context_utterances = context_utterances
+        self.context_minutes = context_minutes
+        # アプリ名ごとの直近の発話（結果を返した時刻のclockの値と整形後の文）。メモリだけに置き、保存しない。
+        self._recent_utterances: dict[str, deque[tuple[float, str]]] = {}
         # 訂正の記録・音声・辞書への書き込みと辞書の読み直しを1件ずつ行うためのロック。
         self._corrections_lock = threading.Lock()
         self._prepare_history()
@@ -1006,7 +1029,14 @@ class RecognitionEngine:
         screen_text = screen_text[:SCREEN_TEXT_MAX_CHARS]
         screen_glossary = select_screen_glossary(screen_text, self.glossary)
         dynamic_screen_glossary = extract_screen_dynamic_glossary(screen_text, self.glossary)
+        context_text = message.get("context_text")
+        if not isinstance(context_text, str):
+            context_text = ""
+        context_text = context_text[-CONTEXT_TEXT_MAX_CHARS:]
         with self._state_lock:
+            context_glossary = self._select_context_glossary(
+                context_text, self._recent_texts_for(app_name), screen_glossary
+            )
             previous = self._sessions.get(session_id)
             if previous is not None:
                 previous.cancelled = True
@@ -1020,8 +1050,53 @@ class RecognitionEngine:
                 screen_text=screen_text,
                 screen_glossary=screen_glossary,
                 dynamic_screen_glossary=dynamic_screen_glossary,
+                context_glossary=context_glossary,
             )
             self._request_prewarm(session)
+
+    def _recent_texts_for(self, app_name: str | None) -> list[str]:
+        """同じアプリへ返した直近の発話の文を、新しい順に、件数と経過時間の範囲内だけ返す。"""
+        if app_name is None or self.context_utterances == 0:
+            return []
+        now = self._clock()
+        recent = self._recent_utterances.get(app_name, ())
+        return [
+            text
+            for returned_at, text in reversed(recent)
+            if now - returned_at <= self.context_minutes * 60.0
+        ]
+
+    def _select_context_glossary(
+        self,
+        context_text: str,
+        recent_texts: list[str],
+        screen_glossary: list[GlossaryEntry],
+    ) -> list[GlossaryEntry]:
+        """文脈の文に現れた登録済みの語を、画面の語と重ならないよう上限まで選ぶ。
+
+        `context_text`を先に、続けて直前の発話を新しい順に見て、新しい文脈の語ほど前に置く。
+        語の見つけ方は画面の文字と同じ`select_screen_glossary`の規則に揃える。
+        """
+        selected: list[GlossaryEntry] = []
+        for text in (context_text, *recent_texts):
+            if not text:
+                continue
+            for entry in select_screen_glossary(text, self.glossary):
+                if entry in screen_glossary or entry in selected:
+                    continue
+                selected.append(entry)
+                if len(selected) >= CONTEXT_GLOSSARY_MAX_TERMS:
+                    return selected
+        return selected
+
+    def _remember_utterance_text(self, app_name: str | None, text: str) -> None:
+        """結果を返した発話の文を、次の発話の文脈に使うためアプリごとにメモリへ覚える。"""
+        if app_name is None or self.context_utterances == 0 or not text:
+            return
+        recent = self._recent_utterances.setdefault(
+            app_name, deque(maxlen=self.context_utterances)
+        )
+        recent.append((self._clock(), text))
 
     def _request_prewarm(self, session: _Session | None = None) -> None:
         """最後のモデル使用から間が空いていれば、次の音声入力に備えて読み戻しを一つだけ積む。"""
@@ -1393,7 +1468,7 @@ class RecognitionEngine:
                 audio = self.audio_loader(job.wav_path)
             with redirect_stdout(sys.stderr):
                 transcription, selection_text, first_text, aux_text = self._transcribe_with_hints(
-                    audio, session.glossary, session.screen_glossary, timings=timings
+                    audio, session.glossary, session.priority_glossary, timings=timings
                 )
             if not isinstance(transcription.text, str):
                 raise TypeError("ASRの結果textは文字列ではない")
@@ -1483,7 +1558,7 @@ class RecognitionEngine:
                         glossary_selection_text,
                         formatter_input,
                         session.glossary,
-                        (*session.screen_glossary, *session.dynamic_screen_glossary),
+                        (*session.priority_glossary, *session.dynamic_screen_glossary),
                         self.glossary_index,
                     )
         if format_snapshot is not None:
@@ -1573,7 +1648,7 @@ class RecognitionEngine:
             else:
                 with redirect_stdout(sys.stderr):
                     transcription, selection_text, first_text, aux_text = self._transcribe_with_hints(
-                        audio, session.glossary, session.screen_glossary, timings=timings
+                        audio, session.glossary, session.priority_glossary, timings=timings
                     )
                 if not isinstance(transcription.text, str):
                     raise TypeError("ASRの結果textは文字列ではない")
@@ -1643,7 +1718,7 @@ class RecognitionEngine:
                     )
                 )
             asr_done_at = session.asr_done_at or time.perf_counter()
-            screen_glossary = (*session.screen_glossary, *session.dynamic_screen_glossary)
+            screen_glossary = (*session.priority_glossary, *session.dynamic_screen_glossary)
             spec_format = session.speculative_format
             session.speculative_format = None
             glossary_index = self.glossary_index
@@ -1759,6 +1834,7 @@ class RecognitionEngine:
                 wav_paths=tuple(session.wav_paths[seq] for seq in sorted(session.wav_paths)),
             )
             self._last_utterance = last_utterance
+            self._remember_utterance_text(session.app_name, formatted_text)
             self._write_event(event)
             del self._sessions[session.session_id]
 
@@ -1780,6 +1856,7 @@ class RecognitionEngine:
                     "asr_primary_first_pass": last_utterance.first_pass_text,
                     "asr_aux": last_utterance.aux_text,
                     "candidates": list(last_utterance.candidates),
+                    "context_terms": [entry.surface for entry in session.context_glossary],
                     "speculation_format_miss": speculation_format_miss,
                 }
             )
