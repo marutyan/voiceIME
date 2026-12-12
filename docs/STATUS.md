@@ -711,6 +711,8 @@ Codexの利用上限に達し、Solの依頼が17:37ごろに止まった（再�
 
 ## 2026-12-01〜12-02 のまとめ（04:20）
 
+**既定の構成の更新（12-12・12-13）**：補助ASRを Cohere Transcribe 2.0 Q8_0 に替えた（`docs/experiments/2026-12-12-asr-kanaria-cohere.md`）。整形モデルを **F1013-w33**（F10-keep-soup01 と、直前の文脈の欄を付けて学習した F13-ctx-p05-soup01 の 2：1 の平均。`models/formatter/f1013-w33/mlx-4bit`）に替えた。文脈は渡さない（`--formatter-context` は既定0）。経緯は `docs/experiments/2026-12-13-f13-context.md`。下の記述はその前の構成。
+
 **既定の構成（12-02 22時台から）**：主ASR Haas-ja（Q8_0）、補助ASR Qwen3-ASR 0.6B 8bit、整形 **F1011-w33**（一般の話題で書き換えない例を足した F10-keep-soup01 と、同じ材料で Qwen の欄を付けて学習した F11-simq-soup01 の 2：1 の平均。`models/formatter/f1011-w33/mlx-4bit`。直前の既定は F10-keep-soup01、その前は F578-w10。本人の録音の用語 63/67・40/42・64/66、FLEURS の最終出力 4.67%。12-02 23時から、話し終えて無音が250ms続いた時点で最後の区間の認識を先に始める（推測実行。出力は変わらず、3組目の計測で遅延の中央値が 0.97秒から、200ms 先行で 0.77秒、350ms 先行で 0.64秒）。経緯は `docs/experiments/2026-12-02-f10-keep.md`）、用語一覧の上限48、用語集は `data/text/glossary.jsonl`・`data/text/glossary-cv.jsonl`（深層学習・CVの488語）・`data/user/glossary.jsonl`。
 
 **本人の録音3組の成績（既定 F578-w10）**
