@@ -26,6 +26,9 @@ GLOSSARY_HEADER = "用語集:"
 EMPTY_GLOSSARY = "（なし）"
 # 入力文の見出し。
 INPUT_HEADER = "入力:"
+# 文脈の見出し。同じ入力欄で直前に入力した文などで、話題に合う語の選び分けだけに使い、出力には含めない。
+# 指示文は変えず、この欄は文脈を学習したモデルにだけ渡す（文脈が無い入力は従来と同じプロンプトになる）。
+CONTEXT_HEADER = "直前の文脈（参考。出力に含めない）:"
 
 # 推論モデル（Qwen3系など）の思考出力を止めるため、chat templateへ渡す引数。対応しないtemplateは無視する。
 CHAT_TEMPLATE_KWARGS: dict[str, Any] = {"enable_thinking": False}
@@ -39,6 +42,9 @@ class FormatterInput:
     second_pass: str | None = None
     combined_text: str | None = None
     qwen_hypothesis: str | None = None
+    # 直前の文脈（同じアプリで直前に入力した文や入力欄のカーソルより前の文）。ASRの本文ではないので、
+    # 用語の絞り込みや出力長の計算（`formatter_input_text`など）には使わない。
+    context: str | None = None
 
     def __post_init__(self) -> None:
         if all(text is None for text in (
@@ -108,7 +114,12 @@ def format_glossary(glossary: Sequence[GlossaryEntry]) -> str:
 
 def build_messages(asr_text: str | FormatterInput, glossary: Sequence[GlossaryEntry]) -> list[dict[str, str]]:
     """chat形式のメッセージ（system、user）を作る。"""
-    user = f"{GLOSSARY_HEADER}\n{format_glossary(glossary)}\n\n{INPUT_HEADER}\n{format_input_for_prompt(asr_text)}"
+    context = asr_text.context if isinstance(asr_text, FormatterInput) else None
+    context_section = f"{CONTEXT_HEADER}\n{context}\n\n" if context else ""
+    user = (
+        f"{GLOSSARY_HEADER}\n{format_glossary(glossary)}\n\n"
+        f"{context_section}{INPUT_HEADER}\n{format_input_for_prompt(asr_text)}"
+    )
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
 

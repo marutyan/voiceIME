@@ -1211,3 +1211,19 @@ def test_prompt_draft_lookup_and_speculative_decoding(monkeypatch):
     rep_result = formatter.format("テスト", [])
     assert rep_result.finish_reason == "repetition"
     assert rep_result.generation_tokens < 21
+
+
+def test_context_section_only_when_context_is_given():
+    """文脈は用語集と入力の間に見出し付きで入り、無ければ従来と同じプロンプトになる。ASRの本文には含めない。"""
+    from voiceime.formatter.prompt import build_messages, formatter_input_text
+
+    with_context = FormatterInput(first_pass="でーたをまわす", qwen_hypothesis="データを回す", context="DETRの学習を始めた。")
+    without_context = FormatterInput(first_pass="でーたをまわす", qwen_hypothesis="データを回す")
+    user_with = build_messages(with_context, [])[1]["content"]
+    user_without = build_messages(without_context, [])[1]["content"]
+
+    assert "直前の文脈（参考。出力に含めない）:\nDETRの学習を始めた。\n\n入力:\n" in user_with
+    assert user_with.index("用語集:") < user_with.index("直前の文脈") < user_with.index("入力:")
+    assert "直前の文脈" not in user_without
+    assert user_with.replace("直前の文脈（参考。出力に含めない）:\nDETRの学習を始めた。\n\n", "") == user_without
+    assert "DETR" not in formatter_input_text(with_context)
