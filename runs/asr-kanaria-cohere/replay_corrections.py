@@ -63,10 +63,57 @@ def load_adlib_items() -> list[dict]:
     return items
 
 
+HISTORY = Path.home() / "Library/Application Support/voiceIME/history.jsonl"
+# 訂正の発話の文脈として渡す、同じアプリの直前の発話の件数（エンジンの既定の`--context-utterances`と同じ）。
+CONTEXT_UTTERANCES = 3
+
+
+def history_contexts() -> dict[str, str]:
+    """訂正の発話ごとに、実際の履歴で直前に同じアプリへ入った文（最大3件）をつないだ文脈を作る。
+
+    古い履歴には時刻とsession_idが無いので、訂正の直す前の出力と同じ文・同じアプリの行を履歴から探し、
+    その前の同じアプリの行を新しい順に使う。時間の上限（10分）は確かめられないので掛けない。
+    """
+    history = [json.loads(line) for line in open(HISTORY, encoding="utf-8")]
+    contexts = {}
+    for line in open(REPO / "data/user/corrections.jsonl", encoding="utf-8"):
+        row = json.loads(line)
+        index = next((i for i, h in enumerate(history)
+                      if h.get("text") == row["model_output"] and h.get("app_name") == row.get("app_name")), None)
+        if index is None:
+            continue
+        previous = [h["text"] for h in history[:index] if h.get("app_name") == row.get("app_name") and h.get("text")]
+        contexts[Path(row["audio_path"]).stem] = "\n".join(previous[-CONTEXT_UTTERANCES:])
+    return contexts
+
+
+def run_utterance(proc, item: dict, stderr_path: Path, context_text: str | None) -> dict:
+    """1発話を送り、resultを返す。本人録音はアプリ名を付けてエンジンの直前の発話の記憶を使えるようにし、
+    訂正は記憶を使わず（アプリ名なし）、履歴から作った文脈を`context_text`で渡す。"""
+    start = {"type": "start", "session_id": item["id"]}
+    if item["set"] == "corrections":
+        if context_text:
+            start["context_text"] = context_text
+    else:
+        start["app"] = {"name": f"eval-{item['set']}"}
+    BENCH["_send"](proc, start)
+    BENCH["_send"](proc, {"type": "segment", "session_id": item["id"], "seq": 0, "wav_path": str(item["wav"])})
+    BENCH["_send"](proc, {"type": "finish", "session_id": item["id"], "mode": "formatted"})
+    while True:
+        event = BENCH["_read_event"](proc, stderr_path)
+        if event.get("type") == "partial":
+            continue
+        if event.get("type") == "result" and event.get("session_id") == item["id"]:
+            return event
+        raise RuntimeError(f"想定外のイベント：{event}")
+
+
 def main() -> None:
     """全発話を1件ずつエンジンへ送り、整形後の文と遅延を書き出す。"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--label", required=True)
+    parser.add_argument("--history-context", action="store_true",
+                        help="訂正の発話に、実際の履歴の直前の発話を文脈として渡す")
     parser.add_argument("--adlib", action="store_true", help="公開ベンチマークADLIBの音声を使う（出力は`e2e-adlib-<label>`）")
     parser.add_argument("engine_args", nargs="*", help="エンジンへ足す引数（既定からの差分だけ）")
     args = parser.parse_args()
@@ -88,9 +135,11 @@ def main() -> None:
             raise RuntimeError(f"ready前に想定外のイベント：{ready}")
         for i in range(2):
             BENCH["_run_utterance"](proc, f"warmup-{i}", items[0]["wav"], stderr_path)
+        contexts = history_contexts() if args.history_context else {}
         for item in items:
-            result = BENCH["_run_utterance"](proc, item["id"], item["wav"], stderr_path)
+            result = run_utterance(proc, item, stderr_path, contexts.get(item["id"]))
             row = {**item, "wav": str(item["wav"]), "label": args.label, "output": result["text"],
+                   "context_text": contexts.get(item["id"]),
                    "raw": result["raw_text"], "total_latency_s": result["total_latency_s"]}
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
         BENCH["_send"](proc, {"type": "shutdown"})

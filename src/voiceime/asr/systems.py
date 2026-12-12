@@ -121,6 +121,10 @@ MODELS.update(
         )
     }
 )
+# 同じ2.1BのQ4_K（線形層とembeddingを4bit）。Q8_0より速い代わりに出力が少し変わりうる（2026-12-12、比較用）。
+MODELS["cohere-transcribe-2.0-speechcpp-q4_k"] = ModelSpec(
+    "speechcpp-0.17", f"{LOCAL_MODEL_DIR}/cohere-transcribe-2.0-gguf/cohere-transcribe-2.1B-v2.0-Q4_K.gguf", option="ja"
+)
 
 
 def asr_hint_format(spec: ModelSpec) -> str:

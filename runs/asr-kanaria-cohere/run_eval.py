@@ -33,25 +33,18 @@ SPEECH_SYSTEMS: dict[str, tuple[Path, str, dict]] = {
     # Cohereの重みは計測の後に`models/asr/cohere-transcribe-2.0-gguf/`へ移した（エンジンの既定と同じ場所）。
     "cohere2-ja": (SPEECH_017, str(REPO / "models/asr/cohere-transcribe-2.0-gguf/cohere-transcribe-2.1B-v2.0-Q8_0.gguf"),
                    {"language": "ja"}),
+    "cohere2-q4k-ja": (SPEECH_017, str(REPO / "models/asr/cohere-transcribe-2.0-gguf/cohere-transcribe-2.1B-v2.0-Q4_K.gguf"),
+                       {"language": "ja"}),
     "cohere2-nano-ja": (SPEECH_017, str(REPO / "models/asr/cohere-transcribe-2.0-gguf/cohere-transcribe-456M-v2.0-Q8_0.gguf"),
                         {"language": "ja"}),
 }
 
 
 class OptionWorker(SpeechCppWorkerTranscriber):
-    """実行ファイルと、要求ごとのオプション（`decoding`、`language`）を指定できるworker。"""
+    """実行ファイルと、要求ごとのオプション（`decoding`、`language`）を名前の一覧から指定するworker。"""
 
     def __init__(self, cli: Path, model: str, options: dict) -> None:
-        import voiceime.asr.speechcpp_backend as backend
-
-        backend.SPEECH_CLI = cli
-        super().__init__(model)
-        self.options = options
-
-    def _send(self, message: dict) -> None:
-        if message.get("type") == "transcribe":
-            message = {**message, **self.options}
-        super()._send(message)
+        super().__init__(model, cli=cli, request_options=options)
 
 
 def load_items() -> list[dict]:
