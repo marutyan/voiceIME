@@ -108,6 +108,7 @@ def make_engine(
     glossary_files: Iterable[Path] = (),
     glossary_loader=None,
     user_data_dir: Path | None = None,
+    utterance_audio_dir: Path | None = None,
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -134,6 +135,7 @@ def make_engine(
         glossary_files=glossary_files,
         glossary_loader=glossary_loader,
         user_data_dir=user_data_dir,
+        utterance_audio_dir=utterance_audio_dir,
     )
 
 
@@ -230,6 +232,36 @@ def test_raw_mode_skips_formatter_and_records_history_permissions(tmp_path):
         "all_segments.audio_load", "all_segments.asr_first_pass", "finalize.segment_join"
     }
     assert history["timings"] == result["timings"]
+
+
+def test_utterance_audio_save_failure_keeps_result_and_records_null_path(tmp_path, caplog):
+    """元WAVを読めず発話音声を保存できない場合も、認識結果を返して履歴へnullを残す。"""
+    user_dir = tmp_path / "user"
+    engine = make_engine(
+        tmp_path,
+        transcriber=FakeTranscriber({0: "認識は続く"}),
+        audio_loader=lambda _path: np.array([0], dtype=np.float32),
+        user_data_dir=user_dir,
+        utterance_audio_dir=user_dir / "utterances_audio",
+    )
+
+    with caplog.at_level(logging.WARNING, logger="voiceime.engine"):
+        events, _ = run_messages(
+            engine,
+            [
+                {"type": "start", "session_id": "s1"},
+                {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": str(tmp_path / "missing.wav")},
+                {"type": "finish", "session_id": "s1", "mode": "raw"},
+                {"type": "shutdown"},
+            ],
+        )
+
+    result = next(event for event in events if event["type"] == "result")
+    history = json.loads((tmp_path / "history.jsonl").read_text(encoding="utf-8"))
+    assert result["raw_text"] == "認識は続く"
+    assert not any(event["type"] == "error" for event in events)
+    assert history["audio_path"] is None
+    assert "発話の音声を保存できませんでした" in caplog.text
 
 
 def test_start_stores_at_most_4000_screen_characters(tmp_path):
@@ -798,9 +830,9 @@ def test_static_and_none_hint_modes_control_asr_calls(tmp_path):
     assert none_asr.calls == [None, None]
 
 
-def test_cli_defaults_asr_hint_mode_to_two_pass(monkeypatch):
-    """CLIは指定がなければtwo-passを選び、既存のHaas名も受け付ける。"""
-    from voiceime.engine.__main__ import _arguments
+def test_cli_defaults_asr_hint_mode_to_two_pass(tmp_path, monkeypatch):
+    """CLIは指定がなければtwo-passを選び、発話音声は履歴引数に応じて保存する。"""
+    from voiceime.engine import __main__ as engine_main
 
     monkeypatch.setattr(
         "sys.argv",
@@ -817,13 +849,40 @@ def test_cli_defaults_asr_hint_mode_to_two_pass(monkeypatch):
         ],
     )
 
-    args = _arguments()
+    args = engine_main._arguments()
     assert args.asr_hint_mode == "two-pass"
+    assert args.utterance_audio_dir is None
     assert args.exclude_terms is None
     # 用語選択の規則は、指定しなければ従来の規則（完全一致の追加読み、しきい値75）のまま。
     assert args.glossary_alt_readings is None
     assert args.glossary_fuzzy_alt_readings is False
     assert args.glossary_min_score == DEFAULT_MIN_SCORE
+
+    default_history = tmp_path / "app-support" / "history.jsonl"
+    default_audio = tmp_path / "user" / "utterances_audio"
+    monkeypatch.setattr(engine_main, "DEFAULT_HISTORY", default_history)
+    monkeypatch.setattr(engine_main, "DEFAULT_UTTERANCE_AUDIO_DIR", default_audio)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["voiceime.engine", "--formatter", "rules", "--glossary", "glossary.jsonl"],
+    )
+    app_args = engine_main._arguments()
+    assert app_args.history == default_history
+    assert app_args.utterance_audio_dir == default_audio
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "voiceime.engine",
+            "--formatter",
+            "rules",
+            "--glossary",
+            "glossary.jsonl",
+            "--utterance-audio-dir",
+            "none",
+        ],
+    )
+    assert engine_main._arguments().utterance_audio_dir is None
 
 
 def test_selection_rule_options_reach_formatter_list_and_asr_hints(tmp_path):
@@ -1380,6 +1439,13 @@ def test_engine_cli_aux_asr_option_can_be_disabled_and_wires_transcriber(tmp_pat
         ],
     )
     assert engine_main._arguments().aux_asr == "qwen3-asr-0.6b-8bit"
+    test_user_dir = tmp_path / "user"
+    monkeypatch.setattr(engine_main, "USER_DATA_DIR", test_user_dir)
+    monkeypatch.setattr(
+        engine_main,
+        "DEFAULT_UTTERANCE_AUDIO_DIR",
+        test_user_dir / "utterances_audio",
+    )
 
     requests = [
         {"type": "start", "session_id": "s1"},
@@ -1403,6 +1469,9 @@ def test_engine_cli_aux_asr_option_can_be_disabled_and_wires_transcriber(tmp_pat
     assert [[e.surface for e in call] for call in formatter.glossary_calls] == [[], ["Horovod"]]
     assert result["raw_text"] == "分散学習にこれを使う"
     assert result["text"] == "分散学習にHorovodを使う。"
+    history = json.loads(history_path.read_text(encoding="utf-8"))
+    assert history["audio_path"] is None
+    assert not (test_user_dir / "utterances_audio").exists()
 
 
 def test_formatter_input_d_requires_aux_transcriber(tmp_path) -> None:
@@ -2587,7 +2656,7 @@ def test_correction_suggestions_follow_diff_rules() -> None:
 
 
 def _correction_engine(tmp_path: Path) -> tuple[RecognitionEngine, FakeFormatter, Path, list[Path]]:
-    """訂正の試験用に、two-passと補助ASRと整形を通す偽のエンジンと、辞書の読み直し・保存先を組み立てる。"""
+    """訂正と発話音声の試験用に、偽のエンジンと辞書・音声の保存先を組み立てる。"""
     base_glossary = tmp_path / "base.jsonl"
     base_glossary.write_text(
         json.dumps({"surface": "PyTorch", "readings": ["パイトーチ"]}, ensure_ascii=False) + "\n",
@@ -2618,6 +2687,7 @@ def _correction_engine(tmp_path: Path) -> tuple[RecognitionEngine, FakeFormatter
         glossary_files=files,
         glossary_loader=load,
         user_data_dir=user_dir,
+        utterance_audio_dir=user_dir / "utterances_audio",
     )
     return engine, formatter, user_dir, wav_paths
 
@@ -2631,6 +2701,63 @@ def _utterance_then(engine: RecognitionEngine, wav_paths: list[Path], correction
     engine._jobs.join()
     yield from corrections
     yield {"type": "shutdown"}
+
+
+def test_finalized_utterance_audio_is_saved_after_result_with_history_details(tmp_path, monkeypatch) -> None:
+    """result出力後に区間WAVをseq順で結合し、権限と履歴の詳細を記録する。"""
+    import re
+    import struct
+    import wave
+
+    import voiceime.engine as engine_module
+
+    engine, _, user_dir, wav_paths = _correction_engine(tmp_path)
+    original_concatenate_wavs = engine_module.concatenate_wavs
+
+    def concatenate_after_result(paths: tuple[Path, ...], output_path: Path) -> None:
+        """発話イベントが標準出力へ出たことを確認してから区間WAVを結合する。"""
+        assert engine._output is not None
+        assert any(
+            json.loads(line)["type"] == "result"
+            for line in engine._output.getvalue().splitlines()
+        )
+        original_concatenate_wavs(paths, output_path)
+
+    monkeypatch.setattr(engine_module, "concatenate_wavs", concatenate_after_result)
+
+    def requests():
+        """seq=1を先に届け、結合音声がseq順になることを確かめる。"""
+        yield {"type": "start", "session_id": "s-0007", "app": {"name": "Slack"}, "screen_text": "画面の文字"}
+        yield {"type": "segment", "session_id": "s-0007", "seq": 1, "wav_path": str(wav_paths[1])}
+        yield {"type": "segment", "session_id": "s-0007", "seq": 0, "wav_path": str(wav_paths[0])}
+        yield {"type": "finish", "session_id": "s-0007", "mode": "formatted"}
+        yield {"type": "shutdown"}
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+    history = json.loads(engine.history_path.read_text(encoding="utf-8"))
+    assert result["raw_text"] == history["raw_text"] == "PyTorchでクイズを試す"
+    assert history["text"] == "PyTorchでクイズを試す。"
+    assert history["format_ok"] is True
+    assert history["session_id"] == "s-0007"
+    assert re.fullmatch(r"utterances_audio/\d{8}T\d{6}-s-0007\.wav", history["audio_path"])
+    assert history["asr_primary_first_pass"] == "パイトーチでクイズを試す"
+    assert history["asr_aux"] == "パイトーチでQwenを試す"
+    assert history["candidates"] == ["PyTorch"]
+    assert history["app_name"] == "Slack"
+    assert "screen_text" not in history
+    from datetime import datetime
+
+    assert datetime.fromisoformat(history["timestamp"]).utcoffset() is not None
+
+    audio_path = user_dir / history["audio_path"]
+    assert stat.S_IMODE(audio_path.parent.stat().st_mode) == 0o700
+    assert stat.S_IMODE(audio_path.stat().st_mode) == 0o600
+    with wave.open(str(audio_path), "rb") as audio:
+        assert (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) == (16000, 1, 2)
+        assert audio.getnframes() == 150
+        samples = struct.unpack("<150h", audio.readframes(150))
+    assert samples == tuple([1] * 100 + [2] * 50)
 
 
 def test_correction_commit_saves_record_audio_glossary_and_reloads(tmp_path) -> None:
@@ -2673,6 +2800,9 @@ def test_correction_commit_saves_record_audio_glossary_and_reloads(tmp_path) -> 
 
     # 記録の行：項目と値。
     record = json.loads(record_path.read_text(encoding="utf-8"))
+    history = json.loads(engine.history_path.read_text(encoding="utf-8"))
+    for key in ("session_id", "asr_primary_first_pass", "asr_aux", "candidates"):
+        assert history[key] == record[key]
     audio_path = Path(saved["audio_path"])
     assert audio_path.parent == user_dir / "corrections_audio"
     assert audio_path.name.endswith("-s-0007.wav")
@@ -2734,8 +2864,8 @@ def test_correction_commit_saves_record_audio_glossary_and_reloads(tmp_path) -> 
         ),
     ],
 )
-def test_correction_commit_rejects_invalid_requests_without_writing(tmp_path, correction, expected_message) -> None:
-    """直前の発話と違うsession_id、空の文、カタカナでない読みではerrorを返し、何も保存しない。"""
+def test_correction_commit_rejects_invalid_requests_without_correction_data(tmp_path, correction, expected_message) -> None:
+    """訂正内容が不正でも発話音声だけを残し、訂正の記録や辞書は書かない。"""
     engine, _, user_dir, wav_paths = _correction_engine(tmp_path)
     message = {"type": "correction_commit", "request_id": "q-0003", "glossary_additions": [], **correction}
     events, _ = run_messages(engine, _utterance_then(engine, wav_paths, [message]))
@@ -2744,7 +2874,9 @@ def test_correction_commit_rejects_invalid_requests_without_writing(tmp_path, co
     assert error["type"] == "error"
     assert error["request_id"] == "q-0003"
     assert expected_message in error["message"]
-    assert not user_dir.exists()
+    assert len(list((user_dir / "utterances_audio").glob("*.wav"))) == 1
+    assert not (user_dir / "corrections.jsonl").exists()
+    assert not (user_dir / "glossary.jsonl").exists()
     assert "Qwen" not in [entry.surface for entry in engine.glossary]
 
 

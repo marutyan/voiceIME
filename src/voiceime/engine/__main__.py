@@ -10,6 +10,7 @@ from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
+from voiceime.engine.corrections import UTTERANCES_AUDIO_DIR_NAME
 from voiceime.formatter.glossary import DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary, load_term_list
 
 
@@ -37,6 +38,9 @@ DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
 DEFAULT_EXCLUDED_TERMS = REPO_ROOT / "data" / "text" / "glossary-default-excluded.txt"
 # 本人用の辞書と、直前の出力の訂正の記録・音声を置く場所（gitの管理外）。
 USER_DATA_DIR = REPO_ROOT / "data" / "user"
+# 評価スクリプトは履歴を別の場所へ向けて起動するため、その音声が本人用フォルダへ混ざらないよう、
+# 発話音声は`--history`を指定しないアプリ起動時だけ本人用フォルダへ保存する。
+DEFAULT_UTTERANCE_AUDIO_DIR = USER_DATA_DIR / UTTERANCES_AUDIO_DIR_NAME
 
 
 def _default_glossaries() -> list[Path]:
@@ -112,7 +116,13 @@ def _arguments() -> argparse.Namespace:
         default=DEFAULT_MIN_SCORE,
         help="用語選択の一致率（0〜100）の下限。整形の一覧とASRのヒントの両方に効く",
     )
-    parser.add_argument("--history", default=DEFAULT_HISTORY, type=Path, help="履歴を書き足すJSONL")
+    parser.add_argument("--history", default=None, type=Path, help="履歴を書き足すJSONL")
+    parser.add_argument(
+        "--utterance-audio-dir",
+        default=None,
+        metavar="DIR",
+        help="発話音声の保存先。noneで保存しない（--history指定時は省略すると保存しない）",
+    )
     parser.add_argument(
         "--asr-hint-mode",
         choices=("none", "static", "two-pass"),
@@ -143,6 +153,15 @@ def _arguments() -> argparse.Namespace:
         help="しばらく使わなかった後の復帰または録音開始で、モデルのメモリを読み戻す（--no-prewarmで無効）",
     )
     args = parser.parse_args()
+    history_was_specified = args.history is not None
+    if args.history is None:
+        args.history = DEFAULT_HISTORY
+    if args.utterance_audio_dir is None:
+        args.utterance_audio_dir = None if history_was_specified else DEFAULT_UTTERANCE_AUDIO_DIR
+    elif args.utterance_audio_dir == "none":
+        args.utterance_audio_dir = None
+    else:
+        args.utterance_audio_dir = Path(args.utterance_audio_dir)
     if args.aux_asr == "none":
         # 補助ASRが無いと3入力の形式は作れないので、採否後の1文だけを渡す形式へ戻す。
         args.aux_asr = None
@@ -209,6 +228,7 @@ def main() -> None:
             formatter_kind=formatter_kind,
             formatter=formatter,
             history_path=args.history,
+            utterance_audio_dir=args.utterance_audio_dir,
             asr_name=args.asr,
             formatter_name=formatter_name,
             asr_accepts_glossary=spec.backend in GLOSSARY_BACKENDS,
