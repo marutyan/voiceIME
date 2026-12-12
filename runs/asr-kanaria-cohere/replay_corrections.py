@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import runpy
 import subprocess
 import sys
@@ -87,14 +88,53 @@ def history_contexts() -> dict[str, str]:
     return contexts
 
 
+def general_collision_contexts(items: list[dict]) -> dict[str, str]:
+    """一般会話の文ごとに、その文の一般語と読みが重なる辞書の用語（無ければよく使う用語）を1つ選び、その用語を含む短い文を文脈にする。
+
+    文脈に用語があっても、話していない用語に書き換えないかを確かめるために使う（衝突の文脈）。
+    用語の探し方は学習の文脈づくり（datagen/context/build_context.py）と同じ規則にする。
+    """
+    sys.path.insert(0, str(REPO / "datagen/context"))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_context import build_reading_index, collision_surfaces
+    # 一般会話の文は漢字かな交じりなので、macOS標準の単語区切りで漢字を読みに直してから照合する
+    # （12-05の実験の実装を評価用に写したもの。kanji_reading.py）。
+    from kanji_reading import kanji_reading_text
+
+    from voiceime.engine.__main__ import _default_glossaries
+
+    paths = [path for path in _default_glossaries() if path.exists()]
+    reading_index = build_reading_index(paths)
+    max_len = max(len(reading) for reading in reading_index)
+    manifest = {json.loads(line)["id"]: json.loads(line) for line in open(MANIFESTS["general"], encoding="utf-8")}
+    frequent_terms = [
+        json.loads(line)["surface"]
+        for name in ("glossary-frequent.jsonl", "glossary-models.jsonl")
+        for line in open(REPO / "data/text" / name, encoding="utf-8") if line.strip()
+    ]
+    contexts = {}
+    rng = random.Random(0)
+    for item in items:
+        if item["set"] != "general":
+            continue
+        row = manifest[item["id"]]
+        kana = kanji_reading_text(row["spoken_text"], "kanji_hira") or row["spoken_text"]
+        row = {**row, "spoken_text_kana": kana, "terms": []}
+        surfaces = sorted(collision_surfaces(row, reading_index, max_len))
+        # 読みが重なる用語が無い文には、よく使う用語（頻用語とモデル名）からランダムに選んだ語の文脈を付け、
+        # 話題と関係ない文脈の用語を文へ入れないかを見る。
+        term = rng.choice(surfaces) if surfaces else rng.choice(frequent_terms)
+        contexts[item["id"]] = f"{term}の設定を確認した。"
+    return contexts
+
+
 def run_utterance(proc, item: dict, stderr_path: Path, context_text: str | None) -> dict:
     """1発話を送り、resultを返す。本人録音はアプリ名を付けてエンジンの直前の発話の記憶を使えるようにし、
     訂正は記憶を使わず（アプリ名なし）、履歴から作った文脈を`context_text`で渡す。"""
     start = {"type": "start", "session_id": item["id"]}
-    if item["set"] == "corrections":
-        if context_text:
-            start["context_text"] = context_text
-    else:
+    if item["set"] in ("corrections", "general") and context_text:
+        start["context_text"] = context_text
+    elif item["set"] != "corrections":
         start["app"] = {"name": f"eval-{item['set']}"}
     BENCH["_send"](proc, start)
     BENCH["_send"](proc, {"type": "segment", "session_id": item["id"], "seq": 0, "wav_path": str(item["wav"])})
@@ -114,6 +154,8 @@ def main() -> None:
     parser.add_argument("--label", required=True)
     parser.add_argument("--history-context", action="store_true",
                         help="訂正の発話に、実際の履歴の直前の発話を文脈として渡す")
+    parser.add_argument("--general-collision-context", action="store_true",
+                        help="一般会話の文に、読みが重なる用語を含む文脈を渡す（話していない用語が出ないかを見る）")
     parser.add_argument("--adlib", action="store_true", help="公開ベンチマークADLIBの音声を使う（出力は`e2e-adlib-<label>`）")
     parser.add_argument("engine_args", nargs="*", help="エンジンへ足す引数（既定からの差分だけ）")
     args = parser.parse_args()
@@ -136,6 +178,8 @@ def main() -> None:
         for i in range(2):
             BENCH["_run_utterance"](proc, f"warmup-{i}", items[0]["wav"], stderr_path)
         contexts = history_contexts() if args.history_context else {}
+        if args.general_collision_context:
+            contexts.update(general_collision_contexts(items))
         for item in items:
             result = run_utterance(proc, item, stderr_path, contexts.get(item["id"]))
             row = {**item, "wav": str(item["wav"]), "label": args.label, "output": result["text"],
