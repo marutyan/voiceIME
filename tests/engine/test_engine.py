@@ -1472,7 +1472,7 @@ def test_engine_aux_asr_runs_in_parallel_and_shares_merged_selection_with_format
     # 2回目のヒントに、補助仮説由来のHorovodと主ASR由来のPyTorchが入る。
     assert primary.calls[0] is None
     assert primary.calls[1] is None
-    assert {term.surface for term in primary.calls[2] or []} == {"PyTorch", "Horovod"}
+    assert {term.surface for term in primary.calls[-1] or []} == {"PyTorch", "Horovod"}
     # segment-merge後（「これ」は読みが合わず維持）が整形の入力文になる。
     assert result["raw_text"] == "PyTorchでこれを使う"
     assert formatter.text_calls == ["音声入力", "PyTorchでこれを使う"]
@@ -3340,3 +3340,70 @@ def test_quick_fix_replaces_remembered_text_for_next_context(tmp_path):
     engine._replace_remembered_text("Herdr", "次の文。", "別のアプリの文。")
 
     assert engine._recent_texts_for("Slack", 2) == ["次の文。", "DETRを回した。"]
+
+
+def test_speculative_second_pass_reused_when_hints_match(tmp_path):
+    """先行2回目ASRのヒントが補助ASR合算後と一致すれば、補助完了後に再実行せず再利用する。"""
+    glossary = [GlossaryEntry("PyTorch", ("パイトーチ",))]
+    primary = FakeTranscriber({0: ["パイトーチを使う", "PyTorchを使う"]})
+    aux = FakeTranscriber({0: "パイトーチを使う"})
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        aux_transcriber=aux,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="segment-merge",
+    )
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s-match"},
+            {"type": "segment", "session_id": "s-match", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s-match", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == "PyTorchを使う"
+    # warm-up(None) + 1回目(None) + 先行2回目([PyTorch]) の3回だけ呼ばれ、再実行されない。
+    assert primary.calls == [None, None, [Term("PyTorch", "パイトーチ")]]
+
+
+def test_speculative_second_pass_reexecuted_when_hints_differ(tmp_path):
+    """先行2回目ASRのヒントが補助ASR合算後と異なれば、最終ヒントで再実行する。"""
+    glossary = [
+        GlossaryEntry("PyTorch", ("パイトーチ",)),
+        GlossaryEntry("Horovod", ("ホロヴォド",)),
+    ]
+    primary = FakeTranscriber({0: ["パイトーチとホロを使う", "PyTorchとホロを使う", "PyTorchとHorovodを使う"]})
+    aux = FakeTranscriber({0: "PyTorchとHorovodを使う"})
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        aux_transcriber=aux,
+        formatter_kind="none",
+        glossary=glossary,
+        asr_accepts_glossary=True,
+        asr_hint_format="surface-reading",
+        two_pass_policy="always",
+    )
+    events, _ = run_messages(
+        engine,
+        [
+            {"type": "start", "session_id": "s-diff"},
+            {"type": "segment", "session_id": "s-diff", "seq": 0, "wav_path": "0.wav"},
+            {"type": "finish", "session_id": "s-diff", "mode": "formatted"},
+            {"type": "shutdown"},
+        ],
+    )
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == "PyTorchとHorovodを使う"
+    assert primary.calls == [
+        None,
+        None,
+        [Term("PyTorch", "パイトーチ")],
+        [Term("PyTorch", "パイトーチ"), Term("Horovod", "ホロヴォド")],
+    ]

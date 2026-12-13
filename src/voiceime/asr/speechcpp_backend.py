@@ -7,7 +7,7 @@ Haasでは用語集を`keywords`（1行1語の`表記=読み`）で渡せる。
 `speech`は https://github.com/nyosegawa/speech.cpp をcommit 8d18924（0.11.0）、ggmlをcommit 79b50d2で
 `cmake -B build && cmake --build build --config Release`（Metal）して作り、`SPEECH_CLI`へ置いた。
 Cohere Transcribe 2.0は0.11.0で動かないため、0.17.0のリリース版（`speech-0.17.0-macos-arm64-metal.zip`、
-SHA-256 7e64b316…）を`SPEECH_CLI_0_17`へ置いて使う。Haasは記録との比較を保つため0.11.0のままにする。
+SHA-256 7e64b316…）を`SPEECH_CLI_0_17`へ置いて使う。Haasも同一出力かつ高速なため0.17.0を使う（2026-12-14）。
 """
 
 from __future__ import annotations

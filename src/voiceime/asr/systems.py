@@ -162,9 +162,9 @@ def build_transcriber(spec: ModelSpec, decode_mode: str) -> Transcriber:
 
         return HaasTranscriber(spec.source, getattr(mx, spec.option))
     if spec.backend == "speechcpp":
-        from voiceime.asr.speechcpp_backend import SpeechCppWorkerTranscriber
+        from voiceime.asr.speechcpp_backend import SPEECH_CLI_0_17, SpeechCppWorkerTranscriber
 
-        return SpeechCppWorkerTranscriber(spec.source)
+        return SpeechCppWorkerTranscriber(spec.source, cli=SPEECH_CLI_0_17)
     if spec.backend == "speechcpp-0.17":
         from voiceime.asr.speechcpp_backend import SPEECH_CLI_0_17, SpeechCppWorkerTranscriber
 
