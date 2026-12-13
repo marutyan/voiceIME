@@ -1070,9 +1070,9 @@ final class AppCoordinatorTests: XCTestCase {
 
         let messages = try parseLoggedMessages(at: logFile)
         let types = messages.compactMap { $0["type"] as? String }
-        XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
+        XCTAssertEqual(types, ["prewarm", "start", "segment", "finish", "shutdown"])
         XCTAssertEqual(
-            messages[0]["screen_text"] as? String,
+            messages[1]["screen_text"] as? String,
             "Qwen3.5-0.8B\nHungarian Matching\nPyTorch DataLoader"
         )
     }
@@ -1154,8 +1154,8 @@ final class AppCoordinatorTests: XCTestCase {
 
         let messages = try parseLoggedMessages(at: logFile)
         let types = messages.compactMap { $0["type"] as? String }
-        XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
-        XCTAssertFalse(messages[0].keys.contains("screen_text"))
+        XCTAssertEqual(types, ["prewarm", "start", "segment", "finish", "shutdown"])
+        XCTAssertFalse(messages[1].keys.contains("screen_text"))
     }
 
     func testRecordingOmitsScreenTextWhenOcrIsEmpty() async throws {
@@ -1164,7 +1164,8 @@ final class AppCoordinatorTests: XCTestCase {
         let recorder = MockAudioRecorder()
         let reader = ScreenTextReader(
             capturer: MockWindowImageCapturer(),
-            recognizer: MockImageTextRecognizer { ["  ", "\n"] }
+            recognizer: MockImageTextRecognizer { ["  ", "\n"] },
+            accessibilityReader: nil
         )
 
         let coordinator = AppCoordinator(
@@ -1219,9 +1220,74 @@ final class AppCoordinatorTests: XCTestCase {
         await coordinator.stop()
 
         let messages = try parseLoggedMessages(at: logFile)
-        let startMsg = try XCTUnwrap(messages.first)
-        XCTAssertEqual(startMsg["type"] as? String, "start")
-        XCTAssertFalse(startMsg.keys.contains("screen_text"))
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["prewarm", "start", "segment", "finish", "shutdown"])
+        XCTAssertFalse(messages[1].keys.contains("screen_text"))
+    }
+
+    func testRecordingWithScreenTextSkipsPrewarmForLegacyEngine() async throws {
+        let logFile = tempDir.appendingPathComponent("screen-legacy-prewarm.log")
+        let engine = try makeEngineClient(behavior: "legacy_ready", logFile: logFile)
+        let recorder = MockAudioRecorder()
+        let reader = ScreenTextReader(
+            capturer: MockWindowImageCapturer(delay: .milliseconds(25)),
+            recognizer: MockImageTextRecognizer(delay: .milliseconds(25)) { ["Qwen3.5-0.8B"] }
+        )
+
+        let coordinator = AppCoordinator(
+            engineClient: engine,
+            audioRecorder: recorder,
+            hotkeyMonitor: MockHotkeyMonitor(),
+            pasteController: PasteController(
+                pasteboard: MockPasteboardClient(),
+                targetProvider: MockTargetProvider(target: PasteTarget(pid: 701)),
+                inputDriver: MockPasteInputDriver(),
+                restoreDelay: .milliseconds(5)
+            ),
+            permissionChecker: MockPermissionChecker(
+                status: PermissionStatus(
+                    microphone: true,
+                    accessibility: true,
+                    inputMonitoring: true,
+                    screenRecording: true
+                )
+            ),
+            notifier: MockNotifier(),
+            screenTextReader: reader,
+            timingRecorder: MockAppTimingRecorder(),
+            tempDirectory: tempDir.appendingPathComponent("wavs-screen-legacy-prewarm", isDirectory: true),
+            userDefaults: nil,
+            screenTextTimeout: .milliseconds(300),
+            repastePreDelay: .zero
+        )
+
+        let readyExp = expectation(description: "ready")
+        let doneExp = expectation(description: "done")
+        var becameReady = false
+        var doneFulfilled = false
+        coordinator.onUIStateChange = { state in
+            if !becameReady && state.iconState == .idle {
+                becameReady = true
+                readyExp.fulfill()
+            } else if becameReady && !doneFulfilled && state.iconState == .idle && state.lastResultText != nil {
+                doneFulfilled = true
+                doneExp.fulfill()
+            }
+        }
+
+        coordinator.start()
+        await fulfillment(of: [readyExp], timeout: 5.0)
+
+        coordinator.handleHotkeyAction(.startRecording)
+        recorder.feed([Int16](repeating: 4000, count: 20 * 320))
+        coordinator.handleHotkeyAction(.stopRecording)
+        await fulfillment(of: [doneExp], timeout: 5.0)
+
+        await coordinator.stop()
+
+        let messages = try parseLoggedMessages(at: logFile)
+        let types = messages.compactMap { $0["type"] as? String }
+        XCTAssertEqual(types, ["start", "segment", "finish", "shutdown"])
     }
 
     func testMissingScreenRecordingPermissionContinuesWithoutScreenTextAndUpdatesMenuStatus() async throws {

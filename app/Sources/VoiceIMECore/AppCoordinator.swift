@@ -460,12 +460,17 @@ public final class AppCoordinator {
 
     /// 対応を通知した待機中のエンジンにだけ先読みを求め、直近の実行との重複判定はエンジンに任せる。
     private func prepareModelsAfterWake() {
-        guard case let .ready(info) = engineClient.state, info.supportsPrewarm == true,
-              !sessionState.isBusy else { return }
+        guard !sessionState.isBusy else { return }
+        sendPrewarmIfSupported(failureLog: "復帰後のモデル読み戻しを送れませんでした")
+    }
+
+    /// エンジンが読み戻しに対応している場合だけ `.prewarm` を送る。失敗しても録音や待機は止めない。
+    private func sendPrewarmIfSupported(failureLog: String) {
+        guard case let .ready(info) = engineClient.state, info.supportsPrewarm == true else { return }
         do {
             try engineClient.send(.prewarm)
         } catch {
-            Self.logger.debug("復帰後のモデル読み戻しを送れませんでした")
+            Self.logger.debug("\(failureLog, privacy: .public)")
         }
     }
 
@@ -914,6 +919,8 @@ public final class AppCoordinator {
         )
 
         if isScreenTextEnabled && permissions.screenRecording {
+            // 画面文字認識の完了前に、モデルの読み戻しだけを先行させておく。
+            sendPrewarmIfSupported(failureLog: "録音開始時のモデル読み戻しを送れませんでした")
             let preferredPid = target?.pid
             let reader = screenTextReader
             let timeout = screenTextTimeout
