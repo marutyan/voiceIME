@@ -62,5 +62,13 @@
   "flexible_term_accuracy": 0.7696629213483146,
   "composite_score": 0.5226267518664685,
   "latency_p50_s": 0.896568208001554
+ },
+ "adlib-cohere2-q4k-ja": {
+  "cer": 0.4066897817662656,
+  "term_accuracy": 0.27249190938511325,
+  "exact_term_accuracy": 0.20263350402340893,
+  "flexible_term_accuracy": 0.8089887640449438,
+  "composite_score": 0.40081923292456173,
+  "latency_p50_s": 0.35430529195582494
  }
 }
