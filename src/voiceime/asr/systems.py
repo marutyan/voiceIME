@@ -162,12 +162,26 @@ def build_transcriber(spec: ModelSpec, decode_mode: str) -> Transcriber:
 
         return HaasTranscriber(spec.source, getattr(mx, spec.option))
     if spec.backend == "speechcpp":
-        from voiceime.asr.speechcpp_backend import SPEECH_CLI_0_17, SpeechCppWorkerTranscriber
+        from voiceime.asr.speechcpp_backend import (
+            SPEECH_CLI_0_17,
+            SPEECH_LIB_CUSTOM,
+            SpeechCppDirectTranscriber,
+            SpeechCppWorkerTranscriber,
+        )
 
+        if SPEECH_LIB_CUSTOM.exists():
+            return SpeechCppDirectTranscriber(spec.source)
         return SpeechCppWorkerTranscriber(spec.source, cli=SPEECH_CLI_0_17)
     if spec.backend == "speechcpp-0.17":
-        from voiceime.asr.speechcpp_backend import SPEECH_CLI_0_17, SpeechCppWorkerTranscriber
+        from voiceime.asr.speechcpp_backend import (
+            SPEECH_CLI_0_17,
+            SPEECH_LIB_CUSTOM,
+            SpeechCppDirectTranscriber,
+            SpeechCppWorkerTranscriber,
+        )
 
         options = {"language": spec.option} if spec.option else {}
+        if SPEECH_LIB_CUSTOM.exists():
+            return SpeechCppDirectTranscriber(spec.source, request_options=options)
         return SpeechCppWorkerTranscriber(spec.source, cli=SPEECH_CLI_0_17, request_options=options)
     raise ValueError(f"{spec.backend}は`Transcriber`を作らない")
