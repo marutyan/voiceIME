@@ -20,9 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 APP_SUPPORT_DIR = Path.home() / "Library" / "Application Support" / "voiceIME"
 # アプリが引数なしでエンジンを起動したときに使う既定値。採用中のASRと整形LLMをここだけで決める。
 DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"
-# 整形LLMへ渡す用語一覧の既定の上限。48語から24語へ絞ると、本人録音real4（39/45・CER 7.26%）を保ったまま
-# 日常34発話のCERが8.61%→7.82%へ改善し、p90遅延が1,488ms→1,291ms（-197ms）へ短縮した（2026-12-07）。
-DEFAULT_FORMATTER_MAX_GLOSSARY = 24
+# 整形LLMへ渡す用語一覧の既定の上限。24語から12語へ絞ると、本人録音real1-4の用語171/220・訂正77件の一致24件を保ったまま
+# CERが改善し（real1-4: 4.91%→4.81%）、整形の遅延が縮んだ（2026-12-14）。
+DEFAULT_FORMATTER_MAX_GLOSSARY = 12
 
 # 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
 # Qwen3-ASR 0.6BからCohere Transcribe 2.0へ替えると、訂正74件で本人の直した文との一致が6→17件、
