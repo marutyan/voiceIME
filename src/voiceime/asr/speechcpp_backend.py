@@ -13,9 +13,11 @@ SHA-256 7e64b316…）を`SPEECH_CLI_0_17`へ置いて使う。Haasも同一出�
 from __future__ import annotations
 
 import base64
+import ctypes
 import itertools
 import json
 import subprocess
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +28,15 @@ from voiceime.asr.base import SAMPLE_RATE, Term, Transcription
 SPEECH_CLI = Path("/Users/marutyan/PrivateDev/voiceIME/models/asr/speech.cpp/bin/speech")
 # Cohere Transcribe 2.0を動かすspeech.cpp 0.17.0の実行ファイル（GitHubのリリース版）。
 SPEECH_CLI_0_17 = Path("/Users/marutyan/PrivateDev/voiceIME/models/asr/speech.cpp-0.17/speech")
+# 段階2でHaas Encoderキャッシュを組み込んだインプロセスC API用共有ライブラリ。
+SPEECH_LIB_CUSTOM = Path("/Users/marutyan/PrivateDev/voiceIME/models/runtime/speech.cpp/build/libspeech.dylib")
+
+# speech.h（API v4.6）のオプション番号。
+_SPEECH_OPT_LANGUAGE = 1
+_SPEECH_OPT_KEYWORDS = 60
+
+_LIB_LOCK = threading.Lock()
+_LOADED_LIBS: dict[Path, ctypes.CDLL] = {}
 
 # 表記に含まれると`keywords`の書式（1行1語、`表記=読み,読み`）を壊す文字。含む語は渡さない。
 KEYWORD_FORBIDDEN = (",", "、", "\n", "\r", "=", "\t")
@@ -107,3 +118,119 @@ class SpeechCppWorkerTranscriber:
         """標準入力を閉じてworkerを終了させる。"""
         self.process.stdin.close()
         self.process.wait(timeout=30)
+
+
+def _load_speech_lib(lib_path: Path) -> ctypes.CDLL:
+    """`libspeech.dylib`をプロセス内で1回だけ読み込み、C APIの型定義を済ませて返す。"""
+    resolved = lib_path.resolve()
+    with _LIB_LOCK:
+        cached = _LOADED_LIBS.get(resolved)
+        if cached is not None:
+            return cached
+        lib = ctypes.CDLL(str(resolved))
+        c_void_p = ctypes.c_void_p
+        c_char_p = ctypes.c_char_p
+        c_int = ctypes.c_int
+        c_size_t = ctypes.c_size_t
+        c_float_p = ctypes.POINTER(ctypes.c_float)
+
+        lib.speech_load_params_new.argtypes = [ctypes.POINTER(c_void_p)]
+        lib.speech_load_params_new.restype = c_int
+        lib.speech_load_params_free.argtypes = [c_void_p]
+        lib.speech_load_params_free.restype = None
+        lib.speech_load_params_set_threads.argtypes = [c_void_p, c_int]
+        lib.speech_load_params_set_threads.restype = c_int
+        lib.speech_load_params_set_warmup.argtypes = [c_void_p, c_int]
+        lib.speech_load_params_set_warmup.restype = c_int
+        lib.speech_model_load.argtypes = [c_char_p, c_void_p, ctypes.POINTER(c_void_p)]
+        lib.speech_model_load.restype = c_int
+        lib.speech_model_free.argtypes = [c_void_p]
+        lib.speech_model_free.restype = None
+        lib.speech_request_new.argtypes = [c_void_p, ctypes.POINTER(c_void_p)]
+        lib.speech_request_new.restype = c_int
+        lib.speech_request_free.argtypes = [c_void_p]
+        lib.speech_request_free.restype = None
+        lib.speech_request_set_audio.argtypes = [c_void_p, c_float_p, c_size_t, c_int]
+        lib.speech_request_set_audio.restype = c_int
+        lib.speech_request_set_string.argtypes = [c_void_p, c_int, c_char_p]
+        lib.speech_request_set_string.restype = c_int
+        lib.speech_transcribe.argtypes = [c_void_p]
+        lib.speech_transcribe.restype = c_int
+        lib.speech_request_result.argtypes = [c_void_p]
+        lib.speech_request_result.restype = c_void_p
+        lib.speech_result_text.argtypes = [c_void_p]
+        lib.speech_result_text.restype = c_char_p
+        lib.speech_last_error.argtypes = []
+        lib.speech_last_error.restype = c_char_p
+
+        _LOADED_LIBS[resolved] = lib
+        return lib
+
+
+class SpeechCppDirectTranscriber:
+    """`libspeech.dylib`のC APIを同一プロセス内から直接呼び出し、IPCなしで認識する。"""
+
+    def __init__(
+        self,
+        model_path: str,
+        threads: int | None = None,
+        lib_path: Path = SPEECH_LIB_CUSTOM,
+        request_options: dict[str, str] | None = None,
+    ) -> None:
+        self._lib = _load_speech_lib(lib_path)
+        self.request_options = dict(request_options or {})
+        self._model = ctypes.c_void_p()
+
+        params = ctypes.c_void_p()
+        if self._lib.speech_load_params_new(ctypes.byref(params)) != 0:
+            raise RuntimeError(f"speech_load_params_newに失敗: {self._last_error()}")
+        try:
+            if threads is not None and self._lib.speech_load_params_set_threads(params, threads) != 0:
+                raise RuntimeError(f"speech_load_params_set_threadsに失敗: {self._last_error()}")
+            if self._lib.speech_load_params_set_warmup(params, 1) != 0:
+                raise RuntimeError(f"speech_load_params_set_warmupに失敗: {self._last_error()}")
+            if self._lib.speech_model_load(model_path.encode("utf-8"), params, ctypes.byref(self._model)) != 0:
+                raise RuntimeError(f"speech_model_loadに失敗: {self._last_error()}")
+        finally:
+            self._lib.speech_load_params_free(params)
+
+    def _last_error(self) -> str:
+        raw = self._lib.speech_last_error()
+        return raw.decode("utf-8", errors="replace") if raw else "unknown error"
+
+    def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
+        """float32の音声配列をそのままC APIへ渡し、認識結果を返す。"""
+        if not self._model:
+            raise RuntimeError("speech_modelは既に解放されています")
+        req = ctypes.c_void_p()
+        if self._lib.speech_request_new(self._model, ctypes.byref(req)) != 0:
+            raise RuntimeError(f"speech_request_newに失敗: {self._last_error()}")
+        try:
+            arr = np.ascontiguousarray(audio, dtype=np.float32)
+            ptr = arr.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
+            if self._lib.speech_request_set_audio(req, ptr, arr.size, SAMPLE_RATE) != 0:
+                raise RuntimeError(f"speech_request_set_audioに失敗: {self._last_error()}")
+            language = self.request_options.get("language")
+            if language:
+                if self._lib.speech_request_set_string(req, _SPEECH_OPT_LANGUAGE, language.encode("utf-8")) != 0:
+                    raise RuntimeError(f"speech_request_set_string(language)に失敗: {self._last_error()}")
+            if glossary:
+                keywords = format_keywords(glossary)
+                if keywords:
+                    if self._lib.speech_request_set_string(req, _SPEECH_OPT_KEYWORDS, keywords.encode("utf-8")) != 0:
+                        raise RuntimeError(f"speech_request_set_string(keywords)に失敗: {self._last_error()}")
+            if self._lib.speech_transcribe(req) != 0:
+                raise RuntimeError(f"speech_transcribeに失敗: {self._last_error()}")
+            res = self._lib.speech_request_result(req)
+            if not res:
+                raise RuntimeError(f"speech_request_resultがNULL: {self._last_error()}")
+            text = self._lib.speech_result_text(res)
+            return Transcription(text=text.decode("utf-8") if text else "")
+        finally:
+            self._lib.speech_request_free(req)
+
+    def close(self) -> None:
+        """読み込んだモデルを解放する。"""
+        if self._model:
+            self._lib.speech_model_free(self._model)
+            self._model = ctypes.c_void_p()

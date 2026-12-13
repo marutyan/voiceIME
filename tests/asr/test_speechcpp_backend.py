@@ -62,3 +62,26 @@ def test_cohere_runs_on_speechcpp_017_in_japanese_without_hints() -> None:
     assert spec.backend == "speechcpp-0.17"
     assert spec.option == "ja"
     assert spec.backend not in GLOSSARY_BACKENDS
+
+
+def test_build_transcriber_falls_back_to_worker_when_custom_lib_missing(tmp_path, monkeypatch) -> None:
+    """カスタムlibspeech.dylibが存在しない環境では従来のspeech workerへフォールバックする。"""
+    import voiceime.asr.speechcpp_backend as backend
+    from voiceime.asr.systems import build_transcriber
+
+    called: list[tuple[str, dict | None]] = []
+
+    class _FakeWorker:
+        def __init__(self, model_path, cli=None, request_options=None):
+            called.append((model_path, request_options))
+
+    monkeypatch.setattr(backend, "SPEECH_LIB_CUSTOM", tmp_path / "missing.dylib")
+    monkeypatch.setattr(backend, "SpeechCppWorkerTranscriber", _FakeWorker)
+
+    build_transcriber(MODELS["haas-ja-v1.0-speechcpp-q8_0"], "greedy")
+    build_transcriber(MODELS["cohere-transcribe-2.0-speechcpp-q8_0"], "greedy")
+
+    assert called == [
+        (MODELS["haas-ja-v1.0-speechcpp-q8_0"].source, None),
+        (MODELS["cohere-transcribe-2.0-speechcpp-q8_0"].source, {"language": "ja"}),
+    ]

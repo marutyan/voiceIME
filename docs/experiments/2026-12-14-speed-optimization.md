@@ -49,6 +49,26 @@
 - **speech.cpp `--threads` 配分調整**：`def/def` 443.8ms、`2/4` 442.1ms、`4/6` 440.6ms と Metal GPU 主体のため差がなく既定維持。
 - **`MlxFormatter` の毎トークン正規表現・反復検査の省略**：40発話で平均 2.88ms しか差がなく、安全性を優先して現行維持。
 
-## 5. 段階2（C++ / Metal ネイティブ化）に向けた所見
+## 5. 段階2A：インプロセス C API 化 ＋ Haas Encoder キャッシュ（同日追記）
 
-段階1後のボトルネックは、Cohere 2.0 Q8_0（353.8ms）と F1013-w33（210.5ms）、および Haas 2回目の GPU 競合・再実行（104.5ms）の3点に絞られた。`models/asr/speech.cpp-0.17/libspeech.4.dylib` と `speech.h`（C API v4.6）、Xcode 27.2（`clang++` / `metal`）が手元に揃っているため、次の段階ではインプロセス C API 呼び出しや `speech.cpp` 改造（Haas Encoder キャッシュ・Cohere 投機デコード・混合量子化）でさらなる大幅短縮が狙える。
+段階1に続き、`models/runtime/speech.cpp`（v0.17.0）をローカルビルドして以下の2点を実装・検証した。
+
+1. **Haas 2回目 Encoder キャッシュ**（`tools/speech-cpp-patches/0001-haas-encoder-cache.patch`）：`FastConformerEngine` で直近1発話の `(samples, streaming設定, projected)` を保持し、2回目（`keywords` 付き再認識）で音声・設定が一致した場合は特徴抽出と Encoder 計算を丸ごとスキップしてキャッシュ済み `projected` を直接デコーダへ渡す。
+2. **インプロセス C API 直接呼び出し**（`src/voiceime/asr/speechcpp_backend.py` の `SpeechCppDirectTranscriber`）：`libspeech.dylib` を `ctypes` で直接呼び出し、プロセス間 JSON/base64 IPC と int16 変換を排除して `float32` 配列をゼロコピーで渡す（未ビルド環境では従来の `speech worker` へ自動フォールバック）。
+
+### 段階2A での見送り施策（実測根拠）
+
+- **整形モデル（`f1013-w33`）の `llama.cpp` 移行**：`llama.cpp`（Metal Release）へ `Q4_K_M` / `Q4_0` で変換して比較したが、20発話の実測で MLX 4bit（mean 169.0ms / p50 121.5ms）より `llama.cpp Q4_K_M`（mean 274.8ms / p50 212.4ms、一致 14/20）が遅かったため、整形器は MLX 4bit を維持した。
+- **Cohere Decoder の GPU `ggml_argmax` 化**：毎ステップ全語彙 logits（64KB）の GPU→CPU 転送を `ggml_argmax`（4B）に置き換えたところ、`real1` 15発話で mean 396.5ms → 416.3ms へ遅くなったため取り下げた（出力は 15/15 一致）。
+
+### 全411発話のE2E比較（`opt-base` → `opt-stage1` → `opt-stage2a`）
+
+| 構成 | `real1-4` CER / 用語 / 一致 / 遅延 p50(p90) | `corrections` 遅延 p50(p90) | `general` 遅延 p50(p90) | 全411発話 `total` mean / p50 / p90 |
+| --- | --- | --- | --- | ---: |
+| `opt-base` | 4.91% / 171/220 / 106 / 0.76s (1.11s) | 0.58s (1.40s) | 0.47s (0.53s) | 641.4 / 514.0 / 1061.9ms |
+| `opt-stage1` | 4.81% / 171/220 / 108 / 0.68s (1.06s) | 0.55s (1.29s) | 0.42s (0.49s) | 596.3 / 474.0 / 1016.0ms |
+| **`opt-stage2a`** | **4.81% / 171/220 / 108 / 0.60s (0.90s)** | **0.47s (1.17s)** | **0.39s (0.45s)** | **527.7 / 427.5 / 861.9ms** |
+
+- `opt-stage1` と `opt-stage2a` の全411発話の出力は **411/411 完全一致**（`raw` も 411/411 一致）。
+- 段別では `asr_second_pass` が **83.5ms → 7.9ms（p50: 64.9ms → 6.3ms、-90%）** に激減し、全411発話の p90 遅延が **1,061.9ms → 861.9ms（-200.0ms）**、本人録音 `real1-4` の p90 遅延も **1.11s → 0.90s** と目標の 1 秒以内を達成した。
+
