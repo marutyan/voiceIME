@@ -85,3 +85,51 @@ def test_build_transcriber_falls_back_to_worker_when_custom_lib_missing(tmp_path
         (MODELS["haas-ja-v1.0-speechcpp-q8_0"].source, None),
         (MODELS["cohere-transcribe-2.0-speechcpp-q8_0"].source, {"language": "ja"}),
     ]
+
+
+def test_direct_transcriber_passes_draft_callback_without_leak(tmp_path) -> None:
+    """SpeechCppDirectTranscriberのtranscribe_with_draftが遅延ドラフト供給関数を呼び出す。"""
+    import ctypes
+    import voiceime.asr.speechcpp_backend as backend
+
+    captured: dict[str, object] = {}
+
+    class _FakeLib:
+        def speech_load_params_new(self, _p): return 0
+        def speech_load_params_free(self, _p): pass
+        def speech_load_params_set_warmup(self, _p, _w): return 0
+        def speech_model_load(self, _path, _p, model_out):
+            ctypes.cast(model_out, ctypes.POINTER(ctypes.c_void_p))[0] = 1
+            return 0
+        def speech_model_free(self, _m): pass
+        def speech_request_new(self, _m, req_out):
+            ctypes.cast(req_out, ctypes.POINTER(ctypes.c_void_p))[0] = 2
+            return 0
+        def speech_request_free(self, _r): pass
+        def speech_request_set_audio(self, _r, _ptr, _n, _sr): return 0
+        def speech_request_set_string(self, _r, _opt, _val): return 0
+        def speech_request_set_draft_callback(self, _r, cb, ud):
+            captured["cb"] = cb
+            captured["ud"] = ud
+            return 0
+        def speech_transcribe(self, _r):
+            ptr = captured["cb"](captured["ud"])
+            captured["draft_bytes"] = ctypes.string_at(ptr) if ptr else None
+            return 0
+        def speech_request_result(self, _r): return 3
+        def speech_result_text(self, _res): return b"PyTorch"
+        def speech_last_error(self): return b""
+
+    original_loader = backend._load_speech_lib
+    backend._load_speech_lib = lambda _path: _FakeLib()
+    try:
+        t = backend.SpeechCppDirectTranscriber("dummy.gguf", lib_path=tmp_path / "lib.dylib")
+        try:
+            res = t.transcribe_with_draft(np.zeros(160, dtype=np.float32), draft_provider=lambda: "パイトーチ")
+        finally:
+            t.close()
+    finally:
+        backend._load_speech_lib = original_loader
+
+    assert res.text == "PyTorch"
+    assert captured["draft_bytes"] == "パイトーチ".encode("utf-8")

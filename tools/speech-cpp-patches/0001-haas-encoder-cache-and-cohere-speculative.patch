@@ -1,0 +1,489 @@
+diff --git a/include/speech.h b/include/speech.h
+index 5564c73..41468b0 100644
+--- a/include/speech.h
++++ b/include/speech.h
+@@ -1182,6 +1182,13 @@ typedef int (*speech_progress_callback)(double done, void * user_data);
+ SPEECH_API speech_status speech_request_set_progress(speech_request * request, speech_progress_callback on_progress,
+                                                      void * user_data);
+ 
++/** Called right before decoding to supply an optional draft text (e.g. from a parallel ASR); NULL or "" means none. */
++typedef const char * (*speech_draft_callback)(void * user_data);
++
++/** Sets a callback that provides an optional draft text right before decoding starts. */
++SPEECH_API speech_status speech_request_set_draft_callback(speech_request * request, speech_draft_callback on_draft,
++                                                           void * user_data);
++
+ /**
+  * Stops the request at the next point where the work under way can stop: before the next piece of audio, the next
+  * step or the next stage. The request then returns SPEECH_CANCELLED. A request cancelled before it runs returns
+diff --git a/src/api/api.h b/src/api/api.h
+index 13aa14a..51faa41 100644
+--- a/src/api/api.h
++++ b/src/api/api.h
+@@ -134,6 +134,8 @@ struct speech_request {
+     std::map<speech_option, OptionValue> values;
+     speech_progress_callback on_progress = nullptr;
+     void * progress_data = nullptr;
++    speech_draft_callback on_draft = nullptr;
++    void * draft_data = nullptr;
+     std::atomic<bool> cancelled{false};
+     /**
+      * Whether a run has started its work, which a request allows once. A run that the request's checks refuse before
+diff --git a/src/api/request.cpp b/src/api/request.cpp
+index d7fc095..c1cd22f 100644
+--- a/src/api/request.cpp
++++ b/src/api/request.cpp
+@@ -178,6 +178,12 @@ public:
+ 
+     bool stopped() override { return stop_ || request_.cancelled.load(); }
+ 
++    std::string draft() override {
++        if (!request_.on_draft) return {};
++        const char * text = request_.on_draft(request_.draft_data);
++        return text ? std::string(text) : std::string();
++    }
++
+     uint64_t samples() const { return samples_; }
+     /** Whether the run has passed audio or progress to the caller, which only work does. */
+     bool passed() const { return passed_; }
+@@ -389,6 +395,15 @@ speech_status speech_request_set_progress(speech_request * request, speech_progr
+     });
+ }
+ 
++speech_status speech_request_set_draft_callback(speech_request * request, speech_draft_callback on_draft, void * user_data) {
++    return guarded([&] {
++        require(request, "request");
++        request->on_draft = on_draft;
++        request->draft_data = user_data;
++        return SPEECH_OK;
++    });
++}
++
+ void speech_request_cancel(speech_request * request) {
+     if (request) request->cancelled = true;
+ }
+diff --git a/src/engines/cohere-transcribe-engine.cpp b/src/engines/cohere-transcribe-engine.cpp
+index dc9b0e6..da4e5f7 100644
+--- a/src/engines/cohere-transcribe-engine.cpp
++++ b/src/engines/cohere-transcribe-engine.cpp
+@@ -22,6 +22,8 @@ public:
+         request.mode = (size_t) (std::find(modes.begin(), modes.end(), mode) - modes.begin());
+         if (request.mode == modes.size()) throw std::logic_error("the transcript mode " + mode + " passed the C API's check without naming a mode of the model");
+         request.timestamps = values.boolean(SPEECH_OPT_TIMESTAMPS);
++        if (values.has(SPEECH_OPT_DRAFT)) request.draft = values.string(SPEECH_OPT_DRAFT);
++        if (request.draft.empty()) request.draft_provider = [&] { return run.draft(); };
+         const cohere_transcribe::Recognition found = recognizer_.recognize(samples, request, [&](double done) { return run.progress(done); });
+         if (run.stopped()) return {};
+         run.progress(1);
+@@ -71,6 +73,7 @@ FamilyInfo describe_cohere_transcribe(const std::shared_ptr<const ModelFile> & f
+     info.options = {
+         {SPEECH_OPT_LANGUAGE, false, true, std::string("auto")},
+         {SPEECH_OPT_TIMESTAMPS, false, true, false},
++        {SPEECH_OPT_DRAFT, false, true, std::string("")},
+         mode,
+     };
+     return info;
+diff --git a/src/engines/engine.h b/src/engines/engine.h
+index f8fe745..ec41dcf 100644
+--- a/src/engines/engine.h
++++ b/src/engines/engine.h
+@@ -165,6 +165,8 @@ public:
+     virtual bool progress(double done) = 0;
+     /** Whether the request is to stop. */
+     virtual bool stopped() = 0;
++    /** Optional draft text provided lazily (e.g. right before decoding starts). */
++    virtual std::string draft() { return {}; }
+ };
+ 
+ /** A token or a segment of a recognition: its start and end in seconds from the start of the audio, and its text. */
+diff --git a/src/engines/fastconformer-engine.cpp b/src/engines/fastconformer-engine.cpp
+index acc0807..265b091 100644
+--- a/src/engines/fastconformer-engine.cpp
++++ b/src/engines/fastconformer-engine.cpp
+@@ -22,10 +22,27 @@ public:
+         // Before the work passes anything to the caller, so that a request whose keywords are refused can be fixed and run.
+         const std::optional<fastconformer::Vocabulary> vocabulary = vocabulary_of(values);
+         const std::optional<fastconformer::Streaming> streaming = streaming_of(values);
+-        int64_t frames = 0;
+-        const std::vector<float> features = recognizer_.features(samples, frames);
+-        if (!run.progress(1.0 / 3)) return {};
+-        const std::vector<float> projected = streaming ? recognizer_.encode(features, frames, *streaming) : recognizer_.encode(features, frames);
++        const bool has_streaming = streaming.has_value();
++        const int chunk_frames = has_streaming ? streaming->chunk_frames : 0;
++        const int prompt_id = has_streaming ? streaming->prompt : -1;
++        std::vector<float> projected_storage;
++        const std::vector<float> * projected_ptr = nullptr;
++        if (!cached_projected_.empty() && cached_has_streaming_ == has_streaming && cached_chunk_frames_ == chunk_frames &&
++            cached_prompt_ == prompt_id && cached_samples_ == samples) {
++            projected_ptr = &cached_projected_;
++        } else {
++            int64_t frames = 0;
++            const std::vector<float> features = recognizer_.features(samples, frames);
++            if (!run.progress(1.0 / 3)) return {};
++            projected_storage = streaming ? recognizer_.encode(features, frames, *streaming) : recognizer_.encode(features, frames);
++            cached_samples_ = samples;
++            cached_has_streaming_ = has_streaming;
++            cached_chunk_frames_ = chunk_frames;
++            cached_prompt_ = prompt_id;
++            cached_projected_ = std::move(projected_storage);
++            projected_ptr = &cached_projected_;
++        }
++        const std::vector<float> & projected = *projected_ptr;
+         if (!run.progress(2.0 / 3)) return {};
+         const std::string & name = values.has(SPEECH_OPT_DECODING) ? values.string(SPEECH_OPT_DECODING) : recognizer_.decodings().front();
+         const fastconformer::DecodeOn on = recognizer_.transducer() && values.boolean(SPEECH_OPT_DECODE_ON_CPU) ? fastconformer::DecodeOn::Cpu
+@@ -138,6 +155,11 @@ private:
+     }
+ 
+     fastconformer::Recognizer recognizer_;
++    std::vector<float> cached_samples_;
++    bool cached_has_streaming_ = false;
++    int cached_chunk_frames_ = 0;
++    int cached_prompt_ = -1;
++    std::vector<float> cached_projected_;
+ };
+ 
+ }  // namespace
+diff --git a/src/families/cohere-transcribe/decoder.cpp b/src/families/cohere-transcribe/decoder.cpp
+index 6357710..718fb3d 100644
+--- a/src/families/cohere-transcribe/decoder.cpp
++++ b/src/families/cohere-transcribe/decoder.cpp
+@@ -100,7 +100,7 @@ ggml_tensor * Decoder::attend(ggml_context * ctx, ggml_tensor * q, ggml_tensor *
+     return ggml_reshape_2d(ctx, o, hidden_, rows);
+ }
+ 
+-void Decoder::build(Pass & pass, const Session & s, int64_t rows) const {
++void Decoder::build(Pass & pass, const Session & s, int64_t rows, bool all_rows) const {
+     const int64_t capacity = max_length_, kv_dim = (int64_t) kv_heads_ * head_dim_;
+     Graph & g = pass.g;
+     ggml_context * ctx = g.ctx();
+@@ -143,14 +143,50 @@ void Decoder::build(Pass & pass, const Session & s, int64_t rows) const {
+         g.expand(up);
+         x = ggml_add(ctx, x, mul_mat_f32_activations(ctx, m_.tensor(p + "ffn_down"), ggml_swiglu_split(ctx, gate, up)));
+     }
+-    if (rows > 1) x = ggml_view_2d(ctx, x, hidden_, 1, x->nb[1], (size_t) (rows - 1) * x->nb[1]);
++    if (rows > 1 && !all_rows) x = ggml_view_2d(ctx, x, hidden_, 1, x->nb[1], (size_t) (rows - 1) * x->nb[1]);
+     pass.logits = mul_mat(ctx, m_.tensor("dec.token_embd"), rms_norm(ctx, x, "dec.norm"));
+     g.output(pass.logits);
+ }
+ 
++namespace {
++
++/** Finds up to `k` draft tokens following `ids` near `cursor`, or empty if fewer than `k` tokens remain. */
++std::vector<int32_t> propose_draft(const std::vector<int32_t> & draft, const std::vector<int32_t> & ids, size_t k, size_t & cursor,
++                                   size_t & match_start) {
++    if (draft.size() < k) return {};
++    const size_t n = draft.size();
++    for (int ngram = 2; ngram >= 1; ngram--) {
++        if ((int) ids.size() < ngram) continue;
++        size_t best = SIZE_MAX;
++        size_t best_dist = SIZE_MAX;
++        for (size_t i = (size_t) (ngram - 1); i + k < n; i++) {
++            if (draft[i] != ids.back()) continue;
++            if (ngram == 2 && draft[i - 1] != ids[ids.size() - 2]) continue;
++            const size_t next_pos = i + 1;
++            const size_t dist = next_pos >= cursor ? next_pos - cursor : cursor - next_pos;
++            if (dist < best_dist) {
++                best_dist = dist;
++                best = next_pos;
++            }
++        }
++        if (best != SIZE_MAX) {
++            match_start = best;
++            return std::vector<int32_t>(draft.begin() + (std::ptrdiff_t) best, draft.begin() + (std::ptrdiff_t) (best + k));
++        }
++    }
++    if (ids.size() == 1 && n >= k) {
++        const size_t start = (draft[0] == ids[0] && n >= k + 1) ? 1 : 0;
++        match_start = start;
++        return std::vector<int32_t>(draft.begin() + (std::ptrdiff_t) start, draft.begin() + (std::ptrdiff_t) (start + k));
++    }
++    return {};
++}
++
++}  // namespace
++
+ Generation Decoder::generate(const std::vector<float> & bridged, int64_t frames, const std::vector<int32_t> & prompt,
+                              const std::function<bool(size_t)> & progress, const std::vector<int32_t> * forced,
+-                             std::vector<float> * logits) {
++                             std::vector<float> * logits, const std::vector<int32_t> * draft) {
+     const int64_t capacity = max_length_, kv_dim = (int64_t) kv_heads_ * head_dim_;
+     Session s;
+     s.context.reset(ggml_init({ggml_tensor_overhead() * (size_t) (4 * layers_), nullptr, true}));
+@@ -206,13 +242,116 @@ Generation Decoder::generate(const std::vector<float> & bridged, int64_t frames,
+         Graph::read(pass.logits, step_logits);
+     }
+ 
+-    // Then one graph of a step, which every step computes again with its id, position and mask.
++    // Then one graph of a step, and optionally a speculative verify graph of K+1 rows.
+     auto allocator = new_allocator();
+     Pass step;
+     build(step, s, 1);
++    bool step_built = false;
++
++    constexpr size_t kDraftLen = 6;
++    std::unique_ptr<ggml_gallocr, decltype(&ggml_gallocr_free)> verify_allocator(nullptr, ggml_gallocr_free);
++    Pass verify;
++    bool verify_built = false;
++    bool verify_computed = false;
++    std::vector<float> verify_logits;
++    size_t draft_cursor = 0;
++
+     Generation gen;
+     const size_t limit = (size_t) (max_length_ - (int64_t) prompt.size());
+-    for (int64_t pos = (int64_t) prompt.size();; pos++) {
++    const bool use_spec = (draft != nullptr && draft->size() >= kDraftLen && forced == nullptr && logits == nullptr);
++
++    // Emit the first token from the prompt pass.
++    {
++        const int32_t first = forced ? (forced->empty() ? eos_ : (*forced)[0])
++                                     : (int32_t) (std::max_element(step_logits.begin(), step_logits.end()) - step_logits.begin());
++        if (forced && forced->empty()) return gen;
++        if (logits) logits->insert(logits->end(), step_logits.begin(), step_logits.end());
++        gen.ids.push_back(first);
++        if (!progress(gen.ids.size())) return gen;
++        if (first == eos_) return gen;
++        if (gen.ids.size() >= limit) {
++            gen.limited = true;
++            return gen;
++        }
++    }
++
++    int64_t pos = (int64_t) prompt.size();
++    while (true) {
++        if (use_spec && pos + (int64_t) (kDraftLen + 1) <= max_length_ && gen.ids.size() + kDraftLen < limit) {
++            size_t match_start = 0;
++            std::vector<int32_t> proposal = propose_draft(*draft, gen.ids, kDraftLen, draft_cursor, match_start);
++            if (proposal.size() == kDraftLen) {
++                if (!verify_built) {
++                    verify_allocator = new_allocator();
++                    build(verify, s, (int64_t) (kDraftLen + 1), true);
++                    verify_built = true;
++                }
++                std::vector<int32_t> verify_tokens;
++                verify_tokens.reserve(kDraftLen + 1);
++                verify_tokens.push_back(gen.ids.back());
++                verify_tokens.insert(verify_tokens.end(), proposal.begin(), proposal.end());
++                verify.g.set(verify.tokens, verify_tokens);
++                verify.g.set(verify.positions, positions_after(pos, (int64_t) (kDraftLen + 1)));
++                verify.g.set(verify.mask, causal_mask(pos, (int64_t) (kDraftLen + 1), capacity));
++                if (!verify_computed) {
++                    verify.g.compute(backend_, verify_allocator.get());
++                    verify_computed = true;
++                } else {
++                    verify.g.compute_again(backend_);
++                }
++                Graph::read(verify.logits, verify_logits);
++
++                size_t accepted = 0;
++                bool done = false;
++                for (size_t i = 0; i < kDraftLen; i++) {
++                    const auto row_begin = verify_logits.begin() + (std::ptrdiff_t) (i * (size_t) vocab_);
++                    const int32_t pred = (int32_t) (std::max_element(row_begin, row_begin + vocab_) - row_begin);
++                    gen.ids.push_back(pred);
++                    if (!progress(gen.ids.size())) return gen;
++                    if (pred == eos_) {
++                        done = true;
++                        break;
++                    }
++                    if (gen.ids.size() >= limit) {
++                        gen.limited = true;
++                        done = true;
++                        break;
++                    }
++                    if (pred == proposal[i]) {
++                        accepted++;
++                    } else {
++                        break;
++                    }
++                }
++                if (done) return gen;
++                if (accepted == kDraftLen) {
++                    const auto row_begin = verify_logits.begin() + (std::ptrdiff_t) (kDraftLen * (size_t) vocab_);
++                    const int32_t bonus = (int32_t) (std::max_element(row_begin, row_begin + vocab_) - row_begin);
++                    gen.ids.push_back(bonus);
++                    if (!progress(gen.ids.size())) return gen;
++                    if (bonus == eos_) return gen;
++                    if (gen.ids.size() >= limit) {
++                        gen.limited = true;
++                        return gen;
++                    }
++                }
++                pos += (int64_t) (accepted + 1);
++                draft_cursor = match_start + accepted + 1;
++                continue;
++            }
++        }
++
++        step.g.set(step.tokens, std::vector<int32_t>{gen.ids.back()});
++        step.g.set(step.positions, positions_after(pos, 1));
++        step.g.set(step.mask, causal_mask(pos, 1, capacity));
++        if (!step_built) {
++            step.g.compute(backend_, allocator.get());
++            step_built = true;
++        } else {
++            step.g.compute_again(backend_);
++        }
++        Graph::read(step.logits, step_logits);
++
+         const size_t written = gen.ids.size();
+         int32_t next;
+         if (forced) {
+@@ -229,12 +368,7 @@ Generation Decoder::generate(const std::vector<float> & bridged, int64_t frames,
+             gen.limited = true;
+             break;
+         }
+-        step.g.set(step.tokens, std::vector<int32_t>{next});
+-        step.g.set(step.positions, positions_after(pos, 1));
+-        step.g.set(step.mask, causal_mask(pos, 1, capacity));
+-        if (written == 0) step.g.compute(backend_, allocator.get());
+-        else step.g.compute_again(backend_);
+-        Graph::read(step.logits, step_logits);
++        pos++;
+     }
+     return gen;
+ }
+diff --git a/src/families/cohere-transcribe/decoder.h b/src/families/cohere-transcribe/decoder.h
+index 79ce417..d304dff 100644
+--- a/src/families/cohere-transcribe/decoder.h
++++ b/src/families/cohere-transcribe/decoder.h
+@@ -46,7 +46,7 @@ public:
+      */
+     Generation generate(const std::vector<float> & bridged, int64_t frames, const std::vector<int32_t> & prompt,
+                         const std::function<bool(size_t)> & progress, const std::vector<int32_t> * forced = nullptr,
+-                        std::vector<float> * logits = nullptr);
++                        std::vector<float> * logits = nullptr, const std::vector<int32_t> * draft = nullptr);
+ 
+     /** The most ids a chunk's decoding writes after a prompt of `prompt` ids. */
+     int64_t max_new_tokens(size_t prompt) const { return max_length_ - (int64_t) prompt; }
+@@ -60,8 +60,8 @@ private:
+     ggml_tensor * rms_norm(ggml_context * ctx, ggml_tensor * x, const std::string & name) const;
+     /** The attention of `q` [head_dim, heads, rows] over `keys` and `values` as the session lays them out, [hidden, rows]. */
+     ggml_tensor * attend(ggml_context * ctx, ggml_tensor * q, ggml_tensor * keys, ggml_tensor * values, ggml_tensor * mask) const;
+-    /** Builds into `pass` the decoder over `rows` rows, whose logits are the last row's. */
+-    void build(Pass & pass, const Session & s, int64_t rows) const;
++    /** Builds into `pass` the decoder over `rows` rows, whose logits are the last row's (or all rows' when `all_rows`). */
++    void build(Pass & pass, const Session & s, int64_t rows, bool all_rows = false) const;
+ 
+     const ModelFile & m_;
+     ggml_backend_t backend_;
+diff --git a/src/families/cohere-transcribe/recognizer.cpp b/src/families/cohere-transcribe/recognizer.cpp
+index b65b0ef..ae7f9df 100644
+--- a/src/families/cohere-transcribe/recognizer.cpp
++++ b/src/families/cohere-transcribe/recognizer.cpp
+@@ -23,6 +23,7 @@ Recognizer::Recognizer(const std::string & path, ggml_backend_t backend)
+       heads_(model_),
+       words_(model_),
+       aligner_(model_, words_.blank()),
++      encoder_allocator_(ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend)), ggml_gallocr_free),
+       languages_(model_.str_array("general.languages")),
+       modes_(model_.str_array("cohere-transcribe.prompt.mode_names")),
+       separators_(model_.str_array("cohere-transcribe.segment.separators")),
+@@ -45,9 +46,7 @@ Recognizer::Encoding Recognizer::encode(const std::vector<float> & chunk, bool h
+     Encoding out;
+     const std::vector<float> features = frontend_.features(chunk);
+     out.feature_frames = (int64_t) features.size() / frontend_.mels();
+-    std::unique_ptr<ggml_gallocr, decltype(&ggml_gallocr_free)> allocator(ggml_gallocr_new(ggml_backend_get_default_buffer_type(backend_)),
+-                                                                          ggml_gallocr_free);
+-    if (!allocator) throw Error(Fault::OutOfMemory, "cannot create the encoder's allocator");
++    if (!encoder_allocator_) throw Error(Fault::OutOfMemory, "cannot create the encoder's allocator");
+     Graph g;
+     EncoderStages stages;
+     ggml_tensor * bridged = encoder_.build(g, features, out.feature_frames, heads ? &stages : nullptr);
+@@ -59,7 +58,7 @@ Recognizer::Encoding Recognizer::encode(const std::vector<float> & chunk, bool h
+         g.output(logits.ctc);
+         g.output(logits.boundary);
+     }
+-    g.compute(backend_, allocator.get());
++    g.compute(backend_, encoder_allocator_.get());
+     out.frames = bridged->ne[1];
+     out.bridged = Graph::read(bridged);
+     if (heads) {
+@@ -75,6 +74,7 @@ Recognition Recognizer::recognize(const std::vector<float> & samples, const Reco
+     const size_t n = bounds.size() - 1;
+     const std::vector<int32_t> ids = prompt(request);
+     const std::optional<std::string> language = request.language ? std::optional<std::string>(languages_[*request.language]) : std::nullopt;
++    std::vector<int32_t> draft_ids = (n == 1 && !request.draft.empty()) ? words_.encode(request.draft) : std::vector<int32_t>{};
+     const double steps = (double) decoder_.max_new_tokens(ids.size());
+     std::vector<std::string> texts;
+     std::vector<ChunkReport> reports;
+@@ -83,11 +83,19 @@ Recognition Recognizer::recognize(const std::vector<float> & samples, const Reco
+         const std::vector<float> chunk(samples.begin() + (std::ptrdiff_t) bounds[k], samples.begin() + (std::ptrdiff_t) bounds[k + 1]);
+         const Encoding encoding = encode(chunk, request.timestamps);
+         if (!progress((k + 1.0 / 3) / n)) return {};
++        if (n == 1 && draft_ids.empty() && request.draft_provider) {
++            const std::string lazy_draft = request.draft_provider();
++            if (!lazy_draft.empty()) draft_ids = words_.encode(lazy_draft);
++        }
++        const std::vector<int32_t> * draft_ptr = (n == 1 && !draft_ids.empty()) ? &draft_ids : nullptr;
+         bool stopped = false;
+-        const Generation gen = decoder_.generate(encoding.bridged, encoding.frames, ids, [&](size_t written) {
+-            stopped = !progress((k + 1.0 / 3 + 2.0 / 3 * (double) written / steps) / n);
+-            return !stopped;
+-        });
++        const Generation gen = decoder_.generate(
++            encoding.bridged, encoding.frames, ids,
++            [&](size_t written) {
++                stopped = !progress((k + 1.0 / 3 + 2.0 / 3 * (double) written / steps) / n);
++                return !stopped;
++            },
++            nullptr, nullptr, draft_ptr);
+         if (stopped) return {};
+         texts.push_back(text_.decode(gen.ids));
+         out.limited = out.limited || gen.limited;
+diff --git a/src/families/cohere-transcribe/recognizer.h b/src/families/cohere-transcribe/recognizer.h
+index 82c53f6..3528e5a 100644
+--- a/src/families/cohere-transcribe/recognizer.h
++++ b/src/families/cohere-transcribe/recognizer.h
+@@ -29,6 +29,10 @@ struct RecognitionRequest {
+     /** An index of prompt.mode_names: verbatim keeps fillers and repetitions, clean leaves them out. */
+     size_t mode = 0;
+     bool timestamps = false;
++    /** Optional draft text (e.g., from a faster primary ASR) for speculative decoding. */
++    std::string draft;
++    /** Optional lazy provider called right before decoding starts when `draft` is empty. */
++    std::function<std::string()> draft_provider;
+ };
+ 
+ /** A piece of a recognition's text and its times, in seconds from the start of the audio. */
+@@ -131,6 +135,7 @@ private:
+     AlignmentHeads heads_;
+     Words words_;
+     Aligner aligner_;
++    std::unique_ptr<ggml_gallocr, decltype(&ggml_gallocr_free)> encoder_allocator_{nullptr, ggml_gallocr_free};
+     std::vector<std::string> languages_, modes_, separators_, breaks_;
+     std::vector<int32_t> prefix_, mode_ids_, language_ids_;
+     int32_t auto_language_;
+diff --git a/src/families/cohere-transcribe/words.cpp b/src/families/cohere-transcribe/words.cpp
+index 95425cf..fa2e42a 100644
+--- a/src/families/cohere-transcribe/words.cpp
++++ b/src/families/cohere-transcribe/words.cpp
+@@ -72,6 +72,14 @@ std::vector<std::string> Words::tokens(const std::string & text) const {
+     return out;
+ }
+ 
++std::vector<int32_t> Words::encode(const std::string & text) const {
++    std::vector<int32_t> out;
++    const auto cps = decode_utf8(text);
++    if (!cps) return out;
++    for (const Bpe::Piece & piece : pieces(*cps)) out.push_back(piece.id);
++    return out;
++}
++
+ std::vector<int32_t> Words::labels(const std::string & word) const {
+     const std::vector<uint32_t> folded = python_casefold(nfkc(decode_utf8(word).value(), UnicodeVersion::V15));
+     std::vector<int32_t> out;
+diff --git a/src/families/cohere-transcribe/words.h b/src/families/cohere-transcribe/words.h
+index b9e46a3..1cc6738 100644
+--- a/src/families/cohere-transcribe/words.h
++++ b/src/families/cohere-transcribe/words.h
+@@ -42,6 +42,9 @@ public:
+     /** The tokens tokenize() gives `text`, for the checks. */
+     std::vector<std::string> tokens(const std::string & text) const;
+ 
++    /** The main tokenizer's token ids of `text` (for speculative decoding drafts). */
++    std::vector<int32_t> encode(const std::string & text) const;
++
+     /** The CTC head's blank, the class of the alignment tokenizer's "▁". */
+     int32_t blank() const { return blank_; }
+ 

@@ -35,6 +35,7 @@ SPEECH_LIB_CUSTOM = Path("/Users/marutyan/PrivateDev/voiceIME/models/runtime/spe
 _SPEECH_OPT_LANGUAGE = 1
 _SPEECH_OPT_KEYWORDS = 60
 
+_DRAFT_CALLBACK = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p)
 _LIB_LOCK = threading.Lock()
 _LOADED_LIBS: dict[Path, ctypes.CDLL] = {}
 
@@ -154,6 +155,9 @@ def _load_speech_lib(lib_path: Path) -> ctypes.CDLL:
         lib.speech_request_set_audio.restype = c_int
         lib.speech_request_set_string.argtypes = [c_void_p, c_int, c_char_p]
         lib.speech_request_set_string.restype = c_int
+        if hasattr(lib, "speech_request_set_draft_callback"):
+            lib.speech_request_set_draft_callback.argtypes = [c_void_p, _DRAFT_CALLBACK, c_void_p]
+            lib.speech_request_set_draft_callback.restype = c_int
         lib.speech_transcribe.argtypes = [c_void_p]
         lib.speech_transcribe.restype = c_int
         lib.speech_request_result.argtypes = [c_void_p]
@@ -200,11 +204,23 @@ class SpeechCppDirectTranscriber:
 
     def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """float32の音声配列をそのままC APIへ渡し、認識結果を返す。"""
+        return self.transcribe_with_draft(audio, glossary, draft_provider=None)
+
+    def transcribe_with_draft(
+        self,
+        audio: np.ndarray,
+        glossary: list[Term] | None = None,
+        draft_provider=None,
+    ) -> Transcription:
+        """float32の音声配列と任意の遅延ドラフト供給関数をC APIへ渡し、認識結果を返す。"""
         if not self._model:
             raise RuntimeError("speech_modelは既に解放されています")
         req = ctypes.c_void_p()
         if self._lib.speech_request_new(self._model, ctypes.byref(req)) != 0:
             raise RuntimeError(f"speech_request_newに失敗: {self._last_error()}")
+        # C側がコールバック戻り値のポインタをコピーするまでbytesを保持する。
+        draft_keepalive: list[bytes] = []
+        callback_ref = None
         try:
             arr = np.ascontiguousarray(audio, dtype=np.float32)
             ptr = arr.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
@@ -219,6 +235,19 @@ class SpeechCppDirectTranscriber:
                 if keywords:
                     if self._lib.speech_request_set_string(req, _SPEECH_OPT_KEYWORDS, keywords.encode("utf-8")) != 0:
                         raise RuntimeError(f"speech_request_set_string(keywords)に失敗: {self._last_error()}")
+            if draft_provider is not None and hasattr(self._lib, "speech_request_set_draft_callback"):
+                def _on_draft(_user_data):
+                    text = draft_provider()
+                    if not text:
+                        return None
+                    encoded = text.encode("utf-8")
+                    buf = ctypes.create_string_buffer(encoded)
+                    draft_keepalive.append(buf)
+                    return ctypes.addressof(buf)
+
+                callback_ref = _DRAFT_CALLBACK(_on_draft)
+                if self._lib.speech_request_set_draft_callback(req, callback_ref, None) != 0:
+                    raise RuntimeError(f"speech_request_set_draft_callbackに失敗: {self._last_error()}")
             if self._lib.speech_transcribe(req) != 0:
                 raise RuntimeError(f"speech_transcribeに失敗: {self._last_error()}")
             res = self._lib.speech_request_result(req)
