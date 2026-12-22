@@ -275,6 +275,10 @@ def main() -> None:
             fuzzy_alt_readings=args.glossary_fuzzy_alt_readings,
             enable_speculation=args.speculate,
             enable_prewarm=args.prewarm,
+            # speech.cppのASRはMLXを使わないので、MLXの整形モデルと同時に読み戻せる。
+            parallel_formatter_prewarm=all(
+                MODELS[name].backend.startswith("speechcpp") for name in (args.asr, args.aux_asr) if name
+            ),
             context_utterances=args.context_utterances,
             context_minutes=args.context_minutes,
             formatter_context=args.formatter_context,

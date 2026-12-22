@@ -104,6 +104,7 @@ def make_engine(
     audio_loader=None,
     enable_speculation: bool = True,
     enable_prewarm: bool = True,
+    parallel_formatter_prewarm: bool = False,
     clock=None,
     glossary_files: Iterable[Path] = (),
     glossary_loader=None,
@@ -134,6 +135,7 @@ def make_engine(
         fuzzy_alt_readings=fuzzy_alt_readings,
         enable_speculation=enable_speculation,
         enable_prewarm=enable_prewarm,
+        parallel_formatter_prewarm=parallel_formatter_prewarm,
         **({} if clock is None else {"clock": clock}),
         glossary_files=glossary_files,
         glossary_loader=glossary_loader,
@@ -2908,6 +2910,71 @@ def test_idle_prewarm_runs_asrs_together_and_skips_formatter_when_audio_arrives(
     assert result["timings"]["prewarm.asr_parallel"] > 0
     assert "prewarm.format_model" not in result["timings"]
     assert formatter.calls == 2
+
+
+def test_idle_prewarm_loads_formatter_alongside_asrs(tmp_path) -> None:
+    """並行の読み戻しでは、ASRの準備中に音声が届いても整形器の準備を飛ばさず、認識はその完了を待たない。"""
+    now = [0.0]
+    warm_started = threading.Event()
+    release = threading.Event()
+    recognized = threading.Event()
+
+    class RecordingTranscriber(_WarmCountingTranscriber):
+        """実音声の認識が終わったことを知らせる。"""
+
+        def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
+            """準備用の無音以外を認識したら合図を出す。"""
+            result = super().transcribe(audio, glossary)
+            if len(audio) != 16000:
+                recognized.set()
+            return result
+
+    class BlockingWarmFormatter(FakeFormatter):
+        """アイドル後の準備だけ停止し、準備中に実際の整形が重ならないことを確かめる。"""
+
+        active = 0
+
+        def format(self, asr_text, glossary):
+            """2回目の呼び出し（読み戻し）は合図まで待つ。"""
+            self.active += 1
+            assert self.active == 1
+            try:
+                result = super().format(asr_text, glossary)
+                if self.calls == 2:
+                    warm_started.set()
+                    assert release.wait(timeout=5.0)
+                return result
+            finally:
+                self.active -= 1
+
+    formatter = BlockingWarmFormatter("PyTorch。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=RecordingTranscriber({0: "パイトーチ"}),
+        aux_transcriber=_WarmCountingTranscriber({0: "PyTorch"}),
+        formatter_kind="model",
+        formatter=formatter,
+        formatter_input="d",
+        parallel_formatter_prewarm=True,
+        clock=lambda: now[0],
+    )
+
+    def requests():
+        now[0] += 61.0
+        yield {"type": "start", "session_id": "s1"}
+        try:
+            assert warm_started.wait(timeout=2.0)
+            yield {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"}
+            yield {"type": "finish", "session_id": "s1", "mode": "formatted"}
+            assert recognized.wait(timeout=2.0)
+        finally:
+            release.set()
+
+    events, _ = run_messages(engine, requests())
+    result = next(event for event in events if event["type"] == "result")
+    assert result["raw_text"] == "パイトーチ" and result["text"] == "PyTorch。"
+    assert result["timings"]["prewarm.format_model"] > 0
+    assert formatter.calls == 3
 
 
 def test_job_queue_serves_prewarm_last_and_reports_waiting() -> None:

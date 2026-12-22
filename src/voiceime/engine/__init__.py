@@ -822,6 +822,7 @@ class RecognitionEngine:
         fuzzy_alt_readings: bool = False,
         enable_speculation: bool = True,
         enable_prewarm: bool = True,
+        parallel_formatter_prewarm: bool = False,
         clock: Callable[[], float] = _idle_clock,
         glossary_files: Iterable[str | Path] = (),
         glossary_loader: Callable[[], tuple[list[GlossaryEntry], list[Path]]] | None = None,
@@ -881,6 +882,11 @@ class RecognitionEngine:
         self.enable_speculation = enable_speculation
         # しばらく使わなかった後の録音開始で、モデルのメモリを先に読み戻すか。
         self.enable_prewarm = enable_prewarm
+        # 整形モデルの読み戻しをASRの読み戻しと並行に走らせるか。ASRもMLXを使う構成では、
+        # MLXを2つのスレッドから同時に使わないようFalseにする。
+        self.parallel_formatter_prewarm = parallel_formatter_prewarm
+        # 並行の読み戻しを走らせているスレッド。整形モデルを使う前に完了を待つ。
+        self._formatter_prewarm_thread: threading.Thread | None = None
         self._clock = clock
         # 最後にモデルを使った時刻（clockの値）。起動時のwarm-upとジョブの完了で更新する。
         self._last_model_use = clock()
@@ -1015,6 +1021,7 @@ class RecognitionEngine:
             self._jobs.put(None)
             self._worker.join()
             self._worker = None
+        self._wait_formatter_prewarm()
         if not self._transcriber_closed:
             self._transcriber_closed = True
             for label, target in (("ASR", self.transcriber), ("補助ASR", self.aux_transcriber)):
@@ -1459,7 +1466,11 @@ class RecognitionEngine:
                 self._jobs.task_done()
 
     def _prewarm(self, job: _PrewarmJob) -> None:
-        """二つのASRを同時に読み戻し、実音声を処理する前に整形器まで準備する余裕があるかを確認する。"""
+        """二つのASRを同時に読み戻し、整形器も読み戻す。
+
+        並行にできる構成では、ASRの読み戻し中に音声が届いても整形器の読み戻しを進めておく。
+        できない構成では、ASRの後に音声の処理が待っていなければ整形器を読み戻す。
+        """
         session = job.session
         if not self._can_prewarm(session):
             return
@@ -1467,6 +1478,13 @@ class RecognitionEngine:
         started_at = time.perf_counter()
         # 起動時と同じ無音を使う。補助ASRと整形器は通常の認識と同じスレッド上で直列に動かす。
         audio = np.zeros(16000, dtype=np.float32)
+        parallel = self.parallel_formatter_prewarm and self.formatter_kind == "model"
+        if parallel:
+            self._wait_formatter_prewarm()
+            self._formatter_prewarm_thread = threading.Thread(
+                target=self._prewarm_formatter, args=(timings,), name="voiceime-formatter-prewarm", daemon=True
+            )
+            self._formatter_prewarm_thread.start()
         with redirect_stdout(sys.stderr):
             try:
                 if self.aux_transcriber is None:
@@ -1479,14 +1497,24 @@ class RecognitionEngine:
             except Exception:
                 logger.warning("主ASRの読み戻しに失敗しました", exc_info=True)
 
-            if self.formatter_kind == "model" and self._can_prewarm(session):
-                try:
-                    with _measure(timings, "format_model"):
-                        self.formatter.format("音声入力", [])
-                except Exception:
-                    logger.warning("整形モデルの読み戻しに失敗しました", exc_info=True)
+            if self.formatter_kind == "model" and not parallel and self._can_prewarm(session):
+                self._prewarm_formatter(timings)
         if session is None:
             logger.info("復帰後のモデル読み戻しにかかった時間 %.3f秒", time.perf_counter() - started_at)
+
+    def _prewarm_formatter(self, timings: dict[str, float]) -> None:
+        """短い文を1回整形して整形モデルのメモリを読み戻す。失敗しても音声の処理は続ける。"""
+        try:
+            with _measure(timings, "format_model"):
+                self.formatter.format("音声入力", [])
+        except Exception:
+            logger.warning("整形モデルの読み戻しに失敗しました", exc_info=True)
+
+    def _wait_formatter_prewarm(self) -> None:
+        """並行に走る整形モデルの読み戻しが終わるまで待つ。整形モデルを2つのスレッドから同時に使わないため。"""
+        if self._formatter_prewarm_thread is not None:
+            self._formatter_prewarm_thread.join()
+            self._formatter_prewarm_thread = None
 
     def _can_prewarm(self, session: _Session | None) -> bool:
         """次の読み戻しより音声の処理を優先し、既に終了・取消された録音では追加の推論を始めない。"""
@@ -1851,7 +1879,7 @@ class RecognitionEngine:
                 )
                 for stage, elapsed in stages.items()
             }
-            for stage, elapsed in session.prewarm_timings.items():
+            for stage, elapsed in dict(session.prewarm_timings).items():
                 timings_payload[f"prewarm.{stage}"] = elapsed
             if session.speculation_requested:
                 timings_payload["finalize.speculation_reused"] = session.speculation_reused
@@ -2025,6 +2053,7 @@ class RecognitionEngine:
                     if selected_out is not None:
                         selected_out.extend(selected)
                     with _measure(timings, "format_model"):
+                        self._wait_formatter_prewarm()
                         result = self.formatter.format(
                             format_text if formatter_input is None else formatter_input, selected
                         )
