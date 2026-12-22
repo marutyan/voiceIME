@@ -31,7 +31,7 @@ REVIEW_PATH = DATA_DIR / "dev-user" / "review.md"
 MANIFEST_PATH = DATA_DIR / "dev-user" / "manifest.jsonl"
 TRAIN_GLOSSARY_PATH = DATA_DIR / "text" / "glossary.jsonl"
 USER_GLOSSARY_PATH = DATA_DIR / "user" / "glossary.jsonl"
-# `docs/PLAN.md`で定めた発話の種類。これ以外のtagは打ち間違いとして止める。
+# `docs/SPEC.md`で定めた発話の種類。これ以外のtagは打ち間違いとして止める。
 ALLOWED_TAGS = {"self_correction", "no_change", "instruction_like", "list", "english_phrase"}
 # 「追加する用語」の見出し。各件の見出し（`## <id>`）と区別する。
 ADDITIONS_HEADING = "追加する用語"

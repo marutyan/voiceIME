@@ -1,17 +1,17 @@
-"""整形用LLMの教師あり学習（蒸留）。ColabのGPUで実行する。
+"""整形用LLMの教師あり学習（蒸留）。GPUサーバで実行する。
 
-入力は`data/text/train.jsonl`と`val.jsonl`（`docs/PLAN.md`の形式で、`spoken_text`、`target_text`、`glossary`を持つ）。
+入力は`data/text/train.jsonl`と`val.jsonl`（`docs/SPEC.md`の形式で、`spoken_text`、`target_text`、`glossary`を持つ）。
 プロンプトは`voiceime.formatter.prompt`で作り、手元の推論と同じ形式にする。
 LoRAと全パラメータ学習を`--method`で選び、valの損失が最小のcheckpointを`<output-dir>/final`へ保存する
 （LoRAの場合は元の重みへ統合して保存し、そのままMLXへ変換できる形にする。`--save-adapter-only`ではadapterだけを
-`<output-dir>/adapter`へ保存し、手元の`merge_lora.py`で統合する）。
+`<output-dir>/adapter`へ保存し、手元でPEFTの`merge_and_unload`により統合する）。
 入力はASRの実出力（`--train-asr-run`、確率`--nohint-prob`でヒント無しの`--train-asr-run-nohint`）を使う。
 `--input-passes both`では1回目と2回目を両方渡し、`combined_first`では1回目と区間単位の結合文を渡す。
 `--allow-partial-asr`を付けると、ASRの結果が無い行（音声の無い文）は、`--asr-noise-prob`の確率で`spoken_marked`から
 `asr_noise.py`の加工でASRに似せた入力にする（同じ確率`--nohint-prob`でヒント無しの加工にする）。
 さらに確率`--user-punct-prob`で、句読点を本人の声での付き方へ寄せる。
 
-例（Colab上で実行する。`voiceime`の`src`を`PYTHONPATH`へ入れておく）:
+例（GPUサーバの上で実行する。`voiceime`の`src`を`PYTHONPATH`へ入れておく）:
     python train/formatter/train.py --model Qwen/Qwen3.5-0.8B --train data/text/train.jsonl \\
         --val data/text/val.jsonl --method lora --output-dir /content/out
 """

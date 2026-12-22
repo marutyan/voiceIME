@@ -1,6 +1,6 @@
 """話し言葉と整形後の文の組（train / val / test-synth）を、教師LLMの出力から作る。
 
-段階（手元で実行し、依頼のJSONLをColabの colab_client.py で処理する）：
+段階（手元で実行し、依頼のJSONLを教師LLMのサーバー側の colab_client.py で処理する）：
 1. requests：集合ごとに条件（用途、長さ、フィラーの量、用語など）を無作為に決め、依頼を書く。
 2. build：教師LLMの出力を検査し、用語集の無関係な語を混ぜ、件数をそろえて書き出す。
 
@@ -43,7 +43,7 @@ JUDGE_BATCH = 10
 FINAL_COUNTS = {"train": 40000, "val": 2000, "test": 1000}
 # test-synthのうちheld-outの用語を含める割合（課題の指定は約30%）。
 TEST_HELD_OUT_RATIO = 0.30
-# 出力の集合名。test は docs/PLAN.md の集合名 test-synth として書く。
+# 出力の集合名。test は docs/SPEC.md の集合名 test-synth として書く。
 SPLIT_NAMES = {"train": "train", "val": "val", "test": "test-synth"}
 # 推論時の用語集に無関係な語が入る状況を学習させるため、各行に混ぜる無関係な用語の数の範囲。
 MAX_DISTRACTORS = 10

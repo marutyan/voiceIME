@@ -7,7 +7,7 @@
 実行例（手元のMac、作業ツリーで）：
     uv run python -m voiceime.asr.batch --manifest /Users/marutyan/PrivateDev/voiceIME/data/tts/val/manifest.jsonl \
         --system haas-ja-v1.0-speechcpp-q8_0 --glossary-file /Users/marutyan/PrivateDev/voiceIME/data/text/glossary.jsonl \
-        --out-plain runs/asr-tts/haas-val.jsonl --out-two-pass runs/asr-tts/haas2p-val.jsonl --workers 3 --threads 2
+        --out-plain runs/<実験名>/haas-val.jsonl --out-two-pass runs/<実験名>/haas2p-val.jsonl --workers 3 --threads 2
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from voiceime.asr.systems import MODELS, asr_hint_format, build_transcriber
 from voiceime.engine import TWO_PASS_POLICIES, transcribe_two_pass
 from voiceime.formatter.glossary import load_glossary, load_term_list
 
-# 結果の`stage`。ASR単体の出力であることを示す（`docs/PLAN.md`の推論結果の形式）。
+# 結果の`stage`。ASR単体の出力であることを示す（`docs/SPEC.md`の推論結果の形式）。
 STAGE = "asr"
 
 

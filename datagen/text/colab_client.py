@@ -1,6 +1,6 @@
-"""Colab上のvLLMサーバーへ依頼のJSONLを並列に送り、出力をJSONLへ追記する。
+"""教師LLMのvLLMサーバーへ依頼のJSONLを並列に送り、出力をJSONLへ追記する。
 
-実行場所：Colab VMの上（`colab_server.sh` でサーバーを起動した後に nohup で動かす）。
+実行場所：サーバーと同じ端末（`datagen/glossary2/faculty_server.sh` でサーバーを起動した後に nohup で動かす）。
 途中で止まっても再開できるよう、出力済みのidは読み飛ばし、1件終わるごとに追記する。
 
 使い方：python colab_client.py <依頼.jsonl または .jsonl.gz> <出力.jsonl> [--concurrency 128]

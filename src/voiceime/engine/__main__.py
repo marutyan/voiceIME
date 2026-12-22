@@ -27,11 +27,11 @@ DEFAULT_FORMATTER_MAX_GLOSSARY = 12
 # 初回認識と並行に動かす補助ASR。整形LLMが3つの認識結果を受け取る形式（d）の入力に必要。
 # Qwen3-ASR 0.6BからCohere Transcribe 2.0へ替えると、訂正74件で本人の直した文との一致が6→17件、
 # 本人録音real1〜4の用語が168→170/220になった（2026-12-12、本人の決定。
-# docs/experiments/2026-12-12-asr-kanaria-cohere.md）。遅延の中央値は先読みなしで+0.14秒。
+# `docs/results.csv`の`2026-12-12-asr-kanaria-cohere`）。遅延の中央値は先読みなしで+0.14秒。
 DEFAULT_AUX_ASR = "cohere-transcribe-2.0-speechcpp-q8_0"
 # 整形モデル。F10-keep-soup01 と、直前の文脈の欄を付けて学習した F13-ctx-p05-soup01 の 2：1 の平均。
 # 文脈を渡さない使い方で、直前の F1011-w33 より訂正74件の一致が19→22件、本人録音 real1〜4 のCERが5.60→4.91%、
-# 合成の評価14集合は差なし（2026-12-13。docs/experiments/2026-12-13-f13-context.md）。
+# 合成の評価14集合は差なし（2026-12-13。`docs/results.csv`の`2026-12-13-f13-context`）。
 DEFAULT_FORMATTER = (
     REPO_ROOT / "models" / "formatter" / "f1013-w33" / "mlx-4bit"
 )
@@ -147,7 +147,7 @@ def _arguments() -> argparse.Namespace:
         "--context-utterances",
         type=int,
         # 既定は使わない。直前の発話の語を候補選びで優先しても、本人録音・訂正74件・一般会話のどれでも
-        # 出力がほぼ変わらなかった（2026-12-13、docs/experiments/2026-12-12-asr-kanaria-cohere.md）。
+        # 出力がほぼ変わらなかった（2026-12-13、`docs/results.csv`の`2026-12-12-asr-kanaria-cohere`）。
         # 整形モデルに文脈を渡して学習し直す段（2段目）で使うため、仕組みは残す。
         default=0,
         help="同じアプリへの直近の発話を何件まで文脈に使い、その中の辞書の語を優先するか（0で使わない）",
@@ -162,7 +162,7 @@ def _arguments() -> argparse.Namespace:
         "--formatter-context",
         type=int,
         # 既定は渡さない。文脈の欄を付けて学習したモデルを混ぜた今の既定でも、3件渡すと訂正74件の一致が22→17件に下がった
-        # （2026-12-13。docs/experiments/2026-12-13-f13-context.md）。
+        # （2026-12-13。`docs/results.csv`の`2026-12-13-f13-context`）。
         default=0,
         help="同じアプリへの直近の発話を何件まで、入力欄のカーソルより前の文と合わせて整形モデルへ文脈として渡すか"
         "（0で渡さない。--formatter-input dのときだけ効く。経過時間の上限は--context-minutesと共有）",

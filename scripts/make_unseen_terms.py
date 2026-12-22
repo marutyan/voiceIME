@@ -19,7 +19,7 @@ from pathlib import Path
 
 # 正解用語のうち、見えない用語として選ぶ既定の割合（30%）。
 DEFAULT_RATIO = 0.3
-# 再現性を保つため、`docs/PLAN.md`の既定と同じ乱数seedを使う。
+# 再現性を保つため、`docs/SPEC.md`の既定と同じ乱数seedを使う。
 DEFAULT_SEED = 0
 
 

@@ -1,6 +1,6 @@
 """技術用語の用語集を、教師LLMの出力から作る。
 
-段階（手元で実行し、依頼のJSONLをColabの colab_client.py で処理する）：
+段階（手元で実行し、依頼のJSONLを教師LLMのサーバー側の colab_client.py で処理する）：
 1. gen-requests：小分類ごとに用語の候補を出させる依頼を作る。
 2. review-requests：候補を重複除去し、読みと表記の扱い（style）を見直させる依頼を作る。
 3. build：見直しの結果を検査し、train / held-out に分けて glossary.jsonl を書く。
@@ -59,7 +59,7 @@ READING_OVERRIDES = {
     "TensorRT": ["テンソルアールティー", "テンサーアールティー"],
     "PEFT": ["ペフト", "ピーイーエフティー"],
 }
-# held-outにする用語の割合（docs/PLAN.mdの約20%）。
+# held-outにする用語の割合（docs/SPEC.mdの約20%）。
 HELD_OUT_RATIO = 0.2
 # 用語集の目標の語数。これを超えた分は分野ごとの比率を保って無作為に減らす。
 MAX_TERMS = 1600

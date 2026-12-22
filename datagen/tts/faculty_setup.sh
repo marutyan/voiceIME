@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# faculty上でColabと同じ固定版のTTS環境とモデル重みを用意する。
+# faculty上で固定版のTTS環境とモデル重みを用意する。
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -8,7 +8,7 @@ IRODORI_DIR="$WORK_DIR/Irodori-TTS"
 QWEN_ENV="$WORK_DIR/venv-qwen"
 HF_HOME="$WORK_DIR/cache/huggingface"
 TORCH_INDEX=https://download.pytorch.org/whl/cu128
-# Colab側と揃えるTTSの版。SoXだけはfacultyに無いため、作業場所内へ固定版を置く。
+# これまでの合成音声と揃えるTTSの版。SoXだけはfacultyに無いため、作業場所内へ固定版を置く。
 IRODORI_COMMIT=f01c08cd40c0afa62a862439a5de12f6dcf62054
 QWEN_TTS_VERSION=0.1.1
 SOX_VERSION=14.4.2

@@ -1,7 +1,7 @@
 """整形の出力に残った用語の読みを、渡した用語一覧の表記へ戻す。
 
 整形LLMは、学習で見たことのない用語を一覧から写さず、カタカナの読みのまま出すことがある
-（`docs/experiments/2026-11-23-restore-readings.md`）。一覧にある語に限って読みを表記へ戻し、取りこぼしを減らす。
+（`docs/results.csv`の`2026-11-23-restore-readings`）。一覧にある語に限って読みを表記へ戻し、取りこぼしを減らす。
 """
 
 from __future__ import annotations

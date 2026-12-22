@@ -2,12 +2,12 @@
 
 例（手元のMacで実行する）:
     uv run python -m voiceime.formatter.run --manifest data/text/pilot.jsonl --input-field spoken_text \\
-        --model mlx-community/Qwen3.5-0.8B-MLX-4bit --out runs/formatter-zeroshot/qwen3.5-0.8b.jsonl
-    uv run python -m voiceime.formatter.run --manifest data/dev/manifest.jsonl --asr-run runs/asr/whisper.jsonl \\
-        --model rules --out runs/e2e/whisper+rules.jsonl
+        --model mlx-community/Qwen3.5-0.8B-MLX-4bit --out runs/<実験名>/qwen3.5-0.8b.jsonl
+    uv run python -m voiceime.formatter.run --manifest data/dev/manifest.jsonl --asr-run runs/<実験名>/whisper.jsonl \\
+        --model rules --out runs/<実験名>/whisper+rules.jsonl
 
 `--asr-run`を渡した場合、入力はASRの`hyp`、`latency_s`はASRの`latency_s`と整形の時間の和とする
-（`docs/PLAN.md`の遅延の定義で、音声を読み込み終えた時点から整形済みの文が出るまで）。
+（`docs/SPEC.md`の遅延の定義で、音声を読み込み終えた時点から整形済みの文が出るまで）。
 """
 
 from __future__ import annotations

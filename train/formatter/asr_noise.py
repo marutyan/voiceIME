@@ -2,7 +2,7 @@
 
 `data/text`の`spoken_marked`（フィラーを`{えーと}`、英字で書く語を`[[英字|読み]]`で印付けした話し言葉）から、
 ASRが出しそうな文を作る。加工の種類と確率は、合成音声のtrain 9,990件をHaasで認識した実出力
-（`runs/asr-tts/haas-quirks.json`、記録は`docs/experiments/2026-11-21-asr-tts-haas.md`）に合わせた。
+（記録は`docs/results.csv`の`2026-11-21-asr-tts-haas`）に合わせた。
 第1弾（commit d40f689まで）はdev-sayの少数の観察から決めた値で、フィラーを半分落としていた。
 
 - フィラーはほぼ全部残す。伸ばす音の語形は書き方が変わる（「あのー」→「あの」、「えーと」→「ええと」「えっと」）。

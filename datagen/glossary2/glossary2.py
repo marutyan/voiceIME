@@ -55,7 +55,7 @@ MAX_READINGS = 4
 MIN_READING_RATIO = 0.35
 # 表記として認める最大の長さ。長い句は用語として呼ばれない。
 MAX_SURFACE_LEN = 50
-# 新しく足した語のうちheld-outにする割合（docs/PLAN.mdの約20%）。
+# 新しく足した語のうちheld-outにする割合（docs/SPEC.mdの約20%）。
 HELD_OUT_RATIO = 0.2
 # 用語集の目標の上限（課題の3〜5万語）。超えた分は知られている程度（fame）の低い語から減らす。
 MAX_TERMS = 50000

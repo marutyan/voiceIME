@@ -14,7 +14,7 @@ from typing import Iterable, Iterator
 # 大きな成果物は作業ツリーの外（本体のdata/）へ置く決まりのため、絶対パスで持つ。
 DATA_DIR = Path("/Users/marutyan/PrivateDev/voiceIME/data/text")
 
-# データ生成の乱数seed。docs/PLAN.mdの決まり（データ生成は0）に合わせる。
+# データ生成の乱数seed。docs/SPEC.mdの決まり（データ生成は0）に合わせる。
 SEED = 0
 
 # 用語集の分野。課題で指定された4分野に対応する。
@@ -67,7 +67,7 @@ def surface_pattern(surface: str) -> re.Pattern[str]:
     """英字表記の用語が、前後を英数字に挟まれずに現れる箇所を探す正規表現を作る。
 
     「BERT」が「RoBERTa」の一部として一致しないようにするため、前後に英数字が無いことを条件にする。
-    大文字小文字は区別する（docs/PLAN.mdの用語の正答率が表記の完全一致で測るため）。
+    大文字小文字は区別する（docs/SPEC.mdの用語の正答率が表記の完全一致で測るため）。
     """
     return re.compile(r"(?<![A-Za-z0-9])" + re.escape(surface) + r"(?![A-Za-z0-9])")
 

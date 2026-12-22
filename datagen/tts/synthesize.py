@@ -14,7 +14,7 @@
 WAVは一時ファイルに書いてから名前を変え、記録はWAVの後に追記するため、途中で止まっても
 記録された行の音声は必ず完全である。
 
-使い方（ColabのGPU上。手元から一式を動かす手順は colab_run.sh を参照）:
+使い方（GPUサーバの上。一式を並列に動かす手順は faculty_run.sh を参照）:
     <Irodori-TTSの環境のpython> synthesize.py run --engine ja --input X.jsonl --voices voices.json \
         --voice-dir <参照音声> --out <出力先>
     <Qwen3-TTSの環境のpython> synthesize.py run --engine multi ...（同じ引数）
@@ -50,7 +50,7 @@ SPLIT_ORDER = {"test-synth": 0, "val": 1, "train": 2}
 # 生成の失敗（無音、途中で切れる、同じ音の繰り返し）を見分けるための、1秒あたりの文字数の許容範囲。
 # 日本語の会話はおよそ6〜10文字/秒。英字は1文字を0.4文字として数える（英単語は文字数の割に短く読むため）。
 CHARS_PER_SEC_RANGE = (3.0, 16.0)
-# manifestの先頭に置く項目（docs/PLAN.mdの形式の順）。入力の他の欄はこの後ろへそのまま引き継ぐ。
+# manifestの先頭に置く項目（docs/SPEC.mdの形式の順）。入力の他の欄はこの後ろへそのまま引き継ぐ。
 MANIFEST_KEYS = ["id", "split", "audio_path", "spoken_text", "target_text", "terms", "glossary", "speaker", "source", "domain", "fillers"]
 
 
@@ -349,7 +349,7 @@ def main() -> None:
     p_run.add_argument("--engine", choices=("ja", "multi"), required=True)
     p_run.add_argument("--voices", type=Path, required=True)
     p_run.add_argument("--voice-dir", type=Path, required=True, help="make_voices.py で作った参照音声のディレクトリ")
-    p_run.add_argument("--seed", type=int, default=0, help="割り当てと生成の乱数のseed（docs/PLAN.mdの既定は0）")
+    p_run.add_argument("--seed", type=int, default=0, help="割り当てと生成の乱数のseed（docs/SPEC.mdの既定は0）")
     p_run.add_argument("--batch-size", type=int, default=16)
     p_run.add_argument("--retries", type=int, default=2, help="長さが文に見合わない音声を作り直す回数")
     p_run.add_argument("--limit", type=int, default=0, help="今回生成する最大件数（0は全件）")

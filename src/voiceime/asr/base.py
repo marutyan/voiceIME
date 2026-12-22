@@ -9,7 +9,7 @@ from typing import Protocol
 import numpy as np
 import soundfile as sf
 
-# すべての方式が受け取る音声の標本化周波数（Hz）。`docs/PLAN.md`のデータ形式に合わせる。
+# すべての方式が受け取る音声の標本化周波数（Hz）。`docs/SPEC.md`のデータ形式に合わせる。
 SAMPLE_RATE = 16000
 
 
