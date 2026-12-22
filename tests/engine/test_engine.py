@@ -922,6 +922,31 @@ def test_formatter_context_zero_keeps_previous_input(tmp_path):
     assert [row["formatter_context"] for row in history] == [None] * 6
 
 
+def test_format_restores_listed_term_from_auxiliary_asr_reading(tmp_path):
+    """主ASRが外し補助ASRだけが読みを捉えた語も、整形が作った英字の語から一覧の表記へ直して返す。"""
+    engine = make_engine(
+        tmp_path,
+        transcriber=FakeTranscriber({0: "チビで画面を作る"}),
+        formatter_kind="model",
+        formatter=FakeFormatter("Tibiaで画面を作る。"),
+        glossary=[GlossaryEntry("Kivy", ("キビー",))],
+        asr_accepts_glossary=True,
+        aux_transcriber=FakeTranscriber({0: "キビーで画面を作る"}),
+        formatter_input="d",
+        enable_prewarm=False,
+    )
+    events, _ = run_messages(engine, [
+        {"type": "start", "session_id": "s1"},
+        {"type": "segment", "session_id": "s1", "seq": 0, "wav_path": "0.wav"},
+        {"type": "finish", "session_id": "s1", "mode": "formatted"},
+        {"type": "shutdown"},
+    ])
+
+    result = next(event for event in events if event["type"] == "result")
+    assert result["text"] == "Kivyで画面を作る。"
+    assert result["format_ok"] is True
+
+
 def test_formatter_context_keeps_last_300_characters(tmp_path):
     """直前の発話とcontext_textをつないだ文脈が300字を超えたら、話す位置に近い末尾の300字を残す。"""
     previous = "あ" * 200
