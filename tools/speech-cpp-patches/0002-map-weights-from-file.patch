@@ -1,0 +1,159 @@
+diff --git a/src/common/model-file.cpp b/src/common/model-file.cpp
+index f421d19..2f19186 100644
+--- a/src/common/model-file.cpp
++++ b/src/common/model-file.cpp
+@@ -10,6 +10,13 @@
+ #include <set>
+ #include <stdexcept>
+ 
++#ifdef __APPLE__
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#endif
++
+ #include "error.h"
+ #include "json.h"
+ #include "log.h"
+@@ -151,14 +158,14 @@ ModelFile::ModelFile(const std::string & path, ggml_backend_t backend, const Lay
+                      const std::function<bool(const std::string & name)> & keep)
+     : path_(path), architecture_(layout.architecture), remedy_(layout.remedy) {
+     open(layout);
+-    allocate([&](const std::string & name) { return !keep || keep(name) ? backend : nullptr; });
++    allocate([&](const std::string & name) { return !keep || keep(name) ? backend : nullptr; }, true);
+     load();
+ }
+ 
+ ModelFile::ModelFile(const std::string & path, const Layout & layout, const std::function<ggml_backend_t(const std::string & name)> & place)
+     : path_(path), architecture_(layout.architecture), remedy_(layout.remedy) {
+     open(layout);
+-    allocate(place);
++    allocate(place, true);
+     load();
+ }
+ 
+@@ -170,7 +177,7 @@ ModelFile::ModelFile(const std::string & path, const Layout & layout)
+ ModelFile::ModelFile(const ModelFile & source, ggml_backend_t backend, const std::function<bool(const std::string & name)> & keep)
+     : path_(source.path_), architecture_(source.architecture_), remedy_(source.remedy_), version_(source.version_), gguf_(source.gguf_),
+       ctx_(source.ctx_) {
+-    allocate([&](const std::string & name) { return (!keep || keep(name)) && source.by_name_.count(name) ? backend : nullptr; });
++    allocate([&](const std::string & name) { return (!keep || keep(name)) && source.by_name_.count(name) ? backend : nullptr; }, false);
+     for (const auto & [name, t] : by_name_) ggml_backend_tensor_copy(source.tensor(name), t);
+ }
+ 
+@@ -236,7 +243,7 @@ void ModelFile::check_tensors(const Layout & layout) const {
+     }
+ }
+ 
+-void ModelFile::allocate(const std::function<ggml_backend_t(const std::string & name)> & place) {
++void ModelFile::allocate(const std::function<ggml_backend_t(const std::string & name)> & place, bool from_file) {
+     const int64_t n = gguf_get_n_tensors(gguf_.get());
+     std::vector<ggml_backend_t> backends;
+     for (int64_t i = 0; i < n; i++) {
+@@ -255,12 +262,56 @@ void ModelFile::allocate(const std::function<ggml_backend_t(const std::string &
+         by_name_.emplace(name, t);
+     }
+     for (size_t i = 0; i < backends.size(); i++) {
+-        buffers_.emplace_back(ggml_backend_alloc_ctx_tensors(kept_[i].get(), backends[i]), ggml_backend_buffer_free);
++        ggml_backend_buffer_t buffer = from_file ? map_tensors(kept_[i].get(), backends[i]) : nullptr;
++        if (!buffer) buffer = ggml_backend_alloc_ctx_tensors(kept_[i].get(), backends[i]);
++        buffers_.emplace_back(buffer, ggml_backend_buffer_free);
+         if (!buffers_.back()) throw Error(Fault::OutOfMemory, "cannot allocate the weights of " + path_ + " on " + ggml_backend_name(backends[i]));
+         ggml_backend_buffer_set_usage(buffers_.back().get(), GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+     }
+ }
+ 
++ggml_backend_buffer_t ModelFile::map_tensors(ggml_context * tensors, ggml_backend_t backend) {
++#ifdef __APPLE__
++    ggml_backend_dev_t device = ggml_backend_get_device(backend);
++    ggml_backend_dev_props props;
++    ggml_backend_dev_get_props(device, &props);
++    // The CPU backend may repack weights into a layout of its own, so only the GPU reads the file in place.
++    if (props.type == GGML_BACKEND_DEVICE_TYPE_CPU || !props.caps.buffer_from_host_ptr) return nullptr;
++    const uint64_t data_offset = gguf_get_data_offset(gguf_.get());
++    size_t end = 0, largest = 0;
++    for (ggml_tensor * t = ggml_get_first_tensor(tensors); t; t = ggml_get_next_tensor(tensors, t)) {
++        const size_t at = data_offset + gguf_get_tensor_offset(gguf_.get(), gguf_find_tensor(gguf_.get(), t->name));
++        end = std::max(end, at + ggml_nbytes(t));
++        largest = std::max(largest, ggml_nbytes(t));
++    }
++    if (!mapping_) {
++        const int fd = ::open(path_.c_str(), O_RDONLY);
++        if (fd < 0) throw Error(Fault::Io, "cannot open " + path_);
++        struct stat info;
++        const bool known = fstat(fd, &info) == 0;
++        const size_t size = known ? (size_t) info.st_size : 0;
++        void * data = size >= end ? mmap(nullptr, size, PROT_READ, MAP_SHARED, fd, 0) : MAP_FAILED;
++        ::close(fd);
++        if (known && size < end) throw file_error("cannot read the tensors of " + path_ + "; the file is shorter than its header says");
++        if (data == MAP_FAILED) return nullptr;
++        mapping_ = {data, [size](void * p) { munmap(p, size); }};
++    }
++    ggml_backend_buffer_t buffer = ggml_backend_dev_buffer_from_host_ptr(device, mapping_.get(), end, largest);
++    if (!buffer) return nullptr;
++    for (ggml_tensor * t = ggml_get_first_tensor(tensors); t; t = ggml_get_next_tensor(tensors, t)) {
++        const size_t at = data_offset + gguf_get_tensor_offset(gguf_.get(), gguf_find_tensor(gguf_.get(), t->name));
++        if (ggml_backend_tensor_alloc(buffer, t, static_cast<char *>(mapping_.get()) + at) != GGML_STATUS_SUCCESS) {
++            throw Error(Fault::OutOfMemory, "cannot place the weights of " + path_ + " on " + ggml_backend_name(backend));
++        }
++    }
++    return buffer;
++#else
++    (void) tensors;
++    (void) backend;
++    return nullptr;
++#endif
++}
++
+ void ModelFile::load() {
+     std::unique_ptr<FILE, decltype(&std::fclose)> f(ggml_fopen(path_.c_str(), "rb"), &std::fclose);
+     if (!f) throw Error(Fault::Io, "cannot open " + path_);
+@@ -271,8 +322,11 @@ void ModelFile::load() {
+         const auto it = by_name_.find(name);
+         if (it == by_name_.end()) continue;
+         ggml_tensor * t = it->second;
++        const char * mapped = static_cast<const char *>(mapping_.get());
++        const size_t at = data_offset + gguf_get_tensor_offset(gguf_.get(), i);
++        if (mapped && t->data == mapped + at) continue;
+         const size_t size = ggml_nbytes(t);
+-        bool read = seek_file(f.get(), data_offset + gguf_get_tensor_offset(gguf_.get(), i));
++        bool read = seek_file(f.get(), at);
+         for (size_t done = 0; read && done < size;) {
+             const size_t n = std::min(kReadPiece, size - done);
+             piece.resize(std::max(piece.size(), n));
+diff --git a/src/common/model-file.h b/src/common/model-file.h
+index 66edcde..f01cbd3 100644
+--- a/src/common/model-file.h
++++ b/src/common/model-file.h
+@@ -169,9 +169,14 @@ private:
+     /** "layout 1 of qwen3-tts", or the architecture alone while the layout is not yet read. */
+     std::string layout_name() const;
+     void check_tensors(const Layout & layout) const;
+-    /** Allocates each tensor on the backend `place` gives its name, or none where it gives null, without its values. */
+-    void allocate(const std::function<ggml_backend_t(const std::string & name)> & place);
+-    /** Reads the values of the allocated tensors from the file. */
++    /**
++     * Allocates each tensor on the backend `place` gives its name, or none where it gives null, without its values;
++     * `from_file` lets a backend that can read the file in place do so.
++     */
++    void allocate(const std::function<ggml_backend_t(const std::string & name)> & place, bool from_file);
++    /** Places `tensors` on the mapped file for `backend`, or returns null where the backend cannot read it in place. */
++    ggml_backend_buffer_t map_tensors(ggml_context * tensors, ggml_backend_t backend);
++    /** Reads the values of the allocated tensors from the file, but for those on the mapped file. */
+     void load();
+ 
+     std::string path_, architecture_, remedy_;
+@@ -187,6 +192,12 @@ private:
+      * Qwen3-ASR decoder, 308 lookups, took 0.36 ms with it and takes 0.12 ms here, of a step of 7.5 ms (2026-10-07).
+      */
+     std::unordered_map<std::string, ggml_tensor *> by_name_;
++    /**
++     * The file mapped read-only, where a GPU that shares the machine's memory reads the weights in place. Its pages are
++     * the file's own: the system drops them under memory pressure instead of writing them to swap, and reads them back
++     * from the file. Declared before buffers_, which must be freed first.
++     */
++    std::unique_ptr<void, std::function<void(void *)>> mapping_;
+     /** The buffers of the loaded tensors, one for each context of kept_. */
+     std::vector<std::unique_ptr<ggml_backend_buffer, decltype(&ggml_backend_buffer_free)>> buffers_;
+ };

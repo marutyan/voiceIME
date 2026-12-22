@@ -112,8 +112,8 @@ Control+Optionを押している間だけ録音（無音600msか20秒で区切�
 | --- | --- | --- |
 | アプリ | `app/`（Swift） | 録音、区切り、貼り付け先の照合、表示。エンジンとは標準入出力のJSON Linesで話す（`engine-protocol.md`） |
 | エンジン | `src/voiceime/engine/` | 既定値は`__main__.py`だけで決める |
-| ASR | `src/voiceime/asr/` | 独自ビルドの`libspeech.dylib`を同じプロセスで呼ぶ。無ければ配布版の子プロセスへ切り替える |
-| 整形 | `src/voiceime/formatter/` | 共通の指示文のKVキャッシュを使い回す。直前の文脈は渡さない |
+| ASR | `src/voiceime/asr/` | 独自ビルドの`libspeech.dylib`を同じプロセスで呼ぶ。重みはファイルのページをそのまま使う（mmap）。動かしている間は重みのファイルを上書きしない。無ければ配布版の子プロセスへ切り替える |
+| 整形 | `src/voiceime/formatter/` | 共通の指示文のKVキャッシュを使い回す。直前の文脈は渡さない。候補の語を別の語で書いた箇所は、認識文の読みが完全に一致するときだけ候補の表記へ戻す |
 | 辞書 | `data/text/glossary*.jsonl`、`data/user/glossary.jsonl` | `surface`と`readings`を持つ。画面に出ている語を優先する |
 
 ### 4.2 失敗時の動作
@@ -143,6 +143,7 @@ Control+Optionを押している間だけ録音（無音600msか20秒で区切�
 git clone --depth 1 --branch v0.17.0 https://github.com/nyosegawa/speech.cpp.git models/runtime/speech.cpp
 git -C models/runtime/speech.cpp submodule update --init --depth 1
 git -C models/runtime/speech.cpp apply "$PWD/tools/speech-cpp-patches/0001-haas-encoder-cache-and-cohere-speculative.patch"
+git -C models/runtime/speech.cpp apply "$PWD/tools/speech-cpp-patches/0002-map-weights-from-file.patch"
 cmake -S models/runtime/speech.cpp -B models/runtime/speech.cpp/build -DCMAKE_BUILD_TYPE=Release
 cmake --build models/runtime/speech.cpp/build --target speech speech-cli -j 8
 ```
