@@ -52,6 +52,7 @@ from voiceime.formatter.glossary import (
 )
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.prompt import FormatterInput
+from voiceime.formatter.restore import restore_recognized_terms
 from voiceime.formatter.rules import format_with_rules
 
 logger = logging.getLogger(__name__)
@@ -2045,6 +2046,7 @@ class RecognitionEngine:
                     with _measure(timings, "format_rules"):
                         candidate = format_with_rules(format_text, glossary)
                 else:
+                    asr_texts = [format_text]
                     with _measure(timings, "format_input_prepare"):
                         if formatter_input is not None:
                             fields = {}
@@ -2053,6 +2055,7 @@ class RecognitionEngine:
                                 if text is not None:
                                     fields[name] = format_text if text == raw_text else replace_aliases(text)
                             formatter_input = replace(formatter_input, **fields)
+                            asr_texts = list(fields.values())
                         selection_text = (
                             format_text if selection_text is None or selection_text == raw_text
                             else replace_aliases(selection_text)
@@ -2079,6 +2082,7 @@ class RecognitionEngine:
                         )
                         return raw_text, False
                     candidate = result.text if hasattr(result, "text") else result
+                    candidate = restore_recognized_terms(candidate, selected, asr_texts)
             with _measure(timings, "format_confirmed_replacements"):
                 candidate = apply_confirmed_replacements(candidate, glossary)
             with _measure(timings, "format_output_check"):

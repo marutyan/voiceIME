@@ -1039,6 +1039,46 @@ def test_restore_listed_readings_replaces_long_reading_only() -> None:
     assert restore_listed_readings("アパッチ賞の話。", entries) == "アパッチ賞の話。"
 
 
+def test_restore_recognized_terms_fixes_only_words_grounded_in_asr_reading() -> None:
+    """認識文の読みと一致する一覧の語だけを直し、根拠の弱い語、正しい英語、普通の語は変えない。"""
+    from voiceime.formatter.glossary import GlossaryEntry
+    from voiceime.formatter.restore import restore_recognized_terms
+
+    entries = [
+        GlossaryEntry("Kivy", ("キビー",)),
+        GlossaryEntry("tar", ("ター",)),
+        GlossaryEntry("あおぞら", ("アオゾラ",)),
+        GlossaryEntry("Batch", ("バッチ",)),
+        GlossaryEntry("Claude Code", ("クロードコード",)),
+        GlossaryEntry("PaaS", ("パース",)),
+        GlossaryEntry("parse", ("パース",)),
+        GlossaryEntry("DiT", ("ディット",)),
+    ]
+    cases = [
+        # 直す例：認識文に無い英字の語。補助の認識だけが読みと一致する場合と、句読点が足された場合も含む。
+        ("Kibbyで画面を作る。", ["キビーで画面を作る"], "Kivyで画面を作る。"),
+        ("Tibiaで画面を作る。", ["チビで画面を作る", "キビーで画面を作る。"], "Kivyで画面を作る。"),
+        ("Kibby、画面を作る。", ["キビー画面を作る"], "Kivy、画面を作る。"),
+        # 直す例：認識文にある表記を、整形がカタカナの読みへ変えた語。
+        ("アオゾラの記録を見る。", ["アオゾラの記録を見る", "あおぞらの記録を見る"], "あおぞらの記録を見る。"),
+        # 直さない例：読みが一致する語が一覧に無い正しい英語、近いだけの読み、前後とまとめて変わった語。
+        ("auditを実行する。", ["オーディットを実行する"], None),
+        ("Kibby Appで画面を作る。", ["キビーアップで画面を作る"], None),
+        # 直さない例：認識文にある英字の語と、整形が一覧から選んで書いた語。
+        ("Kibbyで画面を作る。", ["Kibbyで画面を作る", "キビーで画面を作る"], None),
+        ("Codeで画面を作る。", ["キビーで画面を作る"], None),
+        # 直さない例：同じ読みの語が複数ある場合と、1文字の読みしか根拠が無い場合。
+        ("Perthで処理する。", ["パースで処理する"], None),
+        ("Routerを使う。", ["Appleーターを使う", "ターを使う"], None),
+        # 直さない例：普通の短い語と、表記が認識文に無い語、別の語の一部にだけある語。
+        ("バッチで処理する。", ["Batchで処理する"], None),
+        ("アオゾラを見る。", ["アオゾラを見る"], None),
+        ("クロードコードを使う。", ["MyClaude Codeを使う"], None),
+    ]
+    for text, asr_texts, expected in cases:
+        assert restore_recognized_terms(text, entries, asr_texts) == (expected or text), text
+
+
 def test_prompt_draft_lookup_and_speculative_decoding(monkeypatch):
     """全層KVCacheの偽モデルで、ドラフト検証の巻き戻し・一致生成・反復停止を確かめる。"""
     import numpy as np
