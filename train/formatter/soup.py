@@ -1,8 +1,11 @@
 """同じ事前学習の重みから全層学習した整形モデル複数本を、全パラメータの単純平均（各1/N）にしてCPUで保存する。
 
-wops の interpolate.py（2本の線形補間）と同じ手順を N 本へ広げたもの。平均は float32 で計算し、元の dtype と
+interpolate.py（2本の線形補間）と同じ手順を N 本へ広げたもの。平均は float32 で計算し、元の dtype と
 safetensors の形式・メタデータのまま保存する。tokenizer と設定は1本目（seed 0）から写す。
 保存後に全テンソルの非有限値を数え、結果を出力先の soup-audit.json に残す。
+同じモデルを繰り返し渡すと比率を変えられる。既定の整形モデル F1013-w33 は、F10-keep-soup01 を2回と F13-ctx-p05-soup01 を1回渡して作った。
+
+使い方：python train/formatter/soup.py <出力先> <モデル1> <モデル2> [<モデル3> ...]
 """
 
 import argparse

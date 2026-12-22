@@ -7,9 +7,9 @@
 手元のPCで、リポジトリのルートから実行します。出力先には新しいパスを指定してください。
 
 ```bash
-uv run python runs/selfcorrection-head/build_head.py \
+uv run python datagen/selfcorrection/build_head.py \
   --source data/text/v3/train.jsonl \
-  --out runs/selfcorrection-head/sample.jsonl --count 1000 --seed 0
+  --out runs/selfcorrection/sample.jsonl --count 1000 --seed 0
 ```
 
 型8を作る場合は、上のコマンドに `--type 8` を加え、別の新しい出力先を指定します。

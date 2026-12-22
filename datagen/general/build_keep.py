@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "selfcorrection-patterns"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "selfcorrection"))
 from build_rules import FILLERS, render  # noqa: E402
 
 # 文として使う長さ（文字数）。短すぎる見出しや、読み上げに長すぎる文を除く。

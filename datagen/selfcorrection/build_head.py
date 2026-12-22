@@ -11,7 +11,7 @@ from pathlib import Path
 
 # 既存の型6と同じ生成関数を、リポジトリ内から読む。外部の作業場は使わない。
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "selfcorrection-patterns"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_rules import FILLERS, MARKERS_T3, TERM, finish, key, read  # noqa: E402
 
 # 型8には取り消す名詞Aがないため、Aに直接続ける合図を使わない。
