@@ -1,4 +1,5 @@
-# 2つの計測結果で、用語の正誤が入れ替わった語を並べる。
+# `bench_engine.py`の2つの計測結果で、用語の正誤が入れ替わった語を並べる。
+# 使い方（リポジトリの直下で）：python scripts/eval/terms.py <manifest> <ラベルA> <ラベルB>
 import json, sys
 M = sys.argv[1]
 man = {json.loads(l)['id']: json.loads(l) for l in open(M)}

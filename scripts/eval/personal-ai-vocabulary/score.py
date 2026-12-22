@@ -1,4 +1,10 @@
-"""同じ音声で処理した評価結果の、優先語の正答と誤挿入を数える。"""
+"""同じ音声で処理した評価結果の、優先語の正答と誤挿入を数える。
+
+入力は、`prepare.py`で作った`test-scripted.jsonl`と、それを`scripts/eval/bench_engine.py --manifest`で測った結果。
+実行例（手元のMac、リポジトリの直下で）：
+    PYTHONPATH=src .venv/bin/python scripts/eval/personal-ai-vocabulary/score.py \
+        --manifest data/personal-ai-vocabulary/<名前>/test-scripted.jsonl --outputs runs/engine-multiasr/<ラベル>-e2e.jsonl
+"""
 
 from collections import Counter, defaultdict
 import argparse

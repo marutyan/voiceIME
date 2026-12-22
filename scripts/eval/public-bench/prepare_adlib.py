@@ -1,11 +1,11 @@
 """ADLIB devterm（開発用語を日英混在で話した247発話、CC BY-NC-SA 4.0）の音声をparquetからWAVへ取り出す。
 
 データは holotherapper/adlib-devterm の revision c00fea2 を `data/pubbench/adlib-data/test.parquet` に置いてある。
-ASRの比較（`runs/asr-kanaria-cohere/run_eval.py --adlib`）が読めるよう、16kHzモノラルにそろえ、
+ASRの比較（`scripts/eval/run_asr.py --adlib`）が読めるよう、16kHzモノラルにそろえ、
 1行1発話のmanifest（id、音声の場所、正解文）を書く。採点はADLIB本体（`data/pubbench/adlib-src`、commit 65266dd）で行う。
 
 実行例（手元のMac、リポジトリの直下で）：
-    uv run --no-project --with pyarrow --with soundfile --with soxr python -I runs/public-bench/prepare_adlib.py
+    uv run --no-project --with pyarrow --with soundfile --with soxr python -I scripts/eval/public-bench/prepare_adlib.py
 """
 
 import io
@@ -16,7 +16,7 @@ import pyarrow.parquet as pq
 import soundfile as sf
 import soxr
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 DATA = REPO / "data/pubbench/adlib-data"
 
 table = pq.read_table(DATA / "test.parquet").to_pylist()

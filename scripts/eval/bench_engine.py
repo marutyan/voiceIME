@@ -5,10 +5,10 @@
 および `voiceime.eval.report` で評価できる JSONL（e2e / asr）と実行メタ情報を保存する。
 
 実行場所：手元のMac（Metalが使える環境、リポジトリ直下）：
-    HF_HUB_OFFLINE=1 uv run python runs/engine-multiasr/scripts/bench_engine.py --label baseline
-    HF_HUB_OFFLINE=1 uv run python runs/engine-multiasr/scripts/bench_engine.py --aux-asr qwen3-asr-0.6b-8bit --label aux-qwen3-0.6b-8bit
+    HF_HUB_OFFLINE=1 uv run python scripts/eval/bench_engine.py --label baseline
+    HF_HUB_OFFLINE=1 uv run python scripts/eval/bench_engine.py --aux-asr qwen3-asr-0.6b-8bit --label aux-qwen3-0.6b-8bit
     uv run python -m voiceime.eval.report \
-        --manifest /private/tmp/claude-501/-Users-marutyan-PrivateDev-voiceIME/3732b70c-6c15-4d0c-9def-cf3935cef9e5/scratchpad/devuser-scripted-after.jsonl \
+        --manifest data/dev-user/manifest-scripted.jsonl \
         --runs runs/engine-multiasr/baseline-e2e.jsonl runs/engine-multiasr/aux-qwen3-0.6b-8bit-e2e.jsonl \
                runs/engine-multiasr/baseline-asr.jsonl runs/engine-multiasr/aux-qwen3-0.6b-8bit-asr.jsonl
 """
@@ -30,7 +30,7 @@ from voiceime.asr.systems import MODELS
 
 # メイン作業ツリーの既定パス（worktree内にmodels/dataが無い場合でもそのまま参照できる）。
 MAIN_REPO = Path("/Users/marutyan/PrivateDev/voiceIME")
-DEFAULT_MANIFEST = Path(__file__).resolve().parents[3] / "data" / "dev-user" / "manifest-scripted.jsonl"
+DEFAULT_MANIFEST = Path(__file__).resolve().parents[2] / "data" / "dev-user" / "manifest-scripted.jsonl"
 DEFAULT_FORMATTER = MAIN_REPO / "models/formatter/sft2-qwen3.5-0.8b-full/mlx-4bit"
 DEFAULT_GLOSSARY = MAIN_REPO / "data/text/glossary.jsonl"
 DEFAULT_ASR = "haas-ja-v1.0-speechcpp-q8_0"

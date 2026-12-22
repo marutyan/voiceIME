@@ -5,7 +5,7 @@
 どちらも用語のヒント（keywords）を受け付けないため、ヒントを受けるASRの一覧（GLOSSARY_BACKENDS）には入れない。
 
 実行例（手元のMac、リポジトリの直下で）：
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/engine_with_new_asr.py --aux-asr cohere2-ja
+    PYTHONPATH=src .venv/bin/python scripts/eval/engine_with_new_asr.py --aux-asr cohere2-ja
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import voiceime.asr.systems as systems  # noqa: E402
-from run_eval import SPEECH_SYSTEMS, OptionWorker  # noqa: E402
+from run_asr import SPEECH_SYSTEMS, OptionWorker  # noqa: E402
 
 NEW_SYSTEMS = ("kanaria-greedy", "kanaria-beam", "cohere2-ja", "cohere2-nano-ja")
 for name in NEW_SYSTEMS:

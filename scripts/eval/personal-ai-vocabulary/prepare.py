@@ -1,4 +1,8 @@
-"""別の声・文型で学習用、開発用、最終評価用の発話を書き出す。"""
+"""頻用36語（`glossary.tsv`）の合成音声の評価集合を、別の声・文型で学習用、開発用、最終評価用に書き出す。
+
+実行例（手元のMac、リポジトリの直下で）：
+    .venv/bin/python scripts/eval/personal-ai-vocabulary/prepare.py --out data/personal-ai-vocabulary/<名前>
+"""
 
 from __future__ import annotations
 

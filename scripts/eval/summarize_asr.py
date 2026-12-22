@@ -1,4 +1,4 @@
-"""`run_eval.py`の出力を、ASRごとにCER・用語・遅延で集計し、表（Markdown）とJSONで出す。
+"""`run_asr.py`の出力を、ASRごとにCER・用語・遅延で集計し、表（Markdown）とJSONで出す。
 
 - CER：正解と出力の両方で、その発話の用語の表記を読みへ置き換えてから測る（英字とカタカナの書き方の違いを
   ASRの誤りに数えないため）。訂正の音声は用語の一覧が無いので、そのままの文で測る。訂正の正解は整形後の文で
@@ -8,7 +8,7 @@
 集計値だけを`runs/asr-kanaria-cohere/summary.json`へ保存する（書き起こしは含めない）。
 
 実行例（手元のMac、リポジトリの直下で）：
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/summarize.py haas-q8 kanaria-greedy ...
+    PYTHONPATH=src .venv/bin/python scripts/eval/summarize_asr.py haas-q8 kanaria-greedy ...
 """
 
 from __future__ import annotations
@@ -59,7 +59,9 @@ def summarize(system: str) -> dict:
 
 if __name__ == "__main__":
     summary = {system: summarize(system) for system in sys.argv[1:]}
-    (REPO / "runs/asr-kanaria-cohere/summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    out_path = REPO / "runs/asr-kanaria-cohere/summary.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1))
     for group in GROUPS:
         print(f"\n### {group}\n")
         print("| ASR | CER | 用語（表記） | 用語（表記か読み） | 遅延 p50 / p90 | RTFx |")

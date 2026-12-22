@@ -5,7 +5,7 @@
 集計値だけを`runs/asr-kanaria-cohere/summary-e2e.json`へ保存する（書き起こしは含めない）。
 
 実行例（手元のMac、リポジトリの直下で）：
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/summarize_e2e.py current aux-cohere2
+    PYTHONPATH=src .venv/bin/python scripts/eval/summarize_e2e.py current aux-cohere2
 """
 
 from __future__ import annotations
@@ -55,7 +55,9 @@ def summarize(label: str) -> dict:
 
 if __name__ == "__main__":
     summary = {label: summarize(label) for label in sys.argv[1:]}
-    (REPO / "runs/asr-kanaria-cohere/summary-e2e.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    out_path = REPO / "runs/asr-kanaria-cohere/summary-e2e.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1))
     print("| 構成 | 集合 | 件数 | CER | 用語 | 完全一致 | 話していない英字の語が出た発話 | 遅延 p50 / p90 |")
     print("|---|---|---:|---:|---:|---:|---:|---:|")
     for name in (*SETS, "real1-4"):

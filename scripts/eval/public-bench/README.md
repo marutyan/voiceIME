@@ -11,13 +11,13 @@
 
 ```bash
 # 構成全体（最終出力は hyp、認識の段は raw_text）
-HF_HUB_OFFLINE=1 uv run python runs/engine-multiasr/scripts/bench_engine.py \
+HF_HUB_OFFLINE=1 uv run python scripts/eval/bench_engine.py \
   --manifest data/pubbench/fleurs/manifest.jsonl --aux-asr qwen3-asr-0.6b-8bit --formatter-input d \
   --formatter <整形モデル> --formatter-max-glossary 48 \
   --glossary data/text/glossary.jsonl data/user/glossary.jsonl data/text/glossary-cv.jsonl --label <名前>
 
 # 採点。jacer はプロジェクトの依存に入れず、別の環境の Python で実行する。
-<jacer を入れた環境>/bin/python -I runs/public-bench/score_jacer.py \
+<jacer を入れた環境>/bin/python -I scripts/eval/public-bench/score_jacer.py \
   --manifest data/pubbench/fleurs/manifest.jsonl \
   --run <名前> runs/engine-multiasr/<名前>-e2e.jsonl hyp
 ```

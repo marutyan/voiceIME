@@ -6,8 +6,8 @@
 結果は本人の発話の書き起こしなので、gitの管理外の`data/asr-kanaria-cohere/`へ書く。
 
 実行例（手元のMac、リポジトリの直下で）：
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/replay_corrections.py --label current
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/replay_corrections.py --label aux-cohere2 -- --aux-asr cohere2-ja
+    PYTHONPATH=src .venv/bin/python scripts/eval/replay_corrections.py --label current
+    PYTHONPATH=src .venv/bin/python scripts/eval/replay_corrections.py --label aux-cohere2 -- --aux-asr cohere2-ja
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO / "data/asr-kanaria-cohere"
 LAUNCHER = Path(__file__).resolve().parent / "engine_with_new_asr.py"
-BENCH = runpy.run_path(str(REPO / "runs/engine-multiasr/scripts/bench_engine.py"))
+BENCH = runpy.run_path(str(Path(__file__).resolve().parent / "bench_engine.py"))
 MANIFESTS = {
     "real1": REPO / "data/dev-user/manifest-scripted.jsonl",
     "real2": REPO / "data/dev-user2/manifest.jsonl",
@@ -55,7 +55,7 @@ def load_items() -> list[dict]:
 
 
 def load_adlib_items() -> list[dict]:
-    """公開ベンチマークADLIB devtermの発話（`runs/public-bench/prepare_adlib.py`で取り出したもの）。"""
+    """公開ベンチマークADLIB devtermの発話（`scripts/eval/public-bench/prepare_adlib.py`で取り出したもの）。"""
     items = []
     for line in open(REPO / "data/pubbench/adlib-data/manifest.jsonl", encoding="utf-8"):
         row = json.loads(line)

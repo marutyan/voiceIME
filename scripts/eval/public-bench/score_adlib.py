@@ -6,7 +6,7 @@
 採点コードはADLIB（github.com/holotherapper/adlib、commit 65266dd）を`data/pubbench/adlib-src`に置いて使う。
 
 実行例（手元のMac、リポジトリの直下で）：
-    uv run --no-project --with 'jiwer>=3,<4' --with numpy python -I runs/public-bench/score_adlib.py adlib-haas-q8 e2e-adlib-current
+    uv run --no-project --with 'jiwer>=3,<4' --with numpy python -I scripts/eval/public-bench/score_adlib.py adlib-haas-q8 e2e-adlib-current
 """
 
 import json
@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 IN_DIR = REPO / "data/asr-kanaria-cohere"
 ADLIB = REPO / "data/pubbench/adlib-src"
 RESULTS = REPO / "data/pubbench/adlib-results"
@@ -41,7 +41,9 @@ for name in sys.argv[1:]:
                      ("cer", "term_accuracy", "exact_term_accuracy", "flexible_term_accuracy", "composite_score")}
     latencies = sorted(row.get("latency_s", row.get("total_latency_s")) for row in rows)
     summary[name]["latency_p50_s"] = latencies[len(latencies) // 2]
-(REPO / "runs/public-bench/adlib-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+summary_path = REPO / "runs/public-bench/adlib-summary.json"
+summary_path.parent.mkdir(parents=True, exist_ok=True)
+summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=1))
 print("| 名前 | CER | 用語（全体） | 用語（英字のみ正解） | 用語（カタカナも正解） | Composite | 遅延 p50 |")
 print("|---|---:|---:|---:|---:|---:|---:|")
 for name, s in summary.items():

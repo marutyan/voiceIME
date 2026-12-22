@@ -5,8 +5,8 @@
 KanariaとCohereはspeech.cpp 0.17.0（`models/asr/speech.cpp-0.17/speech`）で動かす。アプリが使う0.11.0には触らない。
 
 実行例（手元のMac、リポジトリの直下で）：
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/run_eval.py kanaria-greedy kanaria-beam
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/run_eval.py --adlib kanaria-greedy   # 公開ベンチマークADLIB
+    PYTHONPATH=src .venv/bin/python scripts/eval/run_asr.py kanaria-greedy kanaria-beam
+    PYTHONPATH=src .venv/bin/python scripts/eval/run_asr.py --adlib kanaria-greedy   # 公開ベンチマークADLIB
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def load_items() -> list[dict]:
 
 
 def load_adlib_items() -> list[dict]:
-    """ADLIB devterm（`runs/public-bench/prepare_adlib.py`で取り出したもの）の発話の一覧。採点はADLIB本体で行う。"""
+    """ADLIB devterm（`scripts/eval/public-bench/prepare_adlib.py`で取り出したもの）の発話の一覧。採点はADLIB本体で行う。"""
     items = []
     for line in open(REPO / "data/pubbench/adlib-data/manifest.jsonl", encoding="utf-8"):
         row = json.loads(line)

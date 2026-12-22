@@ -5,7 +5,7 @@ ASRが用語を英字で書けなくても、読みで書けば辞書の照合�
 辞書・除く語・候補の上限（24）・照合のしきい値は、アプリが引数なしで起動したときの既定と同じにする。
 
 実行例（手元のMac、リポジトリの直下で）：
-    PYTHONPATH=src .venv/bin/python runs/asr-kanaria-cohere/candidate_recall.py haas-q8 kanaria-greedy ...
+    PYTHONPATH=src .venv/bin/python scripts/eval/candidate_recall.py haas-q8 kanaria-greedy ...
 """
 
 from __future__ import annotations
