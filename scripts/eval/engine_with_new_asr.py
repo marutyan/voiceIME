@@ -25,12 +25,17 @@ for name in NEW_SYSTEMS:
     # backendは既存の一覧にない名前にし、build_transcriberの分岐を下の差し替えで受ける。
     systems.MODELS[name] = systems.ModelSpec("speechcpp-experiment", name)
 
+# Haasの新しい版は用語のヒントを受け付けるので、既定のHaasと同じbackend名にしてヒントの扱いをそろえる。
+HAAS_SYSTEMS = ("haas-q8-020", "haas15-q8", "haas15-q8-intended")
+for name in HAAS_SYSTEMS:
+    systems.MODELS[name] = systems.ModelSpec("speechcpp", name)
+
 _original_build = systems.build_transcriber
 
 
 def build_transcriber(spec, decode_mode):
-    """新しいASRならspeech.cpp 0.17.0のworkerを、それ以外は既存の作り方を返す。"""
-    if spec.backend == "speechcpp-experiment":
+    """評価用に足したASRならspeech.cppのworkerを、それ以外は既存の作り方を返す。"""
+    if spec.source in (*NEW_SYSTEMS, *HAAS_SYSTEMS):
         return OptionWorker(*SPEECH_SYSTEMS[spec.source])
     return _original_build(spec, decode_mode)
 

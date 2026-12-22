@@ -22,12 +22,18 @@ from voiceime.asr.speechcpp_backend import SpeechCppWorkerTranscriber
 REPO = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO / "data/asr-kanaria-cohere"
 SPEECH_017 = REPO / "models/asr/speech.cpp-0.17/speech"
+SPEECH_020 = REPO / "models/asr/speech.cpp-0.20/speech"
 HAAS_Q8 = REPO / "models/asr/haas-ja-v1.0-gguf/Haas-616M-ja-v1.0-Q8_0.gguf"
+HAAS_15_Q8 = REPO / "models/asr/haas-ja-v1.5-gguf/Haas-629M-ja-v1.5-Q8_0.gguf"
 MANIFESTS = ("dev-user", "dev-user2", "dev-user3", "dev-user4")
 
 # 比べるASR。speech.cppのものは（実行ファイル、モデル、要求に足すオプション）。
 SPEECH_SYSTEMS: dict[str, tuple[Path, str, dict]] = {
     "haas-q8": (REPO / "models/asr/speech.cpp/bin/speech", str(HAAS_Q8), {}),
+    # Haas v1.5（2026-12-18公開）は0.20.0以降で動く。版の違いを分けるため、v1.0も同じ0.20.0で動かす。
+    "haas-q8-020": (SPEECH_020, str(HAAS_Q8), {}),
+    "haas15-q8": (SPEECH_020, str(HAAS_15_Q8), {}),
+    "haas15-q8-intended": (SPEECH_020, str(HAAS_15_Q8), {"transcript_mode": "intended"}),
     "kanaria-greedy": (SPEECH_017, "kanaria-v1.0", {}),
     "kanaria-beam": (SPEECH_017, "kanaria-v1.0", {"decoding": "beam"}),
     # Cohereの重みは計測の後に`models/asr/cohere-transcribe-2.0-gguf/`へ移した（エンジンの既定と同じ場所）。
