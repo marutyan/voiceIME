@@ -887,6 +887,8 @@ class RecognitionEngine:
         self.parallel_formatter_prewarm = parallel_formatter_prewarm
         # 並行の読み戻しを走らせているスレッド。整形モデルを使う前に完了を待つ。
         self._formatter_prewarm_thread: threading.Thread | None = None
+        # 読み戻しを走らせた回数。毎回少し違う無音を作るために使う。
+        self._prewarm_count = 0
         self._clock = clock
         # 最後にモデルを使った時刻（clockの値）。起動時のwarm-upとジョブの完了で更新する。
         self._last_model_use = clock()
@@ -1476,8 +1478,11 @@ class RecognitionEngine:
             return
         timings = session.prewarm_timings if session is not None else {}
         started_at = time.perf_counter()
-        # 起動時と同じ無音を使う。補助ASRと整形器は通常の認識と同じスレッド上で直列に動かす。
+        # 無音を使う。補助ASRと整形器は通常の認識と同じスレッド上で直列に動かす。直前と同じ音声では主ASRが
+        # 前回のEncoderの結果を使い回し、モデルを動かさないので、聞こえない大きさの1標本の位置を毎回ずらす。
         audio = np.zeros(16000, dtype=np.float32)
+        audio[self._prewarm_count % len(audio)] = 1e-4
+        self._prewarm_count += 1
         parallel = self.parallel_formatter_prewarm and self.formatter_kind == "model"
         if parallel:
             self._wait_formatter_prewarm()
@@ -1486,6 +1491,14 @@ class RecognitionEngine:
             )
             self._formatter_prewarm_thread.start()
         with redirect_stdout(sys.stderr):
+            try:
+                with _measure(timings, "asr_preload"):
+                    for target in (self.transcriber, self.aux_transcriber):
+                        preload = getattr(target, "preload", None)
+                        if callable(preload):
+                            preload()
+            except Exception:
+                logger.warning("ASRの重みの先読みに失敗しました", exc_info=True)
             try:
                 if self.aux_transcriber is None:
                     with _measure(timings, "asr_first_pass"):
@@ -1503,9 +1516,12 @@ class RecognitionEngine:
             logger.info("復帰後のモデル読み戻しにかかった時間 %.3f秒", time.perf_counter() - started_at)
 
     def _prewarm_formatter(self, timings: dict[str, float]) -> None:
-        """短い文を1回整形して整形モデルのメモリを読み戻す。失敗しても音声の処理は続ける。"""
+        """整形モデルの重みをファイルから読み直し、短い文を1回整形する。失敗しても音声の処理は続ける。"""
         try:
             with _measure(timings, "format_model"):
+                reload_weights = getattr(self.formatter, "reload_weights", None)
+                if callable(reload_weights):
+                    reload_weights()
                 self.formatter.format("音声入力", [])
         except Exception:
             logger.warning("整形モデルの読み戻しに失敗しました", exc_info=True)

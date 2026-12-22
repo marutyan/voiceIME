@@ -10,6 +10,7 @@ import copy
 import re
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Sequence
 
 import mlx.core as mx
@@ -122,6 +123,7 @@ class MlxFormatter:
     _can_speculate: bool = False
 
     def __init__(self, model_path: str, use_prefix_cache: bool = False):
+        self.model_path = model_path
         self.model, self.tokenizer = load(model_path)
         self.use_prefix_cache = use_prefix_cache
         self._prefix_tokens: list[int] = []
@@ -139,6 +141,18 @@ class MlxFormatter:
             self._eos_ids = {int(self.tokenizer.eos_token_id)}
         else:
             self._eos_ids = set()
+
+    def reload_weights(self) -> None:
+        """重みをファイルから読み直し、共通部分のKVキャッシュを作り直す。
+
+        長く使わないと重みはスワップへ追い出され、戻すのに数秒かかる。ファイルからなら約0.3秒で済む。
+        読み込みに失敗した場合は、元の重みのまま使い続ける。
+        """
+        from mlx_lm.utils import load_model
+
+        self.model, _ = load_model(Path(self.model_path))
+        if self.use_prefix_cache:
+            self._build_prefix_cache()
 
     def _encode(self, text: str) -> list[int]:
         """プロンプト文字列をtoken列にする。BOSの扱いはmlx-lmの`stream_generate`と同じにする。"""

@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from voiceime.asr.base import Term
-from voiceime.asr.speechcpp_backend import SpeechCppWorkerTranscriber
+from voiceime.asr import speechcpp_backend
+from voiceime.asr.speechcpp_backend import SpeechCppDirectTranscriber, SpeechCppWorkerTranscriber
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS
 
 # 偽のworker。readyを返し、transcribeを受けたら、chunk以外の要求の中身をtextに入れてendを返す。
@@ -133,3 +134,25 @@ def test_direct_transcriber_passes_draft_callback_without_leak(tmp_path) -> None
 
     assert res.text == "PyTorch"
     assert captured["draft_bytes"] == "パイトーチ".encode("utf-8")
+
+
+def test_preload_reads_every_byte_of_the_model_once(tmp_path: Path, monkeypatch) -> None:
+    """重みの先読みは、端数を含むファイル全体を重複なく読む。"""
+    model = tmp_path / "model.gguf"
+    model.write_bytes(bytes(105))
+    monkeypatch.setattr(speechcpp_backend, "_PRELOAD_CHUNK_BYTES", 10)
+    ranges = []
+    original = speechcpp_backend.os.preadv
+
+    def record(fd, buffers, offset):
+        """読んだ区間を記録する。"""
+        count = original(fd, buffers, offset)
+        ranges.append((offset, count))
+        return count
+
+    monkeypatch.setattr(speechcpp_backend.os, "preadv", record)
+    # モデルを読み込まずに、先読みだけを確かめる。
+    transcriber = SpeechCppDirectTranscriber.__new__(SpeechCppDirectTranscriber)
+    transcriber.model_path = str(model)
+    transcriber.preload()
+    assert sorted(ranges) == [(offset, min(10, 105 - offset)) for offset in range(0, 105, 10)]

@@ -2753,11 +2753,20 @@ class _WarmCountingTranscriber(FakeTranscriber):
     def __init__(self, *args, fail_warm: bool = False, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.warm_calls = 0
+        self.warm_audio: list[bytes] = []
+        self.preload_calls = 0
         self.fail_warm = fail_warm
+
+    def preload(self) -> None:
+        """重みの先読みの回数を数える。"""
+        self.preload_calls += 1
+        if self.fail_warm:
+            raise RuntimeError("先読みの失敗")
 
     def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         if len(audio) == 16000:
             self.warm_calls += 1
+            self.warm_audio.append(audio.tobytes())
             if self.fail_warm and self.warm_calls > 1:
                 raise RuntimeError("読み戻しの失敗")
         return super().transcribe(audio, glossary)
@@ -2802,11 +2811,67 @@ def test_prewarm_runs_only_after_idle_and_keeps_output(tmp_path) -> None:
     assert (w_primary.warm_calls, w_aux.warm_calls, w_formatter.calls) == (2, 2, 3)
     assert (c_primary.warm_calls, c_aux.warm_calls, c_formatter.calls) == (1, 1, 2)
     assert o_primary.warm_calls == 1
+    # 重みの先読みも、アイドル後だけ1回ずつ走る。
+    assert (w_primary.preload_calls, w_aux.preload_calls) == (1, 1)
+    assert (c_primary.preload_calls, c_aux.preload_calls, o_primary.preload_calls) == (0, 0, 0)
     assert (warm["raw_text"], warm["text"]) == (cold["raw_text"], cold["text"]) == (off["raw_text"], off["text"])
     prewarm_keys = {key for key in warm["timings"] if key.startswith("prewarm.")}
-    assert prewarm_keys == {"prewarm.asr_first_pass", "prewarm.asr_aux", "prewarm.asr_parallel", "prewarm.format_model"}
+    assert prewarm_keys == {
+        "prewarm.asr_preload",
+        "prewarm.asr_first_pass",
+        "prewarm.asr_aux",
+        "prewarm.asr_parallel",
+        "prewarm.format_model",
+    }
     assert not any(key.startswith("prewarm.") for key in cold["timings"])
     assert not any(key.startswith("prewarm.") for key in off["timings"])
+
+
+def test_repeated_prewarm_uses_different_silence(tmp_path) -> None:
+    """発話を挟まずに読み戻しが続いても、主ASRが前回の結果を使い回さないよう毎回違う無音を渡す。"""
+    now = [0.0]
+    primary = _WarmCountingTranscriber()
+    engine = make_engine(tmp_path, transcriber=primary, clock=lambda: now[0])
+
+    def requests():
+        for _ in range(2):
+            now[0] += 61.0
+            yield {"type": "prewarm"}
+            engine._jobs.join()
+
+    run_messages(engine, requests())
+    assert primary.warm_calls == 3
+    assert len(set(primary.warm_audio)) == 3
+
+
+def test_prewarm_reloads_formatter_weights_before_formatting(tmp_path) -> None:
+    """読み戻しでは、整形モデルの重みを読み直してから1回整形する。"""
+    now = [0.0]
+    order: list[str] = []
+
+    class ReloadableFormatter(FakeFormatter):
+        """呼び出しの順番を記録する。"""
+
+        def reload_weights(self) -> None:
+            """読み直しを記録する。"""
+            order.append("reload")
+
+        def format(self, raw_text, glossary):
+            """整形を記録する。"""
+            order.append("format")
+            return super().format(raw_text, glossary)
+
+    engine = make_engine(
+        tmp_path, formatter_kind="model", formatter=ReloadableFormatter("PyTorch。"), clock=lambda: now[0]
+    )
+
+    def requests():
+        now[0] += 61.0
+        yield {"type": "prewarm"}
+        engine._jobs.join()
+
+    run_messages(engine, requests())
+    assert order == ["format", "reload", "format"]
 
 
 def test_prewarm_failure_does_not_affect_session(tmp_path) -> None:

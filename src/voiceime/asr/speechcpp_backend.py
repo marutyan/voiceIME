@@ -16,8 +16,10 @@ import base64
 import ctypes
 import itertools
 import json
+import os
 import subprocess
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -28,8 +30,13 @@ from voiceime.asr.base import SAMPLE_RATE, Term, Transcription
 SPEECH_CLI = Path("/Users/marutyan/PrivateDev/voiceIME/models/asr/speech.cpp/bin/speech")
 # Cohere Transcribe 2.0を動かすspeech.cpp 0.17.0の実行ファイル（GitHubのリリース版）。
 SPEECH_CLI_0_17 = Path("/Users/marutyan/PrivateDev/voiceIME/models/asr/speech.cpp-0.17/speech")
-# 段階2でHaas Encoderキャッシュを組み込んだインプロセスC API用共有ライブラリ。
+# Haas Encoderのキャッシュと、重みをファイルから直接使う修正を組み込んだインプロセスC API用共有ライブラリ。
 SPEECH_LIB_CUSTOM = Path("/Users/marutyan/PrivateDev/voiceIME/models/runtime/speech.cpp/build/libspeech.dylib")
+
+# 重みのファイルを先読みするときに1回で読むバイト数と、並列に読むスレッドの数。
+# 1本で読むと、追い出された後の準備が約1.5秒、4本なら約0.9秒だった（M3 Pro）。
+_PRELOAD_CHUNK_BYTES = 8 << 20
+_PRELOAD_THREADS = 4
 
 # speech.h（API v4.6）のオプション番号。
 _SPEECH_OPT_LANGUAGE = 1
@@ -182,6 +189,7 @@ class SpeechCppDirectTranscriber:
         request_options: dict[str, str] | None = None,
     ) -> None:
         self._lib = _load_speech_lib(lib_path)
+        self.model_path = model_path
         self.request_options = dict(request_options or {})
         self._model = ctypes.c_void_p()
 
@@ -201,6 +209,24 @@ class SpeechCppDirectTranscriber:
     def _last_error(self) -> str:
         raw = self._lib.speech_last_error()
         return raw.decode("utf-8", errors="replace") if raw else "unknown error"
+
+    def preload(self) -> None:
+        """重みのファイル全体を並列に読み、メモリから外れた分を戻す。
+
+        重みはファイルのページをそのまま使う（mmap）ので、先に読めば推論中に1ページずつ読み戻すより速い。
+        読んだ内容そのものは使わない。
+        """
+        with open(self.model_path, "rb", buffering=0) as file:
+            size = os.fstat(file.fileno()).st_size
+
+            def read_every_nth(first: int) -> None:
+                """担当するスレッドの分だけ、とびとびの区間を読む。"""
+                buffer = bytearray(_PRELOAD_CHUNK_BYTES)
+                for offset in range(first * len(buffer), size, _PRELOAD_THREADS * len(buffer)):
+                    os.preadv(file.fileno(), [buffer], offset)
+
+            with ThreadPoolExecutor(_PRELOAD_THREADS) as pool:
+                list(pool.map(read_every_nth, range(_PRELOAD_THREADS)))
 
     def transcribe(self, audio: np.ndarray, glossary: list[Term] | None = None) -> Transcription:
         """float32の音声配列をそのままC APIへ渡し、認識結果を返す。"""
