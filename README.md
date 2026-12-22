@@ -47,8 +47,9 @@ Control+Option を押している間だけ録音
 
 - Apple Silicon の Mac（macOS 14 以降）、Xcode Command Line Tools、[uv](https://docs.astral.sh/uv/)
 - Python の依存：`uv sync`
-- 主の音声認識：[speech.cpp](https://github.com/nyosegawa/speech.cpp)（commit 8d18924）をビルドして `models/asr/speech.cpp/` に置き、[Haas-ja-v1.0 の GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF)（Q8_0）を `models/asr/haas-ja-v1.0-gguf/` に置きます。実行ファイルのパスは `src/voiceime/asr/speechcpp_backend.py` に書かれています。
-- 補助の音声認識：speech.cpp 0.17.0 のリリース版（`speech-0.17.0-macos-arm64-metal.zip`）を `models/asr/speech.cpp-0.17/` に展開し、[Cohere Transcribe 2.0 の GGUF](https://huggingface.co/sakasegawa/cohere-transcribe-2.0-GGUF)（Q8_0、2.3GB）を `models/asr/cohere-transcribe-2.0-gguf/` に置きます（`speech pull cohere-transcribe-2.0` で取得できます）。
+- 音声認識の実行環境：[speech.cpp](https://github.com/nyosegawa/speech.cpp) v0.17.0 に `tools/speech-cpp-patches/` のパッチを当て、`models/runtime/speech.cpp/` でビルドします。手順は [docs/SPEC.md](docs/SPEC.md) の5.1節にあります。ビルドしない場合は、リリース版（`speech-0.17.0-macos-arm64-metal.zip`）を `models/asr/speech.cpp-0.17/` に展開すると、そちらを使います。
+- 主の音声認識：[Haas-ja-v1.0 の GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF)（Q8_0）を `models/asr/haas-ja-v1.0-gguf/` に置きます。
+- 補助の音声認識：[Cohere Transcribe 2.0 の GGUF](https://huggingface.co/sakasegawa/cohere-transcribe-2.0-GGUF)（Q8_0、2.3GB）を `models/asr/cohere-transcribe-2.0-gguf/` に置きます（`speech pull cohere-transcribe-2.0` で取得できます）。
 - 整形モデル：`models/formatter/f1013-w33/mlx-4bit`。**学習済みの重みはリポジトリに含めていません。** 作り方は [docs/SPEC.md](docs/SPEC.md) の5.3節にあります。
 - 辞書：`data/text/glossary.jsonl` は学習データの生成で作るもので、リポジトリには含めていません。`data/text/glossary-cv.jsonl`（深層学習・CV）、`data/text/glossary-frequent.jsonl`（頻用36語）、`data/text/glossary-models.jsonl`（よく口にするモデル名）は含まれています。
 
