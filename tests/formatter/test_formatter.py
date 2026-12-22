@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-import runpy
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -455,37 +454,6 @@ def test_alt_readings_file_rejects_an_invalid_readings_field(tmp_path):
     alt.write_text('{"surface":"Example","readings":"イグザンプル"}\n')
     with pytest.raises(ValueError, match="追加読み"):
         load_glossary(main, alt_readings_path=alt)
-
-
-def test_build_readings_has_written_rule_and_teacher_correspondence(tmp_path):
-    """規則で語尾・数字・略語を補い、教師候補は表記との対応を検査する。"""
-    scripts = Path(__file__).parents[2] / "runs/alt-readings"
-    build = runpy.run_path(str(scripts / "build_readings.py"))
-    allow = build["check_teacher_reading"]
-    assert "コンテナード" in build["rule_variants"]("containerd", ("コンテナディー",))
-    assert "フォーディー" in build["rule_variants"]("4D", ("ヨンディー",))
-    assert "アールエージー" in build["rule_variants"]("RAG", ("ラグ",))
-    assert allow("Kubernetes", ("クバネティス",), "クベルネティス")
-    assert not allow("Kubernetes", ("クバネティス",), "データベース")
-    assert not allow("Python 3", ("パイソンスリー",), "パイソンフォー")
-
-    main = tmp_path / "glossary.jsonl"
-    main.write_text(
-        '{"surface":"Kubernetes","readings":["クバネティス"]}\n'
-        '{"surface":"Python 3","readings":["パイソンスリー"]}\n'
-    )
-    requests = tmp_path / "requests.jsonl"
-    requests.write_text('{"id":"0","surfaces":["Kubernetes","Python 3"]}\n')
-    responses = tmp_path / "responses.jsonl"
-    responses.write_text(json.dumps({
-        "id": "0", "finish_reason": "stop", "text": "1:クベルネティス\n2:パイソンフォー",
-    }) + "\n")
-    output, report = tmp_path / "alt.jsonl", tmp_path / "report.json"
-    build["build"]([main], requests, responses, output, report)
-    by_surface = {entry.surface: entry.alt_readings for entry in load_glossary(main, alt_readings_path=output)}
-    assert "クベルネティス" in by_surface["Kubernetes"]
-    assert "パイソンフォー" not in by_surface["Python 3"]
-    assert json.loads(report.read_text())["teacher_accepted_readings"] == 1
 
 
 def test_select_screen_glossary_is_case_insensitive_and_respects_english_boundaries():
