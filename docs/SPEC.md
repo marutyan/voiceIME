@@ -175,6 +175,7 @@ F1013-w33は、F10-keep-soup01とF13-ctx-p05-soup01の重みを2：1で平均し
 | Mac `data/archive/` | 整理前の`runs/`など、本人の書き起こしを含む控え |
 | NAS `/share/share/marutani15/voiceIME/mac-models/` | 学習用の形式の重み（既定、その親、過去の候補） |
 | NAS `/share/share/marutani15/voiceIME/archive-20261222/` | facultyの学習データ、コード、評価結果、親モデルの各seedの重み、合成音声の一部（約1万件）、生成の原本、合成に使う声 |
+| NAS `/share/share/marutani15/voiceIME/haas15-tune-20261223/` | Haas-ja-v1.5への換装の試験で使った手順、合成音声の認識結果、学習の材料と記録、speech.cpp 0.20.0への移植の差分 |
 | faculty `~/voiceime-work*` | 実行中の学習だけ。終わったら必要なものをNASへ移して消す |
 
 記録と図の置き方は`CLAUDE.md`に定め、`tests/test_repo_layout.py`で確かめる。
