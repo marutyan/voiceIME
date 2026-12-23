@@ -113,6 +113,7 @@ def make_engine(
     context_utterances: int = 3,
     context_minutes: float = 10.0,
     formatter_context: int = 0,
+    exact_terms: Iterable[GlossaryEntry] = (),
 ) -> RecognitionEngine:
     """テスト用の音声loader、偽ASR、履歴先を組み合わせる。"""
     return RecognitionEngine(
@@ -144,6 +145,7 @@ def make_engine(
         context_utterances=context_utterances,
         context_minutes=context_minutes,
         formatter_context=formatter_context,
+        exact_terms=exact_terms,
     )
 
 
@@ -1584,6 +1586,56 @@ def test_engine_applies_aliases_to_all_formatter_inputs_and_prioritizes_matches(
         )
         assert formatter.glossary_calls[-1] == [pytorch]
         assert primary.calls[-1] == [Term("PyTorch", "パイトーチ")]
+
+
+def test_engine_adds_exact_terms_only_to_formatter_candidates(tmp_path):
+    """大きな用語集の語は、完全に一致した発話だけで整形の候補の先頭に足し、ASRのヒントには渡さない。"""
+    pytorch = GlossaryEntry("PyTorch", ("パイトーチ",))
+    sklearn = GlossaryEntry("scikit-learn", ("サイキットラーン",))
+    texts = ["パイトーチとサイキットラーンを使う", "パイトーチとサイキットラーンモデルを使う"]
+    primary = FakeTranscriber({0: [texts[0]] * 2, 1: [texts[1]] * 2})
+    formatter = FakeFormatter("PyTorchを使う。")
+    engine = make_engine(
+        tmp_path,
+        transcriber=primary,
+        formatter_kind="model",
+        formatter=formatter,
+        glossary=[pytorch],
+        exact_terms=[sklearn],
+        asr_accepts_glossary=True,
+    )
+    messages = []
+    for i in range(2):
+        messages += [
+            {"type": "start", "session_id": f"s{i}"},
+            {"type": "segment", "session_id": f"s{i}", "seq": 0, "wav_path": f"{i}.wav"},
+            {"type": "finish", "session_id": f"s{i}", "mode": "formatted"},
+        ]
+    run_messages(engine, [*messages, {"type": "shutdown"}])
+
+    # 先頭の1回は起動時の慣らしの呼び出し。
+    assert formatter.glossary_calls[1:] == [[sklearn, pytorch], [pytorch]]
+    assert all(term.surface != "scikit-learn" for hints in primary.calls for term in hints or [])
+
+
+def test_exact_glossary_is_optional_and_keeps_exclusions(tmp_path, monkeypatch):
+    """大きな用語集は無くても起動でき、除外した語は候補に戻さない。"""
+    from voiceime.engine import __main__ as engine_main
+
+    exact = tmp_path / "glossary-v2.jsonl"
+    exclude = tmp_path / "exclude.txt"
+    exclude.write_text("Netron\n", encoding="utf-8")
+    monkeypatch.setattr(engine_main, "DEFAULT_EXACT_GLOSSARY", exact)
+    monkeypatch.setattr(engine_main, "DEFAULT_EXCLUDED_TERMS", exclude)
+    history = ["--history", str(tmp_path / "history.jsonl")]
+    monkeypatch.setattr("sys.argv", ["voiceime.engine", *history])
+    assert engine_main._load_exact_terms(engine_main._arguments()) == []
+
+    rows = [{"surface": "Netron", "readings": ["ネットロン"]}, {"surface": "seaborn", "readings": ["シーボーン"]}]
+    exact.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
+    assert [entry.surface for entry in engine_main._load_exact_terms(engine_main._arguments())] == ["seaborn"]
+    monkeypatch.setattr("sys.argv", ["voiceime.engine", "--exact-glossary", "none", *history])
+    assert engine_main._load_exact_terms(engine_main._arguments()) == []
 
 
 def test_engine_prioritizes_alias_from_first_pass_without_auxiliary_asr(tmp_path):

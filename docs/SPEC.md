@@ -61,7 +61,7 @@ MacBook（M3 Pro、メモリ18GB）の手元だけで動く、日本語と英語
 
 ### 3.3 比較の決まり
 
-- 条件A：アプリの既定の辞書だけを使う。普段の使い方に当たる。
+- 条件A：アプリの既定の辞書だけを使う。普段の使い方に当たる。2026-12-23からは、第2版の用語集から完全に一致した語を候補に足す動作を含む（本人の決定）。
 - 条件B：録音に出る用語を登録した辞書（`registered.jsonl`）を足す。登録でどこまで伸びるかを見る参考値とし、目標の判定には使わない。
 - 条件Aと条件Bの値、件数の違う値、正解文の版が違う値を直接比べない。
 - 1回の比較で変える要因は1つにし、差がばらつきより小さい場合は採否の根拠にしない。
@@ -103,7 +103,7 @@ Control+Optionを押している間だけ録音（無音600msか20秒で区切�
   ├─ 主ASR：Haas-ja-v1.0 Q8_0        1回目 → 用語のヒントを選ぶ → 2回目
   └─ 補助ASR：Cohere Transcribe 2.0 Q8_0（主ASRの1回目を下書きに使う）
   → 1回目と2回目を区間ごとに採否（しきい値0.80）
-  → 辞書から候補を選ぶ（最大12語）
+  → 辞書から候補を選ぶ（最大12語。うち最大4語は、第2版の用語集から完全に一致した語）
   → 整形：F1013-w33（Qwen3.5-0.8B、MLX 4bit）→ 出力の検査
   → 入力中のアプリへ貼り付け
 ```
@@ -114,7 +114,7 @@ Control+Optionを押している間だけ録音（無音600msか20秒で区切�
 | エンジン | `src/voiceime/engine/` | 既定値は`__main__.py`だけで決める |
 | ASR | `src/voiceime/asr/` | 独自ビルドの`libspeech.dylib`を同じプロセスで呼ぶ。重みはファイルのページをそのまま使う（mmap）。動かしている間は重みのファイルを上書きしない。無ければ配布版の子プロセスへ切り替える |
 | 整形 | `src/voiceime/formatter/` | 共通の指示文のKVキャッシュを使い回す。直前の文脈は渡さない。候補の語を別の語で書いた箇所は、認識文の読みが完全に一致するときだけ候補の表記へ戻す |
-| 辞書 | `data/text/glossary*.jsonl`、`data/user/glossary.jsonl` | `surface`と`readings`を持つ。画面に出ている語を優先する |
+| 辞書 | `data/text/glossary*.jsonl`、`data/user/glossary.jsonl` | `surface`と`readings`を持つ。画面に出ている語を優先する。`glossary-v2.jsonl`（約3.1万語、Git管理外）は、長音や区切りを除いて5文字以上の読みか表記が完全に一致したときだけ整形の候補に足し、ASRのヒントには使わない。ファイルが無ければ足さずに動く |
 
 ### 4.2 失敗時の動作
 
@@ -155,7 +155,7 @@ PYTHONPATH=src .venv/bin/python scripts/eval/replay_corrections.py --label <名�
 PYTHONPATH=src .venv/bin/python scripts/eval/summarize_e2e.py <名前...>
 ```
 
-条件Bは、`--`の後に`--glossary`で既定の辞書すべてと`registered.jsonl`を渡す。`--glossary`を指定すると既定の除外語が効かなくなるので、`--exclude-terms data/text/glossary-default-excluded.txt`も渡す。
+条件Bは、`--`の後に`--glossary`で既定の辞書すべてと`registered.jsonl`を渡す。`--glossary`を指定すると既定の除外語が効かなくなるので、`--exclude-terms data/text/glossary-default-excluded.txt`も渡す。第2版の用語集も使われなくなるので、`--exact-glossary data/text/glossary-v2.jsonl`も渡す。
 
 ### 5.3 整形モデル
 

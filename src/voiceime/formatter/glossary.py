@@ -953,6 +953,45 @@ class GlossaryIndex:
         return [self.entries[entry_index] for entry_index in interleaved]
 
 
+# 大きな用語集の語を候補に足す条件。短い語は一般語と重なりやすいので、長音や区切りを除いて5文字以上に限り、
+# 既定の辞書から選んだ候補を押し出しすぎないよう4語までにする。
+EXACT_TERM_MIN_LENGTH = 5
+EXACT_TERM_MAX_ENTRIES = 4
+# 完全一致で照合する単位。ひと続きのカタカナか、空白や記号でつながった英数字。
+_EXACT_TERM_RUN_PATTERN = re.compile(r"[ァ-ヺー・]+|[A-Za-z0-9][A-Za-z0-9 ._\-/]*[A-Za-z0-9]")
+
+
+class ExactTermIndex:
+    """大きな用語集から、認識文の中のひと続きの語と読みか表記が完全に一致した語だけを選ぶ索引。
+
+    語数が多い用語集をあいまい照合に使うと話していない語まで候補に入るため、通常の`GlossaryIndex`とは分ける。
+    `glossary`（ふだんの辞書）にある表記と読みは、そちらの選び方を優先して索引に入れない。
+    """
+
+    def __init__(self, entries: Iterable[GlossaryEntry], glossary: Iterable[GlossaryEntry]) -> None:
+        known_surfaces: set[str] = set()
+        known_readings: set[str] = set()
+        for entry in glossary:
+            known_surfaces.add(entry.surface.casefold())
+            known_readings.update(map(normalize_kana, entry.readings))
+        self._entries: dict[str, list[GlossaryEntry]] = {}
+        for entry in entries:
+            if entry.surface.casefold() in known_surfaces:
+                continue
+            for key in {normalize_latin(entry.surface), *map(normalize_kana, entry.readings)}:
+                if len(key) >= EXACT_TERM_MIN_LENGTH and key not in known_readings:
+                    self._entries.setdefault(key, []).append(entry)
+
+    def select(self, text: str) -> list[GlossaryEntry]:
+        """一致した語を、文に現れた順に最大`EXACT_TERM_MAX_ENTRIES`語返す。読みが同じ語は2語までにする。"""
+        selected: dict[str, GlossaryEntry] = {}
+        for run in _EXACT_TERM_RUN_PATTERN.findall(text):
+            key = normalize_latin(run) if run[0].isascii() else normalize_kana(run)
+            for entry in self._entries.get(key, ())[:2]:
+                selected.setdefault(entry.surface, entry)
+        return list(selected.values())[:EXACT_TERM_MAX_ENTRIES]
+
+
 def _interleave_rankings(
     priority_ranked: Sequence[int],
     score_ranked: Sequence[int],

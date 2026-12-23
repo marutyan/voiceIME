@@ -9,6 +9,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from voiceime.formatter.glossary import (
+    ExactTermIndex,
     DEFAULT_MIN_SCORE,
     GlossaryIndex,
     GlossaryEntry,
@@ -454,6 +455,32 @@ def test_alt_readings_file_rejects_an_invalid_readings_field(tmp_path):
     alt.write_text('{"surface":"Example","readings":"イグザンプル"}\n')
     with pytest.raises(ValueError, match="追加読み"):
         load_glossary(main, alt_readings_path=alt)
+
+
+def test_exact_term_index_selects_only_whole_runs():
+    """大きな用語集は、ひと続きの語の読みか表記が5文字以上で完全に一致した語だけを選ぶ。"""
+    lightning = GlossaryEntry("PyTorch Lightning", ("パイトーチライトニング",))
+    seaborn = GlossaryEntry("seaborn", ("シーボーン",))
+    short = GlossaryEntry("Rust", ("ラスト",))
+    known = GlossaryEntry("Tensorflow", ("テンサーフロー",))
+    same_reading = GlossaryEntry("Kubernetix", ("クバネティス",))
+    glossary = [GlossaryEntry("TensorFlow", ("テンソルフロー",)), GlossaryEntry("Kubernetes", ("クバネティス",))]
+    index = ExactTermIndex([lightning, seaborn, short, known, same_reading], glossary)
+
+    # 読みの長音・中黒と、英字の大文字小文字・空白の違いは同じ語として扱う。
+    assert index.select("パイトーチ・ライトニングを使う") == [lightning]
+    assert index.select("SEABORNとpytorch-lightningを使う") == [seaborn, lightning]
+    # 長い語の一部、1文字違い、長音を除くと5文字に満たない語、ふだんの辞書に表記か読みがある語は選ばない。
+    assert index.select("パイトーチライトニングモジュールとパイトーチライトニンク") == []
+    assert index.select("シーボーンとラストとテンサーフローとクバネティス") == []
+
+
+def test_exact_term_index_limits_entries():
+    """読みが同じ語は2語まで、全体では4語までにする。"""
+    same = [GlossaryEntry(f"same-{i}", ("オナジヨミカタ",)) for i in range(3)]
+    others = [GlossaryEntry(f"other-{i}", (reading,)) for i, reading in enumerate(("アアアアア", "イイイイイ", "ウウウウウ"))]
+    index = ExactTermIndex([*same, *others], [])
+    assert index.select("オナジヨミカタ、アアアアア、イイイイイ、ウウウウウ") == [*same[:2], *others[:2]]
 
 
 def test_select_screen_glossary_is_case_insensitive_and_respects_english_boundaries():

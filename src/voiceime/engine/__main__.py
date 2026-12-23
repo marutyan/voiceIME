@@ -41,6 +41,10 @@ DEFAULT_HISTORY = APP_SUPPORT_DIR / "history.jsonl"
 DEFAULT_EXCLUDED_TERMS = REPO_ROOT / "data" / "text" / "glossary-default-excluded.txt"
 # 本人用の辞書と、直前の出力の訂正の記録・音声を置く場所（gitの管理外）。
 USER_DATA_DIR = REPO_ROOT / "data" / "user"
+# 読みか表記が認識文と完全に一致したときだけ整形の候補に足す、大きな用語集（約3.1万語）と、そこから除く語。
+# ふだんの辞書のようにあいまい照合やASRのヒントには使わない。Git管理外なので、無ければ足さずに動く。
+DEFAULT_EXACT_GLOSSARY = REPO_ROOT / "data" / "text" / "glossary-v2.jsonl"
+EXACT_GLOSSARY_EXCLUDED_TERMS = REPO_ROOT / "data" / "text" / "glossary-v2-excluded.txt"
 # 評価スクリプトは履歴を別の場所へ向けて起動するため、その音声が本人用フォルダへ混ざらないよう、
 # 発話音声は`--history`を指定しないアプリ起動時だけ本人用フォルダへ保存する。
 DEFAULT_UTTERANCE_AUDIO_DIR = USER_DATA_DIR / UTTERANCES_AUDIO_DIR_NAME
@@ -101,6 +105,12 @@ def _arguments() -> argparse.Namespace:
         type=Path,
         default=None,
         help="用語集から除く用語の一覧ファイル（1行1語）。ASRのヒントにも整形の参考にも渡さない",
+    )
+    parser.add_argument(
+        "--exact-glossary",
+        default=None,
+        help="読みか表記が完全に一致したときだけ整形の候補に足す大きな用語集のJSONL（noneで使わない。"
+        "省略時は、既定の用語集で起動し、かつ第2版の用語集があるときだけそれを使う）",
     )
     parser.add_argument(
         "--glossary-alt-readings",
@@ -209,21 +219,34 @@ def _arguments() -> argparse.Namespace:
     return args
 
 
+def _excluded_terms(args: argparse.Namespace) -> set[str]:
+    """指定された除外語か、既定の一覧で起動したときの既定の除外語を返す。"""
+    if args.exclude_terms:
+        return load_term_list(args.exclude_terms)
+    if args.glossary_is_default and DEFAULT_EXCLUDED_TERMS.exists():
+        return load_term_list(DEFAULT_EXCLUDED_TERMS)
+    return set()
+
+
+def _load_exact_terms(args: argparse.Namespace) -> list[GlossaryEntry]:
+    """完全一致だけに使う大きな用語集を読む。ふだんの辞書から除いた語は、こちらからも候補に戻さない。"""
+    path = args.exact_glossary
+    if path is None and args.glossary_is_default and DEFAULT_EXACT_GLOSSARY.exists():
+        path = DEFAULT_EXACT_GLOSSARY
+    if path in (None, "none"):
+        return []
+    return load_glossary(path, exclude_terms=_excluded_terms(args) | load_term_list(EXACT_GLOSSARY_EXCLUDED_TERMS))
+
+
 def _load_glossary(args: argparse.Namespace) -> tuple[list[GlossaryEntry], list[Path]]:
     """起動時と訂正後の読み直しで同じ引数を使って辞書を読み、辞書と読んだファイルの一覧を返す。
 
     既定の一覧を使う場合は、その時点で存在するファイルを選び直す。訂正で本人用の辞書を新しく作った場合も読むため。
     """
     paths = _default_glossaries() if args.glossary_is_default else list(args.glossary)
-    if args.exclude_terms:
-        excluded_terms = load_term_list(args.exclude_terms)
-    elif args.glossary_is_default and DEFAULT_EXCLUDED_TERMS.exists():
-        excluded_terms = load_term_list(DEFAULT_EXCLUDED_TERMS)
-    else:
-        excluded_terms = None
     glossary = load_glossary(
         *paths,
-        exclude_terms=excluded_terms,
+        exclude_terms=_excluded_terms(args),
         expand_abbreviation_readings=args.expand_abbreviation_readings,
         alt_readings_path=args.glossary_alt_readings,
     )
@@ -285,6 +308,7 @@ def main() -> None:
             glossary_files=glossary_files,
             glossary_loader=lambda: _load_glossary(args),
             user_data_dir=USER_DATA_DIR,
+            exact_terms=_load_exact_terms(args),
         )
         engine.serve(sys.stdin, sys.stdout)
     except Exception as error:

@@ -38,6 +38,7 @@ from voiceime.engine.corrections import (
 from voiceime.formatter.glossary import (
     DEFAULT_MAX_ENTRIES,
     DEFAULT_MIN_SCORE,
+    ExactTermIndex,
     GlossaryIndex,
     GlossaryEntry,
     extract_screen_dynamic_glossary,
@@ -832,6 +833,7 @@ class RecognitionEngine:
         context_utterances: int = 3,
         context_minutes: float = 10.0,
         formatter_context: int = 0,
+        exact_terms: Iterable[GlossaryEntry] = (),
     ) -> None:
         """既存のASR・formatterと入出力先を受け取る。
 
@@ -843,6 +845,7 @@ class RecognitionEngine:
         訂正の保存先が無い場合は訂正を保存せず、読み直す関数が無い場合は辞書を読み直さない。
         `context_utterances`と`context_minutes`は、同じアプリの直前の発話を文脈に使う件数と経過分数の上限（件数0で使わない）。
         `formatter_context`は、整形モデルへ文脈として渡す直前の発話の件数（0で渡さない）。経過分数の上限は共有する。
+        `exact_terms`は、読みか表記が認識文と完全に一致したときだけ整形の候補に足す大きな用語集。ASRのヒントには使わない。
         """
         if formatter_kind not in {"rules", "none", "model"}:
             raise ValueError(f"formatter_kindが不正: {formatter_kind}")
@@ -859,6 +862,8 @@ class RecognitionEngine:
         self.glossary_index = GlossaryIndex(
             glossary, fuzzy_alt_readings=fuzzy_alt_readings, min_score=glossary_min_score
         )
+        self._exact_terms = list(exact_terms)
+        self._exact_term_index = ExactTermIndex(self._exact_terms, glossary)
         self.formatter_kind = formatter_kind
         self.formatter = formatter
         self.history_path = Path(history_path)
@@ -1417,6 +1422,7 @@ class RecognitionEngine:
                 fuzzy_alt_readings=self.glossary_index.fuzzy_alt_readings,
                 min_score=self.glossary_index.min_score,
             )
+            exact_term_index = ExactTermIndex(self._exact_terms, glossary)
         except Exception:
             logger.exception("辞書を読み直せないため、古い辞書のまま続けます")
             return False
@@ -1429,6 +1435,7 @@ class RecognitionEngine:
         with self._state_lock:
             self.glossary = glossary
             self.glossary_index = glossary_index
+            self._exact_term_index = exact_term_index
             self.glossary_files = [Path(path) for path in glossary_files]
         return True
 
@@ -2067,7 +2074,10 @@ class RecognitionEngine:
                             screen_glossary or [],
                             self.formatter_max_glossary,
                             selection_index=self.glossary_index,
-                            alias_entries=list(alias_entries.values()),
+                            alias_entries=[
+                                *alias_entries.values(),
+                                *self._exact_term_index.select(selection_text),
+                            ],
                         )
                     if selected_out is not None:
                         selected_out.extend(selected)
