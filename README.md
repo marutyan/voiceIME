@@ -1,88 +1,127 @@
 # voiceIME
 
-Mac の中だけで動く、日本語と英語の技術用語が混ざった音声入力です。キーを押しながら話すと、フィラー（「えっと」など）と言い直しを取り除き、用語を正しい表記（例：パイトーチ → PyTorch、クロードコード → Claude Code）にした文が、いま入力しているアプリにそのまま入ります。
+技術用語が混ざった日本語を話すと、整った文がそのまま入力される、Mac用の音声入力です。音声認識から文の整形まで手元のMacだけで動き、音声を外部へ送りません。
 
-- 音声認識から文の整形まで、すべて手元の Mac（Apple Silicon）で動きます。音声を外部のサービスへ送りません。
-- 話し終えてから文が入るまでを 1 秒以内にすることを目標にしています（本人の録音で中央値 0.54秒）。
-- 本人がふだん使う AI 製品名・深層学習・CV の用語に合わせた辞書を持っています。
+> 話した言葉の例：えーと、パイトーチのデータローダーで、いや、データセットクラスで読み込みます
+>
+> 入力される文：PyTorchのDatasetクラスで読み込みます。
+
+- 「えーと」などのフィラーと、言い直す前の言葉を取り除きます。
+- 用語を正しい表記で書きます（パイトーチ → PyTorch、クロードコード → Claude Code）。
+- 話し終えてから文が出るまでの時間は、中央値で0.54秒です。
+
+個人の研究開発として作っています。作者のMacの配置に合わせてあり、学習済みの整形モデルも公開していないため、そのままでは他の環境で動きません。
 
 ## 仕組み
 
-```text
-Control+Option を押している間だけ録音
-  → 主の音声認識（Haas-ja）＋ 補助の音声認識（Cohere Transcribe 2.0）、どちらも speech.cpp
-  → 辞書から候補の用語を選ぶ（読みと英字で照合、最大12語）
-  → 整形モデル（Qwen3.5-0.8B を整形用に学習したもの、MLX 4bit）
-  → 入力中のアプリへ貼り付け
+2つの音声認識で聞き取り、辞書から選んだ用語の候補を添えて、小さな言語モデルで文を整えます。
+
+```mermaid
+flowchart TB
+    rec["録音<br/>Control + Option を押している間"]
+    ocr["画面の文字認識"]
+    dict[("用語の辞書")]
+    haas1["主の音声認識<br/>Haas-ja v1.0"]
+    cohere["補助の音声認識<br/>Cohere Transcribe 2.0"]
+    select["用語の候補を選ぶ"]
+    haas2["もう一度認識する<br/>候補がヒント"]
+    format["文を整える<br/>追加学習したQwen3.5-0.8B"]
+    paste["入力中のアプリへ貼り付け"]
+
+    rec --> haas1 & cohere
+    haas1 & cohere --> select
+    dict & ocr --> select
+    select --> haas2
+    haas2 -->|認識文| format
+    cohere -->|認識文| format
+    select -->|候補 最大12語| format
+    format --> paste
+
+    classDef app fill:#ffe8cc,stroke:#d9822b,color:#222
+    classDef engine fill:#dbeafe,stroke:#3b82f6,color:#222
+    classDef data fill:#e7f5e9,stroke:#3a9a4b,color:#222
+    class rec,ocr,paste app
+    class haas1,cohere,select,haas2,format engine
+    class dict data
 ```
 
-- **メニューバー常駐アプリ**（Swift、`app/`）：録音、無音での区切り、貼り付け先の照合、録音中の表示を担当します。
-- **認識エンジン**（Python、`src/voiceime/engine/`）：アプリの子プロセスとして動き、標準入出力の JSON Lines でやり取りします。通信の決まりは [docs/engine-protocol.md](docs/engine-protocol.md) にあります。
-- **辞書**：用語の正しい表記と読みの一覧です。音声認識へのヒントと、整形モデルへの候補の両方に使います。
-- **画面の文字**：録音を始めた時点で前面のウィンドウを文字認識し、画面に出ている用語を優先して候補にします。
+橙はメニューバーのアプリ（Swift）、青は認識エンジン（Python）、緑はデータです。
+
+## 技術構成
+
+| 部分 | 使っている技術 | 役割 |
+| --- | --- | --- |
+| アプリ | Swift 6、macOSのVision | 録音、画面の文字の読み取り、貼り付け |
+| アプリとエンジンの通信 | 標準入出力のJSON Lines | [通信の決まり](docs/engine-protocol.md) |
+| 主の音声認識 | [Haas-ja-v1.0](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF)（Q8_0） | 用語のヒントを付けて2回認識する |
+| 補助の音声認識 | [Cohere Transcribe 2.0](https://huggingface.co/sakasegawa/cohere-transcribe-2.0-GGUF)（Q8_0） | 用語選びと整形に、別の聞き取り結果を渡す |
+| 音声認識の実行 | [speech.cpp](https://github.com/nyosegawa/speech.cpp) v0.17.0と独自の[パッチ](tools/speech-cpp-patches/) | 2つの認識をMetalで動かす |
+| 整形 | Qwen3.5-0.8Bを追加学習したモデル、MLX（4bit） | フィラーと言い直しを除き、表記を整える |
+
+## 性能
+
+M3 Pro（メモリ18GB）で、作者の録音184発話を測った値です（2026-12-23）。
+
+| 指標 | 結果 | 目標 |
+| --- | ---: | ---: |
+| 整形後の文字誤り率 | 4.76% | 5%以下 |
+| 用語の正答率（既定の辞書だけ） | 78.6%（173/220） | 95%以上 |
+| 話し終えてから文が出るまで（中央値） | 0.54秒 | 0.6秒以下 |
+| 同（90パーセンタイル） | 0.82秒 | 1.0秒以下 |
+
+用語の正答率は目標に届いていません。辞書に無い用語は、登録すると正しく出やすくなります（ある32発話では、42語中の正答が28語から42語に増えました）。
 
 ## 使い方
 
 | 操作 | 動き |
 | --- | --- |
-| Control+Option を押している間 | 録音。離すと認識・整形して貼り付ける |
-| 録音中に Esc | 録音を取り消す |
-| Control+Option を短く2回 | 直前の結果を直す小窓（Quick Fix）を開く |
+| Control + Optionを押している間 | 録音する。離すと、整えた文を貼り付ける |
+| 録音中にEsc | 録音を取り消す |
+| Control + Optionを短く2回 | 直前の結果を直す小窓（Quick Fix）を開く |
 
-**Quick Fix**：直前の結果を小窓で直して Enter を押すと、元の入力欄を直した文に置き換えます。置き換えられない場合はクリップボードに入れます。英字の語に直したときは、その語をユーザー辞書に足せます。足した語は再起動しなくても次の発話から効きます。直した記録と音声は手元の `data/user/` に保存され、今後の学習や評価に使います（git の管理外）。
+Quick Fixで英字の語に直すと、その語を辞書に登録でき、次の発話から使われます。直した記録と音声は手元の`data/user/`にだけ保存します。
 
-## 今の性能（2026-12-22、本人の録音 184発話）
+<details>
+<summary>動かすために必要なもの</summary>
 
-| 指標 | 値 |
-| --- | ---: |
-| 文字誤り率 | 4.81% |
-| 用語の正答（既定の辞書だけ） | 171/220 |
-| 話し終えてから文が出るまで（中央値 / 90パーセンタイル） | 0.54 / 0.81秒 |
+- Apple SiliconのMac（macOS 14以降）、Xcode Command Line Tools、[uv](https://docs.astral.sh/uv/)
+- Pythonの依存：`uv sync`で入れます。
+- speech.cpp：[仕様書の5.1節](docs/SPEC.md)の手順で、パッチを当ててビルドします。ビルドしない場合は、配布版の`speech-0.17.0-macos-arm64-metal.zip`を`models/asr/speech.cpp-0.17/`に展開します。
+- 音声認識の重み：Haas-ja-v1.0を`models/asr/haas-ja-v1.0-gguf/`に、Cohere Transcribe 2.0を`models/asr/cohere-transcribe-2.0-gguf/`に置きます。
+- 整形モデルの重み：`models/formatter/f1013-w33/mlx-4bit`に置きます。リポジトリには含めていません。作り方は[仕様書の5.3節](docs/SPEC.md)にあります。
+- 辞書：`data/text/glossary.jsonl`はリポジトリに含めていません。深層学習・CV、頻用語、モデル名の辞書は`data/text/`に含めています。
 
-辞書に無い用語は、登録すると大きく改善します（ある32発話では28/42から42/42）。録音ごとの値と残る誤りは [docs/STATUS.md](docs/STATUS.md) にあります。
-
-## 動かすには
-
-今の作りは作者の Mac の配置に合わせてあり、そのままでは他の環境で動きません。必要なものは次のとおりです。
-
-- Apple Silicon の Mac（macOS 14 以降）、Xcode Command Line Tools、[uv](https://docs.astral.sh/uv/)
-- Python の依存：`uv sync`
-- 音声認識の実行環境：[speech.cpp](https://github.com/nyosegawa/speech.cpp) v0.17.0 に `tools/speech-cpp-patches/` のパッチを当て、`models/runtime/speech.cpp/` でビルドします。手順は [docs/SPEC.md](docs/SPEC.md) の5.1節にあります。ビルドしない場合は、リリース版（`speech-0.17.0-macos-arm64-metal.zip`）を `models/asr/speech.cpp-0.17/` に展開すると、そちらを使います。
-- 主の音声認識：[Haas-ja-v1.0 の GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF)（Q8_0）を `models/asr/haas-ja-v1.0-gguf/` に置きます。
-- 補助の音声認識：[Cohere Transcribe 2.0 の GGUF](https://huggingface.co/sakasegawa/cohere-transcribe-2.0-GGUF)（Q8_0、2.3GB）を `models/asr/cohere-transcribe-2.0-gguf/` に置きます（`speech pull cohere-transcribe-2.0` で取得できます）。
-- 整形モデル：`models/formatter/f1013-w33/mlx-4bit`。**学習済みの重みはリポジトリに含めていません。** 作り方は [docs/SPEC.md](docs/SPEC.md) の5.3節にあります。
-- 辞書：`data/text/glossary.jsonl` は学習データの生成で作るもので、リポジトリには含めていません。`data/text/glossary-cv.jsonl`（深層学習・CV）、`data/text/glossary-frequent.jsonl`（頻用36語）、`data/text/glossary-models.jsonl`（よく口にするモデル名）は含まれています。
-
-アプリのビルド、必要な macOS の権限（マイク、アクセシビリティ、入力監視、画面収録）、操作の詳細は [app/README.md](app/README.md) にあります。署名を保ってビルドするには次を実行します。
+アプリは次のコマンドでビルドして起動します。
 
 ```bash
 VOICEIME_SIGN_IDENTITY="Apple Development" ./app/scripts/build-app.sh
 open app/build/VoiceIME.app
 ```
 
-エンジン単体の試験：
+macOSの権限の設定は[app/README.md](app/README.md)にあります。
+
+テストは次のコマンドで実行します。
 
 ```bash
 PYTHONPATH=src .venv/bin/python -m pytest tests -q
 swift test --package-path app
 ```
 
+</details>
+
 ## リポジトリの構成
 
 | 場所 | 中身 |
 | --- | --- |
-| `app/` | macOS のメニューバー常駐アプリ（Swift） |
-| `src/voiceime/` | 認識エンジン、音声認識の呼び出し、辞書と候補選び、整形、評価の指標 |
-| `train/`、`datagen/` | 整形モデルの学習、学習データと合成音声の生成 |
-| `scripts/` | 評価と、GPUサーバーでの実行に使うスクリプト |
-| `figures/` | 図と、その生成コード |
-| `runs/` | 実験の出力（git の管理外） |
-| `docs/` | 仕様書、現在の状態、実験の一覧、通信の決まり、UI の試作 |
-| `tests/` | エンジンと評価の試験 |
-| `data/`、`models/` | 録音、辞書、学習データ、モデルの重み（大半は git の管理外） |
+| `app/` | メニューバーのアプリ |
+| `src/voiceime/` | 認識エンジン、辞書と候補選び、整形、評価の指標 |
+| `train/`、`datagen/` | 整形モデルの学習、学習データの生成 |
+| `scripts/`、`tests/` | 評価などのスクリプト、テスト |
+| `docs/` | 文書と実験の一覧 |
+| `data/`、`models/` | 録音、辞書、モデルの重み（大半はGitの管理外） |
 
-## 開発の記録
+## 文書
 
-- 目標、評価の決まり、設計、今後の作業：[docs/SPEC.md](docs/SPEC.md)
-- 今の構成、成績、次の一手：[docs/STATUS.md](docs/STATUS.md)
-- 実験ごとの条件、数値、採否：[docs/results.csv](docs/results.csv)
+- [仕様書](docs/SPEC.md)：目標、評価の決まり、設計
+- [現在の状態](docs/STATUS.md)：成績、残る誤り、次の一手
+- [実験の一覧](docs/results.csv)：条件、数値、採否
