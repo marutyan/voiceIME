@@ -2,7 +2,7 @@
 
 実行場所：手元（Mac）。標準ライブラリだけで動く。
 使い方：python datagen/glossary2/fetch_seeds.py <保存先ディレクトリ>
-取得した日付は保存先の fetched_at.txt に書く（data/text/README.mdに転記する）。
+取得した日付は保存先の fetched_at.txt に書く。
 ダウンロードしたファイルは信頼しないデータとして扱い、seeds.py で文字列として読むだけにする。
 """
 
@@ -14,7 +14,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-# 取得する一覧（保存名 → URL）。各一覧の意味と選んだ理由は data/text/README.md に書く。
+# 取得する一覧（保存名 → URL）。各一覧の意味は直前のコメントに書く。
 SOURCES: dict[str, str] = {
     # Papers with Codeの手法とデータセットの一覧（2025年の閉鎖時の保存版、CC BY-SA 4.0）
     "pwc_methods.parquet": "https://huggingface.co/api/datasets/pwc-archive/methods/parquet/default/train/0.parquet",

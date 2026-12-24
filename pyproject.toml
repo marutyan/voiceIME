@@ -1,7 +1,7 @@
 [project]
 name = "voiceime"
 version = "0.1.0"
-description = "Add your description here"
+description = "技術用語が混ざった日本語を手元のMacだけで文字にする音声入力"
 readme = "README.md"
 authors = [
     { name = "marutyan", email = "marutyan310@gmail.com" }

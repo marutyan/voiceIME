@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections import Counter
+from pathlib import Path
 
-from pipeline import (
+# 生成スクリプトはパッケージではないため、置き場所を検索先に足して読み込む。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "datagen/text_v3"))
+from pipeline import (  # noqa: E402
     Glossary,
     _build_rows,
     _render_v3_item,

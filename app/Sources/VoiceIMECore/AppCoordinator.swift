@@ -2,133 +2,11 @@ import AppKit
 import Foundation
 import os
 
-/// メニューバーアイコンが表す4つの状態。
-public enum AppIconState: Sendable, Equatable {
-    case idle
-    case recording
-    case processing
-    case error
-}
-
-/// メニューに表示する「画面の文字を使う」機能の現在状態。
-public enum ScreenTextStatus: Sendable, Equatable {
-    /// オンかつ画面収録の権限が許可されている。
-    case enabled
-    /// ユーザーがメニューでオフにしている。
-    case disabled
-    /// 機能はオンだが、画面収録の権限が無い。
-    case permissionMissing
-
-    /// 状態の短い日本語表記。
-    public var displayName: String {
-        switch self {
-        case .enabled:
-            return "オン"
-        case .disabled:
-            return "オフ"
-        case .permissionMissing:
-            return "権限なし"
-        }
-    }
-
-    /// メニュー項目へ表示するタイトル。
-    public var menuTitle: String {
-        "画面の文字を使う（\(displayName)）"
-    }
-}
-
-/// メニューバー表示とオーバーレイへ渡す現在のアプリ状態スナップショット。
-public struct AppUIState: Sendable, Equatable {
-    public let iconState: AppIconState
-    public let statusText: String
-    public let hotkeyMode: HotkeyMode
-    public let screenTextStatus: ScreenTextStatus
-    public let isOverlayEnabled: Bool
-    public let overlayState: OverlayState
-    public let lastResultText: String?
-
-    public init(
-        iconState: AppIconState,
-        statusText: String,
-        hotkeyMode: HotkeyMode,
-        screenTextStatus: ScreenTextStatus = .disabled,
-        isOverlayEnabled: Bool = true,
-        overlayState: OverlayState = .hidden,
-        lastResultText: String?
-    ) {
-        self.iconState = iconState
-        self.statusText = statusText
-        self.hotkeyMode = hotkeyMode
-        self.screenTextStatus = screenTextStatus
-        self.isOverlayEnabled = isOverlayEnabled
-        self.overlayState = overlayState
-        self.lastResultText = lastResultText
-    }
-}
-
-/// 音声パイプラインからメインアクターへ厳密なFIFO順で届けるイベント。
-private enum AudioPipelineEvent: Sendable {
-    case segment(sessionId: String, seq: Int, url: URL)
-    case speculation(sessionId: String, seq: Int, url: URL)
-    case runtimeError(sessionId: String, message: String)
-    case finished(
-        sessionId: String,
-        finalSegments: [(seq: Int, url: URL)],
-        totalSegments: Int,
-        allWavFiles: [URL],
-        writeErrorMessage: String?
-    )
-}
-
-/// 1録音セッション分のセグメント分割と一時WAV書き出しをシリアルキュー上で保持する状態。
-private final class RecordingPipeline: @unchecked Sendable {
-    let sessionId: String
-    let tempDirectory: URL
-    let speculationEnabled: Bool
-    var segmenter: AudioSegmenter
-    var nextSeq: Int = 0
-    var speculationCounter: Int = 0
-    var wavFiles: [URL] = []
-    var isCancelled: Bool = false
-
-    init(
-        sessionId: String,
-        tempDirectory: URL,
-        config: SegmenterConfig,
-        speculationEnabled: Bool
-    ) {
-        self.sessionId = sessionId
-        self.tempDirectory = tempDirectory
-        self.speculationEnabled = speculationEnabled
-        self.segmenter = AudioSegmenter(config: config)
-    }
-
-    func writeSegment(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
-        let seq = nextSeq
-        nextSeq += 1
-        let filename = "\(sessionId)-\(seq).wav"
-        let url = tempDirectory.appendingPathComponent(filename)
-        try WavWriter.write(samples: segment.samples, to: url)
-        wavFiles.append(url)
-        return (seq, url)
-    }
-
-    /// 開いている現在区間（`nextSeq`）の推測用WAVを一時ディレクトリへ書き出し、削除対象へ登録する。
-    func writeSpeculation(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
-        let seq = nextSeq
-        speculationCounter += 1
-        let filename = "\(sessionId)-\(seq)-spec-\(speculationCounter).wav"
-        let url = tempDirectory.appendingPathComponent(filename)
-        try WavWriter.write(samples: segment.samples, to: url)
-        wavFiles.append(url)
-        return (seq, url)
-    }
-}
-
 /// 録音・区間分割・認識エンジン通信・宛先照合付き貼り付け・状態表示を統合する司令塔。
 @MainActor
 public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
+    /// 「録音中の表示」のオン／オフを`UserDefaults`へ保存するキー。メニューの初期表示でも同じ値を読む。
     public static let overlayEnabledDefaultsKey = "VoiceIME.OverlayEnabled"
     /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
     /// 撮影と精度優先の文字認識は合わせて約0.7〜0.9秒かかり、300msや1秒では毎回時間切れで画面の文字が空だった（2026-12-05）。
@@ -160,44 +38,7 @@ public final class AppCoordinator {
         var queuedCommands: [EngineCommand] = []
     }
 
-    /// 最後に`result`を受け取った発話。訂正の小窓の対象で、エンジンが保持する「直前の発話」と対応する。
-    private struct LastUtterance {
-        let sessionId: String
-        /// 欄へ入れた文（句読点の形をそろえた後）。訂正を確定して欄を置き換えた後は、直した文に更新する。
-        var pastedText: String
-        /// 録音開始時に記録した貼り付けの宛先。
-        let target: PasteTarget?
-        /// 貼り付けの結果。貼り付けが終わるまでは `nil`。
-        var pasteOutcome: PasteOutcome?
-        /// エンジンが訂正の音声を保存できるよう、次の発話の結果を受け取るまで消さずに残す一時WAV。
-        let wavFiles: [URL]
-    }
-
-    /// 開いている訂正の小窓の対象と、下書きの送信状態。
-    private struct QuickFixSession {
-        let sessionId: String
-        let originalText: String
-        /// 元の欄へ入れられていた場合だけ宛先を持つ。`nil` なら確定時に必ずクリップボードへ回す。
-        let insertedTarget: PasteTarget?
-        /// 編集が止まるのを待ってから下書きを送るための待ち。
-        var draftTask: Task<Void, Never>?
-        /// 最後に送った下書きの`request_id`。古い下書きへの応答で欄を書き換えないために使う。
-        var latestDraftRequestId: String?
-    }
-
-    /// 1回の音声入力セッションで収集する単調増加時刻と区間数。
-    private struct SessionTiming {
-        let sessionId: String
-        let recordingStartedAt: Duration
-        var releaseAt: Duration?
-        var stopAt: Duration?
-        var finishSentAt: Duration?
-        var segmentCount: Int = 0
-        /// 画面の文字認識にかかった秒数と読めた文字数。取得しなかった回は `nil` のまま。
-        var screenTextS: Double?
-        var screenTextChars: Int?
-    }
-
+    /// メニューバーと録音表示へ渡す現在の状態。値が変わったときだけ`onUIStateChange`で知らせる。
     public private(set) var uiState: AppUIState {
         didSet {
             if uiState != oldValue {
@@ -214,6 +55,7 @@ public final class AppCoordinator {
         overlayStateMachine.isEnabled
     }
 
+    /// `uiState`の変化をアプリ側へ伝え、メニューバーと録音表示を描き直してもらう呼び先。
     public var onUIStateChange: ((AppUIState) -> Void)?
     /// 録音中の正規化音量レベル（0.0〜1.0）の変化通知。メニューバー再描画と分離して波形のみ高頻度更新する。
     public var onAudioLevelChange: ((Float) -> Void)?
@@ -236,13 +78,16 @@ public final class AppCoordinator {
     private let doneAutoHideDelay: Duration
     private let errorAutoHideDelay: Duration
 
+    /// 区間化とWAV書き出しを届いた順に1つずつ行う直列キュー。`RecordingPipeline`の状態はこのキューの上だけで変える。
     private let audioQueue = DispatchQueue(label: "com.voiceime.app.audio-pipeline")
+    /// `audioQueue`で作ったイベントを、順序を保ってメインアクターへ渡す送り口。
     private let pipelineContinuation: AsyncStream<AudioPipelineEvent>.Continuation
     private var pipelineConsumerTask: Task<Void, Never>?
 
     private var sessionCounter: Int = 0
     private var sessionState: SessionState = .idle
     private var activeSessionTiming: SessionTiming?
+    /// 画面の文字を待っている間の`start`と、その後に送る命令。待っていなければ`nil`。
     private var pendingStart: PendingStartState?
     /// キャンセルや異常終了後に遅れて到着したWAVを漏れなく消せるようセッション単位で追跡する。
     private var trackedWavFiles: [String: [URL]] = [:]
@@ -252,14 +97,8 @@ public final class AppCoordinator {
     private var wakeObservers: [NSObjectProtocol] = []
     private var overlayStateMachine: OverlayStateMachine
     private var overlayAutoHideTask: Task<Void, Never>?
-    private let quickFixPresenter: QuickFixPresenting
-    /// 訂正の小窓で編集が止まってから下書きを送るまでの間。
-    private let quickFixDraftDelay: Duration
-    private var lastUtterance: LastUtterance?
-    private var quickFixSession: QuickFixSession?
-    private var quickFixRequestCounter = 0
-    /// 保存の応答を待っている`correction_commit`の`request_id`。保存に失敗したときだけ理由を知らせる。
-    private var pendingCorrectionCommitIds: Set<String> = []
+    /// 訂正の小窓と、訂正の対象になる直前の発話を受け持つ。
+    private let quickFix: QuickFixController
 
     public init(
         engineClient: EngineClient,
@@ -303,8 +142,14 @@ public final class AppCoordinator {
         self.repastePreDelay = repastePreDelay
         self.doneAutoHideDelay = doneAutoHideDelay
         self.errorAutoHideDelay = errorAutoHideDelay
-        self.quickFixPresenter = quickFixPresenter
-        self.quickFixDraftDelay = quickFixDraftDelay
+        self.quickFix = QuickFixController(
+            engineClient: engineClient,
+            pasteController: pasteController,
+            presenter: quickFixPresenter,
+            draftDelay: quickFixDraftDelay,
+            refocusDelay: repastePreDelay,
+            notify: { title, body in notifier.notify(title: title, body: body) }
+        )
 
         let (stream, continuation) = AsyncStream<AudioPipelineEvent>.makeStream()
         self.pipelineContinuation = continuation
@@ -387,8 +232,7 @@ public final class AppCoordinator {
         permissionRetryTask = nil
         cancelOverlayAutoHideTask()
         cancelAnyPendingStart()
-        endQuickFixSession()
-        quickFixPresenter.dismiss()
+        quickFix.close()
         hotkeyMonitor.stop()
         hotkeyStarted = false
 
@@ -416,8 +260,7 @@ public final class AppCoordinator {
         permissionRetryTask = nil
         cancelOverlayAutoHideTask()
         cancelAnyPendingStart()
-        endQuickFixSession()
-        quickFixPresenter.dismiss()
+        quickFix.close()
         hotkeyMonitor.stop()
         hotkeyStarted = false
 
@@ -561,7 +404,7 @@ public final class AppCoordinator {
     /// ホットキーイベントに応じた録音開始・停止・取り消しと、訂正の小窓を開く操作を処理する。
     public func handleHotkeyAction(_ action: HotkeyAction) {
         // 訂正の小窓を開いている間は、新しい録音の結果が元のアプリへ貼られないよう録音を始めない。
-        if quickFixPresenter.isPresenting {
+        if quickFix.isPresenting {
             switch action {
             case .startRecording, .toggleRecording, .openQuickFix:
                 return
@@ -596,210 +439,18 @@ public final class AppCoordinator {
 
     /// 直前の結果を訂正する小窓を開く。録音中・処理中は何もしない。直前の結果が無ければ通知だけ出す。
     public func openQuickFix() {
-        guard !sessionState.isBusy, !quickFixPresenter.isPresenting else {
-            return
-        }
-        guard let last = lastUtterance, !last.pastedText.isEmpty else {
-            notifier.notify(title: "VoiceIME", body: "訂正できる直前の結果がありません。")
-            return
-        }
-        let insertedTarget: PasteTarget?
-        switch last.pasteOutcome {
-        case .pasted?, .insertedDirectly?:
-            insertedTarget = last.target
-        case .copiedFallback?, .skippedEmpty?, nil:
-            insertedTarget = nil
-        }
-        quickFixSession = QuickFixSession(
-            sessionId: last.sessionId,
-            originalText: last.pastedText,
-            insertedTarget: insertedTarget
-        )
-        quickFixPresenter.present(
-            originalText: last.pastedText,
-            handlers: QuickFixPanelHandlers(
-                onTextChange: { [weak self] text in self?.scheduleCorrectionDraft(text) },
-                onCommit: { [weak self] submission in self?.commitQuickFix(submission) },
-                onCancel: { [weak self] in self?.endQuickFixSession() }
-            )
-        )
-    }
-
-    /// 編集が `quickFixDraftDelay` だけ止まったら、辞書の追加候補を求める下書きを送る。直す前と同じ文なら送らない。
-    private func scheduleCorrectionDraft(_ text: String) {
-        guard var session = quickFixSession else { return }
-        session.draftTask?.cancel()
-        session.draftTask = nil
-        session.latestDraftRequestId = nil
-        guard text != session.originalText,
-              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            quickFixSession = session
-            quickFixPresenter.showSuggestions([])
-            return
-        }
-        let delay = quickFixDraftDelay
-        session.draftTask = Task { [weak self] in
-            if delay > .zero {
-                try? await Task.sleep(for: delay)
-            }
-            guard let self, !Task.isCancelled else { return }
-            self.sendCorrectionDraft(text)
-        }
-        quickFixSession = session
-    }
-
-    /// 下書きを送り、応答を受け付ける`request_id`を覚える。送れなければ候補なしのままにする。
-    private func sendCorrectionDraft(_ text: String) {
-        guard var session = quickFixSession else { return }
-        let requestId = nextQuickFixRequestId()
-        do {
-            try engineClient.send(.correctionDraft(
-                requestId: requestId,
-                sessionId: session.sessionId,
-                correctedText: text
-            ))
-            session.latestDraftRequestId = requestId
-        } catch {
-            Self.logger.notice("訂正の下書きを送れませんでした: \(error.localizedDescription, privacy: .public)")
-        }
-        session.draftTask = nil
-        quickFixSession = session
-    }
-
-    /// 確定した訂正をエンジンへ送り、保存の成否に関わらず元の欄の置き換えを試す。文が変わっていなければ何もしない。
-    private func commitQuickFix(_ submission: QuickFixSubmission) {
-        guard let session = quickFixSession else { return }
-        endQuickFixSession()
-        guard submission.correctedText != session.originalText else { return }
-
-        let pasteOutcome = lastUtterance?.sessionId == session.sessionId ? lastUtterance?.pasteOutcome : nil
-        if lastUtterance?.sessionId == session.sessionId {
-            // もう一度開いたときは直した文を出し、欄の照合も直した文で行う。
-            lastUtterance?.pastedText = submission.correctedText
-        }
-
-        // 置き換えを先に行い、その結果と状況を訂正の記録と一緒に保存してもらう。
-        Task { [weak self] in
-            guard let self else { return }
-            // 小窓が閉じて元の欄へフォーカスが戻るのを少し待つ。
-            if self.repastePreDelay > .zero {
-                try? await Task.sleep(for: self.repastePreDelay)
-            }
-            var report = await self.pasteController.replaceLastInsertion(
-                pastedText: session.originalText,
-                correctedText: submission.correctedText,
-                insertedTarget: session.insertedTarget
-            )
-            report.pasteOutcome = pasteOutcome.map(Self.pasteOutcomeCode)
-            let requestId = self.nextQuickFixRequestId()
-            do {
-                try self.engineClient.send(.correctionCommit(
-                    requestId: requestId,
-                    sessionId: session.sessionId,
-                    correctedText: submission.correctedText,
-                    glossaryAdditions: submission.glossaryAdditions,
-                    replacement: report
-                ))
-                self.pendingCorrectionCommitIds.insert(requestId)
-            } catch {
-                self.notifier.notify(
-                    title: "VoiceIME エラー",
-                    body: "訂正を記録できませんでした: \(error.localizedDescription)"
-                )
-            }
-            self.reportQuickFixReplacement(report.outcome)
-        }
-    }
-
-    /// 記録に書く、元の結果を貼った方法の英字の識別子。
-    private static func pasteOutcomeCode(_ outcome: PasteOutcome) -> String {
-        switch outcome {
-        case .skippedEmpty: return "skipped_empty"
-        case .pasted: return "pasted"
-        case .insertedDirectly: return "inserted_directly"
-        case let .copiedFallback(reason): return "copied_fallback:\(reason)"
-        }
-    }
-
-    /// 置き換えの結果を録音表示の帯で短く知らせる。表示をオフにしている場合は通知で知らせる。
-    private func reportQuickFixReplacement(_ outcome: QuickFixReplacementOutcome) {
-        let message: String
-        switch outcome {
-        case .replaced:
-            message = "Replaced"
-        case let .copiedToClipboard(reason):
-            // 置き換えられなかった理由は開発用なので表示せず、訂正の記録（`replacement`）とログにだけ残す。
-            message = "Copied"
-            Self.logger.notice("訂正を置き換えずにクリップボードへ回しました: \(reason.shortDescription, privacy: .public)")
-        case .clipboardWriteFailed:
-            applyOverlayEvent(.errorOccurred(message: "Copy failed"))
-            notifier.notify(title: "VoiceIME エラー", body: "訂正した文をクリップボードへ書き込めませんでした。")
-            return
-        }
-        applyOverlayEvent(.noticeShown(message: message))
-        if !overlayStateMachine.isEnabled {
-            notifier.notify(title: "VoiceIME", body: message)
-        }
-    }
-
-    /// 小窓を閉じたときに、送る前の下書きを取り消して対象を忘れる。
-    private func endQuickFixSession() {
-        quickFixSession?.draftTask?.cancel()
-        quickFixSession = nil
-    }
-
-    /// 訂正の命令に付ける一意の`request_id`を作る。
-    private func nextQuickFixRequestId() -> String {
-        quickFixRequestCounter += 1
-        return String(format: "q-%04d", quickFixRequestCounter)
-    }
-
-    /// 最後に送った下書きへの応答だけを、開いている小窓の辞書の欄へ反映する。
-    private func handleCorrectionDraftEvent(_ event: EngineCorrectionDraftEvent) {
-        guard let session = quickFixSession,
-              session.latestDraftRequestId == event.requestId,
-              quickFixPresenter.isPresenting else {
-            return
-        }
-        quickFixPresenter.showSuggestions(event.suggestions)
-    }
-
-    /// 保存の応答を受ける。辞書に足した語を読み込み直せなかった場合だけ知らせる。
-    private func handleCorrectionSavedEvent(_ event: EngineCorrectionSavedEvent) {
-        guard pendingCorrectionCommitIds.remove(event.requestId) != nil else { return }
-        Self.logger.notice("訂正を記録しました: \(event.recordPath ?? "", privacy: .public)")
-        if !event.glossaryAdded.isEmpty && !event.glossaryReloaded {
-            notifier.notify(
-                title: "VoiceIME",
-                body: "辞書に追加しましたが、読み込み直しに失敗しました。次にエンジンを起動したときから使われます。"
-            )
-        }
-    }
-
-    /// 訂正の命令へのエラーを受ける。確定の保存に失敗した場合だけ理由を通知し、録音中のセッションには触れない。
-    private func handleCorrectionErrorEvent(_ event: EngineErrorEvent, requestId: String) {
-        if pendingCorrectionCommitIds.remove(requestId) != nil {
-            notifier.notify(title: "VoiceIME エラー", body: "訂正を保存できませんでした: \(event.message)")
-        } else {
-            Self.logger.notice("訂正の下書きにエラーが返りました: \(event.message, privacy: .public)")
-        }
+        guard !sessionState.isBusy else { return }
+        quickFix.open()
     }
 
     /// 直前の発話を手放し、残しておいた一時WAVを消す。次の発話の結果を受け取ったときとアプリ終了時に呼ぶ。
     private func releaseLastUtterance() {
-        guard let last = lastUtterance else { return }
-        lastUtterance = nil
-        deleteFiles(last.wavFiles)
-    }
-
-    /// 貼り付けの結果を直前の発話へ記録する。置き換えてよいかの判断に使う。
-    private func recordLastPasteOutcome(_ outcome: PasteOutcome, sessionId: String) {
-        guard lastUtterance?.sessionId == sessionId else { return }
-        lastUtterance?.pasteOutcome = outcome
+        deleteFiles(quickFix.takeLastUtteranceFiles())
     }
 
     // MARK: - Audio Pipeline Consumer
 
+    /// 音声パイプラインのイベントを1つのTaskで順に受け取り、区間と`finish`が前後しないようにする。
     private func startPipelineConsumer(_ stream: AsyncStream<AudioPipelineEvent>) {
         pipelineConsumerTask = Task { [weak self] in
             for await event in stream {
@@ -809,6 +460,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// パイプラインのイベントを、エンジンへの送信、録音の中断、停止後の仕上げへ振り分ける。
     private func handlePipelineEvent(_ event: AudioPipelineEvent) {
         switch event {
         case let .segment(sessionId, seq, url):
@@ -830,6 +482,8 @@ public final class AppCoordinator {
 
     // MARK: - Recording Lifecycle
 
+    /// 権限とエンジンの準備を確かめ、貼り付けの宛先を覚えてマイク録音を始める。
+    /// 画面の文字を使う場合は録音を先に進め、エンジンへの`start`は文字の読み取りか時間切れの後に送る。
     private func startRecording() {
         guard !sessionState.isBusy else {
             return
@@ -952,6 +606,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// マイクを止めて`.finishing`へ移り、残りの音声の区間化を`audioQueue`へ積む。
+    /// その完了イベントを受けた`completeStopRecording`が`finish`を送る。画面の文字を待っている間は保留し、`finishPendingStart`が`start`の後に送る。
     private func stopRecording() {
         guard case let .recording(sessionId, target, pipeline) = sessionState else {
             return
@@ -998,42 +654,11 @@ public final class AppCoordinator {
         let continuation = pipelineContinuation
         // 進行中の音声チャンク処理がすべて終わった後に末尾区間とfinishを送るため、同じaudioQueueへ積む。
         audioQueue.async {
-            guard !pipeline.isCancelled else { return }
-
-            var finalSegments: [(seq: Int, url: URL)] = []
-            var writeErrorMessage: String?
-
-            if !flushedTail.isEmpty {
-                for segment in pipeline.segmenter.push(samples: flushedTail) {
-                    do {
-                        finalSegments.append(try pipeline.writeSegment(segment))
-                    } catch {
-                        writeErrorMessage = error.localizedDescription
-                        break
-                    }
-                }
-            }
-
-            if writeErrorMessage == nil, let tailSegment = pipeline.segmenter.finish() {
-                do {
-                    finalSegments.append(try pipeline.writeSegment(tailSegment))
-                } catch {
-                    writeErrorMessage = error.localizedDescription
-                }
-            }
-
-            continuation.yield(
-                .finished(
-                    sessionId: sessionId,
-                    finalSegments: finalSegments,
-                    totalSegments: pipeline.nextSeq,
-                    allWavFiles: pipeline.wavFiles,
-                    writeErrorMessage: writeErrorMessage
-                )
-            )
+            pipeline.finish(flushedTail: flushedTail, continuation: continuation)
         }
     }
 
+    /// 録音中のセッションを破棄し、一時WAVを消して待機へ戻す。`start`を送る前なら、エンジンへ`cancel`は送らない。
     private func cancelRecording(sendCancelToEngine: Bool) {
         guard case let .recording(sessionId, _, pipeline) = sessionState else {
             return
@@ -1058,6 +683,7 @@ public final class AppCoordinator {
         restoreIdleOrEngineState()
     }
 
+    /// 録音側から届いた音声を受け、音量はメインアクターへ、区間化は`audioQueue`へ渡す。
     private nonisolated func enqueueAudioSamples(
         _ samples: [Int16],
         pipeline: RecordingPipeline,
@@ -1070,50 +696,7 @@ public final class AppCoordinator {
         }
 
         audioQueue.async {
-            guard !pipeline.isCancelled else { return }
-            let closedSegments: [AudioSegment]
-            let speculation: AudioSegment?
-            if pipeline.speculationEnabled {
-                let update = pipeline.segmenter.pushWithSpeculation(samples: samples)
-                closedSegments = update.closedSegments
-                speculation = update.speculation
-            } else {
-                closedSegments = pipeline.segmenter.push(samples: samples)
-                speculation = nil
-            }
-
-            for segment in closedSegments {
-                guard !pipeline.isCancelled else { return }
-                do {
-                    let written = try pipeline.writeSegment(segment)
-                    // audioQueue(直列) → AsyncStream(FIFO) により segment と finish の順序を厳密に保つ。
-                    continuation.yield(
-                        .segment(sessionId: pipeline.sessionId, seq: written.seq, url: written.url)
-                    )
-                } catch {
-                    continuation.yield(
-                        .runtimeError(
-                            sessionId: pipeline.sessionId,
-                            message: "一時WAVファイルの書き出しに失敗しました: \(error.localizedDescription)"
-                        )
-                    )
-                    return
-                }
-            }
-
-            if let speculation, !pipeline.isCancelled {
-                do {
-                    let written = try pipeline.writeSpeculation(speculation)
-                    continuation.yield(
-                        .speculation(sessionId: pipeline.sessionId, seq: written.seq, url: written.url)
-                    )
-                } catch {
-                    // 推測用WAVの書き出し失敗では録音を中断せず、確定時の通常認識に委ねる。
-                    Self.logger.warning(
-                        "推測用WAVファイルの書き出しをスキップしました: \(error.localizedDescription, privacy: .public)"
-                    )
-                }
-            }
+            pipeline.process(samples: samples, continuation: continuation)
         }
     }
 
@@ -1138,6 +721,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// 確定した区間を、録音中か停止処理中の同じセッションの場合だけエンジンへ送る。
+    /// 取り消し後や別のセッションに遅れて届いた区間は、送らずにWAVを消す。
     private func sendSegmentIfActive(sessionId: String, seq: Int, url: URL) {
         trackedWavFiles[sessionId, default: []].append(url)
         let isMatchingActiveSession: Bool
@@ -1162,6 +747,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// 停止後の区間化が終わったときに、残りの区間、`finish`の順でエンジンへ送り、結果待ちへ移る。`start`を送る前なら、同じ順で送信待ちへ積む。
+    /// WAVの書き出し失敗、エンジン停止、発話なしの場合は、送らずにセッションを片付ける。
     private func completeStopRecording(
         sessionId: String,
         finalSegments: [(seq: Int, url: URL)],
@@ -1240,6 +827,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// 録音中や停止処理中に起きた録音・WAV書き出し・区間送信の失敗を受け、該当するセッションを中断して知らせる。
     private func handleRecorderRuntimeError(_ message: String, sessionId: String) {
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
@@ -1306,6 +894,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// 保留していた`start`か後続の命令を送れなかったとき、進行段階に応じてセッションを片付けて知らせる。
     private func handlePendingStartSendFailure(_ error: Error, sessionId: String) {
         clearSessionTiming(for: sessionId)
         switch sessionState {
@@ -1328,6 +917,7 @@ public final class AppCoordinator {
         notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
     }
 
+    /// 画面の文字を待たずに送った`start`が失敗したとき、始めたばかりの録音を破棄して知らせる。
     private func abortStartAfterSendFailure(
         _ error: Error,
         sessionId: String,
@@ -1348,6 +938,7 @@ public final class AppCoordinator {
         notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
     }
 
+    /// 該当セッションの`start`待ちを取り消す。`true`ならエンジンは`start`を受け取っていないので、`cancel`を送る必要がない。
     @discardableResult
     private func cancelPendingStartIfMatching(sessionId: String) -> Bool {
         guard let pending = pendingStart, pending.sessionId == sessionId else {
@@ -1358,6 +949,7 @@ public final class AppCoordinator {
         return true
     }
 
+    /// アプリの停止やエンジンの異常終了のときに、セッションを問わず`start`待ちを取り消す。
     private func cancelAnyPendingStart() {
         guard let pending = pendingStart else { return }
         pendingStart = nil
@@ -1366,12 +958,20 @@ public final class AppCoordinator {
 
     // MARK: - Engine Events
 
+    /// 起動キー、訂正の小窓、エンジンからの通知を、この司令塔の処理へつなぐ。初期化時に1回だけ呼ぶ。
     private func wireCallbacks() {
         hotkeyMonitor.isRecordingProvider = { [weak self] in
             self?.sessionState.isRecording ?? false
         }
         hotkeyMonitor.onAction = { [weak self] action in
             self?.handleHotkeyAction(action)
+        }
+
+        quickFix.onOverlayEvent = { [weak self] event in
+            self?.applyOverlayEvent(event)
+        }
+        quickFix.isOverlayEnabledProvider = { [weak self] in
+            self?.overlayStateMachine.isEnabled ?? true
         }
 
         engineClient.onStateChange = { [weak self] state in
@@ -1385,6 +985,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンの起動・再起動・失敗をメニューバーの表示へ反映する。録音や処理の途中で準備完了になっても、その表示は保つ。
     private func handleEngineStateChange(_ state: EngineLifecycleState) {
         switch state {
         case .stopped:
@@ -1432,6 +1033,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンの応答を種類ごとの処理へ振り分ける。`request_id`付きのエラーは訂正の命令への応答として扱う。
     private func handleEngineEvent(_ event: EngineEvent) {
         switch event {
         case .ready:
@@ -1442,17 +1044,18 @@ public final class AppCoordinator {
             handleResultEvent(result)
         case let .error(errorEvent):
             if let requestId = errorEvent.requestId {
-                handleCorrectionErrorEvent(errorEvent, requestId: requestId)
+                quickFix.handleError(errorEvent, requestId: requestId)
             } else {
                 handleErrorEvent(errorEvent)
             }
         case let .correctionDraft(draft):
-            handleCorrectionDraftEvent(draft)
+            quickFix.handleDraft(draft)
         case let .correctionSaved(saved):
-            handleCorrectionSavedEvent(saved)
+            quickFix.handleSaved(saved)
         }
     }
 
+    /// 録音中の同じセッションの途中結果だけを、録音表示へ反映する。
     private func handlePartialEvent(_ partial: EnginePartialEvent) {
         guard case let .recording(activeId, _, _) = sessionState,
               activeId == partial.sessionId else {
@@ -1461,6 +1064,8 @@ public final class AppCoordinator {
         applyOverlayEvent(.partialReceived(seq: partial.seq, text: partial.text))
     }
 
+    /// 最終結果を受けてセッションを終え、録音開始時の宛先へ貼り付け、訂正の対象として覚える。
+    /// 内部のセッション状態は貼り付けの前に`.idle`へ戻す。メニューバーを待機中の表示へ戻すのと計測の記録は、貼り付けの後に行う。
     private func handleResultEvent(_ result: EngineResultEvent) {
         let resultAt = clock.now()
         // エンジンは結果を送った時点で直前の発話を置き換えるので、アプリも前の発話の一時WAVをここで消す。
@@ -1494,13 +1099,13 @@ public final class AppCoordinator {
                 lastResultText: textToPaste
             )
         }
-        lastUtterance = LastUtterance(
+        quickFix.rememberLastUtterance(LastUtterance(
             sessionId: result.sessionId,
             pastedText: pasteController.preparedText(textToPaste),
             target: target,
             pasteOutcome: nil,
             wavFiles: retainedWavFiles
-        )
+        ))
 
         Task { [weak self] in
             guard let self else { return }
@@ -1522,7 +1127,7 @@ public final class AppCoordinator {
                 )
                 pasteEndAt = self.clock.now()
                 pasteOutcome = outcome
-                self.recordLastPasteOutcome(outcome, sessionId: result.sessionId)
+                self.quickFix.recordPasteOutcome(outcome, sessionId: result.sessionId)
                 switch outcome {
                 case .pasted:
                     break
@@ -1543,20 +1148,20 @@ public final class AppCoordinator {
             self.restoreIdleOrEngineState()
 
             // 入力を遅らせないよう、貼り付けと状態復帰がすべて終わった後に計測ログを書き出す。
-            if let sessionTiming {
-                self.recordSessionTiming(
-                    sessionTiming,
-                    resultAt: resultAt,
-                    pasteStartAt: pasteStartAt,
-                    keystrokeSentAt: keystrokeSentAt,
-                    pasteEndAt: pasteEndAt,
-                    engineTotalLatencyS: result.totalLatencyS,
-                    pasteOutcome: pasteOutcome
-                )
+            if let record = sessionTiming?.makeRecord(
+                resultAt: resultAt,
+                pasteStartAt: pasteStartAt,
+                keystrokeSentAt: keystrokeSentAt,
+                pasteEndAt: pasteEndAt,
+                engineTotalLatencyS: result.totalLatencyS,
+                pasteOutcome: pasteOutcome
+            ) {
+                self.timingRecorder.record(record)
             }
         }
     }
 
+    /// エンジンのエラーで該当セッションを終える。整形前の認識結果が付いていれば、発話を失わないようそれを貼り付ける。
     private func handleErrorEvent(_ errorEvent: EngineErrorEvent) {
         if let sessionId = errorEvent.sessionId {
             clearSessionTiming(for: sessionId)
@@ -1625,6 +1230,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンの異常終了を受け、進行中のセッションを片付けて再起動を知らせる。再起動そのものは`EngineClient`が行う。
     private func handleEngineCrash(_ crash: EngineCrashInfo) {
         activeSessionTiming = nil
         cancelAnyPendingStart()
@@ -1650,6 +1256,7 @@ public final class AppCoordinator {
 
     // MARK: - Helpers
 
+    /// 設定と画面収録の権限から、メニューに出す「画面の文字を使う」の状態を決める。
     private func resolveScreenTextStatus(hasPermission: Bool) -> ScreenTextStatus {
         guard isScreenTextEnabled else {
             return .disabled
@@ -1668,7 +1275,6 @@ public final class AppCoordinator {
     private func guideMissingPermissions(using status: PermissionStatus) {
         let missing = status.missingPermissions
         guard let first = missing.first else { return }
-        let names = missing.map(\.displayName).joined(separator: "・")
         applyOverlayEvent(.errorOccurred(message: "Permission needed"))
         notifyMissingPermissions(using: status)
         for permission in missing {
@@ -1705,6 +1311,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// セッションが終わった後の表示を待機中へ戻す。エンジンが準備できていなければ、その状態を表示する。
     private func restoreIdleOrEngineState() {
         guard !sessionState.isBusy else { return }
         if engineClient.isReady {
@@ -1719,6 +1326,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// 渡された値と現在の録音表示の状態から`uiState`を作り直す。表示を変える処理は必ずここを通す。
+    /// `screenTextStatus`を省くと今の値を保つ。
     private func updateUIState(
         iconState: AppIconState,
         statusText: String,
@@ -1739,6 +1348,7 @@ public final class AppCoordinator {
 
     // MARK: - Overlay Helpers
 
+    /// 録音中の同じセッションで録音表示がオンの場合だけ、音量を波形の表示へ伝える。
     private func handleAudioLevel(_ level: Float, sessionId: String) {
         guard overlayStateMachine.isEnabled,
               case let .recording(activeId, _, _) = sessionState,
@@ -1748,6 +1358,7 @@ public final class AppCoordinator {
         onAudioLevelChange?(level)
     }
 
+    /// 録音表示の状態だけを進め、自動で隠す予約を更新する。`uiState`へは反映しないので、直後に`updateUIState`を呼ぶ場面で使う。
     private func recordOverlayEvent(_ event: OverlayEvent) {
         let transition = overlayStateMachine.apply(event)
         if transition.shouldCancelAutoHide {
@@ -1758,11 +1369,13 @@ public final class AppCoordinator {
         }
     }
 
+    /// 録音表示の状態を進め、すぐに`uiState`へ反映する。
     private func applyOverlayEvent(_ event: OverlayEvent) {
         recordOverlayEvent(event)
         refreshUIStateForOverlay()
     }
 
+    /// 他の表示を変えずに、録音表示の現在の状態だけを`uiState`へ反映する。
     private func refreshUIStateForOverlay() {
         updateUIState(
             iconState: uiState.iconState,
@@ -1772,6 +1385,8 @@ public final class AppCoordinator {
         )
     }
 
+    /// 完了・エラー・お知らせの表示を、種類ごとの時間が過ぎたら隠す。
+    /// 古い予約が新しい表示を消さないよう、予約時の番号を一緒に渡す。
     private func scheduleOverlayAutoHide(_ schedule: OverlayAutoHideSchedule) {
         cancelOverlayAutoHideTask()
         let token: UInt64
@@ -1801,6 +1416,7 @@ public final class AppCoordinator {
         overlayAutoHideTask = nil
     }
 
+    /// 録音の一時WAVを置くフォルダを、本人だけが読める権限で用意する。
     private func ensureTempDirectory() {
         try? FileManager.default.createDirectory(
             at: tempDirectory,
@@ -1809,6 +1425,7 @@ public final class AppCoordinator {
         )
     }
 
+    /// セッションの一時WAVを追跡から外して消す。
     private func cleanupTempFiles(for sessionId: String) {
         guard let files = trackedWavFiles.removeValue(forKey: sessionId) else { return }
         deleteFiles(files)
@@ -1830,87 +1447,19 @@ public final class AppCoordinator {
 
     // MARK: - Timing Helpers
 
+    /// 結果まで進まなかったセッションの計測を捨てる。
     private func clearSessionTiming(for sessionId: String) {
         if activeSessionTiming?.sessionId == sessionId {
             activeSessionTiming = nil
         }
     }
 
+    /// 結果を受け取ったセッションの計測を取り出し、次のセッションと混ざらないよう手元から消す。
     private func takeSessionTiming(for sessionId: String) -> SessionTiming? {
         guard let timing = activeSessionTiming, timing.sessionId == sessionId else {
             return nil
         }
         activeSessionTiming = nil
         return timing
-    }
-
-    private func recordSessionTiming(
-        _ timing: SessionTiming,
-        resultAt: Duration,
-        pasteStartAt: Duration?,
-        keystrokeSentAt: Duration?,
-        pasteEndAt: Duration?,
-        engineTotalLatencyS: Double?,
-        pasteOutcome: PasteOutcome
-    ) {
-        guard let releaseAt = timing.releaseAt,
-              let stopAt = timing.stopAt,
-              let finishSentAt = timing.finishSentAt else {
-            return
-        }
-
-        let pasteResult: TimingPasteResult
-        let pasteFallbackReason: String?
-        switch pasteOutcome {
-        case .pasted, .insertedDirectly:
-            pasteResult = .pasted
-            pasteFallbackReason = nil
-        case let .copiedFallback(reason):
-            pasteResult = .copiedFallback
-            pasteFallbackReason = AppTimingRecord.fallbackReasonCode(for: reason)
-        case .skippedEmpty:
-            pasteResult = .skippedEmpty
-            pasteFallbackReason = nil
-        }
-
-        let resultToPasteStartS = pasteStartAt.map {
-            AppTimingRecord.durationSeconds(from: resultAt, to: $0)
-        }
-        let pasteToKeystrokeS: Double?
-        if let pasteStartAt, let keystrokeSentAt {
-            pasteToKeystrokeS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: keystrokeSentAt)
-        } else {
-            pasteToKeystrokeS = nil
-        }
-        let pasteS: Double?
-        if let pasteStartAt, let pasteEndAt {
-            pasteS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: pasteEndAt)
-        } else {
-            pasteS = nil
-        }
-        let releaseToKeystrokeS = keystrokeSentAt.map {
-            AppTimingRecord.durationSeconds(from: releaseAt, to: $0)
-        }
-        let sanitizedEngineLatency = engineTotalLatencyS.flatMap { $0.isFinite ? $0 : nil }
-
-        let record = AppTimingRecord(
-            timestamp: AppTimingRecord.iso8601Timestamp(),
-            sessionId: timing.sessionId,
-            releaseToStopS: AppTimingRecord.durationSeconds(from: releaseAt, to: stopAt),
-            stopToFinishSentS: AppTimingRecord.durationSeconds(from: stopAt, to: finishSentAt),
-            finishSentToResultS: AppTimingRecord.durationSeconds(from: finishSentAt, to: resultAt),
-            resultToPasteStartS: resultToPasteStartS,
-            pasteToKeystrokeS: pasteToKeystrokeS,
-            pasteS: pasteS,
-            releaseToKeystrokeS: releaseToKeystrokeS,
-            totalLatencyS: sanitizedEngineLatency,
-            recordingDurationS: AppTimingRecord.durationSeconds(from: timing.recordingStartedAt, to: releaseAt),
-            segmentCount: timing.segmentCount,
-            pasteResult: pasteResult,
-            pasteFallbackReason: pasteFallbackReason,
-            screenTextS: timing.screenTextS,
-            screenTextChars: timing.screenTextChars
-        )
-        timingRecorder.record(record)
     }
 }

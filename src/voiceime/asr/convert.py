@@ -7,9 +7,9 @@
 
 実行例（手元のMac、作業ツリーで）：
     uv run python -m voiceime.asr.convert hf kotoba-tech/kotoba-whisper-v2.2 \
-        /Users/marutyan/PrivateDev/voiceIME/models/asr/kotoba-whisper-v2.2
+        models/asr/kotoba-whisper-v2.2
     uv run python -m voiceime.asr.convert quantize mlx-community/whisper-large-v3-turbo \
-        /Users/marutyan/PrivateDev/voiceIME/models/asr/whisper-large-v3-turbo-q4 --bits 4
+        models/asr/whisper-large-v3-turbo-q4 --bits 4
 """
 
 from __future__ import annotations

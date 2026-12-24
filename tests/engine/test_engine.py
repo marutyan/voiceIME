@@ -16,12 +16,9 @@ import numpy as np
 import pytest
 
 from voiceime.asr.base import Term, Transcription
-from voiceime.engine import (
-    RecognitionEngine,
-    apply_confirmed_replacements,
-    merge_two_pass_text,
-    transcribe_two_pass,
-)
+from voiceime.asr.two_pass import asr_hints, merge_two_pass_text, transcribe_two_pass
+from voiceime.engine import RecognitionEngine, apply_confirmed_replacements
+from voiceime.engine.jobs import _JobQueue, _PrewarmJob, _SegmentJob, _Session, _SpeculateJob
 from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.prompt import FormatterInput
@@ -1016,17 +1013,16 @@ def test_repetition_stopped_formatter_falls_back_to_raw_text(tmp_path):
     assert result["format_ok"] is False
 
 
-def test_asr_hints_obey_term_and_character_limits(tmp_path):
+def test_asr_hints_obey_term_and_character_limits():
     """ASR用語ヒントを既定の16語・240文字以内に制限する。"""
     entries = [GlossaryEntry(f"語{i:02d}", ()) for i in range(20)]
-    engine = make_engine(tmp_path, glossary=entries, asr_accepts_glossary=True)
 
-    hints = engine._asr_hints(entries)
+    hints = asr_hints(entries, "surface")
     assert hints == [Term(f"語{i:02d}", "") for i in range(16)]
     assert len("、".join(term.surface for term in hints)) <= 240
 
     long_entries = [GlossaryEntry(f"語{i}" + "あ" * 100, ()) for i in range(4)]
-    long_hints = engine._asr_hints(long_entries)
+    long_hints = asr_hints(long_entries, "surface")
     assert len(long_hints) == 2
     assert len("、".join(term.surface for term in long_hints)) <= 240
 
@@ -1045,7 +1041,9 @@ def test_keyword_backend_hints_include_the_first_reading(tmp_path):
 
     selected = engine.glossary_index.select("ギトハブを使う", min_score=99)
     assert selected == [entry]
-    hints = engine._asr_hints(selected + [GlossaryEntry("Q", (), alt_readings=("キュー",))])
+    hints = asr_hints(
+        selected + [GlossaryEntry("Q", (), alt_readings=("キュー",))], engine.asr_hint_format
+    )
 
     assert hints == [Term("GitHub", "ギットハブ")]
     assert len("\n".join(f"{term.surface}={term.reading}" for term in hints)) <= 240
@@ -1355,20 +1353,20 @@ def test_stdout_contains_only_protocol_json_when_models_print(tmp_path, capsys):
 
 def test_transcribe_two_pass_merges_aux_text_and_preserves_default(monkeypatch):
     """補助仮説を与えると選択入力を改行連結し、与えない場合は従来どおりの動作を保つ。"""
-    import voiceime.engine as engine_module
+    import voiceime.asr.two_pass as two_pass_module
 
     glossary = [
         GlossaryEntry("Horovod", ("ホロヴォド",)),
         GlossaryEntry("PyTorch", ("パイトーチ",)),
     ]
     recorded_inputs: list[str] = []
-    original_select = engine_module.select_glossary
+    original_select = two_pass_module.select_glossary
 
     def spy_select(text, entries, *args, **kwargs):
         recorded_inputs.append(text)
         return original_select(text, entries, *args, **kwargs)
 
-    monkeypatch.setattr(engine_module, "select_glossary", spy_select)
+    monkeypatch.setattr(two_pass_module, "select_glossary", spy_select)
 
     # (a) 補助仮説を与えると「1回目＋改行＋補助仮説」で用語を選び、結果に補助仮説と選択文字列を添える。
     asr_with_aux = _ScriptedTranscriber(["分散学習にこれを使います", "分散学習にHorovodを使います"])
@@ -3121,8 +3119,6 @@ def test_idle_prewarm_loads_formatter_alongside_asrs(tmp_path) -> None:
 
 def test_job_queue_serves_prewarm_last_and_reports_waiting() -> None:
     """読み戻しは通常・推測のジョブより後に取り出され、待ち中のジョブがあれば打ち切りの合図を返す。"""
-    from voiceime.engine import _JobQueue, _PrewarmJob, _Session, _SegmentJob, _SpeculateJob
-
     queue = _JobQueue()
     session = _Session("s1", None, [])
     prewarm = _PrewarmJob(session)
@@ -3141,11 +3137,9 @@ def test_job_queue_serves_prewarm_last_and_reports_waiting() -> None:
 
 def test_prewarm_stops_when_a_real_job_is_waiting(tmp_path) -> None:
     """読み戻しの各段の前に通常のジョブが待っていれば、残りのモデルを読み戻さない。"""
-    from voiceime.engine import _PrewarmJob, _SegmentJob
-
     primary = _WarmCountingTranscriber({0: "zero"})
     engine = make_engine(tmp_path, transcriber=primary)
-    session = engine._sessions.setdefault("s1", __import__("voiceime.engine", fromlist=["_Session"])._Session("s1", None, []))
+    session = engine._sessions.setdefault("s1", _Session("s1", None, []))
     engine._jobs.put(_SegmentJob(session, 0, Path("0.wav")))
     engine._prewarm(_PrewarmJob(None))
     engine._prewarm(_PrewarmJob(session))

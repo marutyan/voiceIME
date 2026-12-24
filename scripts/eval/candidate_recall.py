@@ -2,7 +2,7 @@
 
 ASRが用語を英字で書けなくても、読みで書けば辞書の照合で候補に入り、整形モデルが正しい表記に直せる。
 主ASRを替える価値があるかは、CERより「正解の語が候補に入る割合」で決まるため、これを測る。
-辞書・除く語・候補の上限（24）・照合のしきい値は、アプリが引数なしで起動したときの既定と同じにする。
+辞書・除く語・候補の上限（`DEFAULT_FORMATTER_MAX_GLOSSARY`）・照合のしきい値は、アプリが引数なしで起動したときの既定と同じにする。
 
 実行例（手元のMac、リポジトリの直下で）：
     PYTHONPATH=src .venv/bin/python scripts/eval/candidate_recall.py haas-q8 kanaria-greedy ...

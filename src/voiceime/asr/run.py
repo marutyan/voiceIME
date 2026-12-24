@@ -1,9 +1,9 @@
 """manifestの全発話をASRの1候補で書き起こし、結果と遅延を`docs/SPEC.md`の推論結果の形式で保存する。
 
 実行例（手元のMac、作業ツリーで）：
-    uv run python -m voiceime.asr.run --manifest /Users/marutyan/PrivateDev/voiceIME/data/<集合名>/manifest.jsonl \
+    uv run python -m voiceime.asr.run --manifest data/<集合名>/manifest.jsonl \
         --system whisper-large-v3-turbo --decode greedy --glossary \
-        --out /Users/marutyan/PrivateDev/voiceIME/runs/<実験名>/whisper-large-v3-turbo.greedy+glossary.jsonl
+        --out runs/<実験名>/whisper-large-v3-turbo.greedy+glossary.jsonl
 
 遅延は、音声を読み込み終えた時点から文字が返るまでの時間で、モデルの読み込みとwarm-upは含めない。
 他の重い処理が同時に動くと遅延がぶれるため、各発話の直前にGPUの使用率とCPUの負荷を記録し、`<out>.meta.json`へ残す。
@@ -28,7 +28,7 @@ import numpy as np
 
 from voiceime.asr.base import Transcriber, Transcription, load_audio, terms_from_manifest
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, ModelSpec, asr_hint_format, build_transcriber
-from voiceime.engine import transcribe_with_hints
+from voiceime.asr.two_pass import transcribe_with_hints
 from voiceime.formatter.glossary import exclude_glossary, load_glossary, load_term_list
 
 # 結果の`stage`。ASR単体の出力であることを示す（`docs/SPEC.md`の推論結果の形式）。

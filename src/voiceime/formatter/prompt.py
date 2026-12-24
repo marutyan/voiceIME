@@ -94,6 +94,7 @@ def format_input_for_prompt(asr_input: str | FormatterInput) -> str:
     if asr_input.combined_text is not None:
         sections.append(f"結合文（2回目の採否を区間ごとに判断）:\n{asr_input.combined_text}")
     if asr_input.qwen_hypothesis is not None:
+        # 補助ASRを替えた後も、整形モデルを学習したときと同じ入力の形を保つため、見出しのモデル名は変えない。
         sections.append(f"Qwen3-ASR 0.6Bの仮説:\n{asr_input.qwen_hypothesis}")
     return "\n\n".join(sections)
 

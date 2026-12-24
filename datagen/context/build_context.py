@@ -7,7 +7,7 @@
 - unrelated：ランダムな別の行の文。文脈が話題と関係ない場合の例になる。
 学習のときに、どれを付けるか（付けないか）を確率で選ぶ（学習スクリプトの`--context-file`、`--context-prob`）。
 
-実行例（facultyの作業場で、CPUだけ）：
+実行例（専用GPUサーバの作業場で、CPUだけ）：
     python3 build_context.py --train train.jsonl --glossary glossary.jsonl [...] --out contexts.jsonl --seed 0
 """
 

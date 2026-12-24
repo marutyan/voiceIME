@@ -160,7 +160,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="vLLM OpenAI互換サーバーへ生成要求を送る")
     parser.add_argument("requests", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--base-url", required=True, help="例: http://faculty:8000/v1")
+    parser.add_argument("--base-url", required=True, help="例: http://host:8000/v1")
     parser.add_argument("--model", default="teacher")
     parser.add_argument("--concurrency", type=int, default=8)
     parser.add_argument("--retries", type=int, default=3, help="初回送信後に再試行する回数")

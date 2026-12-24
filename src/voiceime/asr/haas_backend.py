@@ -8,7 +8,7 @@ KDAの計算は、公式が使うflash-linear-attention 0.5.2の`KimiDeltaAttent
 
 変換（手元のMac、作業ツリーで）：
     uv run python -m voiceime.asr.haas_backend convert \
-        <Haas-ja-v1.0.nemoのpath> /Users/marutyan/PrivateDev/voiceIME/models/asr/haas-ja-v1.0-mlx
+        <Haas-ja-v1.0.nemoのpath> models/asr/haas-ja-v1.0-mlx
 """
 
 from __future__ import annotations

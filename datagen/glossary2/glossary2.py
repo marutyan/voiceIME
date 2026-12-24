@@ -1,6 +1,6 @@
 """用語集v2（data/text/glossary-v2.jsonl）を、公開の一覧の種と教師LLMの出力から作る。
 
-段階（手元で実行し、依頼のJSONLを faculty の vLLM へ datagen/text/colab_client.py で送る）：
+段階（手元で実行し、依頼のJSONLを専用GPUサーバの vLLM へ datagen/text/colab_client.py で送る）：
 1. topics-requests（--round 1〜3）：分野ごとに細かい話題を挙げさせる依頼を作る。
 2. gen-requests（--round 1〜5）：話題ごとに用語と読みを挙げさせる依頼を作る（回ごとの違いは GEN_ROUNDS）。
 3. review-requests（--round 1〜4）：種（seeds.jsonl）とLLMが挙げた語をまとめ、実在、表記、読み、書き方、種類、分野、
@@ -9,7 +9,6 @@
 5. build：判定の結果から用語を選び、今の用語集（glossary.jsonl）に足して train / held-out に分け、書き出す。
 
 使い方：uv run python datagen/glossary2/glossary2.py <段階> [--round N] [--work <作業ディレクトリ>]
-手順と各段階の件数は data/text/README.md の「用語集v2」の節にある。
 """
 
 from __future__ import annotations

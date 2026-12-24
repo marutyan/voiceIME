@@ -2,7 +2,7 @@
 
 本人の録音4組（dev-user〜dev-user4）とQuick Fixで保存した音声を、用語のヒントなしで1回ずつ認識し、
 1発話1行のJSONLを`OUT_DIR/<system>.jsonl`へ書く。書き起こしは本人の発話なので、gitの管理外の`data/`へ置く。
-KanariaとCohereはspeech.cpp 0.17.0（`models/asr/speech.cpp-0.17/speech`）で動かす。アプリが使う0.11.0には触らない。
+KanariaとCohereはspeech.cpp 0.17.0（`models/asr/speech.cpp-0.17/speech`）で動かす。アプリが使う0.17.0の独自ビルドには触らない。
 
 実行例（手元のMac、リポジトリの直下で）：
     PYTHONPATH=src .venv/bin/python scripts/eval/run_asr.py kanaria-greedy kanaria-beam
