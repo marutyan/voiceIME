@@ -1,5 +1,5 @@
 #!/bin/bash
-# facultyで、このプロジェクトのプロセス（~/voiceime-work*）がGPUのVRAMを確保したまま
+# 専用GPUサーバで、このプロジェクトのプロセス（~/voiceime-work*）がGPUのVRAMを確保したまま
 # 使用率0%の状態を20分続けたら止める。手元のMacがスリープや通信断で後片付けできない場合の保険。
 # 他人のプロセスとGPU0には触れない。止めた記録は ~/voiceime-reaper.log に残す。
 LIMIT=20

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# faculty上で入力を分割し、選んだGPUごとにTTS生成を再開可能な形で並列実行する。
+# 専用GPUサーバ上で入力を分割し、選んだGPUごとにTTS生成を再開可能な形で並列実行する。
 set -euo pipefail
 
 # 引数と既定値を利用者が確認できる形式で表示する。
 usage() {
   cat <<'EOF'
-使い方（faculty上）:
+使い方（専用GPUサーバ上）:
   bash faculty_run.sh <入力JSONL> <出力先> <CUDA_VISIBLE_DEVICES> <GPUごとの並列worker数> [入力の既定split]
 
 例:

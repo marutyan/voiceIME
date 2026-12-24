@@ -77,7 +77,7 @@ MacBook（M3 Pro、メモリ18GB）の手元だけで動く、日本語と英語
 - ADLIB（CC BY-NC-SA 4.0）は評価だけに使う。YODAS由来の音声と字幕は、動画ごとの権利を確認できないため再配布しない。
 - WDIC由来の読みは、公開と営利利用に条件があり権利者へ未確認のため、既定の辞書にも公開リポジトリにも入れない。
 - GitHubのリポジトリは公開である。本人の録音、書き起こし、訂正の記録、使用履歴をcommitしない。集計値は載せてよい。
-- 本人の録音と書き起こしは、共有のNASへも置かない。
+- 本人の録音と書き起こしは、共有で使っている外部の保管場所へも置かない。
 
 ### 3.5 データの形式
 
@@ -161,7 +161,7 @@ PYTHONPATH=src .venv/bin/python scripts/eval/summarize_e2e.py <名前...>
 
 F1013-w33は、F10-keep-soup01とF13-ctx-p05-soup01の重みを2：1で平均したものである。親はどちらもseed 0と1の平均で、Qwen3.5-0.8Bの全層を126,582行で学習した。平均は`train/formatter/soup.py`、MLXへの変換は`train/formatter/convert_to_mlx.py`で行う。
 
-文脈つきの学習コード（`voiceime-work-f13ctx/source/train_ctx.py`）、学習の引数（`voiceime-work-f3b/train-env.sh`）、学習データ、Pythonの依存の一覧（`voiceime-train-env.txt`）はこのリポジトリに無い。6節のNASの書庫にある。
+文脈つきの学習コード（`voiceime-work-f13ctx/source/train_ctx.py`）、学習の引数（`voiceime-work-f3b/train-env.sh`）、学習データ、Pythonの依存の一覧（`voiceime-train-env.txt`）はこのリポジトリに無い。6節の外部の保管場所にある。
 
 ### 5.4 アプリ
 
@@ -173,10 +173,10 @@ F1013-w33は、F10-keep-soup01とF13-ctx-p05-soup01の重みを2：1で平均し
 | --- | --- |
 | Mac `models/`、`data/` | 既定の重み、辞書、評価データ、本人の録音 |
 | Mac `data/archive/` | 整理前の`runs/`など、本人の書き起こしを含む控え |
-| NAS `/share/share/marutani15/voiceIME/mac-models/` | 学習用の形式の重み（既定、その親、過去の候補） |
-| NAS `/share/share/marutani15/voiceIME/archive-20261222/` | facultyの学習データ、コード、評価結果、親モデルの各seedの重み、合成音声の一部（約1万件）、生成の原本、合成に使う声 |
-| NAS `/share/share/marutani15/voiceIME/haas15-tune-20261223/` | Haas-ja-v1.5への換装の試験で使った手順、合成音声の認識結果、学習の材料と記録、speech.cpp 0.20.0への移植の差分 |
-| faculty `~/voiceime-work*` | 実行中の学習だけ。終わったら必要なものをNASへ移して消す |
+| 外部の保管場所 `mac-models/` | 学習用の形式の重み（既定、その親、過去の候補） |
+| 外部の保管場所 `archive-20261222/` | 専用GPUサーバの学習データ、コード、評価結果、親モデルの各seedの重み、合成音声の一部（約1万件）、生成の原本、合成に使う声 |
+| 外部の保管場所 `haas15-tune-20261223/` | Haas-ja-v1.5への換装の試験で使った手順、合成音声の認識結果、学習の材料と記録、speech.cpp 0.20.0への移植の差分 |
+| 専用GPUサーバ `~/voiceime-work*` | 実行中の学習だけ。終わったら必要なものを外部の保管場所へ移して消す |
 
 記録と図の置き方は`CLAUDE.md`に定め、`tests/test_repo_layout.py`で確かめる。
 

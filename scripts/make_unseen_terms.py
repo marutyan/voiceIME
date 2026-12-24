@@ -2,10 +2,10 @@
 
 実行例（手元のMac、作業ツリーで）：
     uv run python scripts/make_unseen_terms.py \\
-        --manifest /Users/marutyan/PrivateDev/voiceIME/data/dev-user/manifest.jsonl \\
+        --manifest data/dev-user/manifest.jsonl \\
         --prompt-kind scripted --out data/eval/unseen-terms-devuser.txt
     uv run python scripts/make_unseen_terms.py \\
-        --manifest /Users/marutyan/PrivateDev/voiceIME/data/tts/val/manifest.jsonl \\
+        --manifest data/tts/val/manifest.jsonl \\
         --out data/eval/unseen-terms-val.txt
 """
 

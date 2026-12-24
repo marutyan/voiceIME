@@ -5,8 +5,8 @@
 最後に、manifestの全発話がちょうど1件ずつ出力にあることを確かめ、重複（再開時の書き直し）を除いて書き直す。
 
 実行例（手元のMac、作業ツリーで）：
-    uv run python -m voiceime.asr.batch --manifest /Users/marutyan/PrivateDev/voiceIME/data/tts/val/manifest.jsonl \
-        --system haas-ja-v1.0-speechcpp-q8_0 --glossary-file /Users/marutyan/PrivateDev/voiceIME/data/text/glossary.jsonl \
+    uv run python -m voiceime.asr.batch --manifest data/tts/val/manifest.jsonl \
+        --system haas-ja-v1.0-speechcpp-q8_0 --glossary-file data/text/glossary.jsonl \
         --out-plain runs/<実験名>/haas-val.jsonl --out-two-pass runs/<実験名>/haas2p-val.jsonl --workers 3 --threads 2
 """
 

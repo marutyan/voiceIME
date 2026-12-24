@@ -2,7 +2,7 @@
 
 `pipeline.py` は、第1版の文章生成と同じ用途・長さ・フィラー・言い直し・タグの条件を使い、用語集v2向けの学習データと `test-novel` を計画・検査します。第1版の検査処理は `datagen/text/checks.py` から再利用します。
 
-このworktreeでは大きなデータは持たず、用語集、v1用語集、近音語ファイルは呼び出し時にパスで渡します。出力は指定した作業ディレクトリと出力ディレクトリだけに書きます。
+このリポジトリでは大きなデータは持たず、用語集、v1用語集、近音語ファイルは呼び出し時にパスで渡します。出力は指定した作業ディレクトリと出力ディレクトリだけに書きます。
 
 ## 入力
 
@@ -34,7 +34,7 @@ uv run python datagen/text_v3/pipeline.py plan \
 
 `requests-train.jsonl` と `requests-test-novel.jsonl` が教師LLMへの要求です。`specs-*.jsonl` は条件、辞書、用語の割り当てを記録します。初見語は完成時に300〜500文残るよう、既定では最大500件を依頼します。500語はv1にないheld-out語から重複なく選びます。
 
-`--novel-count 500 --overgeneration 1.5` では初見語の仕様を最大750件計画し、build時に検査を通った先頭500件を完成データにします。計画summaryのprompt文字数はtoken数ではありません。生成前にfaculty上の教師tokenizerでprompt token数を見積もり、要求数とともに記録します。生成後のclient出力には、成功した要求ごとの `prompt_tokens` と `completion_tokens` が残ります。
+`--novel-count 500 --overgeneration 1.5` では初見語の仕様を最大750件計画し、build時に検査を通った先頭500件を完成データにします。計画summaryのprompt文字数はtoken数ではありません。生成前に専用GPUサーバ上の教師tokenizerでprompt token数を見積もり、要求数とともに記録します。生成後のclient出力には、成功した要求ごとの `prompt_tokens` と `completion_tokens` が残ります。
 
 近音候補の完成版が届いたら、更新後のconfusablesを使って次のコマンドを1回実行し、別の作業ディレクトリへ計画を作り直します。既存の計画や出力は上書きしません。
 
@@ -52,9 +52,9 @@ vLLM OpenAI互換サーバーへ接続できる環境で実行します。base U
 
 ```bash
 uv run python datagen/text_v3/client.py "$WORK/requests-train.jsonl" "$WORK/outputs-train.jsonl" \
-  --base-url http://faculty:8000/v1 --concurrency 8 --retries 3
+  --base-url http://host:8000/v1 --concurrency 8 --retries 3
 uv run python datagen/text_v3/client.py "$WORK/requests-test-novel.jsonl" "$WORK/outputs-test-novel.jsonl" \
-  --base-url http://faculty:8000/v1 --concurrency 8 --retries 3
+  --base-url http://host:8000/v1 --concurrency 8 --retries 3
 ```
 
 不足語の追加生成は、後述の `coverage-train.jsonl` を使って計画します。追加要求は元の `outputs-train.jsonl` へ追記するので、成功済みidは重複しません。

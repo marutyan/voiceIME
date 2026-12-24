@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOVEL_PATH = ROOT / "data/text/v3/test-novel.jsonl"
-# 言い直しの評価用の集合（型1〜5と型6）。facultyの作業場から写したもの。
+# 言い直しの評価用の集合（型1〜5と型6）。専用GPUサーバの作業場から写したもの。
 SELFCORR_PATHS = [
     ROOT / "data/user-prompts/sources/val-selfcorr.jsonl",
     ROOT / "data/user-prompts/sources/val-selfcorr-t6.jsonl",

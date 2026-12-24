@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# GPUサーバ faculty で教師LLMを動かす環境を ~/voiceime-work/.venv に作り、重みを取得する。
-# 実行場所：faculty（ssh faculty の後）。ホームの他のディレクトリに触れないよう、HF_HOMEも作業場所の下に置く。
-# facultyのNVIDIAドライバは570（CUDA 12.8まで）で、vLLM 0.33以降はCUDA 13版しか配布されないため、0.32.0のcu129版を使う。
+# 専用GPUサーバで教師LLMを動かす環境を ~/voiceime-work/.venv に作り、重みを取得する。
+# 実行場所：専用GPUサーバ（SSH接続後）。ホームの他のディレクトリに触れないよう、HF_HOMEも作業場所の下に置く。
+# 対象サーバのNVIDIAドライバは570（CUDA 12.8まで）で、vLLM 0.33以降はCUDA 13版しか配布されないため、0.32.0のcu129版を使う。
 # torchcodec（Gemma 4の音声・動画の前処理が読み込む）もCUDA 13版が入るため、cu129版に入れ替える。
 set -euo pipefail
 mkdir -p ~/voiceime-work
