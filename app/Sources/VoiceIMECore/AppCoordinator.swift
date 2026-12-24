@@ -1243,7 +1243,6 @@ public final class AppCoordinator {
     private func guideMissingPermissions(using status: PermissionStatus) {
         let missing = status.missingPermissions
         guard let first = missing.first else { return }
-        let names = missing.map(\.displayName).joined(separator: "・")
         applyOverlayEvent(.errorOccurred(message: "Permission needed"))
         notifyMissingPermissions(using: status)
         for permission in missing {
