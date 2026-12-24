@@ -98,7 +98,7 @@ uv run python datagen/text_v3/pipeline.py plan \
 
 ## 初回確認と生成量
 
-実際の教師生成を始める前に、偽の小さな用語集と固定出力で割り当て、held-out分離、辞書抜け、近音候補、初見語の検査を確認します。v2の全件を使った計画では、`plan-summary-*.json` に要求数とprompt本文の文字数が出ます。promptのtoken数はサーバーのtokenizerに依存するため、要求ファイルにtoken数を捏造して記録しません。v1の教師出力で実測した平均を使った概算は作業報告に明記します。
+実際の教師生成を始める前に、偽の小さな用語集と固定出力で割り当て、held-out分離、辞書抜け、近音候補、初見語の検査を`tests/test_text_v3_pipeline.py`で確認します。v2の全件を使った計画では、`plan-summary-*.json` に要求数とprompt本文の文字数が出ます。promptのtoken数はサーバーのtokenizerに依存するため、要求ファイルにtoken数を捏造して記録しません。
 
 ### 合成音声を付けるtrain行の選択
 
