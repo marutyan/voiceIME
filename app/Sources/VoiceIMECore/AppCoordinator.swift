@@ -607,7 +607,7 @@ public final class AppCoordinator {
     }
 
     /// マイクを止めて`.finishing`へ移り、残りの音声の区間化を`audioQueue`へ積む。
-    /// エンジンへの`finish`は、その完了イベントを受けた`completeStopRecording`が送る。
+    /// その完了イベントを受けた`completeStopRecording`が`finish`を送る。画面の文字を待っている間は保留し、`finishPendingStart`が`start`の後に送る。
     private func stopRecording() {
         guard case let .recording(sessionId, target, pipeline) = sessionState else {
             return
@@ -747,7 +747,7 @@ public final class AppCoordinator {
         }
     }
 
-    /// 停止後の区間化が終わったときに、残りの区間、`finish`の順でエンジンへ送り、結果待ちへ移る。
+    /// 停止後の区間化が終わったときに、残りの区間、`finish`の順でエンジンへ送り、結果待ちへ移る。`start`を送る前なら、同じ順で送信待ちへ積む。
     /// WAVの書き出し失敗、エンジン停止、発話なしの場合は、送らずにセッションを片付ける。
     private func completeStopRecording(
         sessionId: String,
@@ -1065,7 +1065,7 @@ public final class AppCoordinator {
     }
 
     /// 最終結果を受けてセッションを終え、録音開始時の宛先へ貼り付け、訂正の対象として覚える。
-    /// 状態は貼り付けの前に待機へ戻し、計測の記録は貼り付けの後に書く。
+    /// 内部のセッション状態は貼り付けの前に`.idle`へ戻す。メニューバーを待機中の表示へ戻すのと計測の記録は、貼り付けの後に行う。
     private func handleResultEvent(_ result: EngineResultEvent) {
         let resultAt = clock.now()
         // エンジンは結果を送った時点で直前の発話を置き換えるので、アプリも前の発話の一時WAVをここで消す。

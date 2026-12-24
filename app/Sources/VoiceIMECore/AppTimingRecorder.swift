@@ -35,7 +35,7 @@ public enum TimingPasteResult: String, Codable, Sendable, Equatable {
     case skippedEmpty = "skipped_empty"
 }
 
-/// 1回の音声入力におけるキー解放から貼り付け完了までの所要時間内訳と付帯情報。
+/// 1回の音声入力における録音停止の開始から貼り付け完了までの所要時間内訳と付帯情報。
 /// プライバシー保護のため、認識した文や整形した文などの文字列は保持しない。
 public struct AppTimingRecord: Codable, Sendable, Equatable {
     public let timestamp: String
@@ -50,7 +50,7 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
     public let releaseToKeystrokeS: Double?
     /// エンジンが結果に付けて返した所要時間。
     public let totalLatencyS: Double?
-    /// 録音開始からキー解放まで。
+    /// 録音開始から、録音停止の処理を始めるまで。
     public let recordingDurationS: Double
     public let segmentCount: Int
     public let pasteResult: TimingPasteResult
@@ -173,7 +173,7 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
 struct SessionTiming {
     let sessionId: String
     let recordingStartedAt: Duration
-    /// 起動キーを離した時刻、マイクを止め終えた時刻、エンジンへ`finish`を送った時刻。そこまで進んでいなければ `nil`。
+    /// 停止操作を受けてマイクを止める直前の時刻（キーを離した瞬間そのものではない）、マイクを止め終えた時刻、エンジンへ`finish`を送った時刻。そこまで進んでいなければ `nil`。
     var releaseAt: Duration?
     var stopAt: Duration?
     var finishSentAt: Duration?
@@ -182,7 +182,7 @@ struct SessionTiming {
     var screenTextS: Double?
     var screenTextChars: Int?
 
-    /// 集めた時刻を区間ごとの秒数へ直し、記録1件にする。キー解放・録音停止・`finish`送信のどれかの時刻が無ければ `nil`。
+    /// 集めた時刻を区間ごとの秒数へ直し、記録1件にする。`releaseAt`、`stopAt`、`finishSentAt`のどれかが無ければ `nil`。
     func makeRecord(
         resultAt: Duration,
         pasteStartAt: Duration?,
