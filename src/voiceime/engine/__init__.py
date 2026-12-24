@@ -113,10 +113,11 @@ def _speculative_format_mismatch(
     formatter_input: FormatterInput | None,
     screen_glossary: tuple[GlossaryEntry, ...],
     glossary_index: GlossaryIndex,
-) -> str:
-    """先読み整形を再利用できなかったとき、確定時の入力のうち最初に違った項目の名前を返す。
+) -> str | None:
+    """先読み整形の入力が確定時の入力とすべて一致すれば`None`を、違えば最初に違った項目の名前を返す。
 
-    再利用の判定（`_finalize_session`）と同じ項目を同じ順に比べる。先読み整形が無かった場合は`none`。
+    `None`のときだけ先読みの結果を再利用できる。項目の名前は、使えなかった理由として履歴に残す。
+    先読み整形が無かった場合は`none`。
     """
     if spec_format is None:
         return "none"
@@ -128,7 +129,72 @@ def _speculative_format_mismatch(
         ("screen_glossary", spec_format.screen_glossary == screen_glossary),
         ("glossary_index", spec_format.glossary_index is glossary_index),
     )
-    return next((name for name, same in checks if not same), "unknown")
+    return next((name for name, same in checks if not same), None)
+
+
+def _timings_payload(
+    session: _Session,
+    finalize_timings: dict[str, float],
+    *,
+    format_reused: bool,
+    format_saved_s: float,
+) -> dict[str, float | bool]:
+    """段ごとの秒数を、resultと履歴に載せる`<範囲>.<段>`の形の1つの辞書にまとめる。
+
+    先読みの項目は、先読みの要求を受けたセッションだけに付ける。
+    """
+    payload: dict[str, float | bool] = {
+        f"{prefix}.{stage}": elapsed
+        for prefix, stages in (
+            ("last_segment", session.last_segment_timings),
+            ("all_segments", session.segment_timing_totals),
+            ("finalize", finalize_timings),
+            # 並行の読み戻しが書き込んでいる途中でも読めるよう、写しを取ってから並べる。
+            ("prewarm", dict(session.prewarm_timings)),
+        )
+        for stage, elapsed in stages.items()
+    }
+    if session.speculation_requested:
+        payload["finalize.speculation_reused"] = session.speculation_reused
+        payload["finalize.speculation_saved_s"] = session.speculation_saved_s
+        payload["finalize.speculation_format_reused"] = format_reused
+        payload["finalize.speculation_format_saved_s"] = format_saved_s
+    return payload
+
+
+def _history_row(
+    event: dict,
+    utterance: _LastUtterance,
+    *,
+    timestamp: datetime,
+    audio_path: str | None,
+    context_glossary: list[GlossaryEntry],
+    speculation_format_miss: str | None,
+    formatter_context: str | None,
+) -> dict:
+    """送信したresultと発話の詳細から、履歴（`history.jsonl`）の1行を組み立てる。
+
+    後から遅延と誤りの原因を段ごとに調べられるよう、認識の途中結果と候補の語も残す。
+    """
+    return {
+        "raw_text": event["raw_text"],
+        "text": event["text"],
+        "format_ok": event["format_ok"],
+        "asr_latency_s": event["asr_latency_s"],
+        "format_latency_s": event["format_latency_s"],
+        "total_latency_s": event["total_latency_s"],
+        "timings": event["timings"],
+        "app_name": utterance.app_name,
+        "timestamp": timestamp.isoformat(timespec="seconds"),
+        "session_id": utterance.session_id,
+        "audio_path": audio_path,
+        "asr_primary_first_pass": utterance.first_pass_text,
+        "asr_aux": utterance.aux_text,
+        "candidates": list(utterance.candidates),
+        "context_terms": [entry.surface for entry in context_glossary],
+        "speculation_format_miss": speculation_format_miss,
+        "formatter_context": formatter_context,
+    }
 
 
 class RecognitionEngine:
@@ -1163,6 +1229,19 @@ class RecognitionEngine:
         speculation_format_miss: str | None = None
         # 整形モデルへ実際に渡した文脈の文。整形モデルを呼ばなかった場合と文脈が無い場合はNoneのまま、履歴に残す。
         formatter_context_used: str | None = None
+        format_mismatch = (
+            _speculative_format_mismatch(
+                spec_format,
+                ordered_seqs=tuple(ordered_seqs),
+                raw_text=raw_text,
+                glossary_selection_text=glossary_selection_text,
+                formatter_input=formatter_input,
+                screen_glossary=screen_glossary,
+                glossary_index=glossary_index,
+            )
+            if self.formatter_kind == "model"
+            else "none"
+        )
         if session.mode == "raw" or self.formatter_kind == "none":
             formatted_text, format_ok = raw_text, True
             format_latency = 0.0
@@ -1171,16 +1250,7 @@ class RecognitionEngine:
             # 空の入力を渡すと、整形モデルが学習データにあった文を作って返すため。
             formatted_text, format_ok = "", True
             format_latency = 0.0
-        elif (
-            self.formatter_kind == "model"
-            and spec_format is not None
-            and spec_format.ordered_seqs == tuple(ordered_seqs)
-            and spec_format.raw_text == raw_text
-            and spec_format.glossary_selection_text == glossary_selection_text
-            and spec_format.formatter_input == formatter_input
-            and spec_format.screen_glossary == screen_glossary
-            and spec_format.glossary_index is glossary_index
-        ):
+        elif spec_format is not None and format_mismatch is None:
             formatted_text = spec_format.formatted_text
             format_ok = spec_format.format_ok
             selected_candidates.extend(spec_format.selected_candidates)
@@ -1196,15 +1266,7 @@ class RecognitionEngine:
             )
         else:
             if self.formatter_kind == "model" and session.speculation_requested:
-                speculation_format_miss = _speculative_format_mismatch(
-                    spec_format,
-                    ordered_seqs=tuple(ordered_seqs),
-                    raw_text=raw_text,
-                    glossary_selection_text=glossary_selection_text,
-                    formatter_input=formatter_input,
-                    screen_glossary=screen_glossary,
-                    glossary_index=glossary_index,
-                )
+                speculation_format_miss = format_mismatch
             if self.formatter_kind == "model" and formatter_input is not None:
                 formatter_context_used = formatter_input.context
             format_started = time.perf_counter()
@@ -1225,22 +1287,6 @@ class RecognitionEngine:
         with self._state_lock:
             if session.cancelled or self._sessions.get(session.session_id) is not session:
                 return
-            timings_payload: dict[str, float | bool] = {
-                f"{prefix}.{stage}": elapsed
-                for prefix, stages in (
-                    ("last_segment", session.last_segment_timings),
-                    ("all_segments", session.segment_timing_totals),
-                    ("finalize", finalize_timings),
-                )
-                for stage, elapsed in stages.items()
-            }
-            for stage, elapsed in dict(session.prewarm_timings).items():
-                timings_payload[f"prewarm.{stage}"] = elapsed
-            if session.speculation_requested:
-                timings_payload["finalize.speculation_reused"] = session.speculation_reused
-                timings_payload["finalize.speculation_saved_s"] = session.speculation_saved_s
-                timings_payload["finalize.speculation_format_reused"] = speculation_format_reused
-                timings_payload["finalize.speculation_format_saved_s"] = speculation_format_saved_s
             event = {
                 "type": "result",
                 "session_id": session.session_id,
@@ -1250,7 +1296,12 @@ class RecognitionEngine:
                 "asr_latency_s": asr_latency,
                 "format_latency_s": format_latency,
                 "total_latency_s": max(0.0, time.perf_counter() - finish_at),
-                "timings": timings_payload,
+                "timings": _timings_payload(
+                    session,
+                    finalize_timings,
+                    format_reused=speculation_format_reused,
+                    format_saved_s=speculation_format_saved_s,
+                ),
             }
             last_utterance = _LastUtterance(
                 session_id=session.session_id,
@@ -1279,25 +1330,15 @@ class RecognitionEngine:
         audio_path = self._save_utterance_audio(timestamp, last_utterance)
         try:
             self._append_history(
-                {
-                    "raw_text": raw_text,
-                    "text": formatted_text,
-                    "format_ok": format_ok,
-                    "asr_latency_s": event["asr_latency_s"],
-                    "format_latency_s": event["format_latency_s"],
-                    "total_latency_s": event["total_latency_s"],
-                    "timings": event["timings"],
-                    "app_name": session.app_name,
-                    "timestamp": timestamp.isoformat(timespec="seconds"),
-                    "session_id": session.session_id,
-                    "audio_path": audio_path,
-                    "asr_primary_first_pass": last_utterance.first_pass_text,
-                    "asr_aux": last_utterance.aux_text,
-                    "candidates": list(last_utterance.candidates),
-                    "context_terms": [entry.surface for entry in session.context_glossary],
-                    "speculation_format_miss": speculation_format_miss,
-                    "formatter_context": formatter_context_used,
-                }
+                _history_row(
+                    event,
+                    last_utterance,
+                    timestamp=timestamp,
+                    audio_path=audio_path,
+                    context_glossary=session.context_glossary,
+                    speculation_format_miss=speculation_format_miss,
+                    formatter_context=formatter_context_used,
+                )
             )
         except OSError:
             # resultを送った後なので、履歴の書き込み失敗はstderrへ記録して次の発話を続ける。
@@ -1592,10 +1633,6 @@ class RecognitionEngine:
                     # 補助仮説がなくても、1回目だけに現れた別名を整形の用語選択へ引き継ぐ。
                     selection_text = _merge_selection_text(first_pass.text, result.final.text)
         return result.final, selection_text, first_pass.text, aux_text
-
-    def _asr_hints(self, glossary: list[GlossaryEntry]) -> list[Term] | None:
-        """用語のsurfaceと最初のreadingを最大16語・240文字までASRへ渡す。"""
-        return asr_hints(glossary, self.asr_hint_format)
 
     def _append_history(self, row: dict) -> None:
         """JSONL履歴を0600のまま追記する。"""

@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from voiceime.asr.base import Term, Transcription
-from voiceime.asr.two_pass import merge_two_pass_text, transcribe_two_pass
+from voiceime.asr.two_pass import asr_hints, merge_two_pass_text, transcribe_two_pass
 from voiceime.engine import RecognitionEngine, apply_confirmed_replacements
 from voiceime.engine.jobs import _JobQueue, _PrewarmJob, _SegmentJob, _Session, _SpeculateJob
 from voiceime.formatter.glossary import DEFAULT_MAX_ENTRIES, DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary
@@ -1013,17 +1013,16 @@ def test_repetition_stopped_formatter_falls_back_to_raw_text(tmp_path):
     assert result["format_ok"] is False
 
 
-def test_asr_hints_obey_term_and_character_limits(tmp_path):
+def test_asr_hints_obey_term_and_character_limits():
     """ASR用語ヒントを既定の16語・240文字以内に制限する。"""
     entries = [GlossaryEntry(f"語{i:02d}", ()) for i in range(20)]
-    engine = make_engine(tmp_path, glossary=entries, asr_accepts_glossary=True)
 
-    hints = engine._asr_hints(entries)
+    hints = asr_hints(entries, "surface")
     assert hints == [Term(f"語{i:02d}", "") for i in range(16)]
     assert len("、".join(term.surface for term in hints)) <= 240
 
     long_entries = [GlossaryEntry(f"語{i}" + "あ" * 100, ()) for i in range(4)]
-    long_hints = engine._asr_hints(long_entries)
+    long_hints = asr_hints(long_entries, "surface")
     assert len(long_hints) == 2
     assert len("、".join(term.surface for term in long_hints)) <= 240
 
@@ -1042,7 +1041,9 @@ def test_keyword_backend_hints_include_the_first_reading(tmp_path):
 
     selected = engine.glossary_index.select("ギトハブを使う", min_score=99)
     assert selected == [entry]
-    hints = engine._asr_hints(selected + [GlossaryEntry("Q", (), alt_readings=("キュー",))])
+    hints = asr_hints(
+        selected + [GlossaryEntry("Q", (), alt_readings=("キュー",))], engine.asr_hint_format
+    )
 
     assert hints == [Term("GitHub", "ギットハブ")]
     assert len("\n".join(f"{term.surface}={term.reading}" for term in hints)) <= 240
