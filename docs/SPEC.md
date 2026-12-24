@@ -178,7 +178,7 @@ F1013-w33は、F10-keep-soup01とF13-ctx-p05-soup01の重みを2：1で平均し
 | 外部の保管場所 `haas15-tune-20261223/` | Haas-ja-v1.5への換装の試験で使った手順、合成音声の認識結果、学習の材料と記録、speech.cpp 0.20.0への移植の差分 |
 | 専用GPUサーバ `~/voiceime-work*` | 実行中の学習だけ。終わったら必要なものを外部の保管場所へ移して消す |
 
-記録と図の置き方は`CLAUDE.md`に定め、`tests/test_repo_layout.py`で確かめる。
+記録と図の置き方は`AGENTS.md`に定め、`tests/test_repo_layout.py`で確かめる。
 
 ## 7. 今後の作業
 
