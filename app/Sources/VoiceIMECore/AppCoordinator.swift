@@ -121,19 +121,6 @@ public final class AppCoordinator {
         var latestDraftRequestId: String?
     }
 
-    /// 1回の音声入力セッションで収集する単調増加時刻と区間数。
-    private struct SessionTiming {
-        let sessionId: String
-        let recordingStartedAt: Duration
-        var releaseAt: Duration?
-        var stopAt: Duration?
-        var finishSentAt: Duration?
-        var segmentCount: Int = 0
-        /// 画面の文字認識にかかった秒数と読めた文字数。取得しなかった回は `nil` のまま。
-        var screenTextS: Double?
-        var screenTextChars: Int?
-    }
-
     public private(set) var uiState: AppUIState {
         didSet {
             if uiState != oldValue {
@@ -1479,16 +1466,15 @@ public final class AppCoordinator {
             self.restoreIdleOrEngineState()
 
             // 入力を遅らせないよう、貼り付けと状態復帰がすべて終わった後に計測ログを書き出す。
-            if let sessionTiming {
-                self.recordSessionTiming(
-                    sessionTiming,
-                    resultAt: resultAt,
-                    pasteStartAt: pasteStartAt,
-                    keystrokeSentAt: keystrokeSentAt,
-                    pasteEndAt: pasteEndAt,
-                    engineTotalLatencyS: result.totalLatencyS,
-                    pasteOutcome: pasteOutcome
-                )
+            if let record = sessionTiming?.makeRecord(
+                resultAt: resultAt,
+                pasteStartAt: pasteStartAt,
+                keystrokeSentAt: keystrokeSentAt,
+                pasteEndAt: pasteEndAt,
+                engineTotalLatencyS: result.totalLatencyS,
+                pasteOutcome: pasteOutcome
+            ) {
+                self.timingRecorder.record(record)
             }
         }
     }
@@ -1778,75 +1764,5 @@ public final class AppCoordinator {
         }
         activeSessionTiming = nil
         return timing
-    }
-
-    private func recordSessionTiming(
-        _ timing: SessionTiming,
-        resultAt: Duration,
-        pasteStartAt: Duration?,
-        keystrokeSentAt: Duration?,
-        pasteEndAt: Duration?,
-        engineTotalLatencyS: Double?,
-        pasteOutcome: PasteOutcome
-    ) {
-        guard let releaseAt = timing.releaseAt,
-              let stopAt = timing.stopAt,
-              let finishSentAt = timing.finishSentAt else {
-            return
-        }
-
-        let pasteResult: TimingPasteResult
-        let pasteFallbackReason: String?
-        switch pasteOutcome {
-        case .pasted, .insertedDirectly:
-            pasteResult = .pasted
-            pasteFallbackReason = nil
-        case let .copiedFallback(reason):
-            pasteResult = .copiedFallback
-            pasteFallbackReason = AppTimingRecord.fallbackReasonCode(for: reason)
-        case .skippedEmpty:
-            pasteResult = .skippedEmpty
-            pasteFallbackReason = nil
-        }
-
-        let resultToPasteStartS = pasteStartAt.map {
-            AppTimingRecord.durationSeconds(from: resultAt, to: $0)
-        }
-        let pasteToKeystrokeS: Double?
-        if let pasteStartAt, let keystrokeSentAt {
-            pasteToKeystrokeS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: keystrokeSentAt)
-        } else {
-            pasteToKeystrokeS = nil
-        }
-        let pasteS: Double?
-        if let pasteStartAt, let pasteEndAt {
-            pasteS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: pasteEndAt)
-        } else {
-            pasteS = nil
-        }
-        let releaseToKeystrokeS = keystrokeSentAt.map {
-            AppTimingRecord.durationSeconds(from: releaseAt, to: $0)
-        }
-        let sanitizedEngineLatency = engineTotalLatencyS.flatMap { $0.isFinite ? $0 : nil }
-
-        let record = AppTimingRecord(
-            timestamp: AppTimingRecord.iso8601Timestamp(),
-            sessionId: timing.sessionId,
-            releaseToStopS: AppTimingRecord.durationSeconds(from: releaseAt, to: stopAt),
-            stopToFinishSentS: AppTimingRecord.durationSeconds(from: stopAt, to: finishSentAt),
-            finishSentToResultS: AppTimingRecord.durationSeconds(from: finishSentAt, to: resultAt),
-            resultToPasteStartS: resultToPasteStartS,
-            pasteToKeystrokeS: pasteToKeystrokeS,
-            pasteS: pasteS,
-            releaseToKeystrokeS: releaseToKeystrokeS,
-            totalLatencyS: sanitizedEngineLatency,
-            recordingDurationS: AppTimingRecord.durationSeconds(from: timing.recordingStartedAt, to: releaseAt),
-            segmentCount: timing.segmentCount,
-            pasteResult: pasteResult,
-            pasteFallbackReason: pasteFallbackReason,
-            screenTextS: timing.screenTextS,
-            screenTextChars: timing.screenTextChars
-        )
-        timingRecorder.record(record)
     }
 }

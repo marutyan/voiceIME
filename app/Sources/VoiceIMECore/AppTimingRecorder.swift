@@ -166,6 +166,86 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
     }
 }
 
+/// 1回の音声入力セッションで収集する単調増加時刻と区間数。
+struct SessionTiming {
+    let sessionId: String
+    let recordingStartedAt: Duration
+    var releaseAt: Duration?
+    var stopAt: Duration?
+    var finishSentAt: Duration?
+    var segmentCount: Int = 0
+    /// 画面の文字認識にかかった秒数と読めた文字数。取得しなかった回は `nil` のまま。
+    var screenTextS: Double?
+    var screenTextChars: Int?
+
+    /// 集めた時刻を区間ごとの秒数へ直し、記録1件にする。キー解放・録音停止・`finish`送信のどれかの時刻が無ければ `nil`。
+    func makeRecord(
+        resultAt: Duration,
+        pasteStartAt: Duration?,
+        keystrokeSentAt: Duration?,
+        pasteEndAt: Duration?,
+        engineTotalLatencyS: Double?,
+        pasteOutcome: PasteOutcome
+    ) -> AppTimingRecord? {
+        guard let releaseAt, let stopAt, let finishSentAt else {
+            return nil
+        }
+
+        let pasteResult: TimingPasteResult
+        let pasteFallbackReason: String?
+        switch pasteOutcome {
+        case .pasted, .insertedDirectly:
+            pasteResult = .pasted
+            pasteFallbackReason = nil
+        case let .copiedFallback(reason):
+            pasteResult = .copiedFallback
+            pasteFallbackReason = AppTimingRecord.fallbackReasonCode(for: reason)
+        case .skippedEmpty:
+            pasteResult = .skippedEmpty
+            pasteFallbackReason = nil
+        }
+
+        let resultToPasteStartS = pasteStartAt.map {
+            AppTimingRecord.durationSeconds(from: resultAt, to: $0)
+        }
+        let pasteToKeystrokeS: Double?
+        if let pasteStartAt, let keystrokeSentAt {
+            pasteToKeystrokeS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: keystrokeSentAt)
+        } else {
+            pasteToKeystrokeS = nil
+        }
+        let pasteS: Double?
+        if let pasteStartAt, let pasteEndAt {
+            pasteS = AppTimingRecord.durationSeconds(from: pasteStartAt, to: pasteEndAt)
+        } else {
+            pasteS = nil
+        }
+        let releaseToKeystrokeS = keystrokeSentAt.map {
+            AppTimingRecord.durationSeconds(from: releaseAt, to: $0)
+        }
+        let sanitizedEngineLatency = engineTotalLatencyS.flatMap { $0.isFinite ? $0 : nil }
+
+        return AppTimingRecord(
+            timestamp: AppTimingRecord.iso8601Timestamp(),
+            sessionId: sessionId,
+            releaseToStopS: AppTimingRecord.durationSeconds(from: releaseAt, to: stopAt),
+            stopToFinishSentS: AppTimingRecord.durationSeconds(from: stopAt, to: finishSentAt),
+            finishSentToResultS: AppTimingRecord.durationSeconds(from: finishSentAt, to: resultAt),
+            resultToPasteStartS: resultToPasteStartS,
+            pasteToKeystrokeS: pasteToKeystrokeS,
+            pasteS: pasteS,
+            releaseToKeystrokeS: releaseToKeystrokeS,
+            totalLatencyS: sanitizedEngineLatency,
+            recordingDurationS: AppTimingRecord.durationSeconds(from: recordingStartedAt, to: releaseAt),
+            segmentCount: segmentCount,
+            pasteResult: pasteResult,
+            pasteFallbackReason: pasteFallbackReason,
+            screenTextS: screenTextS,
+            screenTextChars: screenTextChars
+        )
+    }
+}
+
 /// 音声入力の所要時間内訳を永続化または観測する抽象インターフェース。
 /// 実機では JSONL ファイルへ追記し、テストではインメモリ実装へ差し替える。
 public protocol AppTimingRecording: Sendable {
