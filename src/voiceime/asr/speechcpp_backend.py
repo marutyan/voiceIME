@@ -8,6 +8,7 @@ Haasでは用語集を`keywords`（1行1語の`表記=読み`）で渡せる。
 `cmake -B build && cmake --build build --config Release`（Metal）して作り、`SPEECH_CLI`へ置いた。
 Cohere Transcribe 2.0は0.11.0で動かないため、0.17.0のリリース版（`speech-0.17.0-macos-arm64-metal.zip`、
 SHA-256 7e64b316…）を`SPEECH_CLI_0_17`へ置いて使う。Haasも同一出力かつ高速なため0.17.0を使う（2026-12-14）。
+アプリの既定では、0.17.0を独自に直してビルドした`SPEECH_LIB_CUSTOM`を同じプロセスで呼び、無ければ`SPEECH_CLI_0_17`のworkerを使う。
 """
 
 from __future__ import annotations

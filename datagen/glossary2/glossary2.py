@@ -9,7 +9,6 @@
 5. build：判定の結果から用語を選び、今の用語集（glossary.jsonl）に足して train / held-out に分け、書き出す。
 
 使い方：uv run python datagen/glossary2/glossary2.py <段階> [--round N] [--work <作業ディレクトリ>]
-手順と各段階の件数は data/text/README.md の「用語集v2」の節にある。
 """
 
 from __future__ import annotations

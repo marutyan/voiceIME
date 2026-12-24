@@ -1,7 +1,7 @@
 """エンジン（`python -m voiceime.engine`）を、新しいASRを選べる状態で起動する試験用の入口。
 
 `src/`を変えずに、Kanaria v1.0とCohere Transcribe 2.0（Nano含む）をspeech.cpp 0.17.0で動かすASRとして
-`MODELS`へ足し、`--asr`や`--aux-asr`に名前で指定できるようにする。アプリが使う0.11.0には触らない。
+`MODELS`へ足し、`--asr`や`--aux-asr`に名前で指定できるようにする。アプリが使う0.17.0の独自ビルドには触らない。
 どちらも用語のヒント（keywords）を受け付けないため、ヒントを受けるASRの一覧（GLOSSARY_BACKENDS）には入れない。
 
 実行例（手元のMac、リポジトリの直下で）：
