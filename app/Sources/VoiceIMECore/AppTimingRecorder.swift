@@ -40,6 +40,7 @@ public enum TimingPasteResult: String, Codable, Sendable, Equatable {
 public struct AppTimingRecord: Codable, Sendable, Equatable {
     public let timestamp: String
     public let sessionId: String
+    /// `S`で終わる項目の単位は秒。`AToBS`はAからBまでの経過時間、`pasteS`は貼り付け処理全体の時間を表す。貼り付けやキー送信をしなかった回は、その項目が`nil`になる。
     public let releaseToStopS: Double
     public let stopToFinishSentS: Double
     public let finishSentToResultS: Double
@@ -47,7 +48,9 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
     public let pasteToKeystrokeS: Double?
     public let pasteS: Double?
     public let releaseToKeystrokeS: Double?
+    /// エンジンが結果に付けて返した所要時間。
     public let totalLatencyS: Double?
+    /// 録音開始からキー解放まで。
     public let recordingDurationS: Double
     public let segmentCount: Int
     public let pasteResult: TimingPasteResult
@@ -170,6 +173,7 @@ public struct AppTimingRecord: Codable, Sendable, Equatable {
 struct SessionTiming {
     let sessionId: String
     let recordingStartedAt: Duration
+    /// 起動キーを離した時刻、マイクを止め終えた時刻、エンジンへ`finish`を送った時刻。そこまで進んでいなければ `nil`。
     var releaseAt: Duration?
     var stopAt: Duration?
     var finishSentAt: Duration?

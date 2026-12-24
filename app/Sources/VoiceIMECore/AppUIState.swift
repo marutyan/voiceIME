@@ -43,6 +43,7 @@ public struct AppUIState: Sendable, Equatable {
     public let screenTextStatus: ScreenTextStatus
     public let isOverlayEnabled: Bool
     public let overlayState: OverlayState
+    /// 直前の認識・整形結果。メニューからの再貼り付けに使う。まだ無ければ `nil`。
     public let lastResultText: String?
 
     public init(

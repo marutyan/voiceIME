@@ -3,9 +3,13 @@ import os
 
 /// 音声パイプラインからメインアクターへ厳密なFIFO順で届けるイベント。
 enum AudioPipelineEvent: Sendable {
+    /// 録音中に確定した区間。
     case segment(sessionId: String, seq: Int, url: URL)
+    /// まだ開いている区間を先に認識させるための推測用WAV。
     case speculation(sessionId: String, seq: Int, url: URL)
+    /// 録音機器かWAV書き出しの失敗。
     case runtimeError(sessionId: String, message: String)
+    /// 停止後の区間化の完了。`finalSegments`は停止時に確定した区間だけ、`totalSegments`はセッション全体の区間数を持つ。
     case finished(
         sessionId: String,
         finalSegments: [(seq: Int, url: URL)],
@@ -15,7 +19,8 @@ enum AudioPipelineEvent: Sendable {
     )
 }
 
-/// 1録音セッション分のセグメント分割と一時WAV書き出しをシリアルキュー上で保持する状態。
+/// 1回の録音の音声を区間へ分けて一時WAVへ書き出し、結果を`AudioPipelineEvent`で届ける。
+/// 排他制御を持たないので、状態の読み書きは必ず`AppCoordinator`の直列キュー（`audioQueue`）の上で行う。
 final class RecordingPipeline: @unchecked Sendable {
     private static let logger = Logger(subsystem: "com.voiceime.app", category: "RecordingPipeline")
 
@@ -23,9 +28,13 @@ final class RecordingPipeline: @unchecked Sendable {
     private let tempDirectory: URL
     private let speculationEnabled: Bool
     private var segmenter: AudioSegmenter
+    /// 次に確定する区間の番号。停止時には確定した区間の総数になる。
     private var nextSeq: Int = 0
+    /// 同じ区間を何度も推測するとき、WAVのファイル名が重ならないようにする通し番号。
     private var speculationCounter: Int = 0
+    /// 書き出したWAVの一覧。取り消しや終了のときに漏れなく消すために使う。
     private(set) var wavFiles: [URL] = []
+    /// 取り消し後に、キューに残った音声を処理しないための印。
     var isCancelled: Bool = false
 
     init(
@@ -40,6 +49,7 @@ final class RecordingPipeline: @unchecked Sendable {
         self.segmenter = AudioSegmenter(config: config)
     }
 
+    /// 確定した区間に番号を付けて一時WAVへ書き出し、削除対象へ登録する。
     private func writeSegment(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
         let seq = nextSeq
         nextSeq += 1

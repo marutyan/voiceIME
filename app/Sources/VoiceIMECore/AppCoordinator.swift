@@ -6,6 +6,7 @@ import os
 @MainActor
 public final class AppCoordinator {
     private nonisolated static let logger = Logger(subsystem: "com.voiceime.app", category: "AppCoordinator")
+    /// 「録音中の表示」のオン／オフを`UserDefaults`へ保存するキー。メニューの初期表示でも同じ値を読む。
     public static let overlayEnabledDefaultsKey = "VoiceIME.OverlayEnabled"
     /// 録音開始時の前面ウィンドウ撮影・文字認識の既定タイムアウト。これを超えたら `screen_text` なしで `start` を送る。
     /// 撮影と精度優先の文字認識は合わせて約0.7〜0.9秒かかり、300msや1秒では毎回時間切れで画面の文字が空だった（2026-12-05）。
@@ -37,6 +38,7 @@ public final class AppCoordinator {
         var queuedCommands: [EngineCommand] = []
     }
 
+    /// メニューバーと録音表示へ渡す現在の状態。値が変わったときだけ`onUIStateChange`で知らせる。
     public private(set) var uiState: AppUIState {
         didSet {
             if uiState != oldValue {
@@ -53,6 +55,7 @@ public final class AppCoordinator {
         overlayStateMachine.isEnabled
     }
 
+    /// `uiState`の変化をアプリ側へ伝え、メニューバーと録音表示を描き直してもらう呼び先。
     public var onUIStateChange: ((AppUIState) -> Void)?
     /// 録音中の正規化音量レベル（0.0〜1.0）の変化通知。メニューバー再描画と分離して波形のみ高頻度更新する。
     public var onAudioLevelChange: ((Float) -> Void)?
@@ -75,13 +78,16 @@ public final class AppCoordinator {
     private let doneAutoHideDelay: Duration
     private let errorAutoHideDelay: Duration
 
+    /// 区間化とWAV書き出しを届いた順に1つずつ行う直列キュー。`RecordingPipeline`の状態はこのキューの上だけで変える。
     private let audioQueue = DispatchQueue(label: "com.voiceime.app.audio-pipeline")
+    /// `audioQueue`で作ったイベントを、順序を保ってメインアクターへ渡す送り口。
     private let pipelineContinuation: AsyncStream<AudioPipelineEvent>.Continuation
     private var pipelineConsumerTask: Task<Void, Never>?
 
     private var sessionCounter: Int = 0
     private var sessionState: SessionState = .idle
     private var activeSessionTiming: SessionTiming?
+    /// 画面の文字を待っている間の`start`と、その後に送る命令。待っていなければ`nil`。
     private var pendingStart: PendingStartState?
     /// キャンセルや異常終了後に遅れて到着したWAVを漏れなく消せるようセッション単位で追跡する。
     private var trackedWavFiles: [String: [URL]] = [:]
@@ -444,6 +450,7 @@ public final class AppCoordinator {
 
     // MARK: - Audio Pipeline Consumer
 
+    /// 音声パイプラインのイベントを1つのTaskで順に受け取り、区間と`finish`が前後しないようにする。
     private func startPipelineConsumer(_ stream: AsyncStream<AudioPipelineEvent>) {
         pipelineConsumerTask = Task { [weak self] in
             for await event in stream {
@@ -453,6 +460,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// パイプラインのイベントを、エンジンへの送信、録音の中断、停止後の仕上げへ振り分ける。
     private func handlePipelineEvent(_ event: AudioPipelineEvent) {
         switch event {
         case let .segment(sessionId, seq, url):
@@ -474,6 +482,8 @@ public final class AppCoordinator {
 
     // MARK: - Recording Lifecycle
 
+    /// 権限とエンジンの準備を確かめ、貼り付けの宛先を覚えてマイク録音を始める。
+    /// 画面の文字を使う場合は録音を先に進め、エンジンへの`start`は文字の読み取りか時間切れの後に送る。
     private func startRecording() {
         guard !sessionState.isBusy else {
             return
@@ -596,6 +606,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// マイクを止めて`.finishing`へ移り、残りの音声の区間化を`audioQueue`へ積む。
+    /// エンジンへの`finish`は、その完了イベントを受けた`completeStopRecording`が送る。
     private func stopRecording() {
         guard case let .recording(sessionId, target, pipeline) = sessionState else {
             return
@@ -646,6 +658,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// 録音中のセッションを破棄し、一時WAVを消して待機へ戻す。`start`を送る前なら、エンジンへ`cancel`は送らない。
     private func cancelRecording(sendCancelToEngine: Bool) {
         guard case let .recording(sessionId, _, pipeline) = sessionState else {
             return
@@ -670,6 +683,7 @@ public final class AppCoordinator {
         restoreIdleOrEngineState()
     }
 
+    /// 録音側から届いた音声を受け、音量はメインアクターへ、区間化は`audioQueue`へ渡す。
     private nonisolated func enqueueAudioSamples(
         _ samples: [Int16],
         pipeline: RecordingPipeline,
@@ -707,6 +721,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// 確定した区間を、録音中か停止処理中の同じセッションの場合だけエンジンへ送る。
+    /// 取り消し後や別のセッションに遅れて届いた区間は、送らずにWAVを消す。
     private func sendSegmentIfActive(sessionId: String, seq: Int, url: URL) {
         trackedWavFiles[sessionId, default: []].append(url)
         let isMatchingActiveSession: Bool
@@ -731,6 +747,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// 停止後の区間化が終わったときに、残りの区間、`finish`の順でエンジンへ送り、結果待ちへ移る。
+    /// WAVの書き出し失敗、エンジン停止、発話なしの場合は、送らずにセッションを片付ける。
     private func completeStopRecording(
         sessionId: String,
         finalSegments: [(seq: Int, url: URL)],
@@ -809,6 +827,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// 録音中や停止処理中に起きた録音・WAV書き出し・区間送信の失敗を受け、該当するセッションを中断して知らせる。
     private func handleRecorderRuntimeError(_ message: String, sessionId: String) {
         switch sessionState {
         case let .recording(activeId, _, _) where activeId == sessionId:
@@ -875,6 +894,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// 保留していた`start`か後続の命令を送れなかったとき、進行段階に応じてセッションを片付けて知らせる。
     private func handlePendingStartSendFailure(_ error: Error, sessionId: String) {
         clearSessionTiming(for: sessionId)
         switch sessionState {
@@ -897,6 +917,7 @@ public final class AppCoordinator {
         notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
     }
 
+    /// 画面の文字を待たずに送った`start`が失敗したとき、始めたばかりの録音を破棄して知らせる。
     private func abortStartAfterSendFailure(
         _ error: Error,
         sessionId: String,
@@ -917,6 +938,7 @@ public final class AppCoordinator {
         notifier.notify(title: "VoiceIME エラー", body: error.localizedDescription)
     }
 
+    /// 該当セッションの`start`待ちを取り消す。`true`ならエンジンは`start`を受け取っていないので、`cancel`を送る必要がない。
     @discardableResult
     private func cancelPendingStartIfMatching(sessionId: String) -> Bool {
         guard let pending = pendingStart, pending.sessionId == sessionId else {
@@ -927,6 +949,7 @@ public final class AppCoordinator {
         return true
     }
 
+    /// アプリの停止やエンジンの異常終了のときに、セッションを問わず`start`待ちを取り消す。
     private func cancelAnyPendingStart() {
         guard let pending = pendingStart else { return }
         pendingStart = nil
@@ -935,6 +958,7 @@ public final class AppCoordinator {
 
     // MARK: - Engine Events
 
+    /// 起動キー、訂正の小窓、エンジンからの通知を、この司令塔の処理へつなぐ。初期化時に1回だけ呼ぶ。
     private func wireCallbacks() {
         hotkeyMonitor.isRecordingProvider = { [weak self] in
             self?.sessionState.isRecording ?? false
@@ -961,6 +985,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンの起動・再起動・失敗をメニューバーの表示へ反映する。録音や処理の途中で準備完了になっても、その表示は保つ。
     private func handleEngineStateChange(_ state: EngineLifecycleState) {
         switch state {
         case .stopped:
@@ -1008,6 +1033,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンの応答を種類ごとの処理へ振り分ける。`request_id`付きのエラーは訂正の命令への応答として扱う。
     private func handleEngineEvent(_ event: EngineEvent) {
         switch event {
         case .ready:
@@ -1029,6 +1055,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// 録音中の同じセッションの途中結果だけを、録音表示へ反映する。
     private func handlePartialEvent(_ partial: EnginePartialEvent) {
         guard case let .recording(activeId, _, _) = sessionState,
               activeId == partial.sessionId else {
@@ -1037,6 +1064,8 @@ public final class AppCoordinator {
         applyOverlayEvent(.partialReceived(seq: partial.seq, text: partial.text))
     }
 
+    /// 最終結果を受けてセッションを終え、録音開始時の宛先へ貼り付け、訂正の対象として覚える。
+    /// 状態は貼り付けの前に待機へ戻し、計測の記録は貼り付けの後に書く。
     private func handleResultEvent(_ result: EngineResultEvent) {
         let resultAt = clock.now()
         // エンジンは結果を送った時点で直前の発話を置き換えるので、アプリも前の発話の一時WAVをここで消す。
@@ -1132,6 +1161,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンのエラーで該当セッションを終える。整形前の認識結果が付いていれば、発話を失わないようそれを貼り付ける。
     private func handleErrorEvent(_ errorEvent: EngineErrorEvent) {
         if let sessionId = errorEvent.sessionId {
             clearSessionTiming(for: sessionId)
@@ -1200,6 +1230,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// エンジンの異常終了を受け、進行中のセッションを片付けて再起動を知らせる。再起動そのものは`EngineClient`が行う。
     private func handleEngineCrash(_ crash: EngineCrashInfo) {
         activeSessionTiming = nil
         cancelAnyPendingStart()
@@ -1225,6 +1256,7 @@ public final class AppCoordinator {
 
     // MARK: - Helpers
 
+    /// 設定と画面収録の権限から、メニューに出す「画面の文字を使う」の状態を決める。
     private func resolveScreenTextStatus(hasPermission: Bool) -> ScreenTextStatus {
         guard isScreenTextEnabled else {
             return .disabled
@@ -1279,6 +1311,7 @@ public final class AppCoordinator {
         }
     }
 
+    /// セッションが終わった後の表示を待機中へ戻す。エンジンが準備できていなければ、その状態を表示する。
     private func restoreIdleOrEngineState() {
         guard !sessionState.isBusy else { return }
         if engineClient.isReady {
@@ -1293,6 +1326,8 @@ public final class AppCoordinator {
         }
     }
 
+    /// 渡された値と現在の録音表示の状態から`uiState`を作り直す。表示を変える処理は必ずここを通す。
+    /// `screenTextStatus`を省くと今の値を保つ。
     private func updateUIState(
         iconState: AppIconState,
         statusText: String,
@@ -1313,6 +1348,7 @@ public final class AppCoordinator {
 
     // MARK: - Overlay Helpers
 
+    /// 録音中の同じセッションで録音表示がオンの場合だけ、音量を波形の表示へ伝える。
     private func handleAudioLevel(_ level: Float, sessionId: String) {
         guard overlayStateMachine.isEnabled,
               case let .recording(activeId, _, _) = sessionState,
@@ -1322,6 +1358,7 @@ public final class AppCoordinator {
         onAudioLevelChange?(level)
     }
 
+    /// 録音表示の状態だけを進め、自動で隠す予約を更新する。`uiState`へは反映しないので、直後に`updateUIState`を呼ぶ場面で使う。
     private func recordOverlayEvent(_ event: OverlayEvent) {
         let transition = overlayStateMachine.apply(event)
         if transition.shouldCancelAutoHide {
@@ -1332,11 +1369,13 @@ public final class AppCoordinator {
         }
     }
 
+    /// 録音表示の状態を進め、すぐに`uiState`へ反映する。
     private func applyOverlayEvent(_ event: OverlayEvent) {
         recordOverlayEvent(event)
         refreshUIStateForOverlay()
     }
 
+    /// 他の表示を変えずに、録音表示の現在の状態だけを`uiState`へ反映する。
     private func refreshUIStateForOverlay() {
         updateUIState(
             iconState: uiState.iconState,
@@ -1346,6 +1385,8 @@ public final class AppCoordinator {
         )
     }
 
+    /// 完了・エラー・お知らせの表示を、種類ごとの時間が過ぎたら隠す。
+    /// 古い予約が新しい表示を消さないよう、予約時の番号を一緒に渡す。
     private func scheduleOverlayAutoHide(_ schedule: OverlayAutoHideSchedule) {
         cancelOverlayAutoHideTask()
         let token: UInt64
@@ -1375,6 +1416,7 @@ public final class AppCoordinator {
         overlayAutoHideTask = nil
     }
 
+    /// 録音の一時WAVを置くフォルダを、本人だけが読める権限で用意する。
     private func ensureTempDirectory() {
         try? FileManager.default.createDirectory(
             at: tempDirectory,
@@ -1383,6 +1425,7 @@ public final class AppCoordinator {
         )
     }
 
+    /// セッションの一時WAVを追跡から外して消す。
     private func cleanupTempFiles(for sessionId: String) {
         guard let files = trackedWavFiles.removeValue(forKey: sessionId) else { return }
         deleteFiles(files)
@@ -1404,12 +1447,14 @@ public final class AppCoordinator {
 
     // MARK: - Timing Helpers
 
+    /// 結果まで進まなかったセッションの計測を捨てる。
     private func clearSessionTiming(for sessionId: String) {
         if activeSessionTiming?.sessionId == sessionId {
             activeSessionTiming = nil
         }
     }
 
+    /// 結果を受け取ったセッションの計測を取り出し、次のセッションと混ざらないよう手元から消す。
     private func takeSessionTiming(for sessionId: String) -> SessionTiming? {
         guard let timing = activeSessionTiming, timing.sessionId == sessionId else {
             return nil

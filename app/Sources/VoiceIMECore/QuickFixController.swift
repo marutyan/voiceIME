@@ -47,7 +47,9 @@ final class QuickFixController {
     /// 題名と本文を受け取り、通知を出す。
     private let notify: (String, String) -> Void
 
+    /// 次に小窓を開いたときの訂正の対象。
     private var lastUtterance: LastUtterance?
+    /// 開いている小窓の対象。閉じている間は `nil`。
     private var activeSession: QuickFixSession?
     private var requestCounter = 0
     /// 保存の応答を待っている`correction_commit`の`request_id`。保存に失敗したときだけ理由を知らせる。
