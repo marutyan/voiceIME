@@ -19,9 +19,11 @@ swift test
 # リリース実行ファイルをビルドする
 swift build -c release
 
-# .app バンドルを生成して ad-hoc 署名する（出力先: app/build/VoiceIME.app）
-./scripts/build-app.sh
+# .app バンドルを生成して署名する（出力先: app/build/VoiceIME.app）
+VOICEIME_SIGN_IDENTITY="Apple Development" ./scripts/build-app.sh
 ```
+
+`VOICEIME_SIGN_IDENTITY` には、キーチェーンにあるコード署名用の証明書の名前か SHA-1 を指定します。指定しない場合は ad-hoc 署名になり、再ビルドのたびに macOS の権限が外れることがあります。
 
 出力先を変えたい場合は `--out-dir` を指定できます。
 
@@ -133,7 +135,7 @@ open build/VoiceIME.app
 
 ## 既知の制限
 
-- **ad-hoc 署名による権限の再登録**：`./scripts/build-app.sh` は `codesign --sign -`（ad-hoc 署名）を行います。再ビルドするとバイナリの署名ハッシュが変わるため、macOS の「アクセシビリティ」「入力監視」「マイク」「画面収録」の許可が外れた扱いになることがあります。反応しない場合は、システム設定の該当リストから `VoiceIME` を一度削除（`-`）して登録し直してください。
+- **ad-hoc 署名による権限の再登録**：`VOICEIME_SIGN_IDENTITY` を指定せずに `./scripts/build-app.sh` を実行すると、ad-hoc 署名になります。再ビルドするとバイナリの署名ハッシュが変わるため、macOS の「アクセシビリティ」「入力監視」「マイク」「画面収録」の許可が外れた扱いになることがあります。反応しない場合は、システム設定の該当リストから `VoiceIME` を一度削除（`-`）して登録し直してください。
 - **認識エンジンの起動待ち**：起動直後や異常終了後の自動再起動中は、エンジンから `ready` を受け取るまで録音を開始しません。
 - **セキュア入力欄や一部アプリでのフォーカス取得**：`AXFocusedUIElement` を取得できず元の欄を確認できない場合は、結果をクリップボードへコピーします。パスワード欄などのセキュア入力中は `CGEventTap` にキーイベントが届かない場合があります。
 - **録音開始後に入力先が変わった場合**：元の入力欄とカーソル位置を確認でき、アプリがアクセシビリティ経由での直接入力に対応していれば、その欄に入力します。画面の切り替えは発生しません。元の欄に直接入力できないときは、結果をクリップボードへコピーして「Copied」と表示します。録音表示のピルに出る知らせとエラーは、短い英語（`Copied`、`Engine offline`、`Mic error`、`Permission needed` など）にしています。
