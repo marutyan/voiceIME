@@ -16,6 +16,9 @@ public final class RecordingCuePlayer {
         case end = 1319
     }
 
+    /// 1 音目の周波数（Hz）。開始と終了で同じ音にする。
+    nonisolated static let firstNoteFrequency = 1760.0
+
     private static let logger = Logger(subsystem: "com.voiceime.app", category: "RecordingCue")
     private var players: [Cue: AVAudioPlayer] = [:]
 
@@ -53,7 +56,7 @@ public final class RecordingCuePlayer {
 
     /// 試作の正弦波と指数ゲインを足し合わせ、16-bit PCM に変換する。
     nonisolated static func samples(for cue: Cue) -> [Int16] {
-        let notes = [(frequency: 1760.0, delay: 0.0), (frequency: cue.rawValue, delay: 0.06)]
+        let notes = [(frequency: firstNoteFrequency, delay: 0.0), (frequency: cue.rawValue, delay: 0.06)]
         let attack = 0.008
         let decay = 0.28
         let stop = decay + 0.02

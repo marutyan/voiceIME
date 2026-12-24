@@ -1106,6 +1106,42 @@ def test_restore_recognized_terms_fixes_only_words_grounded_in_asr_reading() -> 
         assert restore_recognized_terms(text, entries, asr_texts) == (expected or text), text
 
 
+def test_revert_unheard_latin_restores_only_words_that_sound_different() -> None:
+    """カタカナ1語を音の離れた英字へ変えた箇所だけを戻し、正しく英字へ直した語と根拠のある語は変えない。"""
+    from voiceime.formatter.glossary import GlossaryEntry
+    from voiceime.formatter.restore import revert_unheard_latin
+
+    entries = [GlossaryEntry("Over-the-Air Update", ("オーティーエー",)), GlossaryEntry("GitHub", ("ギットハブ",))]
+    cases = [
+        # 戻す例：知らない語を別の英語で書いた箇所。空白や記号でつながった語句は全体を戻す。
+        ("Harrisを直す。", ["ハーネスを直す"], "ハーネスを直す。"),
+        ("Toggl Trackを開く。", ["トグルを開く"], "トグルを開く。"),
+        ("Pazurを解く。", ["パズルを解く", "パズルを解く。"], "パズルを解く。"),
+        # 戻さない例：認識文のカタカナを正しく英字へ直した語。
+        ("auditを実行する。", ["オーディットを実行する"], None),
+        ("read meを整える。", ["リードミーを整える"], None),
+        ("Computer Visionの論文。", ["コンピュータービジョンの論文"], None),
+        ("Attentionの重みを見る。", ["アテンションの重みを見る"], None),
+        ("versionを上げる。", ["バージョンを上げる"], None),
+        ("cacheを消す。", ["キャッシュを消す"], None),
+        ("knowledgeをためる。", ["ナレッジをためる"], None),
+        # 戻さない例：アルファベットや数の名前で読む語と、一覧の語を含む語句。子音では比べられない。
+        ("GPUを使う。", ["ジーピーユーを使う"], None),
+        ("Llama 3を使う。", ["ラマスリーを使う"], None),
+        ("GitHub Actionsで回す。", ["ギットハブアクションズで回す"], None),
+        # 戻さない例：採否後の文が聞き違えていて、ほかの認識文とは音が近い語。
+        ("Primaryの値を見る。", ["クライアントの値を見る", "プライマリの値を見る"], None),
+        # 戻さない例：認識文か一覧に表記がある語。
+        ("Harrisを直す。", ["ハーネスを直す", "Harrisを直す"], None),
+        ("Over-the-Airで書く。", ["オーバーリーフで書く"], None),
+        # 戻さない例：カタカナ1語に対応しない箇所。戻す範囲を決められない。
+        ("Harris Appを使う。", ["あのハーネスを使う"], None),
+        ("Bentoを食べる。", ["分別を食べる"], None),
+    ]
+    for text, asr_texts, expected in cases:
+        assert revert_unheard_latin(text, entries, asr_texts[0], asr_texts) == (expected or text), text
+
+
 def test_prompt_draft_lookup_and_speculative_decoding(monkeypatch):
     """全層KVCacheの偽モデルで、ドラフト検証の巻き戻し・一致生成・反復停止を確かめる。"""
     import numpy as np

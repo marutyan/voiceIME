@@ -49,6 +49,49 @@ final class RecordingPipeline: @unchecked Sendable {
         self.segmenter = AudioSegmenter(config: config)
     }
 
+    /// 録音の先頭の区間が、マイクに入った録音開始の合図の音だけかを返す。
+    /// 合図の後に0.6秒以上黙ると音だけの区間ができ、認識が「はい。」や「うん。」と書くため、書き出す前に捨てる。
+    static func isStartCueOnly(_ segment: AudioSegment) -> Bool {
+        // 合図は録音とほぼ同時に0.36秒だけ鳴るので、0.2秒より後に始まる区間と1秒より長い区間は調べない。
+        let sampleRate = Int(WavWriter.sampleRate)
+        guard segment.startFrame < 10, segment.samples.count <= sampleRate else { return false }
+        let original = segment.samples.map { Double($0) / 32768 }
+        var rest = original
+        for frequency in [RecordingCuePlayer.firstNoteFrequency, RecordingCuePlayer.Cue.start.rawValue] {
+            rest = removingTone(frequency, from: rest)
+        }
+        // 合図の成分がエネルギーの半分に満たなければ、小さい声だけの区間とみなして残す。
+        // 最初の40msは、録音を始めたキー操作の音が重なることがあるので比べない。
+        func energy(_ signal: some Sequence<Double>) -> Double { signal.reduce(0) { $0 + $1 * $1 } }
+        let head = sampleRate / 25
+        guard energy(rest.dropFirst(head)) < energy(original.dropFirst(head)) / 2 else { return false }
+
+        // 合図を除いた残りに、発話の大きさの20msが3つ続けば、合図に声が重なった区間とみなして残す。
+        // RMS 0.008は、合図だけの録音26件をすべて捨てられる最小の値。0.007では1件を声と取り違えた。
+        let frameSamples = sampleRate / 50
+        var loudFrames = 0
+        for start in stride(from: 0, through: rest.count - frameSamples, by: frameSamples) {
+            let rms = (energy(rest[start ..< start + frameSamples]) / Double(frameSamples)).squareRoot()
+            loudFrames = rms >= 0.008 ? loudFrames + 1 : 0
+            if loudFrames >= 3 { return false }
+        }
+        return true
+    }
+
+    /// 指定した周波数（Hz）の音だけを取り除く2次のノッチフィルタ。
+    private static func removingTone(_ frequency: Double, from signal: [Double]) -> [Double] {
+        let omega = 2 * Double.pi * frequency / Double(WavWriter.sampleRate)
+        // 取り除く幅は中心の周波数の4分の1。減衰していく音は中心から少し広がるので、狭くしすぎない。
+        let gain = 1 / (1 + tan(omega / 8))
+        let feedback = -2 * gain * cos(omega)
+        var (input1, input2, output1, output2) = (0.0, 0.0, 0.0, 0.0)
+        return signal.map { input in
+            let output = gain * (input + input2) + feedback * (input1 - output1) - (2 * gain - 1) * output2
+            (input2, input1, output2, output1) = (input1, input, output1, output)
+            return output
+        }
+    }
+
     /// 確定した区間に番号を付けて一時WAVへ書き出し、削除対象へ登録する。
     private func writeSegment(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
         let seq = nextSeq
@@ -88,7 +131,7 @@ final class RecordingPipeline: @unchecked Sendable {
             speculation = nil
         }
 
-        for segment in closedSegments {
+        for segment in closedSegments where !Self.isStartCueOnly(segment) {
             guard !isCancelled else { return }
             do {
                 let written = try writeSegment(segment)
@@ -107,7 +150,7 @@ final class RecordingPipeline: @unchecked Sendable {
             }
         }
 
-        if let speculation, !isCancelled {
+        if let speculation, !isCancelled, !Self.isStartCueOnly(speculation) {
             do {
                 let written = try writeSpeculation(speculation)
                 continuation.yield(
@@ -133,7 +176,7 @@ final class RecordingPipeline: @unchecked Sendable {
         var writeErrorMessage: String?
 
         if !flushedTail.isEmpty {
-            for segment in segmenter.push(samples: flushedTail) {
+            for segment in segmenter.push(samples: flushedTail) where !Self.isStartCueOnly(segment) {
                 do {
                     finalSegments.append(try writeSegment(segment))
                 } catch {
@@ -143,7 +186,7 @@ final class RecordingPipeline: @unchecked Sendable {
             }
         }
 
-        if writeErrorMessage == nil, let tailSegment = segmenter.finish() {
+        if writeErrorMessage == nil, let tailSegment = segmenter.finish(), !Self.isStartCueOnly(tailSegment) {
             do {
                 finalSegments.append(try writeSegment(tailSegment))
             } catch {

@@ -3610,3 +3610,51 @@ def test_speculative_second_pass_reexecuted_when_hints_differ(tmp_path):
         [Term("PyTorch", "パイトーチ")],
         [Term("PyTorch", "パイトーチ"), Term("Horovod", "ホロヴォド")],
     ]
+
+
+def test_drop_unheard_reply_removes_only_replies_missing_from_primary() -> None:
+    """主ASRに無い文頭の「はい」だけを補助ASRの文から除き、話した返事と別の語は残す。"""
+    from voiceime.engine import _drop_unheard_reply
+
+    cases = [
+        ("はい。明日は晴れるかな。", ("うん。明日は晴れるかな", "えっ?明日は晴れるかな"), "明日は晴れるかな。"),
+        ("はい、お願いします。", ("お願いします", "お願いします"), "お願いします。"),
+        ("はい。", ("うん。", "うん。"), ""),
+        # 主ASRのどちらかにあれば、話した返事として残す。
+        ("はい。お願いします。", ("はいお願いします", "お願いします"), None),
+        # 文頭以外の返事と、「はい」で始まる別の語は残す。
+        ("それで、はい。終わり。", ("それで終わり", "それで終わり"), None),
+        ("はいけいを変える。", ("背景を変える", "背景を変える"), None),
+    ]
+    for aux_text, primary_texts, expected in cases:
+        assert _drop_unheard_reply(aux_text, primary_texts) == (aux_text if expected is None else expected), aux_text
+
+
+def test_format_text_reverts_unheard_latin(tmp_path):
+    """整形が音の離れた英字へ変えた語を、最終の文では認識文のカタカナへ戻す。"""
+    source = FormatterInput(first_pass="ハーネスを直す", combined_text="ハーネスを直す", qwen_hypothesis="ハーネスを直す。")
+    for output, expected in (("Harrisを直す。", "ハーネスを直す。"), ("harnessを直す。", "harnessを直す。")):
+        engine = make_engine(
+            tmp_path,
+            aux_transcriber=object(),
+            formatter_kind="model",
+            formatter=FakeFormatter(output),
+            formatter_input="d",
+        )
+        assert engine._format_text("ハーネスを直す", [], "formatted", formatter_input=source, timings={}) == (expected, True)
+
+
+def test_format_inputs_drop_unheard_reply_per_segment(tmp_path):
+    """整形へ渡す補助ASRの欄だけから、区間ごとに話していない「はい」を除く。"""
+    engine = make_engine(
+        tmp_path,
+        aux_transcriber=object(),
+        formatter_kind="model",
+        formatter=FakeFormatter("整形"),
+        formatter_input="d",
+    )
+    texts = {0: "うん。始める", 1: "はい終わり"}
+    _, _, _, formatter_input = engine._assemble_format_inputs(
+        texts, {}, texts, {0: "はい。始める。", 1: "はい。終わり。"}
+    )
+    assert formatter_input.qwen_hypothesis == "始める。はい。終わり。"

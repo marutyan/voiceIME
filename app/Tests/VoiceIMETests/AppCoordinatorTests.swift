@@ -1627,6 +1627,83 @@ final class AppCoordinatorTests: XCTestCase {
         XCTAssertEqual(end[5440], 3)
     }
 
+    /// マイクに入った開始の合図だけの区間は捨て、声が重なった区間、声だけの区間、録音の途中の区間は残す。
+    func testStartCueOnlySegmentIsDiscarded() {
+        // 合図の後半が、部屋を通って小さく録れた音。
+        let cue = RecordingCuePlayer.samples(for: .start).dropFirst(1600).map { Int16(Double($0) * 0.3) }
+        // 声の代わりに、低い声の高さに当たる150Hzとその倍音を重ねた音を使う。
+        func voice(level: Double) -> [Int16] {
+            (0 ..< cue.count).map { index in
+                let phase = 2 * Double.pi * 150 * Double(index) / 16_000
+                return Int16((sin(phase) + sin(3 * phase) / 2) * level * 32_767)
+            }
+        }
+        func isCueOnly(_ samples: [Int16], startFrame: Int = 2) -> Bool {
+            RecordingPipeline.isStartCueOnly(
+                AudioSegment(samples: samples, startFrame: startFrame, endFrame: startFrame + samples.count / 320)
+            )
+        }
+
+        XCTAssertTrue(isCueOnly(cue))
+        // 録音を始めたキー操作の音が、最初の20msに重なっても捨てる。
+        XCTAssertTrue(isCueOnly(zip(cue, voice(level: 0.2)).enumerated().map { $0 < 320 ? $1.0 + $1.1 : $1.0 }))
+        XCTAssertFalse(isCueOnly(zip(cue, voice(level: 0.05)).map { $0 + $1 }))
+        // 合図の方が大きくても、小さい声が続いていれば残す。
+        let loudCue = RecordingCuePlayer.samples(for: .start).dropFirst(640).map { Int16(Double($0) * 0.6) }
+        XCTAssertFalse(isCueOnly(zip(loudCue, voice(level: 0.02)).map { $0 + $1 }))
+        // 合図の成分が無ければ、声が小さくても残す。
+        XCTAssertFalse(isCueOnly(voice(level: 0.008)))
+        XCTAssertFalse(isCueOnly(cue, startFrame: 10))
+    }
+
+    /// 開始の合図だけの区間はWAVにもイベントにもならず、続く発話が最初の区間になる。
+    func testPipelineSkipsStartCueAndNumbersSpeechFromZero() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let silence = [Int16](repeating: 0, count: 16_000)
+        let speech = (0 ..< 8_000).map { Int16(3_000 * sin(2 * Double.pi * 150 * Double($0) / 16_000)) }
+
+        // 合図の直後に止めた録音では、残りの音声は`finish`で初めて区切られる。
+        let cases: [(sounds: [[Int16]], tail: [Int16], expected: Int)] = [
+            ([silence], [], 0), ([silence, speech, silence], [], 1), ([], [], 0), ([], silence, 0),
+        ]
+        for (sounds, tail, expected) in cases {
+            let (stream, continuation) = AsyncStream<AudioPipelineEvent>.makeStream()
+            let pipeline = RecordingPipeline(
+                sessionId: "cue", tempDirectory: directory, config: .default, speculationEnabled: true
+            )
+            // 開始の合図は、録音の最初の音声として届く。
+            for samples in [RecordingCuePlayer.samples(for: .start)] + sounds {
+                for start in stride(from: 0, to: samples.count, by: 800) {
+                    pipeline.process(
+                        samples: Array(samples[start ..< min(start + 800, samples.count)]), continuation: continuation
+                    )
+                }
+            }
+            pipeline.finish(flushedTail: tail, continuation: continuation)
+            continuation.finish()
+
+            let events = expectation(description: "events")
+            Task {
+                var numbers: [Int] = []
+                var total = -1
+                for await event in stream {
+                    switch event {
+                    case let .segment(_, seq, _), let .speculation(_, seq, _): numbers.append(seq)
+                    case let .finished(_, _, totalSegments, _, _): total = totalSegments
+                    case .runtimeError: XCTFail("WAVの書き出しに失敗した")
+                    }
+                }
+                XCTAssertEqual(total, expected)
+                XCTAssertTrue(numbers.allSatisfy { $0 == 0 })
+                XCTAssertEqual(numbers.isEmpty, expected == 0)
+                events.fulfill()
+            }
+            wait(for: [events], timeout: 5)
+        }
+    }
+
     func testRecordingCueUsesSavedPreferenceAndDefaultsToOn() throws {
         let suiteName = "com.voiceime.tests.recording-cue.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

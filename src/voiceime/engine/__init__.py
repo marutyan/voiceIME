@@ -62,7 +62,7 @@ from voiceime.formatter.glossary import (
 )
 from voiceime.formatter.output_check import is_valid_output
 from voiceime.formatter.prompt import FormatterInput
-from voiceime.formatter.restore import restore_recognized_terms
+from voiceime.formatter.restore import restore_recognized_terms, revert_unheard_latin
 from voiceime.formatter.rules import format_with_rules
 
 logger = logging.getLogger(__name__)
@@ -1381,7 +1381,10 @@ class RecognitionEngine:
         if self.formatter_input != "d" or not first_texts:
             formatter_input = None
         else:
-            aux_text = "".join(aux_texts.get(seq, "") for seq in ordered_seqs)
+            aux_text = "".join(
+                _drop_unheard_reply(aux_texts.get(seq, ""), (first_texts.get(seq, ""), texts[seq]))
+                for seq in ordered_seqs
+            )
             formatter_input = FormatterInput(
                 first_pass="".join(first_texts.get(seq, texts[seq]) for seq in ordered_seqs),
                 combined_text=raw_text,
@@ -1465,6 +1468,7 @@ class RecognitionEngine:
                         return raw_text, False
                     candidate = result.text if hasattr(result, "text") else result
                     candidate = restore_recognized_terms(candidate, selected, asr_texts)
+                    candidate = revert_unheard_latin(candidate, selected, format_text, asr_texts)
             with _measure(timings, "format_confirmed_replacements"):
                 candidate = apply_confirmed_replacements(candidate, glossary)
             with _measure(timings, "format_output_check"):
@@ -1661,6 +1665,21 @@ class RecognitionEngine:
         with self._output_lock:
             self._output.write(encoded + "\n")
             self._output.flush()
+
+
+# 補助ASRの文頭にある返事。「はいけい」のような別の語を削らないよう、句読点か文の終わりが続くものだけにする。
+_LEADING_REPLY_PATTERN = re.compile(r"\A\s*はい(?:[。、，．]\s*|$)")
+
+
+def _drop_unheard_reply(aux_text: str, primary_texts: Iterable[str]) -> str:
+    """主ASRのどの認識文にも「はい」が無ければ、補助ASRの文頭の「はい」を除いた文を返す。
+
+    補助ASRは、マイクに入った録音開始の合図の音を「はい。」と書くことがあり（使用履歴155件中19件）、整形がそれを採ってしまう。
+    アプリは合図だけの区間を捨てるが、合図が声とつながった区間には残るため、ここでも除く。
+    """
+    if any("はい" in text for text in primary_texts):
+        return aux_text
+    return _LEADING_REPLY_PATTERN.sub("", aux_text)
 
 
 def apply_confirmed_replacements(text: str, glossary: list[GlossaryEntry]) -> str:
