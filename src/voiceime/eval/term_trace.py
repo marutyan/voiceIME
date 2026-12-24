@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from voiceime.engine import (
+from voiceime.asr.two_pass import (
     SEGMENT_MERGE_MIN_READING_SIMILARITY,
     asr_hints,
     merge_two_pass_text,

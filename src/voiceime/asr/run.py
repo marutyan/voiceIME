@@ -28,7 +28,7 @@ import numpy as np
 
 from voiceime.asr.base import Transcriber, Transcription, load_audio, terms_from_manifest
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, ModelSpec, asr_hint_format, build_transcriber
-from voiceime.engine import transcribe_with_hints
+from voiceime.asr.two_pass import transcribe_with_hints
 from voiceime.formatter.glossary import exclude_glossary, load_glossary, load_term_list
 
 # 結果の`stage`。ASR単体の出力であることを示す（`docs/SPEC.md`の推論結果の形式）。

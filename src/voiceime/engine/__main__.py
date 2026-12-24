@@ -9,7 +9,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 from voiceime.asr.systems import GLOSSARY_BACKENDS, MODELS, asr_hint_format, build_transcriber
-from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine, TWO_PASS_POLICIES
+from voiceime.asr.two_pass import TWO_PASS_POLICIES
+from voiceime.engine import FORMATTER_INPUTS, RecognitionEngine
 from voiceime.engine.corrections import UTTERANCES_AUDIO_DIR_NAME
 from voiceime.formatter.glossary import DEFAULT_MIN_SCORE, GlossaryEntry, load_glossary, load_term_list
 

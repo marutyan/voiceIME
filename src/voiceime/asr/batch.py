@@ -22,7 +22,7 @@ from pathlib import Path
 from voiceime.asr.base import load_audio
 from voiceime.asr.run import read_manifest
 from voiceime.asr.systems import MODELS, asr_hint_format, build_transcriber
-from voiceime.engine import TWO_PASS_POLICIES, transcribe_two_pass
+from voiceime.asr.two_pass import TWO_PASS_POLICIES, transcribe_two_pass
 from voiceime.formatter.glossary import load_glossary, load_term_list
 
 # 結果の`stage`。ASR単体の出力であることを示す（`docs/SPEC.md`の推論結果の形式）。
