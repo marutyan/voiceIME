@@ -2,65 +2,6 @@ import AppKit
 import Foundation
 import os
 
-/// 音声パイプラインからメインアクターへ厳密なFIFO順で届けるイベント。
-private enum AudioPipelineEvent: Sendable {
-    case segment(sessionId: String, seq: Int, url: URL)
-    case speculation(sessionId: String, seq: Int, url: URL)
-    case runtimeError(sessionId: String, message: String)
-    case finished(
-        sessionId: String,
-        finalSegments: [(seq: Int, url: URL)],
-        totalSegments: Int,
-        allWavFiles: [URL],
-        writeErrorMessage: String?
-    )
-}
-
-/// 1録音セッション分のセグメント分割と一時WAV書き出しをシリアルキュー上で保持する状態。
-private final class RecordingPipeline: @unchecked Sendable {
-    let sessionId: String
-    let tempDirectory: URL
-    let speculationEnabled: Bool
-    var segmenter: AudioSegmenter
-    var nextSeq: Int = 0
-    var speculationCounter: Int = 0
-    var wavFiles: [URL] = []
-    var isCancelled: Bool = false
-
-    init(
-        sessionId: String,
-        tempDirectory: URL,
-        config: SegmenterConfig,
-        speculationEnabled: Bool
-    ) {
-        self.sessionId = sessionId
-        self.tempDirectory = tempDirectory
-        self.speculationEnabled = speculationEnabled
-        self.segmenter = AudioSegmenter(config: config)
-    }
-
-    func writeSegment(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
-        let seq = nextSeq
-        nextSeq += 1
-        let filename = "\(sessionId)-\(seq).wav"
-        let url = tempDirectory.appendingPathComponent(filename)
-        try WavWriter.write(samples: segment.samples, to: url)
-        wavFiles.append(url)
-        return (seq, url)
-    }
-
-    /// 開いている現在区間（`nextSeq`）の推測用WAVを一時ディレクトリへ書き出し、削除対象へ登録する。
-    func writeSpeculation(_ segment: AudioSegment) throws -> (seq: Int, url: URL) {
-        let seq = nextSeq
-        speculationCounter += 1
-        let filename = "\(sessionId)-\(seq)-spec-\(speculationCounter).wav"
-        let url = tempDirectory.appendingPathComponent(filename)
-        try WavWriter.write(samples: segment.samples, to: url)
-        wavFiles.append(url)
-        return (seq, url)
-    }
-}
-
 /// 録音・区間分割・認識エンジン通信・宛先照合付き貼り付け・状態表示を統合する司令塔。
 @MainActor
 public final class AppCoordinator {
@@ -921,39 +862,7 @@ public final class AppCoordinator {
         let continuation = pipelineContinuation
         // 進行中の音声チャンク処理がすべて終わった後に末尾区間とfinishを送るため、同じaudioQueueへ積む。
         audioQueue.async {
-            guard !pipeline.isCancelled else { return }
-
-            var finalSegments: [(seq: Int, url: URL)] = []
-            var writeErrorMessage: String?
-
-            if !flushedTail.isEmpty {
-                for segment in pipeline.segmenter.push(samples: flushedTail) {
-                    do {
-                        finalSegments.append(try pipeline.writeSegment(segment))
-                    } catch {
-                        writeErrorMessage = error.localizedDescription
-                        break
-                    }
-                }
-            }
-
-            if writeErrorMessage == nil, let tailSegment = pipeline.segmenter.finish() {
-                do {
-                    finalSegments.append(try pipeline.writeSegment(tailSegment))
-                } catch {
-                    writeErrorMessage = error.localizedDescription
-                }
-            }
-
-            continuation.yield(
-                .finished(
-                    sessionId: sessionId,
-                    finalSegments: finalSegments,
-                    totalSegments: pipeline.nextSeq,
-                    allWavFiles: pipeline.wavFiles,
-                    writeErrorMessage: writeErrorMessage
-                )
-            )
+            pipeline.finish(flushedTail: flushedTail, continuation: continuation)
         }
     }
 
@@ -993,50 +902,7 @@ public final class AppCoordinator {
         }
 
         audioQueue.async {
-            guard !pipeline.isCancelled else { return }
-            let closedSegments: [AudioSegment]
-            let speculation: AudioSegment?
-            if pipeline.speculationEnabled {
-                let update = pipeline.segmenter.pushWithSpeculation(samples: samples)
-                closedSegments = update.closedSegments
-                speculation = update.speculation
-            } else {
-                closedSegments = pipeline.segmenter.push(samples: samples)
-                speculation = nil
-            }
-
-            for segment in closedSegments {
-                guard !pipeline.isCancelled else { return }
-                do {
-                    let written = try pipeline.writeSegment(segment)
-                    // audioQueue(直列) → AsyncStream(FIFO) により segment と finish の順序を厳密に保つ。
-                    continuation.yield(
-                        .segment(sessionId: pipeline.sessionId, seq: written.seq, url: written.url)
-                    )
-                } catch {
-                    continuation.yield(
-                        .runtimeError(
-                            sessionId: pipeline.sessionId,
-                            message: "一時WAVファイルの書き出しに失敗しました: \(error.localizedDescription)"
-                        )
-                    )
-                    return
-                }
-            }
-
-            if let speculation, !pipeline.isCancelled {
-                do {
-                    let written = try pipeline.writeSpeculation(speculation)
-                    continuation.yield(
-                        .speculation(sessionId: pipeline.sessionId, seq: written.seq, url: written.url)
-                    )
-                } catch {
-                    // 推測用WAVの書き出し失敗では録音を中断せず、確定時の通常認識に委ねる。
-                    Self.logger.warning(
-                        "推測用WAVファイルの書き出しをスキップしました: \(error.localizedDescription, privacy: .public)"
-                    )
-                }
-            }
+            pipeline.process(samples: samples, continuation: continuation)
         }
     }
 
